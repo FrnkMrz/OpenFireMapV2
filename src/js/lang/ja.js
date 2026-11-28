@@ -96,6 +96,7 @@ export const strings = {
         legal_pages_title: "運営者情報とプライバシー",
         legal_imprint_link: "運営者情報",
         legal_privacy_link: "プライバシーポリシー",
+        legal_privacy_short: "プライバシー",
         menu_layers_open: "レイヤーを開く",
         menu_layers_close: "レイヤーを閉じる",
         menu_layers_label: "レイヤー",

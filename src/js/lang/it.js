@@ -96,6 +96,7 @@ export const strings = {
         legal_pages_title: "Note legali e privacy",
         legal_imprint_link: "Note legali",
         legal_privacy_link: "Informativa sulla privacy",
+        legal_privacy_short: "Privacy",
         menu_layers_open: "Apri livelli",
         menu_layers_close: "Chiudi livelli",
         menu_layers_label: "Livelli",

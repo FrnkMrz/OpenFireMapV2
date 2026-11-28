@@ -94,6 +94,7 @@ export const strings = {
   legal_pages_title: "قانونی نوٹس اور رازداری",
   legal_imprint_link: "قانونی نوٹس",
   legal_privacy_link: "رازداری کی پالیسی",
+  legal_privacy_short: "رازداری",
   menu_layers_open: "نقشے کی پرتیں کھولیں",
   menu_layers_close: "نقشے کی پرتیں بند کریں",
   menu_layers_label: "نقشے کی پرتیں",

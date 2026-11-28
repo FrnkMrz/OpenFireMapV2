@@ -189,6 +189,18 @@
                     <span data-i18n="legal_btn">Info & Recht</span>
                 </button>
 
+                <!-- Impressum und Datenschutz direkt (eigene Seiten, neuer Tab; Ziel und #en setzt i18n.js über data-legal-page) -->
+                <div class="grid grid-cols-2 gap-2">
+                    <a id="mobile-open-imprint" href="/impressum/" data-legal-page="imprint" target="_blank" rel="noopener"
+                        class="flex min-h-[48px] items-center justify-center bg-white/5 hover:bg-white/10 px-2 py-2 rounded-xl text-sm font-semibold border border-white/10 focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-center">
+                        <span data-i18n="legal_imprint_link">Impressum</span>
+                    </a>
+                    <a id="mobile-open-privacy" href="/datenschutz/" data-legal-page="privacy" target="_blank" rel="noopener"
+                        class="flex min-h-[48px] items-center justify-center bg-white/5 hover:bg-white/10 px-2 py-2 rounded-xl text-sm font-semibold border border-white/10 focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-center">
+                        <span data-i18n="legal_privacy_short">Datenschutz</span>
+                    </a>
+                </div>
+
                 <section class="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-left">
                     <div class="flex items-center justify-between gap-3">
                         <label for="mobile-cache-duration-select" class="text-sm text-slate-300 leading-tight" data-i18n="cache_duration">
