@@ -583,13 +583,13 @@
                 </section>
 
                 <!-- Impressum und Datenschutz: eigene statische Seiten /impressum/ und /datenschutz/ (Deutsch, Englisch unter #en).
-                     i18n.js setzt bei allen Sprachen außer Deutsch "#en" an das Ziel (data-legal-href). Neuer Tab, damit Auswahl,
+                     i18n.js setzt bei allen Sprachen außer Deutsch "#en" an das Ziel (data-legal-page, Liste LEGAL_PAGES). Neuer Tab, damit Auswahl,
                      Export-Dialog und Kartenstand erhalten bleiben. -->
                 <section class="rounded-xl border border-blue-400/20 bg-blue-400/5 p-3">
                     <h3 class="text-sm font-bold text-white mb-1" data-i18n="legal_pages_title">Impressum &amp; Datenschutz</h3>
                     <ul>
-                        <li><a id="legal-imprint-link" href="/impressum/" data-legal-href="/impressum/" target="_blank" rel="noopener" class="inline-flex min-h-[48px] items-center text-blue-300 hover:text-blue-200 underline underline-offset-4 focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs" data-i18n="legal_imprint_link">Impressum</a></li>
-                        <li><a id="legal-privacy-link" href="/datenschutz/" data-legal-href="/datenschutz/" target="_blank" rel="noopener" class="inline-flex min-h-[48px] items-center text-blue-300 hover:text-blue-200 underline underline-offset-4 focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs" data-i18n="legal_privacy_link">Datenschutzerklärung</a></li>
+                        <li><a id="legal-imprint-link" href="/impressum/" data-legal-page="imprint" target="_blank" rel="noopener" class="inline-flex min-h-[48px] items-center text-blue-300 hover:text-blue-200 underline underline-offset-4 focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs" data-i18n="legal_imprint_link">Impressum</a></li>
+                        <li><a id="legal-privacy-link" href="/datenschutz/" data-legal-page="privacy" target="_blank" rel="noopener" class="inline-flex min-h-[48px] items-center text-blue-300 hover:text-blue-200 underline underline-offset-4 focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs" data-i18n="legal_privacy_link">Datenschutzerklärung</a></li>
                     </ul>
                 </section>
 

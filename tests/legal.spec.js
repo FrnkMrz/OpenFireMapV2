@@ -136,7 +136,7 @@ test('Hilfe und Kartenzeichen verlinken Impressum und Datenschutz je nach Sprach
     await expect(page.locator('footer a[href="/datenschutz/#en"]')).toHaveCount(1);
 
     await page.goto('/symbols/');
-    await expect(page.locator('footer a[data-legal-href="/datenschutz/"]')).toHaveAttribute('href', /^\/datenschutz\/(#en)?$/);
-    await page.locator('footer a[data-legal-href="/datenschutz/"]').click();
+    await expect(page.locator('footer a[data-legal-page="privacy"]')).toHaveAttribute('href', /^\/datenschutz\/(#en)?$/);
+    await page.locator('footer a[data-legal-page="privacy"]').click();
     await expect(page.locator('h1').first()).toHaveText('Datenschutzerklärung');
 });

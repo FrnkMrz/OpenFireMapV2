@@ -10,6 +10,9 @@
  * ==========================================================================================
  */
 
+// Rechtsseiten (statisch, impressum/ und datenschutz/), Ziel der Links mit data-legal-page
+const LEGAL_PAGES = { imprint: '/impressum/', privacy: '/datenschutz/' };
+
 const DEFAULT_LANG = 'de';
 const FALLBACK_LANG = 'en';
 
@@ -163,9 +166,12 @@ export function updatePageLanguage() {
   document.querySelectorAll('[data-legal-lang]').forEach(el => {
     el.classList.toggle('hidden', el.getAttribute('data-legal-lang') !== legalLang);
   });
-  // Impressum und Datenschutz (/impressum/, /datenschutz/): Deutsch oben, alle anderen Sprachen springen zur englischen Fassung (#en)
-  document.querySelectorAll('[data-legal-href]').forEach(el => {
-    el.setAttribute('href', el.getAttribute('data-legal-href') + (legalLang === 'en' ? '#en' : ''));
+  // Impressum und Datenschutz: Deutsch oben, alle anderen Sprachen springen zur englischen Fassung (#en).
+  // Ziele nur aus der festen Liste, nie aus dem Attributwert (data-legal-page="imprint" | "privacy").
+  document.querySelectorAll('[data-legal-page]').forEach(el => {
+    const page = el.getAttribute('data-legal-page');
+    const path = Object.hasOwn(LEGAL_PAGES, page) ? LEGAL_PAGES[page] : null;
+    if (path) el.setAttribute('href', path + (legalLang === 'en' ? '#en' : ''));
   });
 
   // Bei übersetzter Hilfe zur passenden Seite führen, sonst auf Deutsch bzw. Englisch zurückfallen.
