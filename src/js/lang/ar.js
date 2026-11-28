@@ -94,6 +94,7 @@ export const strings = {
   legal_pages_title: "الإشعار القانوني والخصوصية",
   legal_imprint_link: "الإشعار القانوني",
   legal_privacy_link: "سياسة الخصوصية",
+  legal_privacy_short: "الخصوصية",
   menu_layers_open: "فتح طبقات الخريطة",
   menu_layers_close: "إغلاق طبقات الخريطة",
   menu_layers_label: "طبقات الخريطة",

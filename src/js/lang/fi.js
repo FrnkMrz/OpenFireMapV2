@@ -96,6 +96,7 @@ export const strings = {
         legal_pages_title: "Oikeudellinen huomautus ja tietosuoja",
         legal_imprint_link: "Oikeudellinen huomautus",
         legal_privacy_link: "Tietosuojaseloste",
+        legal_privacy_short: "Tietosuoja",
         menu_layers_open: "Avaa tasot",
         menu_layers_close: "Sulje tasot",
         menu_layers_label: "Tasot",

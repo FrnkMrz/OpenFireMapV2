@@ -94,6 +94,7 @@ export const strings = {
   legal_pages_title: "আইনি নোটিস ও গোপনীয়তা",
   legal_imprint_link: "আইনি নোটিস",
   legal_privacy_link: "গোপনীয়তা নীতি",
+  legal_privacy_short: "গোপনীয়তা",
   menu_layers_open: "মানচিত্রের স্তর খুলুন",
   menu_layers_close: "মানচিত্রের স্তর বন্ধ করুন",
   menu_layers_label: "মানচিত্রের স্তর",

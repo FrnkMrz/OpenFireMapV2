@@ -94,6 +94,7 @@ export const strings = {
   legal_pages_title: "Pemberitahuan hukum & privasi",
   legal_imprint_link: "Pemberitahuan hukum",
   legal_privacy_link: "Kebijakan privasi",
+  legal_privacy_short: "Privasi",
   menu_layers_open: "Buka lapisan peta",
   menu_layers_close: "Tutup lapisan peta",
   menu_layers_label: "Lapisan peta",

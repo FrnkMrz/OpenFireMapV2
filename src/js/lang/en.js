@@ -168,6 +168,7 @@ export const strings = {
     legal_pages_title: "Legal notice & privacy",
     legal_imprint_link: "Legal notice",
     legal_privacy_link: "Privacy policy",
+    legal_privacy_short: "Privacy",
     "menu_layers_open": "Open layer menu",
     "menu_layers_close": "Close layer menu",
     "menu_layers_label": "Map layers",

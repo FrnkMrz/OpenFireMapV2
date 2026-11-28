@@ -140,3 +140,30 @@ test('Hilfe und Kartenzeichen verlinken Impressum und Datenschutz je nach Sprach
     await page.locator('footer a[data-legal-page="privacy"]').click();
     await expect(page.locator('h1').first()).toHaveText('Datenschutzerklärung');
 });
+
+test('Mobiles Menü führt direkt zu Impressum und Datenschutz (neuer Tab, je Sprache)', async ({ browser }) => {
+    for (const [lang, imprint, privacy, suffix] of [['de', 'Impressum', 'Datenschutz', ''], ['pl', 'Nota prawna', 'Prywatność', '#en']]) {
+        const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, locale: 'de-DE' });
+        await context.addInitScript((l) => localStorage.setItem('ofm_lang', l), lang);
+        const page = await context.newPage();
+        await page.goto('/');
+        await page.waitForSelector('.leaflet-container');
+        await page.locator('#mobile-burger-btn').click();
+        const menu = page.locator('#mobile-menu');
+        await expect(menu).toBeVisible();
+        const imp = menu.getByRole('link', { name: imprint, exact: true });
+        const priv = menu.getByRole('link', { name: privacy, exact: true });
+        await expect(imp).toHaveAttribute('href', `/impressum/${suffix}`);
+        await expect(priv).toHaveAttribute('href', `/datenschutz/${suffix}`);
+        await expect(priv).toHaveAttribute('target', '_blank');
+        // Tippfläche mindestens 48 px hoch
+        expect((await priv.boundingBox()).height).toBeGreaterThanOrEqual(48);
+        if (lang === 'de') {
+            const [legalPage] = await Promise.all([context.waitForEvent('page'), priv.click()]);
+            await legalPage.waitForLoadState();
+            await expect(legalPage.locator('h1').first()).toHaveText('Datenschutzerklärung');
+            expect(new URL(page.url()).pathname).toBe('/');
+        }
+        await context.close();
+    }
+});

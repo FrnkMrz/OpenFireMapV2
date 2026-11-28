@@ -94,6 +94,7 @@ export const strings = {
   legal_pages_title: "Yasal bildirim ve gizlilik",
   legal_imprint_link: "Yasal bildirim",
   legal_privacy_link: "Gizlilik politikası",
+  legal_privacy_short: "Gizlilik",
   menu_layers_open: "Harita katmanlarını aç",
   menu_layers_close: "Harita katmanlarını kapat",
   menu_layers_label: "Harita katmanları",

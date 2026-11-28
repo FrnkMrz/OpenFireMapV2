@@ -96,6 +96,7 @@ export const strings = {
         legal_pages_title: "法律聲明同私隱",
         legal_imprint_link: "法律聲明",
         legal_privacy_link: "私隱政策",
+        legal_privacy_short: "隱私",
         menu_layers_open: "打開圖層",
         menu_layers_close: "閂埋圖層",
         menu_layers_label: "圖層",
