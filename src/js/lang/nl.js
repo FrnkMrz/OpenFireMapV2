@@ -96,6 +96,7 @@ export const strings = {
         legal_pages_title: "Colofon en privacy",
         legal_imprint_link: "Colofon",
         legal_privacy_link: "Privacyverklaring",
+        legal_privacy_short: "Privacy",
         menu_layers_open: "Lagen openen",
         menu_layers_close: "Lagen sluiten",
         menu_layers_label: "Lagen",

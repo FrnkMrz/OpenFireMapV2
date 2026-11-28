@@ -96,6 +96,7 @@ export const strings = {
         legal_pages_title: "Mentions légales et confidentialité",
         legal_imprint_link: "Mentions légales",
         legal_privacy_link: "Politique de confidentialité",
+        legal_privacy_short: "Confidentialité",
         menu_layers_open: "Ouvrir les couches",
         menu_layers_close: "Fermer les couches",
         menu_layers_label: "Couches",

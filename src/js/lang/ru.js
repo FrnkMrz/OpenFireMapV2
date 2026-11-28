@@ -94,6 +94,7 @@ export const strings = {
   legal_pages_title: "Правовая информация и конфиденциальность",
   legal_imprint_link: "Правовая информация",
   legal_privacy_link: "Политика конфиденциальности",
+  legal_privacy_short: "Конфиденциальность",
   menu_layers_open: "Открыть слои карты",
   menu_layers_close: "Закрыть слои карты",
   menu_layers_label: "Слои карты",

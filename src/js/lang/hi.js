@@ -94,6 +94,7 @@ export const strings = {
   legal_pages_title: "कानूनी सूचना और गोपनीयता",
   legal_imprint_link: "कानूनी सूचना",
   legal_privacy_link: "गोपनीयता नीति",
+  legal_privacy_short: "गोपनीयता",
   menu_layers_open: "मानचित्र परतें खोलें",
   menu_layers_close: "मानचित्र परतें बंद करें",
   menu_layers_label: "मानचित्र परतें",

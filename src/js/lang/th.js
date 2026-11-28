@@ -96,6 +96,7 @@ export const strings = {
         legal_pages_title: "ข้อมูลทางกฎหมายและความเป็นส่วนตัว",
         legal_imprint_link: "ข้อมูลทางกฎหมาย",
         legal_privacy_link: "นโยบายความเป็นส่วนตัว",
+        legal_privacy_short: "ความเป็นส่วนตัว",
         menu_layers_open: "เปิดเลเยอร์",
         menu_layers_close: "ปิดเลเยอร์",
         menu_layers_label: "เลเยอร์",

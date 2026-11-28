@@ -96,6 +96,7 @@ export const strings = {
         legal_pages_title: "Kolofon og privatliv",
         legal_imprint_link: "Kolofon",
         legal_privacy_link: "Privatlivspolitik",
+        legal_privacy_short: "Privatliv",
         menu_layers_open: "Åbn lag",
         menu_layers_close: "Luk lag",
         menu_layers_label: "Lag",

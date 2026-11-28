@@ -96,6 +96,7 @@ export const strings = {
         legal_pages_title: "Notis undang-undang & privasi",
         legal_imprint_link: "Notis undang-undang",
         legal_privacy_link: "Dasar privasi",
+        legal_privacy_short: "Privasi",
         menu_layers_open: "Buka lapisan",
         menu_layers_close: "Tutup lapisan",
         menu_layers_label: "Lapisan",

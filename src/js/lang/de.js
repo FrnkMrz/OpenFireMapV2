@@ -166,6 +166,7 @@ export const strings = {
     legal_pages_title: "Impressum & Datenschutz",
     legal_imprint_link: "Impressum",
     legal_privacy_link: "Datenschutzerklärung",
+    legal_privacy_short: "Datenschutz",
     "menu_layers_open": "Kartenebenen-Menü öffnen",
     "menu_layers_close": "Kartenebenen-Menü schließen",
     "menu_layers_label": "Kartenebenen",

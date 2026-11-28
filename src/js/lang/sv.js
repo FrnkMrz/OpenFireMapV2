@@ -96,6 +96,7 @@ export const strings = {
         legal_pages_title: "Juridisk information och integritet",
         legal_imprint_link: "Juridisk information",
         legal_privacy_link: "Integritetspolicy",
+        legal_privacy_short: "Integritet",
         menu_layers_open: "Öppna lager",
         menu_layers_close: "Stäng lager",
         menu_layers_label: "Lager",

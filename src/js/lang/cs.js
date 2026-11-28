@@ -96,6 +96,7 @@ export const strings = {
         legal_pages_title: "Tiráž a ochrana soukromí",
         legal_imprint_link: "Tiráž",
         legal_privacy_link: "Zásady ochrany soukromí",
+        legal_privacy_short: "Soukromí",
         menu_layers_open: "Otevřít vrstvy",
         menu_layers_close: "Zavřít vrstvy",
         menu_layers_label: "Vrstvy",

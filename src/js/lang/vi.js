@@ -94,6 +94,7 @@ export const strings = {
   legal_pages_title: "Thông báo pháp lý và quyền riêng tư",
   legal_imprint_link: "Thông báo pháp lý",
   legal_privacy_link: "Chính sách quyền riêng tư",
+  legal_privacy_short: "Quyền riêng tư",
   menu_layers_open: "Mở lớp bản đồ",
   menu_layers_close: "Đóng lớp bản đồ",
   menu_layers_label: "Lớp bản đồ",

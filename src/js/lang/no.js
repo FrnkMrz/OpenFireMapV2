@@ -96,6 +96,7 @@ export const strings = {
         legal_pages_title: "Juridisk informasjon og personvern",
         legal_imprint_link: "Juridisk informasjon",
         legal_privacy_link: "Personvernerklæring",
+        legal_privacy_short: "Personvern",
         menu_layers_open: "Åpne lag",
         menu_layers_close: "Lukk lag",
         menu_layers_label: "Lag",

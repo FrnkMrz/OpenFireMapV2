@@ -96,6 +96,7 @@ export const strings = {
         legal_pages_title: "Impressum & Dateschutz",
         legal_imprint_link: "Impressum",
         legal_privacy_link: "Dateschutzerklärung",
+        legal_privacy_short: "Dateschutz",
         menu_layers_open: "Schichten opmaachen",
         menu_layers_close: "Schichten zoumaachen",
         menu_layers_label: "Schichten",

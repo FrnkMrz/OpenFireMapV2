@@ -96,6 +96,7 @@ export const strings = {
         legal_pages_title: "법적 고지 및 개인정보",
         legal_imprint_link: "법적 고지",
         legal_privacy_link: "개인정보 처리방침",
+        legal_privacy_short: "개인정보 보호",
         menu_layers_open: "레이어 열기",
         menu_layers_close: "레이어 닫기",
         menu_layers_label: "레이어",
