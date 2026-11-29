@@ -139,6 +139,8 @@ if (owWanted && SRC.onewayUrl) {
 const owImage = owData ? (await loadIcons(["oneway"])).get("oneway") : null;
 
 const protocol = new Protocol();
+const baseArchive = new PMTiles(baseUrl);
+protocol.add(baseArchive);
 maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
 maplibregl.addProtocol("pmtiles", protocol.tile);
 
@@ -269,7 +271,7 @@ async function addFallbackLabels() {
 // Liegt der Ausschnitt ausserhalb der geladenen Daten, bleibt die Karte leer. Das soll man sehen, nicht raten muessen.
 async function coverageWarning() {
   try {
-    const h = await new PMTiles(baseUrl).getHeader();
+    const h = await baseArchive.getHeader();
     const b = map.getBounds();
     const inside = b.getWest() >= h.minLon && b.getEast() <= h.maxLon && b.getSouth() >= h.minLat && b.getNorth() <= h.maxLat;
     if (inside) return "";
@@ -306,7 +308,7 @@ async function buildSheet() {
     // Stand der Feuerwehr-Daten (metadata.json der Pipeline, in der Entwicklung <gebiet>.meta.json) und der Basiskarte (Zeigerdatei, sonst die Metadaten
     // der PMTiles-Datei) sind zwei verschiedene Zeitpunkte
     const fireMeta = SRC.fireMeta;
-    const baseUntil = SRC.basemapMeta?.osm_data_until || (await new PMTiles(baseUrl).getMetadata().then(basemapUntil).catch(() => null));
+    const baseUntil = SRC.basemapMeta?.osm_data_until || (await baseArchive.getMetadata().then(basemapUntil).catch(() => null));
     const meta = { ...(fireMeta || {}), basemap_until: baseUntil };
     const res = await composeSheet({
       map, scale, dpi, paperMm: [wMm, hMm], frame, meta, ui, index: indexOn, legendSymbols: q.get("lsym") !== "0", legendRoads: q.get("lroad") !== "0", indexSize, warning, side, panel, indexCols, pos: freePos, titlePos: allPos.title, overBg: q.get("obg") === "clear" ? "clear" : "white",

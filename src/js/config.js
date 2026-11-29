@@ -144,6 +144,7 @@ export const Config = {
     // PMTiles-Datei (mit Datum im Namen) relativ zu pipeline.url. Fehlt die Zeigerdatei, ist die Basiskarte noch nicht veröffentlicht.
     basemapManifest: "basemap/de.json",
     manifestTimeoutMs: 8000,
+    placeLookupTimeoutMs: 8000,
     // Einbahn-Ebene der Pipeline (GeoJSON, relativ zu pipeline.url). null: noch nicht vorhanden, dann zeichnet der Plan keine Einbahnpfeile.
     onewayFile: null,
     // Smartphones sind ausgeschlossen: Touch-Bedienung (pointer: coarse) und kurze Seite des Fensters unter diesem Wert in Pixeln

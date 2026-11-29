@@ -4,6 +4,7 @@
 import { Config } from "../config.js";
 
 const AREA_RE = /[^a-z0-9-]/gi;
+const BASEMAP_PATH_RE = /^(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.pmtiles$/i;
 
 /** Seitenadressen (absolut: die Seite liegt unter der Wurzel der Domain). */
 export const WIZARD_PATH = "/ortsplan/";
@@ -33,7 +34,7 @@ async function build(q) {
   }
   const root = Config.pipeline.url;
   const basemapMeta = await getJson(`${root}/${Config.ortsplan.basemapManifest}`, Config.ortsplan.manifestTimeoutMs);
-  const file = typeof basemapMeta?.file === "string" && !basemapMeta.file.includes("..") && !basemapMeta.file.startsWith("/") ? basemapMeta.file : null;
+  const file = typeof basemapMeta?.file === "string" && BASEMAP_PATH_RE.test(basemapMeta.file) ? basemapMeta.file : null;
   const fireMeta = await getJson(`${root}/metadata.json`, Config.ortsplan.manifestTimeoutMs);
   // Wie die Hauptkarte (pipeline.js): Build-Zeit als ?v=, damit nach einem Neubau nie eine ältere Datei aus dem Zwischenspeicher kommt
   const fireVersion = typeof fireMeta?.generated_at === "string" ? fireMeta.generated_at : null;

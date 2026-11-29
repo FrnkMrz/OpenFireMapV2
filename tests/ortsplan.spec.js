@@ -31,6 +31,14 @@ test('/ortsplan/: ohne veröffentlichte Basiskarte erscheint ein Hinweis', async
     await expect(page.locator('[data-ortsplan-app]:visible')).toHaveCount(0);
 });
 
+test('Ortsplan startet mit ungültigem Basiskarten-Zeiger im Hinweiszustand', async ({ page }) => {
+    await page.route(MANIFEST, (route) => route.fulfill({ json: { file: 'basemap/de.json' } }));
+    await page.route('**/pipeline.openfiremap.org/metadata.json', (route) => route.fulfill({ json: {} }));
+    await page.goto('/ortsplan/');
+    await expect(page.locator('#ortsplan-notice h1')).toHaveText('Basiskarte noch nicht verfügbar');
+    await expect(page.locator('[data-ortsplan-app]:visible')).toHaveCount(0);
+});
+
 test('/ortsplan/: Hinweise erscheinen auf Englisch, wenn der Browser nicht Deutsch spricht', async ({ browser }) => {
     const ctx = await browser.newContext({ locale: 'en-GB' });
     const page = await ctx.newPage();
