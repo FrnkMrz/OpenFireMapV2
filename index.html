@@ -24,9 +24,6 @@
         connect-src 'self' https://pipeline.openfiremap.org https://raster-pilot.openfiremap.org http://localhost:* ws://localhost:* https://*.overpass-api.de https://overpass-api.de https://overpass.kumi.systems https://nominatim.openstreetmap.org;
     ">
 
-    <!-- DPR-Skalierung für Android-High-DPI-Displays: externe Datei, damit die CSP ohne 'unsafe-inline' für Skripte auskommt -->
-    <script src="/assets/boot/dpr.js"></script>
-
     <!-- SECURITY: Permissions-Policy -->
     <meta http-equiv="Permissions-Policy"
         content="accelerometer=(), camera=(), geolocation=(self), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()">

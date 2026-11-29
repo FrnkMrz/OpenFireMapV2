@@ -1,5 +1,6 @@
 import { test, expect } from './helpers/fixtures.mjs';
 import AxeBuilder from '@axe-core/playwright';
+import { devices } from '@playwright/test';
 
 // Barrierefreiheits-Tests (WCAG 2.2 A/AA) mit axe-core plus gezielte Tastatur-/Bewegungs-Prüfungen.
 
@@ -395,27 +396,43 @@ test.describe('Dialoge: Fokus, Tab-Falle, Escape', () => {
         await context.close();
     });
 
-    test('Mobil (Android, hohe Pixeldichte): Datenstand-Details überdecken die skalierte Status-Box nicht', async ({ browser }) => {
-        const context = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
-        const page = await context.newPage();
-        await gotoReady(page);
-        for (const dpr of [2, 3]) {
-            // dpr.js setzt Klasse und --dpr nur auf Android-Geräten; hier nachgestellt
-            await page.evaluate((d) => {
-                document.documentElement.style.setProperty('--dpr', d);
-                document.documentElement.classList.add('is-android');
-            }, dpr);
-            await page.locator('#status-box').tap();
+    // Echte Geräte-Emulation (Android-UA, DPR 2,625): CSS-Pixel sind dort schon geräteunabhängig.
+    // Bis 29.11.2026 multiplizierte eine Android-Sonderregel Schrift und Höhe der Status-Box mit der
+    // Pixeldichte (36,75 px Schrift, 314x126 px), die Box verdeckte im Burger-Menü „Kartenebenen“.
+    for (const name of ['Pixel 7', 'Galaxy S9+']) {
+        test(`Mobil (${name}): Status-Box bleibt normal groß und verdeckt „Kartenebenen“ nicht`, async ({ browser }) => {
+            const context = await browser.newContext({ ...devices[name] });
+            const page = await context.newPage();
+            await gotoReady(page);
+            const statusBox = page.locator('#status-box');
+            const fontSize = await statusBox.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+            expect(fontSize).toBeLessThanOrEqual(16);
+            expect((await statusBox.boundingBox()).height).toBeLessThanOrEqual(64);
+
+            await page.locator('#mobile-burger-btn').tap();
+            const layersBtn = page.locator('#mobile-open-layers');
+            await expect(layersBtn).toBeVisible();
+            // Oberstes Element in der Mitte des Knopfs muss der Knopf selbst (oder ein Kind) sein
+            const onTop = await layersBtn.evaluate((btn) => {
+                const r = btn.getBoundingClientRect();
+                const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+                return btn.contains(hit) ? 'ok' : (hit?.id || hit?.tagName || 'nichts');
+            });
+            expect(onTop).toBe('ok');
+            await layersBtn.tap();
+            await expect(page.locator('#layer-menu')).toBeVisible();
+
+            // Datenstand-Details liegen unter der Box und im Fenster
+            await page.keyboard.press('Escape');
+            await statusBox.tap();
             const popover = page.locator('#data-info-popover');
             await expect(popover).toBeVisible();
-            const [box, pop] = await Promise.all([page.locator('#status-box').boundingBox(), popover.boundingBox()]);
-            expect(pop.y, `dpr ${dpr}`).toBeGreaterThanOrEqual(box.y + box.height);
-            expect(pop.y + pop.height).toBeLessThanOrEqual(812);
-            await page.keyboard.press('Escape');
-            await expect(popover).toBeHidden();
-        }
-        await context.close();
-    });
+            const [box, pop] = await Promise.all([statusBox.boundingBox(), popover.boundingBox()]);
+            expect(pop.y).toBeGreaterThanOrEqual(box.y + box.height);
+            expect(pop.y + pop.height).toBeLessThanOrEqual(devices[name].viewport.height);
+            await context.close();
+        });
+    }
 });
 
 test.describe('Live-Regionen', () => {
