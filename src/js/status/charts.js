@@ -126,7 +126,7 @@ export function renderDensity(box, rows, average, ctx) {
   const top = 22, rowH = 20;
   const H = top + rows.length * rowH + 4;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  const max = Math.max(...rows.map(ctx.value), average ?? 0);
+  const max = Math.max(...rows.map(ctx.value), average ?? 0) || 1;
   const x = (v) => left + (v / max) * (W - left - right);
   const tip = makeTip(box);
   rows.forEach((r, i) => {

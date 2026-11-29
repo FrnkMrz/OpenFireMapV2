@@ -580,32 +580,40 @@ export function toggleLegalModal() {
    SUCHE & GPS
    ============================================================================= */
 
+let locationSearch;
+
 /**
  * Sucht einen Ort über die Nominatim API (OpenStreetMap).
- * LERN-INFO: Wir nutzen jetzt Config.searchZoom für die Ansicht.
+ * Die jüngste Anfrage bestimmt die Ansicht.
  */
-export function searchLocation() {
+
+export async function searchLocation() {
     const input = document.getElementById('search-input');
-    if (!input || !input.value) return;
+    locationSearch?.abort();
+    const query = input?.value.trim();
+    if (!query) return;
 
-    const query = input.value;
-
-    fetch(`${Config.nominatimUrl}/search?format=json&q=${encodeURIComponent(query)}`)
-        .then(r => r.json())
-        .then(data => {
-            if (data.length > 0 && State.map) {
-                // Wir nutzen den zentral konfigurierten Zoom-Wert
-                moveMapTo([data[0].lat, data[0].lon], Config.searchZoom);
-
-                input.blur(); // Tastatur am Handy einklappen
-            } else {
-                showNotification(t('no_results'), 3000, 'warning');
-            }
-        })
-        .catch(err => {
-            console.error("Suchfehler:", err);
-            showNotification("Suche fehlgeschlagen", 3000, 'error');
-        });
+    const controller = new AbortController();
+    locationSearch = controller;
+    try {
+        const params = new URLSearchParams({ format: 'json', q: query });
+        const response = await fetch(`${Config.nominatimUrl}/search?${params}`, { signal: controller.signal });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        if (Array.isArray(data) && data.length && State.map) {
+            moveMapTo([data[0].lat, data[0].lon], Config.searchZoom);
+            input.blur();
+        } else {
+            showNotification(t('no_results'), 3000, 'warning');
+        }
+    } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error('Suchfehler:', error);
+        showNotification('Suche fehlgeschlagen', 3000, 'error');
+    } finally {
+        if (locationSearch === controller) locationSearch = null;
+    }
 }
 let isLocating = false;
 
@@ -698,7 +706,7 @@ export function locateUser(highAccuracy = true) {
             // FALLBACK FÜR SAFARI/MACOS:
             // Fehler 2 (Position unavailable) oder 3 (Timeout) treten oft bei "highAccuracy: true" 
             // an Desktop-Geräten (macOS) auf. Wir versuchen es dann transparent ohne High-Accuracy noch einmal.
-            if (highAccuracy && (err.code === 2 || err.code === 3 || err.code === 1)) {
+            if (highAccuracy && (err.code === 2 || err.code === 3)) {
                 console.warn(`[GPS Fallback] HighAccuracy failed (Code ${err.code}). Retrying with low accuracy...`);
                 locateUser(false); // Rekursiver Aufruf mit low-accuracy
                 return;

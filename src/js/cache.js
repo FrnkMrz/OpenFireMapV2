@@ -20,12 +20,17 @@ export function setCacheDuration(value) {
 
 const DB_NAME = 'OFM_DB';
 const STORE_NAME = 'keyval';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
+const CREATED_AT_INDEX = 'by_created_at';
+const MAX_CACHE_ENTRIES = 500;
+const PRUNE_AFTER_WRITES = 32;
 const CACHE_ENTRY_VERSION = 2;
 const DEFAULT_STALE_MULTIPLIER = 3;
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
+let writesSincePrune = 0;
+let lastPrunedAt = Date.now();
 
 /**
  * Cache-Einstellung "Aus" (0): nichts lesen, nichts schreiben.
@@ -124,8 +129,23 @@ function openDB() {
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME);
+        db.createObjectStore(STORE_NAME).createIndex(CREATED_AT_INDEX, 'createdAt');
+        return;
       }
+      const store = req.transaction.objectStore(STORE_NAME);
+      store.createIndex(CREATED_AT_INDEX, 'createdAt');
+      // Alte Datensätze mit ts erhalten ihren ursprünglichen Zeitstempel im neuen Index.
+      const legacy = store.openCursor();
+      legacy.onsuccess = () => {
+        const cursor = legacy.result;
+        if (!cursor) return;
+        const record = cursor.value;
+        if (!Number.isFinite(record?.createdAt)) {
+          if (Number.isFinite(record?.ts)) cursor.update({ ...record, createdAt: record.ts });
+          else cursor.delete();
+        }
+        cursor.continue();
+      };
     };
     req.onsuccess = () => {
       const db = req.result;
@@ -214,6 +234,46 @@ export async function deleteCacheEntry(key) {
   } catch { /* ignore */ }
 }
 
+function pruneCacheAfterWrite() {
+  const now = Date.now();
+  if (++writesSincePrune < PRUNE_AFTER_WRITES && now - lastPrunedAt < HOUR_MS) return;
+  writesSincePrune = 0;
+  lastPrunedAt = now;
+
+  // Zählen, prüfen und löschen in einer Transaktion, damit andere Tabs keine neueren Einträge verlieren.
+  void cacheRequest('readwrite', (store) => {
+    const count = store.count();
+    count.onsuccess = () => {
+      let remaining = count.result;
+      const byAge = store.index(CREATED_AT_INDEX);
+      const entries = byAge.openCursor();
+      entries.onsuccess = () => {
+        const cursor = entries.result;
+        if (!cursor) {
+          if (remaining <= MAX_CACHE_ENTRIES) return;
+          const oldest = byAge.openCursor();
+          oldest.onsuccess = () => {
+            const entry = oldest.result;
+            if (!entry || remaining <= MAX_CACHE_ENTRIES) return;
+            entry.delete();
+            remaining--;
+            entry.continue();
+          };
+          return;
+        }
+        const entry = normalizeCacheEntry(cursor.value);
+        const retentionMs = entry?.staleTtlMs ?? getCachePolicy(entry?.dataClass).staleTtlMs;
+        if (!entry || entry.version !== CACHE_ENTRY_VERSION || now - entry.createdAt > retentionMs) {
+          cursor.delete();
+          remaining--;
+        }
+        cursor.continue();
+      };
+    };
+    return count;
+  }, true).catch((error) => console.warn('[Cache] Prune error', error));
+}
+
 /**
  * Schreibt Daten in den Cache.
  * @param {string} key 
@@ -233,7 +293,8 @@ export async function setCache(key, data, meta = {}) {
       data: data
     };
 
-    await cacheRequest('readwrite', (store) => store.put(entry, key), true);
+    const writtenKey = await cacheRequest('readwrite', (store) => store.put(entry, key), true);
+    if (writtenKey !== undefined) pruneCacheAfterWrite();
   } catch (e) {
     console.warn('[Cache] Write error', e);
   }

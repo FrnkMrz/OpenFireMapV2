@@ -26,11 +26,6 @@
         connect-src 'self' https://pipeline.openfiremap.org https://raster-pilot.openfiremap.org http://localhost:* ws://localhost:* https://*.overpass-api.de https://overpass-api.de https://overpass.kumi.systems https://nominatim.openstreetmap.org;
     ">
 
-    <!-- SECURITY: Permissions-Policy -->
-    <meta http-equiv="Permissions-Policy"
-        content="accelerometer=(), camera=(), geolocation=(self), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()">
-
-
     <!-- Preconnect für Cloudflare R2 Pipeline (DNS- & TLS-Handshake vorziehen) -->
     <link rel="preconnect" href="https://pipeline.openfiremap.org" crossorigin>
 
@@ -665,7 +660,7 @@
                         </li>
                         <li>
                             <strong>Topographische Karte:</strong> Daten &copy; OpenStreetMap-Mitwirkende, SRTM |
-                            Darstellung &copy; <a href="http://opentopomap.org" target="_blank"
+                            Darstellung &copy; <a href="https://opentopomap.org" target="_blank"
                                 rel="noopener noreferrer"
                                 class="focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs">OpenTopoMap</a>
                             (CC-BY-SA).

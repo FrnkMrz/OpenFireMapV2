@@ -222,7 +222,7 @@ export const Config = {
       url: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
       attr:
         'Daten: &copy; <a href="https://openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>-Mitwirkende, SRTM | ' +
-        'Darstellung: &copy; <a href="http://opentopomap.org">OpenTopoMap</a> ' +
+        'Darstellung: &copy; <a href="https://opentopomap.org" target="_blank" rel="noopener noreferrer">OpenTopoMap</a> ' +
         '(<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)',
       textAttr: "© SRTM | Darstellung: © OpenTopoMap (CC BY-SA 3.0)",
       maxZoom: 17
