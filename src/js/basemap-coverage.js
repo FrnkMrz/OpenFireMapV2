@@ -1,9 +1,12 @@
-// Wann braucht die Ebene "OpenFireMap" eine Fremdkarte darunter? Immer, außer der Ausschnitt liegt ganz im
-// Deutschland-Umriss (500 m nach innen gepuffert): dann hat die eigene Karte überall Kacheln, CARTO lädt gar nicht.
-import { isRectInPolygon } from "./geometry.js";
-import { GERMANY_COVERAGE } from "./coverage/germany.js";
+// Wann braucht die Ebene "OpenFireMap" eine Fremdkarte darunter? Die Basiskarte ist ein Rechteck um Deutschland
+// (Bereich aus dem PMTiles-Kopf, reicht weit in die Nachbarländer). Liegt der Ausschnitt ganz darin, hat die eigene Karte
+// überall Kacheln und CARTO lädt gar nicht. Ohne bekannten Bereich bleibt die Fremdkarte immer darunter.
 
-/** @param {{south:number, west:number, north:number, east:number}} rect */
-export function needsUnderlay({ south, west, north, east }) {
-  return !isRectInPolygon(south, west, north, east, GERMANY_COVERAGE);
+/**
+ * @param {{south:number, west:number, north:number, east:number}} rect Kartenausschnitt
+ * @param {{south:number, west:number, north:number, east:number}|null} bounds Bereich der Basiskarte
+ */
+export function needsUnderlay(rect, bounds) {
+  if (!bounds) return true;
+  return !(rect.south >= bounds.south && rect.north <= bounds.north && rect.west >= bounds.west && rect.east <= bounds.east);
 }

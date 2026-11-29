@@ -790,12 +790,12 @@ function clearVectorBasemap() {
 
 /**
  * Ebene "OpenFireMap": Vektorkarte (nachgeladen) in eigenem Pane über den Kacheln, die Fremdkarte (conf.underlay) nur,
- * solange der Ausschnitt nicht ganz in Deutschland liegt. Fehlt die Basiskarte, bleibt nur die Fremdkarte.
+ * solange der Ausschnitt über das Rechteck der Basiskarte hinausragt. Fehlt die Basiskarte, bleibt nur die Fremdkarte.
  */
 async function setVectorBaseLayer(key, conf) {
     const requestId = vectorRequestId;
     const underlay = createBaseTileLayer(conf.underlay);
-    underlay.options.attribution = undefined; // Quellenangabe kommt von der Vektor-Ebene (conf.attr), OSM nicht doppelt
+    underlay.options.attribution = conf.underlayAttr; // nur CARTO; OSM steht schon bei der Vektor-Ebene (conf.attr)
     activeUnderlayLayer = underlay;
     activeBaseTileLayer = underlay;
     stopActiveBaseTileMonitor = monitorTileErrors(underlay, {
@@ -833,7 +833,7 @@ async function setVectorBaseLayer(key, conf) {
 
     const sync = () => {
         const b = State.map.getBounds();
-        const need = mod.needsUnderlay({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() });
+        const need = mod.needsUnderlay({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() }, created.bounds);
         const has = State.map.hasLayer(underlay);
         if (need && !has) underlay.addTo(State.map);
         else if (!need && has) State.map.removeLayer(underlay);
