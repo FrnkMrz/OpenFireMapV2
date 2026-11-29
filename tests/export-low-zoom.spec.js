@@ -5,11 +5,11 @@ import { test, expect } from './helpers/fixtures.mjs';
 
 const HYDRANT = { type: 'node', id: 1, lat: 49.555, lon: 11.35, tags: { emergency: 'fire_hydrant' } };
 
-async function prepare(page, overpass) {
+async function prepare(page, overpass, position = [49.555, 11.35]) {
     // Pipeline nicht erreichbar -> Overpass-Weg; Overpass über die Testantwort
     await page.route('**/pipeline.openfiremap.org/**', (route) => route.abort());
     await page.route('**/api/interpreter', overpass);
-    await page.goto('/?lang=de#14/49.555/11.35/voyager');
+    await page.goto(`/?lang=de#14/${position[0]}/${position[1]}/voyager`);
     await page.waitForFunction(() => window.State && window.State.map);
     await page.locator('#export-btn-trigger').click();
     await page.locator('#select-view-btn').click();
@@ -80,6 +80,22 @@ test.describe('Export bei Zoom 14', () => {
             const text = (await import('node:fs')).readFileSync(path, 'utf8');
             expect(text).toContain(contains);
         });
+    }
+});
+
+test('GPX und CSV übernehmen Null-Koordinaten', async ({ page }) => {
+    const hydrant = { ...HYDRANT, lat: 0, lon: 0 };
+    await page.route('**/nominatim.openstreetmap.org/reverse?**', (route) => route.fulfill({ json: { address: { city: 'Testort' } } }));
+    await prepare(page, route => route.fulfill({ json: { elements: [hydrant] } }), [0, 0]);
+    for (const [button, contents] of [['#gpx-btn', /<wpt lat="0" lon="0">/], ['#csv-btn', /;"0";"0";/]]) {
+        if (!(await page.locator('#export-menu').isVisible())) await page.locator('#export-btn-trigger').click();
+        await page.locator(button).click();
+        await page.locator('#export-confirm-title').fill('Testexport');
+        const download = page.waitForEvent('download');
+        await page.locator('#export-confirm-ok').click();
+        const path = await (await download).path();
+        const text = (await import('node:fs')).readFileSync(path, 'utf8');
+        expect(text).toMatch(contents);
     }
 });
 

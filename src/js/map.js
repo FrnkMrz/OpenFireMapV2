@@ -8,6 +8,7 @@
 import { State } from './state.js';
 import { readLocalPreference } from './local-preferences.js';
 import { Config } from './config.js';
+import { getElementLatLon } from './geometry.js';
 import { t } from './i18n.js';
 import { fetchBoundaryData, fetchOSMData, retryPoiDelta } from './api.js';
 import { isPipelineEligible, lon2tile, lat2tile, computeQueryZoom, isBoundaryElement } from './pipeline.js';
@@ -938,13 +939,6 @@ function isFireStation(element) {
     return (t.amenity === 'fire_station' || t.building === 'fire_station');
 }
 
-function getElementLatLon(el) {
-    const lat = el.lat ?? el.center?.lat;
-    const lon = el.lon ?? el.center?.lon;
-    if (typeof lat !== 'number' || typeof lon !== 'number') return null;
-    return { lat, lon };
-}
-
 /**
  * Haversine-Distanz in Metern.
  * Genau genug für 150 m Cluster-Radius.
@@ -1077,8 +1071,6 @@ function clusterFireStations(rawElements, radiusMeters = 150) {
         const newLat = sumLat / count;
         const newLon = sumLon / count;
 
-        // Wichtig: Wir setzen lat/lon direkt, damit der bestehende Render-Code
-        // (el.lat || el.center?.lat) einfach funktioniert.
         master.lat = newLat;
         master.lon = newLon;
 
@@ -1447,9 +1439,9 @@ export function renderMarkers(elements, zoom, { isPartial = false } = {}) {
         const id = osmKey(el); // Stabiler Key: type:id
 
         // --- A. Datenvalidierung ---
-        const lat = el.lat || el.center?.lat;
-        const lon = el.lon || el.center?.lon;
-        if (!lat || !lon) return;
+        const position = getElementLatLon(el);
+        if (!position) return;
+        const { lat, lon } = position;
 
         // --- B. Typ-Bestimmung ---
         const isStation = tags.amenity === 'fire_station' || tags.building === 'fire_station';

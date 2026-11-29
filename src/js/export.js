@@ -16,7 +16,7 @@ import { fetchDataForExport } from "./api.js";
 import { waitForPendingBuffers, isBoundaryElement } from "./pipeline.js";
 import { t, getLang } from "./i18n.js";
 import { showNotification, hideNotification, toggleExportMenu } from "./ui.js";
-import { rectSizeKm, isRectWithinKm, clampOffsetToKm } from "./geometry.js";
+import { rectSizeKm, isRectWithinKm, clampOffsetToKm, getElementLatLon } from "./geometry.js";
 import { cancelSelectionMode } from "./map.js";
 import { getHydrantMarkerType, getWaterMarkerKind } from "./marker-symbols.js";
 import { jsPDF } from "jspdf";
@@ -64,13 +64,6 @@ function isFireStation(el) {
     tags &&
     (tags.amenity === "fire_station" || tags.building === "fire_station")
   );
-}
-
-function getLatLon(el) {
-  const lat = el?.lat ?? el?.center?.lat;
-  const lon = el?.lon ?? el?.center?.lon;
-  if (typeof lat !== "number" || typeof lon !== "number") return null;
-  return { lat, lon };
 }
 
 function elementKey(el) {
@@ -154,7 +147,7 @@ function preprocessElementsForExport(
     const masterKey = elementKey(master);
     if (processed.has(masterKey)) continue;
 
-    const masterPos = getLatLon(master);
+    const masterPos = getElementLatLon(master);
     if (!masterPos) {
       // Ohne Position macht Clustering keinen Sinn.
       processed.add(masterKey);
@@ -179,7 +172,7 @@ function preprocessElementsForExport(
       const candKey = elementKey(cand);
       if (processed.has(candKey)) continue;
 
-      const candPos = getLatLon(cand);
+      const candPos = getElementLatLon(cand);
       if (!candPos) continue;
 
       if (distanceMeters(masterPos, candPos) < radiusM) {
@@ -272,10 +265,9 @@ export function setExportColorMode(mode) {
 
 /**
  * Setzt die Ziel-Zoomstufe für den PNG-Export.
- * Topo-Layer: maximale Zoomstufe ist begrenzt (Tile-Verfügbarkeit).
  */
-export function setExportZoom(z) {
-  if (exportLayerKey() === "topo" && z > 17) return;
+export function setExportZoom(zoom) {
+  const z = exportTileZoom(zoom, Config.layers[exportLayerKey()]);
   State.exportZoomLevel = z;
   document.querySelectorAll(".zoom-btn").forEach((b) => {
     b.classList.remove(
@@ -488,6 +480,13 @@ function escapeXML(str) {
   });
 }
 
+function pointsInBounds(elements, bounds) {
+  return elements.flatMap((element) => {
+    const point = getElementLatLon(element);
+    return point && bounds.contains(L.latLng(point.lat, point.lon)) ? [{ element, ...point }] : [];
+  });
+}
+
 /**
  * Exportiert alle relevanten Punkte im ausgewählten Ausschnitt als GPX-Waypoints.
  * WICHTIG: Für Konsistenz mit der Karte werden Feuerwachen vorab geclustert (150 m),
@@ -498,12 +497,7 @@ export async function exportAsGPX() {
     const bounds = State.selection.finalBounds || State.map.getBounds();
     assertExportArea(bounds);
     const elementsForExport = await loadElementsForListExport(bounds);
-    const pointsToExport = elementsForExport.filter((el) => {
-      const lat = el.lat || el.center?.lat;
-      const lon = el.lon || el.center?.lon;
-      if (!lat || !lon) return false;
-      return bounds.contains(L.latLng(lat, lon));
-    });
+    const pointsToExport = pointsInBounds(elementsForExport, bounds);
 
     if (pointsToExport.length === 0) {
       showNotification(t("no_objects"), 3000, 'warning');
@@ -527,7 +521,7 @@ export async function exportAsGPX() {
       '<gpx version="1.1" creator="OpenFireMap V2" xmlns="http://www.topografix.com/GPX/1/1">\n';
     gpx += `  <metadata><name>${escapeXML(displayTitle || "Hydranten Export")}</name><copyright author="OpenStreetMap contributors"><license>https://www.openstreetmap.org/copyright</license></copyright><time>${new Date().toISOString()}</time></metadata>\n`;
 
-    pointsToExport.forEach((el) => {
+    pointsToExport.forEach(({ element: el, lat, lon }) => {
       const tags = el.tags || {};
       const isStation =
         tags.amenity === "fire_station" || tags.building === "fire_station";
@@ -560,7 +554,7 @@ export async function exportAsGPX() {
         desc.push(`${k}: ${v}`);
       }
 
-      gpx += `  <wpt lat="${el.lat || el.center.lat}" lon="${el.lon || el.center.lon}">\n`;
+      gpx += `  <wpt lat="${lat}" lon="${lon}">\n`;
       gpx += `    <name>${escapeXML(name)}</name>\n`;
       gpx += `    <desc>${escapeXML(desc.join("\n"))}</desc>\n`;
       gpx += `    <sym>${isStation ? "Fire Station" : "Hydrant"}</sym>\n`;
@@ -621,12 +615,7 @@ export async function exportAsCSV() {
     const bounds = State.selection.finalBounds || State.map.getBounds();
     assertExportArea(bounds);
     const elementsForExport = await loadElementsForListExport(bounds);
-    const pointsToExport = elementsForExport.filter((el) => {
-      const lat = el.lat || el.center?.lat;
-      const lon = el.lon || el.center?.lon;
-      if (!lat || !lon) return false;
-      return bounds.contains(L.latLng(lat, lon));
-    });
+    const pointsToExport = pointsInBounds(elementsForExport, bounds);
 
     if (pointsToExport.length === 0) {
       showNotification(t("no_objects"), 3000, 'warning');
@@ -667,7 +656,7 @@ export async function exportAsCSV() {
 
     const rows = [headers.map(escapeCSV).join(";")];
 
-    pointsToExport.forEach((el) => {
+    pointsToExport.forEach(({ element: el, lat, lon }) => {
       const tags = el.tags || {};
       const isStation = tags.amenity === "fire_station" || tags.building === "fire_station";
       const isHydrant = tags.emergency && [
@@ -686,8 +675,6 @@ export async function exportAsCSV() {
 
       const name = tags.name || "";
       const ref = tags.ref || "";
-      const lat = el.lat || el.center?.lat || "";
-      const lon = el.lon || el.center?.lon || "";
       const diameter = tags["fire_hydrant:diameter"] || tags.diameter || "";
       const pressure = tags["fire_hydrant:pressure"] || tags.pressure || "";
       const flow = tags["fire_hydrant:flow"] || tags.flow || "";
@@ -825,11 +812,96 @@ export function drawExportTiles(ctx, tiles, { startTileX, startTileY, left, top 
   }
 }
 
-async function generateMapCanvas() {
-  console.log("=== EXPORT RENDER START ===");
+export function exportTileZoom(zoom, layer) {
+  return Math.min(zoom, layer.maxZoom ?? Infinity, layer.maxNativeZoom ?? Infinity);
+}
 
-  State.controllers.export = new AbortController();
-  const signal = State.controllers.export.signal;
+export function exportCanvasLayout(width, height, format) {
+  const margin = 40;
+  const bannerH = 170;
+  const footerH = 60;
+  const horizontalSpace = 2 * margin;
+  const verticalSpace = 2 * margin + bannerH + footerH;
+
+  if (format === "a4l" || format === "a4p") {
+    const ratio = format === "a4l" ? 297 / 210 : 210 / 297;
+    const pageHeight = Math.max(height + verticalSpace, (width + horizontalSpace) / ratio);
+    width = pageHeight * ratio - horizontalSpace;
+    height = pageHeight - verticalSpace;
+  }
+
+  const mapWidth = Math.round(width);
+  const mapHeight = Math.round(height);
+  return {
+    margin, bannerH, footerH, mapWidth, mapHeight,
+    mapTop: margin + bannerH,
+    totalWidth: mapWidth + horizontalSpace,
+    totalHeight: mapHeight + verticalSpace,
+  };
+}
+
+function loadExportTiles(tiles, layer, pixelRatio, signal) {
+  signal.throwIfAborted();
+  const concurrency = 6;
+  const subdomains = layer.subdomains?.length ? layer.subdomains : ["a", "b", "c"];
+  const active = new Set();
+  const results = [];
+  let index = 0;
+
+  return new Promise((resolve, reject) => {
+    const cleanup = (image) => {
+      image.onload = null;
+      image.onerror = null;
+      active.delete(image);
+    };
+    const abort = () => {
+      for (const image of active) {
+        cleanup(image);
+        image.removeAttribute("src");
+      }
+      reject(signal.reason);
+    };
+
+    const next = () => {
+      if (index === tiles.length && active.size === 0) {
+        signal.removeEventListener("abort", abort);
+        if (results.length === 0) reject(new Error(t("basemap_unavailable")));
+        else resolve(results);
+        return;
+      }
+      while (active.size < concurrency && index < tiles.length) {
+        const item = tiles[index++];
+        const subdomain = subdomains[Math.abs(item.x + item.y) % subdomains.length];
+        const url = layer.url
+          .replace("{s}", subdomain)
+          .replace("{z}", item.z)
+          .replace("{x}", item.x)
+          .replace("{y}", item.y)
+          .replace("{r}", pixelRatio === 2 ? "@2x" : "");
+        const image = new Image();
+        active.add(image);
+        image.crossOrigin = "anonymous";
+        image.onload = () => {
+          cleanup(image);
+          results.push({ ...item, img: image });
+          next();
+        };
+        image.onerror = () => {
+          cleanup(image);
+          console.warn("Tile error", url);
+          next();
+        };
+        image.src = url;
+      }
+    };
+
+    signal.addEventListener("abort", abort, { once: true });
+    next();
+  });
+}
+
+async function generateMapCanvas(signal) {
+  console.log("=== EXPORT RENDER START ===");
 
   // 1. UI UPDATE
   const exportMenu = document.getElementById("export-menu");
@@ -848,7 +920,9 @@ async function generateMapCanvas() {
   setStatus(t("locating"));
 
   // 2. PARAMETER
-  const targetZoom = State.exportZoomLevel;
+  const layerKey = exportLayerKey();
+  const layerConf = Config.layers[layerKey];
+  const targetZoom = exportTileZoom(State.exportZoomLevel, layerConf);
   const bounds = State.selection.finalBounds || State.map.getBounds();
   assertExportArea(bounds);
 
@@ -868,7 +942,7 @@ async function generateMapCanvas() {
     let waitCycles = 0;
     const MAX_WAIT_CYCLES = 50;
     while (State.isFetchingData && waitCycles < MAX_WAIT_CYCLES) {
-      if (signal?.aborted) throw new DOMException('Export wurde abgebrochen.', 'AbortError');
+      signal.throwIfAborted();
       setStatus(`${t("loading_data") || "Lade Daten..."} (Warte auf Karte)`);
       await new Promise(r => setTimeout(r, 100));
       waitCycles++;
@@ -877,6 +951,7 @@ async function generateMapCanvas() {
       console.warn("Export: Timeout beim Warten auf Hintergrund-Ladevorgang der Karte. Fahre mit verfügbaren Daten fort.");
     }
     await waitForPendingBuffers({ signal, timeoutMs: 5000 });
+    signal.throwIfAborted();
 
     // Liegt der gewünschte Export-Ausschnitt VOLLSTÄNDIG innerhalb der BBox,
     // die die App zuletzt für die Darstellung geladen hat?
@@ -925,6 +1000,7 @@ async function generateMapCanvas() {
   } else {
     showNotification(`Export: ${elementsForExport.length} Objekte (aus Cache).`, 2000, 'info');
   }
+  signal.throwIfAborted();
   console.log("Final export elements count:", elementsForExport.length);
 
   const nw = bounds.getNorthWest();
@@ -941,16 +1017,16 @@ async function generateMapCanvas() {
         ? State.selection.finalBounds
         : State.map.getBounds();
       const center = searchBounds.getCenter();
-      displayTitle = await fetchLocationTitle(center.lat, center.lng);
+      displayTitle = await fetchLocationTitle(center.lat, center.lng, signal);
     } catch { /* ignore */ }
+    signal.throwIfAborted();
   }
 
   // 4. GRÖSSE BERECHNEN (Präzise Pixel-Mathe für exakte Export-Proportionen)
-  const margin = 40;
-  const footerH = 60;
-
-  let exactMapW = (lon2tile(se.lng, targetZoom) - lon2tile(nw.lng, targetZoom)) * 256;
-  let exactMapH = (lat2tile(se.lat, targetZoom) - lat2tile(nw.lat, targetZoom)) * 256;
+  const exactMapW = (lon2tile(se.lng, targetZoom) - lon2tile(nw.lng, targetZoom)) * 256;
+  const exactMapH = (lat2tile(se.lat, targetZoom) - lat2tile(nw.lat, targetZoom)) * 256;
+  const { margin, bannerH, footerH, mapWidth, mapHeight, mapTop, totalWidth, totalHeight } =
+    exportCanvasLayout(exactMapW, exactMapH, State.exportFormat);
 
   const tempCanvas = document.createElement("canvas");
   const tempCtx = tempCanvas.getContext("2d");
@@ -958,49 +1034,12 @@ async function generateMapCanvas() {
   const titleText = displayTitle || "Ort- und Hydrantenplan";
   const titleWidth = tempCtx.measureText(titleText).width;
 
-  // Der Kartenausschnitt muss exakt der Nutzerauswahl entsprechen. Eine
-  // künstliche Mindestbreite würde die Karte seitlich über den Ausschnitt hinaus
-  // erweitern und bei kleinen Auswahlen die Kopfzeile über die ganze Karte legen.
-  let mapWidth = exactMapW;
-  let mapHeight = exactMapH;
-
-  if (State.exportFormat !== "free") {
-    // A4 Proportion genau berechnen: 297/210 = ~1.4142857
-    const A4_RATIO = State.exportFormat === "a4l" ? 1.4142857 : 0.7070707;
-    // ratio = totalWidth / totalHeight
-    // totalWidth = mapWidth + 2*margin
-    // totalHeight = mapHeight + 2*margin + footerH
-    let testTotalW = mapWidth + 2 * margin;
-    let testTotalH = testTotalW / A4_RATIO;
-    let testMapH = testTotalH - 2 * margin - footerH;
-
-    if (testMapH < mapHeight) {
-      // Box war höher als erlaubt -> Höhe bestimmt die Breite
-      testTotalH = mapHeight + 2 * margin + footerH;
-      testTotalW = testTotalH * A4_RATIO;
-      mapWidth = testTotalW - 2 * margin;
-    } else {
-      mapHeight = testMapH;
-    }
-  }
-
-  mapWidth = Math.round(mapWidth);
-  mapHeight = Math.round(mapHeight);
-
-  // Kopfzeile und Karte liegen untereinander. Zuvor lag die Kopfzeile über der
-  // Karte; bei Kartenhöhen unter 170 px war deshalb nur noch die Überschrift zu sehen.
-  const bannerH = 170;
-  const totalWidth = mapWidth + margin * 2;
-  const totalHeight = margin + bannerH + mapHeight + footerH + margin;
-  const mapTop = margin + bannerH;
-
   // Zentrum der Auswahl in WebMercator
   const centerTileX = (lon2tile(nw.lng, targetZoom) + lon2tile(se.lng, targetZoom)) / 2;
   const centerTileY = (lat2tile(nw.lat, targetZoom) + lat2tile(se.lat, targetZoom)) / 2;
 
   // Doppelte Auflösung (@2x-Kacheln), wenn die Ebene sie anbietet und der Canvas klein genug bleibt.
   // Gezeichnet wird weiter in logischen Pixeln (ctx.scale), Kacheln, Marker und Schrift werden dadurch schärfer.
-  const layerConf = Config.layers[exportLayerKey()];
   const pixelRatio = getExportPixelRatio(layerConf, totalWidth, totalHeight);
 
   // Logischer Kachel-Startpunkt dieses Canvas-Ausschnitts, auf ganze Geräte-Pixel gelegt (sonst helle Nähte, s. snapTileOrigin)
@@ -1012,8 +1051,8 @@ async function generateMapCanvas() {
   // Kacheln, die tatsächlich heruntergeladen werden müssen (Integer-Index)
   const tileX1 = Math.floor(startTileX);
   const tileY1 = Math.floor(startTileY);
-  const tileX2 = Math.floor(endTileX);
-  const tileY2 = Math.floor(endTileY);
+  const tileX2 = Math.ceil(endTileX) - 1;
+  const tileY2 = Math.ceil(endTileY) - 1;
 
   const mPerPx =
     (Math.cos((bounds.getCenter().lat * Math.PI) / 180) *
@@ -1031,6 +1070,7 @@ async function generateMapCanvas() {
 
   // Kurzer Timeout, damit das UI den Status aktualisieren kann, bevor der Main Thread blockiert
   await new Promise(resolve => setTimeout(resolve, 50));
+  signal.throwIfAborted();
 
   const canvas = document.createElement("canvas");
   canvas.width = totalWidth * pixelRatio;
@@ -1051,66 +1091,8 @@ async function generateMapCanvas() {
     }
   }
 
-  // Parallel laden (Limit concurrency)
-  const CONCURRENCY = 6;
-  let active = 0;
-
-  const results = []; // {x, y, img}
-
-  await new Promise((resolve, reject) => {
-    const next = () => {
-      if (signal.aborted) {
-        reject(new Error("Aborted"));
-        return;
-      }
-      if (tileQueue.length === 0 && active === 0) {
-        resolve();
-        return;
-      }
-      while (active < CONCURRENCY && tileQueue.length > 0) {
-        const item = tileQueue.shift();
-        active++;
-        const subdomains = Array.isArray(layerConf?.subdomains) && layerConf.subdomains.length > 0
-          ? layerConf.subdomains
-          : ["a", "b", "c"];
-        const sSub = subdomains[Math.abs(item.x + item.y) % subdomains.length];
-        let url;
-        if (layerConf?.url.includes("{s}")) {
-          url = layerConf.url
-            .replace("{s}", sSub)
-            .replace("{z}", item.z)
-            .replace("{x}", item.x)
-            .replace("{y}", item.y)
-            .replace("{r}", pixelRatio === 2 ? "@2x" : "");
-        } else {
-          // Layer ohne Subdomains, z.B. ArcGIS Satellite
-          url = layerConf.url
-            .replace("{z}", item.z)
-            .replace("{x}", item.x)
-            .replace("{y}", item.y)
-            .replace("{r}", pixelRatio === 2 ? "@2x" : "");
-        }
-
-        // Caching für Tiles nicht nötig für Export
-        const img = new Image();
-        img.crossOrigin = "anonymous";
-        img.onload = () => {
-          results.push({ ...item, img });
-          active--;
-          next();
-        };
-        img.onerror = () => {
-          console.warn("Tile error", url);
-          active--;
-          next();
-        };
-        img.src = url;
-      }
-    };
-    next();
-  });
-
-  if (signal.aborted) throw new Error("Export abgebrochen");
+  const results = await loadExportTiles(tileQueue, layerConf, pixelRatio, signal);
+  signal.throwIfAborted();
 
   // Nur innerhalb der eigentlichen Karte zeichnen (schützt Rand & Header vor Kacheln/Icons)
   ctx.save();
@@ -1129,8 +1111,8 @@ async function generateMapCanvas() {
     mapTop * pixelRatio,
     mapWidth * pixelRatio,
     mapHeight * pixelRatio,
-    Config.exportPrintTone?.[exportLayerKey()],
-    State.exportColorMode === "bw" ? monochromeToneFor(Config.exportMonochrome, exportLayerKey()) : null,
+    Config.exportPrintTone?.[layerKey],
+    State.exportColorMode === "bw" ? monochromeToneFor(Config.exportMonochrome, layerKey) : null,
   );
 
   // 8. OVERLAYS ZEICHNEN
@@ -1155,8 +1137,8 @@ async function generateMapCanvas() {
       });
 
       ctx.beginPath();
-      ctx.strokeStyle = (exportLayerKey() === 'satellite') ? Config.colors.boundsSatellite : Config.colors.bounds;
-      ctx.lineWidth = (exportLayerKey() === 'satellite') ? 3 : 1;
+      ctx.strokeStyle = (layerKey === 'satellite') ? Config.colors.boundsSatellite : Config.colors.bounds;
+      ctx.lineWidth = (layerKey === 'satellite') ? 3 : 1;
       ctx.setLineDash([10, 10]);
       ctx.moveTo(coords[0][0], coords[0][1]);
       for (let i = 1; i < coords.length; i++) ctx.lineTo(coords[i][0], coords[i][1]);
@@ -1170,8 +1152,9 @@ async function generateMapCanvas() {
   for (const el of elementsForExport) {
     if (isBoundaryElement(el)) continue; // Schon gemalt
 
-    const lat = el.lat || el.center?.lat;
-    const lon = el.lon || el.center?.lon;
+    const point = getElementLatLon(el);
+    if (!point) continue;
+    const { lat, lon } = point;
 
     const tx = (lon2tile(lon, targetZoom) - originTileX) * 256 + margin;
     const ty = (lat2tile(lat, targetZoom) - originTileY) * 256 + mapTop;
@@ -1232,7 +1215,7 @@ async function generateMapCanvas() {
   ctx.fillStyle = "#64748b";
   ctx.fillText(OSM_DATA_ATTRIBUTION, centerX, margin + 123, mapWidth - 24);
   ctx.fillText(
-    Config.layers[exportLayerKey()].textAttr || "",
+    layerConf.textAttr || "",
     centerX,
     margin + 146,
     mapWidth - 24,
@@ -1284,9 +1267,8 @@ async function generateMapCanvas() {
 // -----------------------------------------------------------
 // EXPORT IMPL: PNG
 // -----------------------------------------------------------
-export async function exportAsPNG() {
-  try {
-    const { canvas, filename } = await generateMapCanvas();
+export function exportAsPNG() {
+  return runImageExport(({ canvas, filename }) => {
     const statusEl = document.querySelector(".exporting-active");
     if (statusEl) statusEl.innerText = "Speichere PNG...";
 
@@ -1301,21 +1283,14 @@ export async function exportAsPNG() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-
-    toggleExportMenu();
-    showNotification("Download gestartet (PNG)!", 3000, 'success');
-
-  } catch (e) {
-    handleExportError(e);
-  }
+  }, "Download gestartet (PNG)!");
 }
 
 // -----------------------------------------------------------
 // EXPORT IMPL: PDF
 // -----------------------------------------------------------
-export async function exportAsPDF() {
-  try {
-    const { canvas, filename } = await generateMapCanvas();
+export function exportAsPDF() {
+  return runImageExport(({ canvas, filename }) => {
     const statusEl = document.querySelector(".exporting-active");
     if (statusEl) statusEl.innerText = "Erstelle PDF...";
 
@@ -1361,22 +1336,31 @@ export async function exportAsPDF() {
 
     // 4. Speichern
     pdf.save(`${filename}.pdf`);
-
-    toggleExportMenu();
-    showNotification("Download gestartet (PDF)!", 3000, 'success');
-
-  } catch (e) {
-    handleExportError(e);
-  }
+  }, "Download gestartet (PDF)!");
 }
 
-function handleExportError(e) {
-  console.error("EXPORT FEHLER:", e);
-  showNotification("FEHLER: " + e.message, 8000, 'error');
-  setTimeout(() => {
-    document.getElementById("export-progress").classList.add("hidden");
-    document.getElementById("export-setup").classList.remove("hidden");
-  }, 5000);
+async function runImageExport(download, message) {
+  cancelExport();
+  const controller = new AbortController();
+  State.controllers.export = controller;
+  try {
+    const result = await generateMapCanvas(controller.signal);
+    controller.signal.throwIfAborted();
+    download(result);
+    toggleExportMenu();
+    showNotification(message, 3000, 'success');
+  } catch (error) {
+    if (State.controllers.export === controller && !controller.signal.aborted && error?.name !== "AbortError") {
+      console.error("EXPORT FEHLER:", error);
+      showNotification("FEHLER: " + error.message, 8000, 'error');
+    }
+  } finally {
+    if (State.controllers.export === controller) {
+      State.controllers.export = null;
+      document.getElementById("export-progress")?.classList.add("hidden");
+      document.getElementById("export-setup")?.classList.remove("hidden");
+    }
+  }
 }
 
 // ... (Code davor bleibt unverändert)
@@ -1406,10 +1390,11 @@ export function initSelectionLogic() {
 /**
  * Holt den Ortsnamen für eine Koordinate (z.B. für den Export-Titel).
  */
-export async function fetchLocationTitle(lat, lon) {
+export async function fetchLocationTitle(lat, lon, signal) {
   try {
     const res = await fetch(
-      `${Config.nominatimUrl}/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18`
+      `${Config.nominatimUrl}/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18`,
+      { signal },
     );
     const d = await res.json();
     const addr = d.address || {};
@@ -1417,7 +1402,7 @@ export async function fetchLocationTitle(lat, lon) {
     const suburb = addr.suburb || addr.neighbourhood || addr.hamlet || "";
     return city ? (suburb ? `${city} - ${suburb}` : city) : "";
   } catch (e) {
-    console.warn("Reverse Geocoding failed", e);
+    if (!signal?.aborted) console.warn("Reverse Geocoding failed", e);
     return "";
   }
 }

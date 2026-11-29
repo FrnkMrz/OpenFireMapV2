@@ -247,3 +247,11 @@ export function clampOffsetToKm(dLat, dLng, lat, maxKm) {
   const f = maxKm / longest;
   return { dLat: dLat * f, dLng: dLng * f, clamped: true };
 }
+
+
+// OSM-Knoten tragen Koordinaten direkt, Wege und Relationen oft unter center.
+export function getElementLatLon(element) {
+  const lat = element?.lat ?? element?.center?.lat;
+  const lon = element?.lon ?? element?.center?.lon;
+  return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+}
