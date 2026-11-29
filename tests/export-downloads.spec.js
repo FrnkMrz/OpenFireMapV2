@@ -13,7 +13,15 @@ const BENCH = {
 
 async function prepare(page) {
     await page.route('**/pipeline.openfiremap.org/**', (route) => route.abort());
-    await page.route('**/api/interpreter', route => route.fulfill({ json: { elements: [HYDRANT, BENCH] } }));
+    await page.addInitScript(elements => {
+        const fetchImpl = window.fetch.bind(window);
+        window.fetch = (url, options) => {
+            if (!String(url).endsWith('/api/interpreter')) return fetchImpl(url, options);
+            return Promise.resolve(new Response(JSON.stringify({ elements }), {
+                headers: { 'content-type': 'application/json' },
+            }));
+        };
+    }, [HYDRANT, BENCH]);
     await page.goto('/?lang=de#14/49.555/11.35/voyager');
     await page.locator('#export-btn-trigger').click();
     await page.locator('#select-view-btn').click();
