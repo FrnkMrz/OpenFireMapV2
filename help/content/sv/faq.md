@@ -100,7 +100,7 @@ Bara med uttryckligt tillstånd. Planerna är upphovsrättsskyddade. Lägg helst
 
 ### Kan jag använda räddningstjänstlagren i min egen karta? {#overlay}
 
-Ja, med överlägget. Information finns på [överläggssidan](/overlay/).
+Ja, med överlägget. Information finns på [överläggssidan](/overlay/). Rasteröverlägget finns bara för Tyskland, Österrike, Schweiz, Luxemburg och Liechtenstein. Det är inte tillgängligt utanför dessa fem länder.
 
 ## Projekt och juridik {#projekt}
 

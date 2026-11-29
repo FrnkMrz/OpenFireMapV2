@@ -167,7 +167,7 @@
   "faq.q6": "Är det här en officiell brandkarta?",
   "faq.a6": "Nej. OpenFireMap är ett privat, icke-kommersiellt projekt baserat på OpenStreetMap. Det samarbetar inte officiellt med någon myndighet eller brandkår.",
   "faq.q7": "Hur får jag in räddningstjänstlagren i min egen karta?",
-  "faq.a7": "Med överlägget. <a href=\"/overlay/\">Överläggssidan</a> har en demo och PDF-guide. Kontakta oss för att aktivera din domän.",
+  "faq.a7": "Med överlägget. <a href=\"/overlay/\">Överläggssidan</a> har en demo och PDF-guide. Kontakta oss för att aktivera din domän. Rasteröverlägget finns bara för Tyskland, Österrike, Schweiz, Luxemburg och Liechtenstein. Det är inte tillgängligt utanför dessa fem länder.",
   "foot.about": "Räddningstjänstrelaterade objekt från OpenStreetMap. Ett icke-kommersiellt lärprojekt.",
   "foot.help": "Hjälp",
   "foot.first_steps": "Kom igång",

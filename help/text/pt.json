@@ -165,7 +165,7 @@
   "faq.q6": "É um mapa oficial dos bombeiros?",
   "faq.a6": "Não. O OpenFireMap é um projeto privado e sem fins comerciais, baseado no OpenStreetMap. Não trabalha oficialmente com autoridades nem corpos de bombeiros.",
   "faq.q7": "Como posso usar as camadas dos bombeiros no meu mapa?",
-  "faq.a7": "Use a sobreposição. A <a href=\"/overlay/\">página da sobreposição</a> tem uma demonstração e um guia PDF. Escreva-nos para ativar o seu domínio.",
+  "faq.a7": "Use a sobreposição. A <a href=\"/overlay/\">página da sobreposição</a> tem uma demonstração e um guia PDF. Escreva-nos para ativar o seu domínio. A sobreposição raster só está disponível para a Alemanha, a Áustria, a Suíça, o Luxemburgo e o Liechtenstein. Fora destes cinco países não está disponível.",
   "foot.about": "Objetos relacionados com bombeiros do OpenStreetMap. Projeto educativo sem fins comerciais.",
   "foot.help": "Ajuda",
   "foot.first_steps": "Começar",

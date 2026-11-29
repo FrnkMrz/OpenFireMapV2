@@ -100,7 +100,7 @@ Vain nimenomaisella luvalla. Kartat ovat tekijänoikeuden suojaamia. Lisää mie
 
 ### Voinko käyttää pelastustoimen tasoja omassa kartassani? {#overlay}
 
-Kyllä, peittotason avulla. Tiedot löytyvät [peittotasosivulta](/overlay/).
+Kyllä, peittotason avulla. Tiedot löytyvät [peittotasosivulta](/overlay/). Rasteripeittotaso on saatavilla vain Saksaan, Itävaltaan, Sveitsiin, Luxemburgiin ja Liechtensteiniin. Näiden viiden maan ulkopuolella sitä ei ole.
 
 ## Projekti ja oikeudelliset tiedot {#projekt}
 

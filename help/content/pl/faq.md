@@ -100,7 +100,7 @@ Tylko za wyraźną zgodą. Najlepiej dodawać dane sprawdzone osobiście w teren
 
 ### Czy mogę użyć warstw strażackich na własnej mapie? {#overlay}
 
-Tak, przez nakładkę. Zobacz [stronę nakładki](/overlay/).
+Tak, przez nakładkę. Zobacz [stronę nakładki](/overlay/). Nakładka rastrowa jest dostępna tylko dla Niemiec, Austrii, Szwajcarii, Luksemburga i Liechtensteinu. Poza tymi pięcioma krajami nie jest dostępna.
 
 ## Projekt i prawo {#projekt}
 

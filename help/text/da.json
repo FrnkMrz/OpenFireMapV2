@@ -165,7 +165,7 @@
   "faq.q6": "Er det et officielt brandkort?",
   "faq.a6": "Nej. OpenFireMap er et privat, ikke-kommercielt projekt baseret på OpenStreetMap. Det samarbejder ikke officielt med nogen myndighed eller brandvæsen.",
   "faq.q7": "Hvordan får jeg brandvæsenets lag ind i mit eget kort?",
-  "faq.a7": "Brug overlayet. <a href=\"/overlay/\">Overlay-siden</a> har en demo og en PDF-vejledning. Skriv til os for at få dit domæne aktiveret.",
+  "faq.a7": "Brug overlayet. <a href=\"/overlay/\">Overlay-siden</a> har en demo og en PDF-vejledning. Skriv til os for at få dit domæne aktiveret. Rasteroverlayet findes kun for Tyskland, Østrig, Schweiz, Luxembourg og Liechtenstein. Uden for disse fem lande er det ikke tilgængeligt.",
   "foot.about": "Brandrelaterede objekter fra OpenStreetMap. Et ikke-kommercielt læringsprojekt.",
   "foot.help": "Hjælp",
   "foot.first_steps": "Kom i gang",

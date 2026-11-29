@@ -167,7 +167,7 @@
   "faq.q6": "Is this an official fire service map?",
   "faq.a6": "No. OpenFireMap is a private, non-commercial project based on OpenStreetMap. It does not officially work with any authority or fire service.",
   "faq.q7": "How do I get the fire service layers into my own map?",
-  "faq.a7": "With the overlay. The <a href=\"/overlay/\">overlay page</a> has a demo and a PDF guide. To get your domain enabled, drop us a line.",
+  "faq.a7": "With the overlay. The <a href=\"/overlay/\">overlay page</a> has a demo and a PDF guide. To get your domain enabled, drop us a line. The raster overlay is only available for Germany, Austria, Switzerland, Luxembourg and Liechtenstein. It is not available outside these five countries.",
   "foot.about": "Fire service related objects from OpenStreetMap. A non-commercial learning project.",
   "foot.help": "Help",
   "foot.first_steps": "Get started",

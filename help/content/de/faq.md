@@ -100,7 +100,7 @@ Nur mit ausdrücklicher Erlaubnis. Solche Pläne sind urheberrechtlich geschütz
 
 ### Kann ich die Feuerwehr-Ebenen in meiner eigenen Karte nutzen? {#overlay}
 
-Ja, über das Overlay. Informationen dazu findest du auf der [Overlay-Seite](/overlay/).
+Ja, über das Overlay. Informationen dazu findest du auf der [Overlay-Seite](/overlay/). Das Raster-Overlay gibt es nur für Deutschland, Österreich, die Schweiz, Luxemburg und Liechtenstein. Außerhalb dieser fünf Länder ist es nicht verfügbar.
 
 ## Projekt und Recht {#projekt}
 

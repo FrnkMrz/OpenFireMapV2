@@ -100,7 +100,7 @@ Hanya dengan izin jelas. Peta tersebut dilindungi hak cipta. Sebaiknya tambahkan
 
 ### Dapatkah lapisan pemadam digunakan di peta saya? {#overlay}
 
-Bisa, dengan overlay. Informasi tersedia di [halaman overlay](/overlay/).
+Bisa, dengan overlay. Informasi tersedia di [halaman overlay](/overlay/). Overlay raster hanya tersedia untuk Jerman, Austria, Swiss, Luksemburg, dan Liechtenstein. Di luar kelima negara ini, overlay tersebut tidak tersedia.
 
 ## Proyek dan hukum {#projekt}
 

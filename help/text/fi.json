@@ -167,7 +167,7 @@
   "faq.q6": "Onko tämä virallinen pelastustoimen kartta?",
   "faq.a6": "Ei. OpenFireMap on yksityinen, voittoa tavoittelematon OpenStreetMapiin perustuva projekti. Se ei ole virallisesti yhteydessä viranomaisiin tai pelastuslaitoksiin.",
   "faq.q7": "Miten saan pelastustoimen tasot omaan karttaani?",
-  "faq.a7": "Peittotason avulla. <a href=\"/overlay/\">Peittotasosivulla</a> on esittely ja PDF-ohje. Ota yhteyttä, jos haluat sallia oman verkkotunnuksesi.",
+  "faq.a7": "Peittotason avulla. <a href=\"/overlay/\">Peittotasosivulla</a> on esittely ja PDF-ohje. Ota yhteyttä, jos haluat sallia oman verkkotunnuksesi. Rasteripeittotaso on saatavilla vain Saksaan, Itävaltaan, Sveitsiin, Luxemburgiin ja Liechtensteiniin. Näiden viiden maan ulkopuolella sitä ei ole.",
   "foot.about": "Pelastustoimeen liittyviä kohteita OpenStreetMapista. Voittoa tavoittelematon oppimisprojekti.",
   "foot.help": "Ohje",
   "foot.first_steps": "Aloitus",

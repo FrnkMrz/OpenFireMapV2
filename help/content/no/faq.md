@@ -100,7 +100,7 @@ Bare med uttrykkelig tillatelse. Slike planer er opphavsrettslig beskyttet. Legg
 
 ### Kan jeg bruke brannvesenlag i mitt eget kart? {#overlay}
 
-Ja, med overlay. Informasjon finnes på [overlay-siden](/overlay/).
+Ja, med overlay. Informasjon finnes på [overlay-siden](/overlay/). Rasteroverlayet finnes bare for Tyskland, Østerrike, Sveits, Luxembourg og Liechtenstein. Det er ikke tilgjengelig utenfor disse fem landene.
 
 ## Prosjekt og juridisk {#projekt}
 

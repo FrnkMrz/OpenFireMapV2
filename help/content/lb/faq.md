@@ -56,7 +56,7 @@ Zum Beispill bei enger Übung oder engem Rundgang. Fir Däitschland gëtt et e [
 ### Pläng vun der Gemeng kopéieren? {#plaene}
 Nëmme mat ausdrécklecher Erlaabnis. Nëmme selwer gesi Saachen androen.
 ### Pompjeesschichten an eegener Kaart benotzen? {#overlay}
-Jo, kuckt d'[Overlay-Säit](/overlay/).
+Jo, kuckt d'[Overlay-Säit](/overlay/). De Raster-Overlay gëtt et nëmme fir Däitschland, Éisträich, d’Schwäiz, Lëtzebuerg a Liechtenstein. Ausserhalb vun dëse fënnef Länner ass en net disponibel.
 
 ## Projet a Recht {#projekt}
 ### Offiziell Pompjeeskaart? {#offiziell}
