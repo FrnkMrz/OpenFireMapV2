@@ -12,115 +12,86 @@
  * veraltete Wasserentnahmestellen suggerieren könnte.
  */
 
-const CACHE_NAME = 'ofm-v16-static';
-// Nur wirklich statische Assets precachen (keine gehashten Bundles!)
-const ASSETS = [
-    '/',
-    '/index.html',
-    '/manifest.json'
-];
+const CACHE_NAME = 'ofm-v17-static';
+const APP_SHELL = '/index.html';
+const ASSETS = [APP_SHELL, '/manifest.json'];
+// Vite-Versionen haben einen achtstelligen Hash im Dateinamen direkt unter /assets/.
+const HASHED_ASSET = /^\/assets\/[^/]+-[\w-]{8}\.[\w.]+$/;
 
-self.addEventListener('install', (e) => {
-    e.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            // Safari-kompatibel: Promise.all statt allSettled
-            return Promise.all(
-                ASSETS.map(url =>
-                    cache.add(url).catch(err => {
-                        console.warn(`[SW] Failed to cache ${url}:`, err);
-                        return null;
-                    })
-                )
-            ).catch(err => {
-                console.warn('[SW] Install failed:', err);
-            });
-        })
-    );
-    self.skipWaiting();
-});
-
-self.addEventListener('activate', (e) => {
-    e.waitUntil(
-        caches.keys().then((keys) => {
-            return Promise.all(keys.map((key) => {
-                if (key !== CACHE_NAME) return caches.delete(key);
-            }));
-        })
-    );
-    self.clients.claim();
-});
-
-self.addEventListener('fetch', (e) => {
-    const url = new URL(e.request.url);
-
-    // Range-Requests und PMTiles/lokale Pipeline nie durch den Service Worker leiten
-    // (Verhindert den bekannten Safari/WebKit-Bug, bei dem der SW Range-Header verwirft)
-    if (e.request.headers.has('range') ||
-        url.pathname.endsWith('.pmtiles') ||
-        url.hostname === 'pipeline.openfiremap.org' ||
-        url.hostname === 'raster-pilot.openfiremap.org') {
-        return;
-    }
-
-    // API-Requests (Overpass/Nominatim/Tile-Server) nie cachen
-    if (url.hostname.includes('overpass') ||
-        url.hostname.includes('nominatim') ||
-        url.hostname.includes('openstreetmap') ||
-        url.hostname.includes('arcgisonline') ||
-        url.hostname.includes('cartocdn') ||
-        url.hostname.includes('maptiler')) {
-        return;
-    }
-
-    // Seitenaufrufe (index.html) immer zuerst aus dem Netz laden (network-first).
-    // Cache-first würde nach einem Deploy eine veraltete index.html liefern, die auf
-    // nicht mehr existierende gehashte Bundles verweist (404 → leere Karte, v.a. Safari).
-    if (e.request.mode === 'navigate') {
-        e.respondWith(
-            fetch(e.request).then((response) => {
-                // Nur die App-Hülle als Offline-Fallback ablegen. Andere Seitenaufrufe
-                // (z. B. /taginfo.json) dürfen den Eintrag '/index.html' nicht überschreiben.
-                const isAppShell = url.pathname === '/' || url.pathname === '/index.html';
-                if (isAppShell && response && response.status === 200) {
-                    const responseToCache = response.clone();
-                    caches.open(CACHE_NAME).then((cache) => {
-                        cache.put('/index.html', responseToCache);
-                    });
-                }
-                return response;
-            }).catch(() => caches.match('/index.html'))
-        );
-        return;
-    }
-
-    e.respondWith(
-        caches.match(e.request).then((cachedResponse) => {
-            if (cachedResponse) {
-                return cachedResponse;
+self.addEventListener('install', (event) => {
+    event.waitUntil((async () => {
+        const cache = await caches.open(CACHE_NAME);
+        await Promise.all(ASSETS.map(async (url) => {
+            try {
+                await cache.add(url);
+            } catch (error) {
+                console.warn(`[SW] Failed to cache ${url}:`, error);
             }
+        }));
+        await self.skipWaiting();
+    })());
+});
 
-            // Nicht im Cache -> holen und cachen (stale-while-revalidate)
-            return fetch(e.request).then((response) => {
-                // Nur erfolgreiche Responses cachen
-                if (!response || response.status !== 200 || response.type === 'error') {
-                    return response;
-                }
+self.addEventListener('activate', (event) => {
+    event.waitUntil((async () => {
+        const keys = await caches.keys();
+        await Promise.all(keys
+            .filter((key) => key !== CACHE_NAME && /^ofm-v\d+-static$/.test(key))
+            .map((key) => caches.delete(key)));
+        await self.clients.claim();
+    })());
+});
 
-                // Nur Same-Origin und JS/CSS/Fonts cachen
-                if (url.origin === location.origin &&
-                    (url.pathname.endsWith('.js') ||
-                        url.pathname.endsWith('.css') ||
-                        url.pathname.endsWith('.woff2') ||
-                        url.pathname.includes('/assets/'))) {
+async function fetchAndCache(request, cache, cacheKey, options) {
+    const response = await fetch(request, options);
+    if (cache && response.status === 200 && !response.redirected) {
+        try {
+            await cache.put(cacheKey, response.clone());
+        } catch (error) {
+            console.warn('[SW] Cache write failed:', error);
+        }
+    }
+    return response;
+}
 
-                    const responseToCache = response.clone();
-                    caches.open(CACHE_NAME).then((cache) => {
-                        cache.put(e.request, responseToCache);
-                    });
-                }
+self.addEventListener('fetch', (event) => {
+    const request = event.request;
+    const url = new URL(request.url);
 
-                return response;
-            });
-        })
-    );
+    // Keine fremden Kartenkacheln, API- oder Range-Abrufe abfangen. PMTiles brauchen unveränderte Range-Header.
+    if (request.method !== 'GET' || url.origin !== self.location.origin ||
+        request.headers.has('range') || url.pathname.endsWith('.pmtiles')) {
+        return;
+    }
+
+    if (request.mode === 'navigate') {
+        // Die Hauptkarte hat eine eigene App-Hülle. Unterseiten behalten ihren normalen Netzwerkfehler.
+        if (url.pathname !== '/' && url.pathname !== APP_SHELL) return;
+        event.respondWith((async () => {
+            const cache = await caches.open(CACHE_NAME).catch(() => null);
+            try {
+                return await fetchAndCache(request, cache, APP_SHELL);
+            } catch (error) {
+                const shell = await cache?.match(APP_SHELL).catch(() => undefined);
+                if (shell) return shell;
+                throw error;
+            }
+        })());
+        return;
+    }
+
+    if (url.pathname !== '/manifest.json' && !url.pathname.startsWith('/assets/') &&
+        !/\.(js|css|woff2)$/.test(url.pathname)) return;
+
+    const immutable = HASHED_ASSET.test(url.pathname);
+    const cache = caches.open(CACHE_NAME).catch(() => null);
+    const cached = cache.then((store) => store?.match(request)).catch(() => undefined);
+    // Gehashte Versionen bleiben nach einem Deploy eindeutig. Ungehashte Assets im Hintergrund auffrischen.
+    const update = cached.then(async (existing) => (
+        existing && immutable
+            ? existing
+            : fetchAndCache(request, await cache, request, immutable ? undefined : { cache: 'no-cache' })
+    ));
+    event.waitUntil(update.catch(() => {}));
+    event.respondWith(cached.then((existing) => existing || update));
 });
