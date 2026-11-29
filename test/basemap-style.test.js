@@ -76,7 +76,10 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
         expect(style.layers.some((l) => l.layout?.['icon-image'] === ONEWAY_ICON.id)).toBe(true);
         const lc = style.layers.find((l) => l.layout?.['icon-image'] === LEVEL_CROSSING_ICON.id);
         expect(lc?.filter).toEqual(['==', ['get', 'kind'], 'level_crossing']);
-        expect(lc.layout['icon-allow-overlap']).toBe(true);
+        // je Gleis ein Punkt: die Kreuze dürfen sich nicht überlagern (sonst drei Kreuze an einem Übergang) ...
+        expect(lc.layout['icon-allow-overlap']).toBe(false);
+        // ... und werden als oberste Symbol-Ebene vor allen Beschriftungen platziert
+        expect(style.layers.at(-1).id).toBe('level-crossings');
         expect(iconSvg(LEVEL_CROSSING_ICON.id)).toContain('<svg');
         expect(new Set(ICON_IDS).size).toBe(ICON_IDS.length);
     });

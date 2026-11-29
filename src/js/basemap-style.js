@@ -340,18 +340,6 @@ function labelLayers() {
     },
   });
 
-  // Bahnübergänge: Andreaskreuz, ab Zoom 15 immer sichtbar (Kollision mit Namen ignoriert, Gefahrenstelle für die Anfahrt)
-  out.push({
-    id: "level-crossings", type: "symbol", source: SRC, "source-layer": "pois", minzoom: Z(15),
-    filter: ["==", get("kind"), "level_crossing"],
-    layout: {
-      "icon-image": LEVEL_CROSSING_ICON.id,
-      "icon-size": size([[15, 0.9], [17, 1.2], [19, 1.5]]),
-      "icon-allow-overlap": true,
-      "icon-ignore-placement": true,
-    },
-  });
-
   out.push({
     id: "water-label-line", type: "symbol", source: SRC, "source-layer": "water", minzoom: Z(12),
     filter: ["all", ["has", "name"], ["==", ["geometry-type"], "LineString"], ["any", kindIn("river", "canal"), ["all", ["==", get("kind"), "stream"], [">=", ["zoom"], Z(15)]]]],
@@ -425,6 +413,22 @@ function labelLayers() {
       "text-max-width": 8,
     },
     paint: { "text-color": C.placeLabel, ...halo(1.8) },
+  });
+  // Bahnübergänge: Andreaskreuz, ab Zoom 15. OSM hat je Gleis einen eigenen Punkt (zweigleisig: zwei Kreuze wenige Meter
+  // auseinander, bei mehreren Gleisen entsprechend mehr); die Kreuze verdrängen sich deshalb gegenseitig, pro Übergang bleibt eines. Als oberste Symbol-Ebene
+  // werden sie zuerst platziert, Beschriftungen weichen ihnen aus (icon-ignore-placement: andere dürfen darüber, sie selbst
+  // aber nicht übereinander).
+  out.push({
+    id: "level-crossings", type: "symbol", source: SRC, "source-layer": "pois", minzoom: Z(15),
+    filter: ["==", get("kind"), "level_crossing"],
+    layout: {
+      "icon-image": LEVEL_CROSSING_ICON.id,
+      "icon-size": size([[15, 0.9], [17, 1.2], [19, 1.5]]),
+      "icon-allow-overlap": false,
+      "icon-ignore-placement": false,
+      // großzügiger Abstand: auch bei drei, vier Gleisen (bei Zoom 19 bis ~45 px auseinander) bleibt ein Kreuz je Übergang
+      "icon-padding": 24,
+    },
   });
   return out;
 }
