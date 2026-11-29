@@ -130,9 +130,9 @@ Legende: ✅ nur Stil · 🔶 braucht OFM-Pipeline-Daten · 🔴 braucht eigenen
 5. Gesperrte Wege (Poller, Anlieger) gestrichelt ✅ (Datenlage)
 6. Durchfahrtshöhe/-gewicht 🔴
 7. Rettungspunkte im Wald 🔶
-7a. Bahnhöfe und Haltepunkte hervorheben (Symbol und Name, Orientierung und Einsatzort) ✅ (POI `station`)
+7a. Bahnhöfe und Haltepunkte hervorheben (Symbol und Name, Orientierung und Einsatzort) ✅ (POI `station` und `halt`)
 7b. Bahnstrecken deutlich, auch Straßen-/S-/U-Bahn unterscheidbar (Oberleitung: Erdung vor Löscharbeiten) ✅
-7c. Bahnübergänge markieren (Anfahrt, Zugverkehr) ✅ (Datenlage prüfen: im Ausschnitt nur `tram_level_crossing` gesehen)
+7c. Bahnübergänge markieren (Anfahrt, Zugverkehr) ✅ (POI `level_crossing`); beschrankt/unbeschrankt 🔴 (Schranken-Angaben aus OSM fehlen im Protomaps-Schema)
 
 **Gefahren und Schutzbedarf**
 8. Pflegeheime, Behinderteneinrichtungen hervorheben ✅

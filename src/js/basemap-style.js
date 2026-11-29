@@ -7,7 +7,7 @@
 // Zoomstufen: Die Leaflet-Anbindung zeigt MapLibre eine Stufe tiefer als Leaflet (512-px-Kacheln). Alle Angaben unten sind
 // in Leaflet-Stufen (wie in der Adresse und der Zoom-Anzeige der App) geschrieben und werden mit Z() umgerechnet.
 
-import { POI_ICONS, ONEWAY_ICON } from "./basemap-icons.js";
+import { POI_ICONS, ONEWAY_ICON, LEVEL_CROSSING_ICON } from "./basemap-icons.js";
 
 const Z = (leafletZoom) => leafletZoom - 1;
 const SRC = "protomaps";
@@ -317,6 +317,18 @@ function labelLayers() {
       "icon-rotation-alignment": "map",
       "icon-keep-upright": false,
       "icon-padding": 2,
+    },
+  });
+
+  // Bahnübergänge: Andreaskreuz, ab Zoom 15 immer sichtbar (Kollision mit Namen ignoriert, Gefahrenstelle für die Anfahrt)
+  out.push({
+    id: "level-crossings", type: "symbol", source: SRC, "source-layer": "pois", minzoom: Z(15),
+    filter: ["==", get("kind"), "level_crossing"],
+    layout: {
+      "icon-image": LEVEL_CROSSING_ICON.id,
+      "icon-size": size([[15, 0.9], [17, 1.2], [19, 1.5]]),
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
     },
   });
 
