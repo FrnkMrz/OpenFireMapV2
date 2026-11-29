@@ -10,6 +10,8 @@
  * ==========================================================================================
  */
 
+import { readLocalPreference, writeLocalPreference } from './local-preferences.js';
+
 // Rechtsseiten (statisch, impressum/ und datenschutz/), Ziel der Links mit data-legal-page
 const LEGAL_PAGES = { imprint: '/impressum/', privacy: '/datenschutz/' };
 
@@ -32,7 +34,7 @@ function detectLangCode() {
   const urlLang = new URLSearchParams(window.location.search).get('lang');
   if (urlLang) return normalizeLang(urlLang);
 
-  const stored = localStorage.getItem('ofm_lang');
+  const stored = readLocalPreference('ofm_lang');
   if (stored) return normalizeLang(stored);
 
   const full = (navigator.language || navigator.userLanguage || DEFAULT_LANG).toLowerCase();
@@ -114,7 +116,7 @@ export async function setLang(code) {
   requestedLang = currentLang;
   currentDict = dict;
 
-  localStorage.setItem('ofm_lang', currentLang);
+  writeLocalPreference('ofm_lang', currentLang);
   updatePageLanguage();
   return true;
 }

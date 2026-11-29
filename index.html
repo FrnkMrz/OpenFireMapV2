@@ -17,6 +17,8 @@
     <!-- SECURITY: Content Security Policy (CSP) -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
+        base-uri 'self';
+        object-src 'none';
         script-src 'self';
         style-src 'self' 'unsafe-inline';
         img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de;

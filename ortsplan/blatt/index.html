@@ -11,6 +11,8 @@
     <!-- SECURITY: Content Security Policy (CSP). Nur die Pipeline-Domain (Karte, Daten) und Nominatim (Ortsname als Titel-Vorschlag). MapLibre braucht Worker aus blob: bzw. der eigenen Datei. -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
+        base-uri 'self';
+        object-src 'none';
         script-src 'self';
         style-src 'self' 'unsafe-inline';
         img-src 'self' data: blob:;

@@ -64,6 +64,17 @@ describe('Content Security Policy (index.html)', () => {
     });
 });
 
+describe('Basis-URLs und Objekteinbettungen', () => {
+    it.each([
+        'index.html', 'overlay/index.html', 'status/index.html', 'symbols/index.html',
+        'ortsplan/index.html', 'ortsplan/blatt/index.html',
+    ])('%s verwendet ausschließlich eigene Basis-URLs und sperrt Objekte', (file) => {
+        const csp = readCsp(readFileSync(resolve(__dirname, '..', file), 'utf8'));
+        expect(csp['base-uri']).toEqual(["'self'"]);
+        expect(csp['object-src']).toEqual(["'none'"]);
+    });
+});
+
 describe('stripDevOnlyCspSources (Produktions-Build)', () => {
     it('entfernt localhost-Quellen aus der CSP und lässt den Rest unverändert', () => {
         const built = stripDevOnlyCspSources(html);

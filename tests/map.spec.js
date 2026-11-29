@@ -21,6 +21,24 @@ test('has title and map container', async ({ page }) => {
     await expect(mapContainer).toBeVisible();
 });
 
+test('startet am verlinkten Ort mit gesperrtem Speicher und unbekannter Ebene', async ({ page }) => {
+    await page.addInitScript(() => {
+        Object.defineProperty(window, 'localStorage', {
+            get() { throw new DOMException('Speicher gesperrt', 'SecurityError'); },
+        });
+        Object.defineProperty(navigator, 'language', { value: 'de-DE' });
+    });
+    await gotoReady(page, '/#11/49.555/11.35/unknown');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+    await expect(page.locator('#btn-voyager')).toHaveAttribute('aria-pressed', 'true');
+    const center = await page.evaluate(() => window.State.map.getCenter());
+    expect(center.lat).toBeCloseTo(49.555);
+    expect(center.lng).toBeCloseTo(11.35);
+    await expect(page.locator('#cache-duration-select')).toHaveValue('168');
+    await page.locator('#cache-duration-select').selectOption('0', { force: true });
+    await expect(page.locator('#mobile-cache-duration-select')).toHaveValue('0');
+});
+
 test('Layer-Menü öffnet und schließt', async ({ page }) => {
     await gotoReady(page);
 
