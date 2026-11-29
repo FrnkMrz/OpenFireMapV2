@@ -44,7 +44,7 @@ Z [OpenStreetMap](https://www.openstreetmap.org/), gdzie wolontariusze dodają o
 
 ### Dlaczego mapa szybciej działa w Europie? {#schneller}
 
-Dane dla 45 krajów Europy są przygotowywane jako kafelki. W pozostałych miejscach używane jest Overpass API. Więcej w [Dane i aktualność](../data/#ladeweg).
+Dane dla 45 krajów Europy są przygotowywane jako kafelki. To samo dotyczy Japonii, Tajwanu, Malezji, Singapuru i Brunei. W pozostałych miejscach używane jest Overpass API. Więcej w [Dane i aktualność](../data/#ladeweg).
 
 ### Kiedy pojawi się nowy hydrant? {#neu}
 

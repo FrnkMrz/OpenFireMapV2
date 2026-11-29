@@ -14,7 +14,7 @@ Hydranty, vodní zdroje, hasičské stanice a defibrilátory přidává komunita
 
 Podle oblasti používá mapa jeden ze dvou způsobů:
 
-- **Připravené dlaždice:** Pro Německo, Rakousko, Švýcarsko, Lichtenštejnsko a Lucembursko a dalších 40 evropských zemí vytváří OpenFireMap předem datové dlaždice z výřezů zemí OpenStreetMap (Geofabrik). Jsou hostovány u Cloudflare a doručovány přes jeho mezipaměť. Prohlížeč načte jen několik dlaždic potřebných pro zobrazení.
+- **Připravené dlaždice:** Pro Německo, Rakousko, Švýcarsko, Lichtenštejnsko a Lucembursko a dalších 40 evropských zemí vytváří OpenFireMap předem datové dlaždice z výřezů zemí OpenStreetMap (Geofabrik). Jsou hostovány u Cloudflare a doručovány přes jeho mezipaměť. Prohlížeč načte jen několik dlaždic potřebných pro zobrazení. Totéž platí pro Japonsko, Tchaj-wan, Malajsii, Singapur a Brunej.
 - **Overpass API:** Všude jinde se OpenFireMap dotazuje přímo veřejného serveru Overpass na viditelnou oblast a její okraj.
 
 :::note Proč je to v Německu a Evropě rychlejší
@@ -38,7 +38,8 @@ OpenFireMap zná čtyři servery Overpass a zkouší je v náhodném pořadí. P
 | Oblast | Základní data | Nové a změněné záznamy |
 |---|---|---|
 | Německo, Rakousko, Švýcarsko, Lichtenštejnsko, Lucembursko | připravené dlaždice, obvykle obnovované denně | načítají se z Overpassu |
-| dalších 40 evropských zemí | připravené dlaždice, obvykle obnovované týdně | načítají se z Overpassu, pokud základní data nejsou starší než 10 dní |
+| dalších 40 evropských zemí | připravené dlaždice, obvykle obnovované týdně, některé země denně | načítají se z Overpassu, pokud základní data nejsou starší než 10 dní |
+| Japonsko, Tchaj-wan, Malajsie, Singapur, Brunej | připravené dlaždice, obvykle obnovované denně | načítají se z Overpassu, pokud základní data nejsou starší než 10 dní |
 | zbytek světa | stav serveru Overpass | při každém dotazu |
 
 Po načtení připravených dlaždic požádá OpenFireMap na pozadí o vše, co se v zobrazené oblasti změnilo od data základních dat, a přidá to do mapy.

@@ -14,7 +14,7 @@ Hydranter, vannpunkter, brannstasjoner og hjertestartere legges inn av [OpenStre
 
 Avhengig av område bruker kartet én av to metoder:
 
-- **Forhåndsbygde fliser:** For Tyskland, Østerrike, Sveits, Liechtenstein, Luxembourg og 40 andre europeiske land bygger OpenFireMap datafliser på forhånd fra OpenStreetMaps landeuttrekk (Geofabrik). De ligger hos Cloudflare og leveres gjennom hurtigbufferen. Nettleseren henter bare flisene visningen trenger.
+- **Forhåndsbygde fliser:** For Tyskland, Østerrike, Sveits, Liechtenstein, Luxembourg og 40 andre europeiske land bygger OpenFireMap datafliser på forhånd fra OpenStreetMaps landeuttrekk (Geofabrik). De ligger hos Cloudflare og leveres gjennom hurtigbufferen. Nettleseren henter bare flisene visningen trenger. Det samme gjelder Japan, Taiwan, Malaysia, Singapore og Brunei.
 - **Overpass API:** Andre steder spør OpenFireMap en offentlig Overpass-server direkte etter det synlige området og en margin rundt det.
 
 :::note Hvorfor går det raskere i Tyskland og Europa?
@@ -38,7 +38,8 @@ OpenFireMap kjenner fire Overpass-servere og prøver dem i tilfeldig rekkefølge
 | Område | Grunndata | Nye og endrede oppføringer |
 |---|---|---|
 | Tyskland, Østerrike, Sveits, Liechtenstein, Luxembourg | forhåndsbygde fliser, vanligvis bygd daglig | hentes fra Overpass |
-| 40 andre europeiske land | forhåndsbygde fliser, vanligvis bygd ukentlig | hentes fra Overpass når grunndataene er høyst 10 dager gamle |
+| 40 andre europeiske land | forhåndsbygde fliser, vanligvis bygd ukentlig, enkelte land daglig | hentes fra Overpass når grunndataene er høyst 10 dager gamle |
+| Japan, Taiwan, Malaysia, Singapore, Brunei | forhåndsbygde fliser, vanligvis bygd daglig | hentes fra Overpass når grunndataene er høyst 10 dager gamle |
 | resten av verden | Overpass-serverens data | ved hver spørring |
 
 Etter at flisene er lastet inn, spør OpenFireMap i bakgrunnen etter alt i visningen som er endret siden grunndatoen, og legger det til på kartet.

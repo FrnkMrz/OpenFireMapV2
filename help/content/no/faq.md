@@ -44,7 +44,7 @@ Fra [OpenStreetMap](https://www.openstreetmap.org/). Frivillige, ofte lokale bra
 
 ### Hvorfor lastes kartet raskere i Tyskland enn andre steder? {#schneller}
 
-For Tyskland, Østerrike, Sveits, Liechtenstein, Luxembourg og 40 andre europeiske land klargjør OpenFireMap dataene som fliser på forhånd. Andre steder hentes de direkte via Overpass API, som avhenger av belastningen på de offentlige serverne. Mer under [Data og aktualitet](../data/#ladeweg).
+For Tyskland, Østerrike, Sveits, Liechtenstein, Luxembourg og 40 andre europeiske land klargjør OpenFireMap dataene som fliser på forhånd. Det samme gjelder Japan, Taiwan, Malaysia, Singapore og Brunei. Andre steder hentes de direkte via Overpass API, som avhenger av belastningen på de offentlige serverne. Mer under [Data og aktualitet](../data/#ladeweg).
 
 ### Når vises den nye hydranten min? {#neu}
 

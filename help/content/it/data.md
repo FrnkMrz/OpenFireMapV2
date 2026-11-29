@@ -12,7 +12,7 @@ La comunità [OpenStreetMap](https://www.openstreetmap.org/) aggiunge idranti, p
 
 ## Come vengono caricati gli idranti {#ladeweg}
 
-- **Tessere preparate:** Germania, Austria, Svizzera, Liechtenstein, Lussemburgo e altri 40 paesi europei utilizzano dati preparati in anticipo.
+- **Tessere preparate:** Germania, Austria, Svizzera, Liechtenstein, Lussemburgo e altri 40 paesi europei utilizzano dati preparati in anticipo. Lo stesso vale per Giappone, Taiwan, Malesia, Singapore e Brunei.
 - **Overpass API:** altrove la mappa interroga direttamente l’area visibile e il suo margine.
 
 Nei paesi coperti Overpass serve soltanto a recuperare le modifiche dalla data dei dati base.
@@ -26,7 +26,8 @@ Nei paesi coperti Overpass serve soltanto a recuperare le modifiche dalla data d
 | Area | Dati base | Nuove modifiche |
 |---|---|---|
 | DACHLiLu | tessere di norma aggiornate ogni giorno | richieste tramite Overpass |
-| altri 40 paesi europei | di norma ogni settimana | Overpass se i dati base hanno meno di 10 giorni |
+| altri 40 paesi europei | di norma ogni settimana, alcuni paesi ogni giorno | Overpass se i dati base hanno meno di 10 giorni |
+| Giappone, Taiwan, Malesia, Singapore, Brunei | di norma ogni giorno | Overpass se i dati base hanno meno di 10 giorni |
 | resto del mondo | stato del server Overpass | a ogni richiesta |
 
 ### Perché una nuova voce non appare subito? {#verzoegerung}

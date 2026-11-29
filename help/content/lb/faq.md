@@ -26,7 +26,7 @@ Deelweis. Nei Beräicher a Sich brauchen Internet. En gedréckten [Uertsplang](.
 ### Wou kommen d'Donnéeën hier? {#herkunft}
 Aus [OpenStreetMap](https://www.openstreetmap.org/), agedroen vu Fräiwëllegen.
 ### Firwat ass et an Däitschland méi séier? {#schneller}
-An 45 europäesche Länner ginn Daten am Viraus als Kachele virbereet. Anerwäerts gëtt Overpass gefrot. [Méi](../data/#ladeweg).
+An 45 europäesche Länner ginn Daten am Viraus als Kachele virbereet. Datselwecht gëllt fir Japan, Taiwan, Malaysia, Singapur a Brunei. Anerwäerts gëtt Overpass gefrot. [Méi](../data/#ladeweg).
 ### Wéini erschéngt en neien Hydrant? {#neu}
 Nodeems Overpass d'Ännerung verschafft huet. Cache oder Iwwerlaaschtung kënne verzögeren; Läschunge kommen am nächste Basisupdate.
 ### Wéi aktuell sinn d'Daten? {#aktuell}

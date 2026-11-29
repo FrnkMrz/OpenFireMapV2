@@ -44,7 +44,7 @@ Gönüllülerin nesneleri eklediği [OpenStreetMap](https://www.openstreetmap.or
 
 ### Harita Avrupa’da neden daha hızlı? {#schneller}
 
-45 Avrupa ülkesinin verileri önceden döşemeler olarak hazırlanır. Diğer yerlerde Overpass API kullanılır. [Veri ve güncellik](../data/#ladeweg).
+45 Avrupa ülkesinin verileri önceden döşemeler olarak hazırlanır. Aynısı Japonya, Tayvan, Malezya, Singapur ve Brunei için de geçerlidir. Diğer yerlerde Overpass API kullanılır. [Veri ve güncellik](../data/#ladeweg).
 
 ### Yeni hidrant ne zaman görünür? {#neu}
 

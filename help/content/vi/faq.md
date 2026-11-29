@@ -44,7 +44,7 @@ Từ [OpenStreetMap](https://www.openstreetmap.org/). Tình nguyện viên, thư
 
 ### Vì sao bản đồ tải nhanh hơn ở Đức? {#schneller}
 
-Ở Đức, Áo, Thụy Sĩ, Liechtenstein, Luxembourg và 40 quốc gia châu Âu khác, dữ liệu được chuẩn bị thành các ô trước. Nơi khác lấy trực tiếp từ Overpass API, phụ thuộc tải trên máy chủ công khai. Xem [Dữ liệu và độ mới](../data/#ladeweg).
+Ở Đức, Áo, Thụy Sĩ, Liechtenstein, Luxembourg và 40 quốc gia châu Âu khác, dữ liệu được chuẩn bị thành các ô trước. Điều tương tự áp dụng cho Nhật Bản, Đài Loan, Malaysia, Singapore và Brunei. Nơi khác lấy trực tiếp từ Overpass API, phụ thuộc tải trên máy chủ công khai. Xem [Dữ liệu và độ mới](../data/#ladeweg).
 
 ### Khi nào trụ mới xuất hiện? {#neu}
 
