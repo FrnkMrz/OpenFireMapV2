@@ -2,6 +2,22 @@
 // Persistenter Cache mit IndexedDB (viel mehr Platz als LocalStorage).
 // Speichert OSM-Daten über Page-Reloads hinweg.
 
+import { readLocalPreference, writeLocalPreference } from './local-preferences.js';
+
+const CACHE_DURATION_KEY = 'ofm_cache_hours';
+let pageCacheDuration = null;
+
+export function getCacheDuration() {
+  return pageCacheDuration ?? readLocalPreference(CACHE_DURATION_KEY);
+}
+
+export function setCacheDuration(value) {
+  const saved = writeLocalPreference(CACHE_DURATION_KEY, value);
+  // Bei blockiertem Speicher gilt die Wahl für die geöffnete Seite.
+  pageCacheDuration = saved ? null : value;
+  return saved;
+}
+
 const DB_NAME = 'OFM_DB';
 const STORE_NAME = 'keyval';
 const DB_VERSION = 1;
@@ -16,24 +32,13 @@ const DAY_MS = 24 * HOUR_MS;
  * Die Datenschutzerklärung sagt zu, dass der Cache abschaltbar ist.
  */
 export function isCacheDisabled() {
-  try {
-    return localStorage.getItem('ofm_cache_hours') === '0';
-  } catch {
-    return false;
-  }
+  return getCacheDuration() === '0';
 }
 
 export function getCachePolicy(dataClass = 'default') {
-  let userTtlMs = null;
-  try {
-    const raw = localStorage.getItem('ofm_cache_hours');
-    if (raw !== null && raw !== undefined) {
-      const hours = Number(raw);
-      if (Number.isFinite(hours)) {
-        userTtlMs = hours * HOUR_MS;
-      }
-    }
-  } catch { /* ignore */ }
+  const raw = getCacheDuration();
+  const hours = raw == null ? NaN : Number(raw);
+  const userTtlMs = Number.isFinite(hours) ? hours * HOUR_MS : null;
 
   // Wenn der Benutzer den Cache explizit auf "Aus" (0) gestellt hat:
   if (userTtlMs === 0) {
@@ -239,10 +244,12 @@ export async function clearCache() {
     const tx = db.transaction(STORE_NAME, 'readwrite');
     tx.objectStore(STORE_NAME).clear();
 
-    // Auch alten LocalStorage aufräumen, falls vorhanden
-    Object.keys(localStorage).forEach(k => {
-      if (k.startsWith('OFM_CACHE')) localStorage.removeItem(k);
-    });
+    // Auch alten LocalStorage aufräumen, falls verfügbar.
+    try {
+      Object.keys(localStorage).forEach(k => {
+        if (k.startsWith('OFM_CACHE')) localStorage.removeItem(k);
+      });
+    } catch { /* IndexedDB wurde unabhängig davon geleert. */ }
   } catch (e) {
     console.error('[Cache] Clear error', e);
   }

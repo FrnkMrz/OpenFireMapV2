@@ -12,6 +12,7 @@
  */
 
 import { State } from './state.js';
+import { readLocalPreference } from './local-preferences.js';
 import { Config } from './config.js';
 import { t } from './i18n.js';
 import { showNotification, hideNotification } from './ui.js';
@@ -30,7 +31,7 @@ import {
 } from './cache.js';
 
 /** ---- Debug/Event-Hook --------------------------------------------------- */
-const DEBUG = () => (localStorage.getItem('OFM_DEBUG') === '1');
+const DEBUG = () => (readLocalPreference('OFM_DEBUG') === '1');
 
 const emit = (detail) => {
   // map.js (Trace/Overlay) kann darauf hören

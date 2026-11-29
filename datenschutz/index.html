@@ -76,7 +76,7 @@
         <h2>2. Speicherung auf Ihrem Gerät</h2>
         <p>Die Webseite setzt keine Cookies. Im Browser speichert sie:</p>
         <ul>
-          <li>im localStorage die Sprache der Karte (<code>ofm_lang</code>) und der Statusseite (<code>ofm_status_lang</code>) sowie die gewählte Cache-Dauer (<code>ofm_cache_hours</code>), bis Sie sie ändern oder löschen;</li>
+          <li>im localStorage die Sprache der Karte (<code>ofm_lang</code>) und der Statusseite (<code>ofm_status_lang</code>) sowie die gewählte Cache-Dauer (<code>ofm_cache_hours</code>), bis Sie sie ändern oder löschen. Bei gesperrtem localStorage wird die Cache-Wahl nur für die geöffnete Seite im Arbeitsspeicher gehalten;</li>
           <li>im localStorage, welche Overpass-Server zuletzt nicht geantwortet haben (<code>ofm_ep_health_v1</code>, nur Serveradresse und Zeitpunkt), damit sie nach einem Neuladen nicht zuerst gefragt werden; die Angabe wird nach 2 Minuten nicht mehr beachtet;</li>
           <li>im localStorage die zuletzt gewählten Ortsplan-Einstellungen (<code>ofm_ortsplan_wizard</code>: Papier, Maßstab, Anordnung u. a., ohne Ort und ohne Texte);</li>
           <li>in der IndexedDB (<code>OFM_DB</code>) bereits geladene Kartendaten aus OpenStreetMap für die Gegenden, die Sie angesehen haben, damit die Karte schneller lädt und öffentliche Server geschont werden. Wie lange sie verwendet werden, legt die Einstellung „Lokaler Cache“ fest (Aus, 1 Stunde bis 30 Tage). Ohne eigene Einstellung sind es je nach Datenart 2 bis 30 Tage, als Ersatz bei fehlender Verbindung länger (Gemeindegrenzen bis 120 Tage). Ein Eintrag bleibt gespeichert, bis dieselbe Gegend neu geladen wird oder Sie die Websitedaten löschen. Mit „Aus“ wird nichts mehr gelesen oder geschrieben;</li>
@@ -218,7 +218,7 @@
         <h2>2. Storage on your device</h2>
         <p>The website sets no cookies. In your browser it stores:</p>
         <ul>
-          <li>in localStorage the language of the map (<code>ofm_lang</code>) and of the status page (<code>ofm_status_lang</code>) and the chosen cache duration (<code>ofm_cache_hours</code>), until you change or delete them;</li>
+          <li>in localStorage the language of the map (<code>ofm_lang</code>) and of the status page (<code>ofm_status_lang</code>) and the chosen cache duration (<code>ofm_cache_hours</code>), until you change or delete them. If localStorage is blocked, the cache choice is held in memory for the current page only;</li>
           <li>in localStorage which Overpass servers recently did not respond (<code>ofm_ep_health_v1</code>, only server address and time), so that they are not asked first after a reload; the entry is ignored after 2 minutes;</li>
           <li>in localStorage the town plan settings you chose last (<code>ofm_ortsplan_wizard</code>: paper, scale, layout etc., without place and without texts);</li>
           <li>in IndexedDB (<code>OFM_DB</code>) map data from OpenStreetMap already loaded for the areas you viewed, so the map loads faster and public servers are spared. How long it is used depends on the "Local cache" setting (off, 1 hour to 30 days). Without your own setting it is 2 to 30 days depending on the kind of data, and longer as a fallback without a connection (municipal boundaries up to 120 days). An entry stays stored until the same area is loaded again or you clear the site data. With "off" nothing is read or written any more;</li>

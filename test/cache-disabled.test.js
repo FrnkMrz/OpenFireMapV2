@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getCacheEntry, isCacheDisabled, setCache } from '../src/js/cache.js';
+import { getCacheEntry, getCachePolicy, isCacheDisabled, setCache, setCacheDuration } from '../src/js/cache.js';
 
 describe('Cache-Einstellung "Aus"', () => {
     beforeEach(() => {
@@ -28,4 +28,21 @@ describe('Cache-Einstellung "Aus"', () => {
         expect(await getCacheEntry('key')).toBeNull();
         expect(indexedDB.open).not.toHaveBeenCalled();
     });
+});
+
+
+it('wendet die Cache-Wahl bei gesperrtem localStorage für die geöffnete Seite an', async () => {
+    const blocked = () => { throw new DOMException('Speicher gesperrt', 'SecurityError'); };
+    vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked });
+    vi.stubGlobal('indexedDB', { open: vi.fn() });
+    try {
+        expect(setCacheDuration('0')).toBe(false);
+        expect(getCachePolicy('aed').ttlMs).toBe(0);
+        expect(await getCacheEntry('key')).toBeNull();
+        expect(indexedDB.open).not.toHaveBeenCalled();
+    } finally {
+        vi.unstubAllGlobals();
+        setCacheDuration('168');
+        localStorage.removeItem('ofm_cache_hours');
+    }
 });

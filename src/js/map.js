@@ -6,6 +6,7 @@
  */
 
 import { State } from './state.js';
+import { readLocalPreference } from './local-preferences.js';
 import { Config } from './config.js';
 import { t } from './i18n.js';
 import { fetchBoundaryData, fetchOSMData, retryPoiDelta } from './api.js';
@@ -207,16 +208,14 @@ export function initMapLogic() {
     // 1) Startposition bestimmen: Permalink-Hash > localStorage > Config-Default
     let startCenter = Config.defaultCenter;
     let startZoom = Config.defaultZoom;
-    let startLayer = 'voyager';
+    let startLayer;
 
     // 1a) Permalink-Hash hat höchste Priorität
     const permalink = parsePermalinkHash();
     if (permalink) {
         startCenter = [permalink.lat, permalink.lon];
         startZoom = permalink.zoom;
-        if (permalink.layer && Config.layers[permalink.layer]) {
-            startLayer = permalink.layer;
-        }
+        startLayer = permalink.layer;
         console.log('[Permalink] Starte mit Hash-Position:', permalink);
     } else {
         // 1b) Fallback: letzte Position aus localStorage
@@ -290,7 +289,7 @@ export function initMapLogic() {
 
 
     // Debug/Tracing (aktivieren mit: localStorage.setItem('OFM_DEBUG','1') + Reload)
-    const DEBUG = localStorage.getItem('OFM_DEBUG') === '1';
+    const DEBUG = readLocalPreference('OFM_DEBUG') === '1';
     const dbg = (...args) => { if (DEBUG) console.debug('[OFM]', ...args); };
 
     if (DEBUG) {
@@ -843,7 +842,8 @@ async function setVectorBaseLayer(key, conf) {
     sync();
 }
 
-export function setBaseLayer(key) {
+export function setBaseLayer(requestedKey) {
+    const key = Object.hasOwn(Config.layers, requestedKey) ? requestedKey : 'voyager';
     State.activeLayerKey = key;
     hideBasemapUnavailableAlert();
     stopActiveBaseTileMonitor?.();

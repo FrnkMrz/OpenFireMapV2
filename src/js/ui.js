@@ -12,7 +12,7 @@ import { State } from './state.js';
 import { Config } from './config.js';
 import { t } from './i18n.js';
 import { APP_VERSION } from './version.js';
-import { clearCache, isCacheDisabled } from './cache.js';
+import { clearCache, getCacheDuration, isCacheDisabled, setCacheDuration } from './cache.js';
 import { initDataStatusUI, closeDataInfoPopover } from './data-status.js';
 
 // Lazy-Loader: export.js (inkl. jspdf + html2canvas) wird erst bei Bedarf geladen.
@@ -313,7 +313,7 @@ function setupCacheDurationSelects() {
         });
     };
 
-    syncValue(localStorage.getItem('ofm_cache_hours') || '168');
+    syncValue(getCacheDuration() || '168');
     // Bei "Aus" auch Altbestände entfernen
     if (isCacheDisabled()) clearCache();
 
@@ -323,10 +323,10 @@ function setupCacheDurationSelects() {
 
         select.addEventListener('change', () => {
             const nextValue = select.value || '168';
-            localStorage.setItem('ofm_cache_hours', nextValue);
+            const saved = setCacheDuration(nextValue);
             syncValue(nextValue);
             if (isCacheDisabled()) clearCache();
-            showNotification(t('cache_saved'), 2500, 'success');
+            if (saved) showNotification(t('cache_saved'), 2500, 'success');
         });
     });
 }

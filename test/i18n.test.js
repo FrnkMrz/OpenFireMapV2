@@ -74,6 +74,18 @@ describe('i18n.js', () => {
         });
     });
 
+    it('wendet einen Sprachwechsel auch bei gesperrtem Speicher an', async () => {
+        vi.stubGlobal('localStorage', {
+            setItem() { throw new DOMException('Speicher gesperrt', 'SecurityError'); },
+        });
+        try {
+            expect(await i18n.setLang('fr')).toBe(true);
+            expect(document.documentElement.lang).toBe('fr');
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     describe('legal page links (data-legal-page)', () => {
         beforeEach(() => {
             document.body.innerHTML = `
