@@ -169,9 +169,10 @@ export const Config = {
    * - maxZoom: Maximaler Zoom der Basemap
    */
   layers: {
-    // Eigene Basiskarte (Spike): Protomaps-Vektorkarte, Rechteck um Deutschland, siehe basemap-ofm.js. "underlay" liegt
-    // darunter (lädt nur, wenn der Ausschnitt über das Rechteck der Datei hinausragt); der Export nutzt vorerst
-    // "exportLayer" (Rasterkacheln), bis es einen Export-Weg für Vektorkarten gibt.
+    // Eigene Basiskarte: Protomaps-Vektorkarte im Feuerwehr-Stil, Rechteck um Deutschland, siehe basemap-ofm.js.
+    // "underlay" liegt darunter (lädt nur, wenn der Ausschnitt über das Rechteck der Datei hinausragt). Der Export
+    // zeichnet die Vektorkarte selbst (renderBasemapToCanvas); "exportLayer" ist dort Untergrund außerhalb der Datei
+    // und Rückfall, wenn das Zeichnen scheitert (kein WebGL, Basiskarte nicht erreichbar).
     ofm: {
       vector: true,
       underlay: "voyager",

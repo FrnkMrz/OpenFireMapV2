@@ -21,10 +21,12 @@ import { cancelSelectionMode } from "./map.js";
 import { getHydrantMarkerType, getWaterMarkerKind } from "./marker-symbols.js";
 import { jsPDF } from "jspdf";
 import { applyPrintTone, monochromeToneFor } from "./print-tone.js";
+import { tileRectToBounds } from "./basemap-export-plan.js";
 
-// Ebene, deren Rasterkacheln der Export zeichnet: Vektor-Ebenen (z. B. "ofm") nennen vorerst eine Raster-Ebene (exportLayer)
+// Ebene des Exports = gewählte Ebene. Vektor-Ebenen (z. B. "ofm") zeichnet basemap-ofm.js; ihre Raster-Ebene
+// "exportLayer" dient als Untergrund außerhalb der Datei und als Rückfall, wenn das Zeichnen scheitert.
 function exportLayerKey() {
-  return Config.layers[State.activeLayerKey]?.exportLayer || State.activeLayerKey;
+  return Config.layers[State.activeLayerKey] ? State.activeLayerKey : "voyager";
 }
 
 const OSM_DATA_ATTRIBUTION = "© OpenStreetMap contributors (ODbL; https://www.openstreetmap.org/copyright)";
@@ -755,7 +757,8 @@ export function fitsExportCanvas(width, height) {
  * und die Seitenlänge (14000 px wie beim normalen Export).
  */
 export function getExportPixelRatio(layerConf, width, height) {
-  if (!layerConf?.url?.includes("{r}")) return 1;
+  // Vektor-Ebenen zeichnen in jeder Auflösung; Raster-Ebenen nur, wenn sie @2x-Kacheln anbieten
+  if (!layerConf?.vector && !layerConf?.url?.includes("{r}")) return 1;
   const w = width * 2;
   const h = height * 2;
   return fitsExportCanvas(w, h) ? 2 : 1;
@@ -899,7 +902,10 @@ async function generateMapCanvas(signal) {
   // 2. PARAMETER
   const layerKey = exportLayerKey();
   const layerConf = Config.layers[layerKey];
-  const targetZoom = exportTileZoom(State.exportZoomLevel, layerConf);
+  const isVector = !!layerConf.vector;
+  // Raster-Ebene: die gewählte; bei Vektor-Ebenen der Untergrund/Rückfall (muss dieselbe Zoomstufe können)
+  const rasterConf = isVector ? Config.layers[layerConf.exportLayer] : layerConf;
+  const targetZoom = exportTileZoom(exportTileZoom(State.exportZoomLevel, layerConf), rasterConf);
   const bounds = State.selection.finalBounds || State.map.getBounds();
   assertExportArea(bounds);
 
@@ -1031,7 +1037,8 @@ async function generateMapCanvas(signal) {
   }
 
   // 5. CANVAS
-  setStatus(t("export_rendering") || "Karte wird gezeichnet...");
+  // (Schlüssel "export_rendering" gab es in keiner Sprache: die Statuszeile zeigte den Rohtext)
+  setStatus(t("loading_tiles"));
 
   // Kurzer Timeout, damit das UI den Status aktualisieren kann, bevor der Main Thread blockiert
   await new Promise(resolve => setTimeout(resolve, 50));
@@ -1056,17 +1063,54 @@ async function generateMapCanvas(signal) {
     }
   }
 
-  const results = await loadExportTiles(tileQueue, layerConf, pixelRatio, signal);
-  signal.throwIfAborted();
-
   // Nur innerhalb der eigentlichen Karte zeichnen (schützt Rand & Header vor Kacheln/Icons)
   ctx.save();
   ctx.beginPath();
   ctx.rect(margin, mapTop, mapWidth, mapHeight);
-  ctx.clip(); 
+  ctx.clip();
 
-  // 7. ZEICHNEN (Tiles)
-  drawExportTiles(ctx, results, { startTileX, startTileY, left: margin, top: mapTop });
+  // 7. ZEICHNEN: Vektor-Grundkarte (eigene Ebene) oder Rasterkacheln
+  const drawRaster = async () => {
+    const results = await loadExportTiles(tileQueue, rasterConf, pixelRatio, signal);
+    signal.throwIfAborted();
+    drawExportTiles(ctx, results, { startTileX, startTileY, left: margin, top: mapTop });
+  };
+  // Quellenangabe der Grundkarte im Kopf: hängt davon ab, was tatsächlich gezeichnet wurde
+  let basemapAttribution = rasterConf.textAttr || "";
+  let vectorDrawn = false;
+  if (isVector) {
+    try {
+      const mod = await import("./basemap-ofm.js");
+      const source = await mod.getBasemapSource();
+      if (!source) throw new Error("Grundkarte nicht veröffentlicht");
+      signal.throwIfAborted();
+      const rect = tileRectToBounds({ startTileX, startTileY, width: mapWidth, height: mapHeight, zoom: targetZoom });
+      const underlay = mod.needsUnderlay(rect, source.bounds);
+      // Außerhalb der Datei ist die Vektorkarte durchsichtig: dort die Raster-Ebene darunter, wie auf dem Bildschirm
+      let underlayDrawn = false;
+      if (underlay) {
+        // Fehlt der Untergrund (z. B. CARTO gesperrt), bleibt der Rand eben weiß; die eigene Karte wird trotzdem gezeichnet
+        underlayDrawn = await drawRaster().then(() => true, (err) => {
+          if (signal.aborted) throw signal.reason ?? err;
+          console.warn("Export: Untergrund außerhalb der Grundkarte fehlt", err);
+          return false;
+        });
+      }
+      setStatus(`${t("loading_tiles")} (Z${targetZoom})`);
+      await mod.renderBasemapToCanvas(ctx, {
+        url: source.url, startTileX, startTileY, zoom: targetZoom, width: mapWidth, height: mapHeight,
+        left: margin, top: mapTop, pixelRatio, signal,
+        onProgress: (done, total) => { if (total > 1 && done < total) setStatus(`${t("loading_tiles")} (Z${targetZoom}, ${done + 1}/${total})`); },
+      });
+      vectorDrawn = true;
+      basemapAttribution = [layerConf.textAttr, underlayDrawn ? rasterConf.textAttr : ""].filter(Boolean).join(" | ");
+    } catch (e) {
+      if (signal.aborted) throw signal.reason ?? e;
+      // Kein WebGL, Basiskarte nicht erreichbar o. Ä.: Export wie bisher mit der Raster-Ebene
+      console.warn("Export: Vektor-Grundkarte nicht gezeichnet, nutze Rasterkacheln", e);
+    }
+  }
+  if (!vectorDrawn) await drawRaster();
 
   // Druckkurve (und ggf. S/W): nur die Kacheln, vor Grenzen und Markern (deren Farben bleiben unverändert)
   // getImageData arbeitet in Geräte-Pixeln, darum der Bereich mal pixelRatio
@@ -1076,8 +1120,9 @@ async function generateMapCanvas(signal) {
     mapTop * pixelRatio,
     mapWidth * pixelRatio,
     mapHeight * pixelRatio,
-    Config.exportPrintTone?.[layerKey],
-    State.exportColorMode === "bw" ? monochromeToneFor(Config.exportMonochrome, layerKey) : null,
+    // Druckkurve nur für Rasterkacheln (die eigene Grundkarte ist schon kräftig genug); S/W für jede Ebene
+    vectorDrawn ? null : Config.exportPrintTone?.[isVector ? layerConf.exportLayer : layerKey],
+    State.exportColorMode === "bw" ? monochromeToneFor(Config.exportMonochrome, vectorDrawn ? layerKey : (isVector ? layerConf.exportLayer : layerKey)) : null,
   );
 
   // 8. OVERLAYS ZEICHNEN
@@ -1180,7 +1225,7 @@ async function generateMapCanvas(signal) {
   ctx.fillStyle = "#64748b";
   ctx.fillText(OSM_DATA_ATTRIBUTION, centerX, margin + 123, mapWidth - 24);
   ctx.fillText(
-    layerConf.textAttr || "",
+    basemapAttribution,
     centerX,
     margin + 146,
     mapWidth - 24,

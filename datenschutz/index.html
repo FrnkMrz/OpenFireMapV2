@@ -16,7 +16,8 @@
    - Standort: ui.js locateUser() (nur auf Knopfdruck, Punkt 25 s, Linie zum nächsten Hydranten, nichts gespeichert).
    - Hosts im Browser: CSP in index.html, overlay/, status/, ortsplan/, ortsplan/blatt/, symbols/, help/layout.html;
      Kartenebenen Config.layers (Start: voyager = CARTO, state.js; Ebene ofm = Vektorkarte aus pipeline.url laut
-     Config.ortsplan.basemapManifest, basemap-ofm.js, darunter/Export Voyager), Overpass Config.overpassEndpoints, Nominatim
+     Config.ortsplan.basemapManifest, basemap-ofm.js; Export zeichnet sie selbst, renderBasemapToCanvas; Voyager darunter
+     außerhalb der Datei und als Rückfall), Overpass Config.overpassEndpoints, Nominatim
      api.js geocodeNominatim(), export.js fetchLocationTitle() (Aufruf ui.js beim Titel-Dialog), ortsplan/wizard.js
      (reverse), Pipeline Config.pipeline.url, Raster Config.rasterExport.manifestUrl und overlay/index.html.
    - Teilen: map.js (Web Share API bzw. Zwischenablage).
@@ -115,7 +116,9 @@
         </ul>
         <p>
           Beim Export (PNG, PDF) lädt der Browser die Kartenbilder der gewählten Ebene ebenso direkt vom jeweiligen
-          Server; bei der Ebene „OpenFireMap (Test)“ sind das vorerst die Kartenbilder von „Standard (Voyager)“ (CARTO). Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer funktionierenden
+          Server; bei der Ebene „OpenFireMap (Test)“ zeichnet er die Karte aus derselben Datei von pipeline.openfiremap.org
+          selbst und lädt Kartenbilder von „Standard (Voyager)“ (CARTO) nur für Teile außerhalb dieser Karte oder, falls das
+          Zeichnen nicht möglich ist, für den ganzen Ausschnitt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer funktionierenden
           Karte). Es gelten zusätzlich die Datenschutzhinweise der Anbieter.
         </p>
 
@@ -255,7 +258,9 @@
         </ul>
         <p>
           For an export (PNG, PDF) your browser likewise loads the map images of the selected layer directly from the
-          respective server; for the layer "OpenFireMap (Test)" these are, for now, the map images of "Standard (Voyager)" (CARTO). Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a working map). The privacy policies
+          respective server; for the layer "OpenFireMap (Test)" it draws the map itself from the same file on
+          pipeline.openfiremap.org and loads map images of "Standard (Voyager)" (CARTO) only for parts outside this map or, if
+          drawing is not possible, for the whole area. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a working map). The privacy policies
           of the providers also apply.
         </p>
 
