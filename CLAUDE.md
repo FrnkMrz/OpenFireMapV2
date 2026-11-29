@@ -73,6 +73,8 @@ npx playwright test         # Playwright e2e tests (requires dev server running 
 npx playwright test tests/map.spec.js  # Run a single e2e spec
 ```
 
+E2E specs import `test`/`expect` from `tests/helpers/fixtures.mjs`, not from `@playwright/test` (a unit test checks this): the fixture replaces all CARTO tiles with a grey placeholder, because real requests count against the account's monthly quota. Self-launched browsers additionally need `stubCartoTiles(page)`.
+
 ## Deployment
 
 GitHub Actions workflow (`.github/workflows/pages.yml`) runs on push to `main`:

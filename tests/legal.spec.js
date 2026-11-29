@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
-import { test, expect, webkit } from '@playwright/test';
+import { webkit } from '@playwright/test';
+import { test, expect, stubCartoTiles } from './helpers/fixtures.mjs';
 import AxeBuilder from '@axe-core/playwright';
 
 // Impressum (/impressum/) und Datenschutzerklärung (/datenschutz/), 28.11.2026: statische Seiten ohne Skript und ohne
@@ -67,6 +68,7 @@ test('Impressum und Datenschutz laufen auch in WebKit bei 320 px nicht über', a
     const browser = await webkit.launch();
     try {
         const page = await browser.newPage({ viewport: { width: 320, height: 720 } });
+        await stubCartoTiles(page); // eigener Browser, die Fixture greift hier nicht
         for (const legal of PAGES) {
             const response = await page.goto(new URL(legal.path, baseURL).href);
             expect(response?.status()).toBe(200);

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures.mjs';
 import AxeBuilder from '@axe-core/playwright';
 
 // Ortsplan-Seiten (/ortsplan/, /ortsplan/blatt/): Zugang und Hinweise. Der Assistent selbst braucht die Basiskarte (nicht im CI),

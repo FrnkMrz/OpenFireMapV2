@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures.mjs';
 
 // Das Live-Delta nach den PMTiles fragt öffentliche Overpass-Server ab. Sind sie überlastet oder nicht erreichbar,
 // zeigt die Status-Box nur den Basis-Stand ohne „Sync“, und die Tests schwankten mit der Overpass-Erreichbarkeit.

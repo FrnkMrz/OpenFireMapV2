@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures.mjs';
 
 // Beschriftungen für Screenreader folgen der Sprache (vorher blieben mehrere Buttons fest deutsch).
 

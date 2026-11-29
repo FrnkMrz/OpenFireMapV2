@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures.mjs';
 
 // Export-Ausschnitt ohne Maus: sichtbaren Ausschnitt übernehmen, Auswahlmodus mit Escape abbrechen.
 

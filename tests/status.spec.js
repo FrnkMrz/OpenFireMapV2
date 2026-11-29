@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures.mjs';
 import AxeBuilder from '@axe-core/playwright';
 
 // Pipeline-Statusseite (/status/): Die Pipeline-Dateien werden abgefangen, damit der Test weder vom Netz

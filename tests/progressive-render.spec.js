@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures.mjs';
 
 // Hilfsfunktion: Wartet bis die App vollständig initialisiert ist
 async function gotoReady(page, url = '/') {

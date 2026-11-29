@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures.mjs';
 import { auditContrast } from './helpers/contrast.mjs';
 
 // Kontraste der Panels über der Karte (WCAG 1.4.3 Text 4,5:1 bzw. 3:1 bei großer Schrift, 1.4.11 Symbole 3:1).

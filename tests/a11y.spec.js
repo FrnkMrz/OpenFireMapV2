@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures.mjs';
 import AxeBuilder from '@axe-core/playwright';
 
 // Barrierefreiheits-Tests (WCAG 2.2 A/AA) mit axe-core plus gezielte Tastatur-/Bewegungs-Prüfungen.
