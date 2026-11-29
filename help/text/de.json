@@ -167,7 +167,7 @@
   "faq.q6": "Ist das eine offizielle Feuerwehr-Karte?",
   "faq.a6": "Nein. OpenFireMap ist ein privates, nicht-kommerzielles Projekt auf Basis von OpenStreetMap. Es arbeitet mit keiner Behörde oder Feuerwehr offiziell zusammen.",
   "faq.q7": "Wie bekomme ich die Feuerwehr-Ebenen in meine eigene Karte?",
-  "faq.a7": "Über das Overlay. Die <a href=\"/overlay/\">Overlay-Seite</a> zeigt eine Demo und bietet einen Leitfaden als PDF. Für die Freigabe deiner Domain schreib uns kurz.",
+  "faq.a7": "Über das Overlay. Die <a href=\"/overlay/\">Overlay-Seite</a> zeigt eine Demo und bietet einen Leitfaden als PDF. Für die Freigabe deiner Domain schreib uns kurz. Das Raster-Overlay gibt es nur für Deutschland, Österreich, die Schweiz, Luxemburg und Liechtenstein. Außerhalb dieser fünf Länder ist es nicht verfügbar.",
   "foot.about": "Feuerwehr-relevante Objekte aus OpenStreetMap. Ein nicht-kommerzielles Lernprojekt.",
   "foot.help": "Hilfe",
   "foot.first_steps": "Erste Schritte",

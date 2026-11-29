@@ -100,7 +100,7 @@ Só com autorização explícita. Adicione preferencialmente o que verificou no 
 
 ### Posso usar as camadas dos bombeiros no meu mapa? {#overlay}
 
-Sim, através da sobreposição. Consulte a [página da sobreposição](/overlay/).
+Sim, através da sobreposição. Consulte a [página da sobreposição](/overlay/). A sobreposição raster só está disponível para a Alemanha, a Áustria, a Suíça, o Luxemburgo e o Liechtenstein. Fora destes cinco países não está disponível.
 
 ## Projeto e legal {#projekt}
 

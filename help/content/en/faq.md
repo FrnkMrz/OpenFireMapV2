@@ -100,7 +100,7 @@ Only with explicit permission. Such plans are protected by copyright. It is best
 
 ### Can I use the fire service layers in my own map? {#overlay}
 
-Yes, with the overlay. You will find information on the [overlay page](/overlay/).
+Yes, with the overlay. You will find information on the [overlay page](/overlay/). The raster overlay is only available for Germany, Austria, Switzerland, Luxembourg and Liechtenstein. It is not available outside these five countries.
 
 ## Project and legal {#projekt}
 

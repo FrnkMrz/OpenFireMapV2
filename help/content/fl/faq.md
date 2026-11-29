@@ -100,7 +100,7 @@ Alleen met uitdrukkelijke toestemming. Voeg bij voorkeur alleen toe wat je zelf 
 
 ### Kan ik brandweerlagen in mijn eigen kaart gebruiken? {#overlay}
 
-Ja, via de overlay. Zie de [overlaypagina](/overlay/).
+Ja, via de overlay. Zie de [overlaypagina](/overlay/). De rasteroverlay is alleen beschikbaar voor Duitsland, Oostenrijk, Zwitserland, Luxemburg en Liechtenstein. Buiten deze vijf landen is ze niet beschikbaar.
 
 ## Project en juridisch {#projekt}
 

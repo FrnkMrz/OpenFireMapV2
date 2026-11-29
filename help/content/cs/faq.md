@@ -100,7 +100,7 @@ Pouze s výslovným svolením. Tyto plány jsou chráněny autorským právem. N
 
 ### Mohu ve vlastní mapě používat vrstvy hasičských služeb? {#overlay}
 
-Ano, pomocí překryvné vrstvy. Více informací najdete na [stránce překryvné vrstvy](/overlay/).
+Ano, pomocí překryvné vrstvy. Více informací najdete na [stránce překryvné vrstvy](/overlay/). Rastrová překryvná vrstva je k dispozici jen pro Německo, Rakousko, Švýcarsko, Lucembursko a Lichtenštejnsko. Mimo těchto pět zemí dostupná není.
 
 ## Projekt a právní údaje {#projekt}
 

@@ -100,7 +100,7 @@ Yalnızca açık izinle. Sahada bizzat gördüğünüz bilgileri ekleyin.
 
 ### İtfaiye katmanlarını kendi haritamda kullanabilir miyim? {#overlay}
 
-Evet, katman aracılığıyla. [Katman sayfası](/overlay/).
+Evet, katman aracılığıyla. [Katman sayfası](/overlay/). Raster katmanı yalnızca Almanya, Avusturya, İsviçre, Lüksemburg ve Lihtenştayn için sunulur. Bu beş ülkenin dışında kullanılamaz.
 
 ## Proje ve yasal {#projekt}
 

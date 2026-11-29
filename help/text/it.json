@@ -165,7 +165,7 @@
   "faq.q6": "È una mappa ufficiale dei vigili del fuoco?",
   "faq.a6": "No. OpenFireMap è un progetto privato non commerciale basato su OpenStreetMap. Non collabora ufficialmente con enti o vigili del fuoco.",
   "faq.q7": "Come uso i livelli dei vigili del fuoco nella mia mappa?",
-  "faq.a7": "Usa l’overlay. La <a href=\"/overlay/\">pagina dell’overlay</a> contiene una demo e una guida PDF. Scrivici per attivare il tuo dominio.",
+  "faq.a7": "Usa l’overlay. La <a href=\"/overlay/\">pagina dell’overlay</a> contiene una demo e una guida PDF. Scrivici per attivare il tuo dominio. L’overlay raster è disponibile solo per Germania, Austria, Svizzera, Lussemburgo e Liechtenstein. Al di fuori di questi cinque Paesi non è disponibile.",
   "foot.about": "Oggetti dei servizi antincendio da OpenStreetMap. Progetto didattico non commerciale.",
   "foot.help": "Aiuto",
   "foot.first_steps": "Per iniziare",

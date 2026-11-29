@@ -165,7 +165,7 @@
   "faq.q6": "Est-ce une carte officielle des pompiers ?",
   "faq.a6": "Non. OpenFireMap est un projet privé non commercial fondé sur OpenStreetMap. Il ne collabore officiellement avec aucune autorité ni aucun service d’incendie.",
   "faq.q7": "Comment utiliser les couches de secours dans ma carte ?",
-  "faq.a7": "Avec la superposition. La <a href=\"/overlay/\">page de superposition</a> propose une démonstration et un guide PDF. Écrivez-nous pour faire activer votre domaine.",
+  "faq.a7": "Avec la superposition. La <a href=\"/overlay/\">page de superposition</a> propose une démonstration et un guide PDF. Écrivez-nous pour faire activer votre domaine. La superposition raster n’existe que pour l’Allemagne, l’Autriche, la Suisse, le Luxembourg et le Liechtenstein. Elle n’est pas disponible en dehors de ces cinq pays.",
   "foot.about": "Objets liés aux secours issus d’OpenStreetMap. Projet éducatif non commercial.",
   "foot.help": "Aide",
   "foot.first_steps": "Commencer",

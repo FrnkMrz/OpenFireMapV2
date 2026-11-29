@@ -165,7 +165,7 @@
   "faq.q6": "Is dit een officiële brandweerkaart?",
   "faq.a6": "Nee. OpenFireMap is een particulier, niet-commercieel project op basis van OpenStreetMap. Er is geen officiële samenwerking met overheden of brandweerkorpsen.",
   "faq.q7": "Hoe gebruik ik brandweerlagen in mijn eigen kaart?",
-  "faq.a7": "Gebruik de overlay. De <a href=\"/overlay/\">overlaypagina</a> bevat een demo en PDF-gids. Schrijf ons om je domein te laten activeren.",
+  "faq.a7": "Gebruik de overlay. De <a href=\"/overlay/\">overlaypagina</a> bevat een demo en PDF-gids. Schrijf ons om je domein te laten activeren. De rasteroverlay is alleen beschikbaar voor Duitsland, Oostenrijk, Zwitserland, Luxemburg en Liechtenstein. Buiten deze vijf landen is hij niet beschikbaar.",
   "foot.about": "Brandweergerelateerde objecten uit OpenStreetMap. Een niet-commercieel leerproject.",
   "foot.help": "Help",
   "foot.first_steps": "Aan de slag",

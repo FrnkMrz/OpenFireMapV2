@@ -100,7 +100,7 @@ Hanya dengan kebenaran nyata. Pelan itu dilindungi hak cipta. Sebaiknya tambah p
 
 ### Bolehkah saya guna lapisan bomba dalam peta sendiri? {#overlay}
 
-Ya, melalui lapisan tindanan. Maklumat ada pada [halaman lapisan tindanan](/overlay/).
+Ya, melalui lapisan tindanan. Maklumat ada pada [halaman lapisan tindanan](/overlay/). Lapisan tindanan raster hanya tersedia untuk Jerman, Austria, Switzerland, Luxembourg dan Liechtenstein. Ia tidak tersedia di luar lima negara ini.
 
 ## Projek dan undang-undang {#projekt}
 

@@ -167,7 +167,7 @@
   "faq.q6": "Er dette et offisielt brannkart?",
   "faq.a6": "Nei. OpenFireMap er et privat, ikke-kommersielt prosjekt basert på OpenStreetMap. Det samarbeider ikke offisielt med noen myndighet eller brannvesen.",
   "faq.q7": "Hvordan får jeg brannvesenlagene inn i mitt eget kart?",
-  "faq.a7": "Med overlay. <a href=\"/overlay/\">Overlay-siden</a> har en demo og PDF-veiledning. Ta kontakt for å få domenet ditt aktivert.",
+  "faq.a7": "Med overlay. <a href=\"/overlay/\">Overlay-siden</a> har en demo og PDF-veiledning. Ta kontakt for å få domenet ditt aktivert. Rasteroverlayet finnes bare for Tyskland, Østerrike, Sveits, Luxembourg og Liechtenstein. Det er ikke tilgjengelig utenfor disse fem landene.",
   "foot.about": "Brannrelaterte objekter fra OpenStreetMap. Et ikke-kommersielt læringsprosjekt.",
   "foot.help": "Hjelp",
   "foot.first_steps": "Kom i gang",
