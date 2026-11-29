@@ -93,6 +93,8 @@ export default defineConfig({
   // Required for GitHub Pages if the repo is not at root domain,
   // but usually './' works best for relative paths.
   base: './',
+  // "leaflet" (nur exakt) auf das globale window.L umlenken: die MapLibre-Leaflet-Anbindung (basemap-ofm.js) braucht dasselbe Leaflet wie die Karte
+  resolve: { alias: [{ find: /^leaflet$/, replacement: fileURLToPath(new URL('./src/js/leaflet-global.js', import.meta.url)) }] },
   // maplibre-gl 6 ist reines ESM und liefert den Worker als eigene Datei (maplibre-gl-worker.mjs); Vites Vorbündelung im Dev-Server würde sie weglassen (Ortsplan-Seiten)
   optimizeDeps: { exclude: ['maplibre-gl'] },
   build: {

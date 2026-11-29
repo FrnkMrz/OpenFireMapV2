@@ -54,8 +54,13 @@ describe('Content Security Policy (index.html)', () => {
 
     it('erlaubt alle Hintergrundkarten aus config.js in img-src', () => {
         for (const [key, layer] of Object.entries(Config.layers)) {
+            if (layer.vector) continue; // Vektor-Ebenen laden über connect-src (Pipeline), nicht als Bild
             expect(allowedBy(csp['img-src'], sampleTileUrl(layer.url)), key).toBe(true);
         }
+    });
+
+    it('lässt den MapLibre-Worker der Vektor-Ebene zu (worker-src self)', () => {
+        expect(csp['worker-src']).toContain("'self'");
     });
 });
 
