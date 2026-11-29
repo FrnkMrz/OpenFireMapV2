@@ -16,6 +16,7 @@ vi.mock('@mapbox/vector-tile', () => ({
 }));
 
 import { Config } from '../src/js/config.js';
+import { State } from '../src/js/state.js';
 import {
   isPipelineEligible, ensureEuropeReady, fetchPipelinePmtiles, fetchPipelineBoundaries, fetchPipelineData, boundaryLineSignature, getVectorTile, getPipelineOsmDataUntil,
   getPipelineGeneratedAt, clearPipelineCache, waitForPendingBuffers, PmtilesCoverageMismatch, roughBoundsList
@@ -539,19 +540,26 @@ describe('Pufferring über mehrere Quellen', () => {
     expect(sameRect(els.loadedBounds, els.bufferBounds)).toBe(true);
   });
 
-  it('eine überholte Anfrage lädt keinen Ring nach, wenn sie beim Öffnen der Ring-Quellen abgebrochen wird', async () => {
+  it('bricht beim Warten auf Ring-Header ab und lässt den neueren aktiven Ausschnitt erhalten', async () => {
     setupBorder({ netherlands: {}, belgium: {} });
     let release;
     headerGate = new Promise((resolve) => { release = resolve; });
     headerGateFor = '/eu/belgium-';
     const controller = new AbortController();
-    const pending = fetchPipelinePmtiles(BREDA, 'all', { zoom: 16, signal: controller.signal });
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    controller.abort();
-    release();
-    await pending.catch(() => {});
-    await waitForPendingBuffers({ timeoutMs: 500 });
-    expect(calls.filter((c) => c.key.includes('/eu/belgium-'))).toHaveLength(0);
+    const onProgressData = vi.fn();
+    const pending = fetchPipelinePmtiles(BREDA, 'all', { zoom: 16, signal: controller.signal, onProgressData });
+    await vi.waitFor(() => expect(onProgressData).toHaveBeenCalled());
+    const newerBounds = { ...MUNICH };
+    State.activeFetchBounds = newerBounds;
+    try {
+      controller.abort();
+      await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+      expect(State.activeFetchBounds).toBe(newerBounds);
+      expect(calls.filter((c) => c.key.includes('/eu/belgium-'))).toHaveLength(0);
+    } finally {
+      release();
+      State.activeFetchBounds = null;
+    }
   });
 
   it('ein Manifest-Stand für Ausschnitt und Ring: eine Auffrischung mitten in der Abfrage ändert den Datenstand nicht', async () => {

@@ -133,6 +133,11 @@ export const Config = {
    * (pipeline.pmtilesFile) und metadata.json (Datenstand).
    */
   ortsplan: {
+    minDpi: 72,
+    maxDpi: 300,
+    maxScale: 100000,
+    canvasMaxSidePx: 8192,
+
     // Notbremse: false -> beide Seiten zeigen nur den Hinweis "zurzeit nicht verfügbar"
     enabled: true,
     // Zeigerdatei der Basiskarte, relativ zu pipeline.url: { file, built_at, osm_data_until, size_bytes }. "file" ist der Pfad der
@@ -261,6 +266,8 @@ export const Config = {
    * Gilt für Auswahl (Rechteck ziehen, Ausschnitt übernehmen) und beim Export selbst für alle Formate.
    */
   exportMaxSideKm: 10,
+  exportCanvasMaxSidePx: 14000,
+  exportCanvasMaxAreaPx: 4096 * 4096,
 
   /**
    * Druckkurve für PNG/PDF-Export je Hintergrundkarte (siehe print-tone.js). Die Bildschirmkarten sind für Papier zu blass.

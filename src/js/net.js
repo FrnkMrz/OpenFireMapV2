@@ -24,6 +24,22 @@ export class TimeoutError extends Error {
   }
 }
 
+/** Beendet das Warten eines Aufrufers, ohne das gemeinsame Promise abzubrechen. */
+export async function raceAbort(promise, signal) {
+  if (!signal) return promise;
+  let onAbort;
+  const aborted = new Promise((_, reject) => {
+    onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+    if (signal.aborted) onAbort();
+    else signal.addEventListener('abort', onAbort, { once: true });
+  });
+  try {
+    return await Promise.race([aborted, promise]);
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+  }
+}
+
 export async function fetchJson(url, {
   method = "GET",
   headers = {},

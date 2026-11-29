@@ -1,6 +1,7 @@
 // Rahmen auf der Auswahlkarte (rein, ohne DOM, mit `node --test` pruefbar).
 // Fester Modus: Das Seitenverhaeltnis ist durch Papier, Lage und Kartenformat fest (layout.js), Ecke aufziehen aendert nur den Massstab.
 // Freier Modus: Kanten und Ecken einzeln ziehen; das Kartenfenster des Blatts nimmt das Seitenverhaeltnis des Rahmens an.
+import { Config } from "../config.js";
 import { NICE_SCALES } from "./layout.js";
 
 const MIN_PX = 24; // kleinster Rahmen beim Aufziehen (Breite in Bildschirm-Pixeln)
@@ -53,7 +54,7 @@ export const MIN_SCALE = NICE_SCALES[0]; // kleinster Massstab (1:1000): darunte
 
 /** Gewuenschten Massstab des freien Rahmens auf einen druckbaren abbilden: nie unter MIN_SCALE, sonst auf 10 aufgerundet (oder auf einen Standardmassstab). */
 export function pickFreeScale(exact, round = false) {
-  const e = Math.max(MIN_SCALE, exact);
+  const e = Math.min(Config.ortsplan.maxScale, Math.max(MIN_SCALE, exact));
   return round ? roundUpScale(e) : Math.ceil(e / 10) * 10;
 }
 

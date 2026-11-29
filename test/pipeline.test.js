@@ -957,6 +957,26 @@ describe('pipeline.js', () => {
       expect(getZxyCalls).toBe(1); // Nur EIN Netzwerkaufruf!
     });
 
+    it('lässt den gemeinsamen Abruf bei Abbruch eines Aufrufers weiterlaufen', async () => {
+      const controller = new AbortController();
+      let complete;
+      const pmtiles = {
+        getZxy: vi.fn((_z, _x, _y, signal) => new Promise((resolve, reject) => {
+          complete = () => resolve({ data: new Uint8Array([1, 2, 3]) });
+          signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        }))
+      };
+
+      const abandoned = getVectorTile(pmtiles, 14, 8705, 5586, controller.signal);
+      const kept = getVectorTile(pmtiles, 14, 8705, 5586);
+      controller.abort();
+      await expect(abandoned).rejects.toMatchObject({ name: 'AbortError' });
+      expect(pmtiles.getZxy.mock.calls[0][3].aborted).toBe(false);
+      complete();
+      await expect(kept).resolves.toMatchObject({ layers: expect.any(Object) });
+      expect(pmtiles.getZxy).toHaveBeenCalledTimes(1);
+    });
+
     it('sollte bereits abgerufene Kacheln aus dem In-Memory-Cache liefern (0 Netzwerkaufrufe)', async () => {
       const dummyPmtiles = {
         getZxy: vi.fn(async () => ({ data: new Uint8Array([1, 2, 3]) }))

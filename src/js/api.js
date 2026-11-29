@@ -17,7 +17,7 @@ import { Config } from './config.js';
 import { t } from './i18n.js';
 import { showNotification, hideNotification } from './ui.js';
 
-import { fetchJson, HttpError } from './net.js';
+import { fetchJson, HttpError, raceAbort } from './net.js';
 import { isPipelineEligible, ensureEuropeReady, fetchPipelineData, fetchPipelineBoundaries, getPipelineOsmDataUntil, getPipelineGeneratedAt } from './pipeline.js';
 import { updateDataStatus } from './data-status.js';
 import {
@@ -593,7 +593,7 @@ async function fetchWithRetryAttempt(overpassQueryString, opts, ctx) {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
         body,
         timeoutMs,
-        signal: signal || State.controllers.fetch.signal
+        signal: signal || State.controllers.fetch?.signal
       });
 
       if (!json || typeof json !== 'object') throw new Error('err_generic');
@@ -746,7 +746,7 @@ async function loadPoiDelta({ zoom, bbox, queryKind, reqId, signal, since }) {
   // Schlüssel aus genau dem abgefragten Bereich (State.queryMeta gehört zum Overpass-Pfad und kann veraltet sein)
   const key = `${since}|${queryKind}|${bbox}`;
   const data = await fetchWithRetry(query, {
-    cacheKey: `overpass:delta:v1:${key}`,
+    cacheKey: `overpass:delta:v2:${key}`,
     cacheTtlMs: Config.pipeline.liveDeltaCacheTtlMs,
     reqId: reqId + '_delta',
     signal,
@@ -1375,16 +1375,6 @@ function withDeadline(signal, ms) {
   };
 }
 
-/** Wartet auf `promise`, bricht das Warten aber mit einem AbortError ab, sobald `signal` abbricht. */
-function raceAbort(promise, signal) {
-  return new Promise((resolve, reject) => {
-    if (signal.aborted) { reject(createAbortError()); return; }
-    const onAbort = () => reject(createAbortError());
-    signal.addEventListener('abort', onAbort, { once: true });
-    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
-  });
-}
-
 /**
  * Overpass-Änderungen seit dem Pipeline-Stand für die Export-Fläche einmischen (wie die Karte, aber ohne deren State).
  * Das Delta ist eine Zugabe: schlägt es fehl oder läuft in die Frist, gilt der Pipeline-Stand; nur ein Abbruch des Nutzers wirkt.
@@ -1394,7 +1384,7 @@ async function applyExportPoiDelta(pois, { zoom, bbox, reqId, signal }) {
   if (!since) return pois;
   const deltaLimit = withDeadline(signal, Config.exportPipelineTimeoutMs ?? 20000);
   try {
-    const delta = await loadPoiDelta({ zoom, bbox, queryKind: 'pois', reqId, signal: deltaLimit.signal, since });
+    const delta = await loadPoiDelta({ zoom: Math.max(zoom, 15), bbox, queryKind: 'pois', reqId, signal: deltaLimit.signal, since });
     return delta ? mergePoiDelta(pois, delta.elements) : pois;
   } catch (err) {
     if (signal?.aborted) throw err;

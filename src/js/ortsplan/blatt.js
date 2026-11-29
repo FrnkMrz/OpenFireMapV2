@@ -18,10 +18,18 @@ import { indexNote } from "./indexnote.js";
 import { arrowsAlong, onlyLocalStreets } from "./oneway.js";
 import { streetLabelPoints, clipLineToBox } from "./labelpoints.js";
 
+import { rasterSize } from "./raster-size.js";
+import { MIN_SCALE } from "./framegeo.js";
+
 const q = new URLSearchParams(location.search);
-const scale = +(q.get("scale") || 5000);
-const paper = q.get("paper") || "a4l";
-const dpi = +(q.get("dpi") || 96);
+function numberParam(key, fallback, min, max) {
+  const raw = q.get(key);
+  const value = raw?.trim() ? Number(raw) : fallback;
+  return Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
+}
+const scale = numberParam("scale", 5000, MIN_SCALE, Config.ortsplan.maxScale);
+const paper = Object.hasOwn(PAPER_MM, q.get("paper")) ? q.get("paper") : "a4l";
+const dpi = numberParam("dpi", 96, Config.ortsplan.minDpi, Config.ortsplan.maxDpi);
 const mode = q.get("mode") || "plan"; // plan | real
 const fmt = q.get("fmt") || "fill"; // Kartenformat, siehe layout.js
 // Beschriftung: avoid (Standard) = Strassennamen weichen den Symbolen aus, fehlende Namen kommen danach einmal UNTER die Symbole;
@@ -32,8 +40,8 @@ const SRC = await getSources(q);
 const areaName = SRC.dev ? SRC.area : "";
 const areaInfo = SRC.info;
 const baseUrl = SRC.basemapUrl;
-const lat = +(q.get("lat") || areaInfo?.lat || Config.defaultCenter[0]);
-const lon = +(q.get("lon") || areaInfo?.lon || Config.defaultCenter[1]);
+const lat = numberParam("lat", areaInfo?.lat ?? Config.defaultCenter[0], -85, 85);
+const lon = numberParam("lon", areaInfo?.lon ?? Config.defaultCenter[1], -180, 180);
 const [wMm, hMm] = PAPER_MM[paper] || PAPER_MM.a4l;
 
 // Formular
@@ -58,9 +66,6 @@ const setField = (el, v) => {
 };
 for (const [k, v] of Object.entries({ scale, paper, dpi, mode, lat, lon, index: indexOn ? "1" : "0", isize: indexSize, side: q.get("side") || "none", icols: q.get("icols") || "0", fmt, place, title: sheetTitle })) setField(form.elements[k], v);
 document.getElementById("pick-link").href = `${WIZARD_PATH}?${new URLSearchParams({ paper, side: q.get("side") || "none", fmt, scale: String(scale), lat: String(lat), lon: String(lon), index: indexOn ? "1" : "0", lsym: q.get("lsym") === "0" ? "0" : "1", lroad: q.get("lroad") === "0" ? "0" : "1", icols: String(q.get("icols") || 0), isize: String(indexSize), iauto: q.get("iauto") === "0" ? "0" : "1", dpi: String(dpi), ...(areaName ? { area: areaName } : {}), ...(q.get("place") ? { place: q.get("place") } : {}), ...(q.get("title") ? { title: q.get("title") } : {}), ...(q.get("pos") ? { pos: q.get("pos") } : {}), ...(q.get("mi") ? { mi: q.get("mi") } : {}), ...(q.get("onmap") ? { onmap: q.get("onmap") } : {}), ...(q.get("obg") ? { obg: q.get("obg") } : {}) })}`;
-document.getElementById("info").textContent =
-  `1:${scale} · ${paper.toUpperCase()} · ${dpi} dpi · ${mode} · Bild ${Math.round(wMm * CSS_PX_PER_MM * dpi / 96)}×${Math.round(hMm * CSS_PX_PER_MM * dpi / 96)} px`;
-
 // Blatt-Modus (Standard, sheet=0 schaltet ihn ab): der fertige Plan mit Titel, Planquadraten, Legende und Verzeichnis; "PNG/PDF speichern" speichert das Blatt.
 // Ohne Blatt (sheet=0) gibt es nur das Kartenfenster: fuer Stilvergleiche und Messungen (shot.mjs, stress.mjs).
 const sheet = q.get("sheet") !== "0";
@@ -100,12 +105,21 @@ for (const [k, v] of q.entries()) {
 }
 
 const el = document.getElementById("map");
-el.style.width = `${Math.round(mapWmm * CSS_PX_PER_MM)}px`;
-el.style.height = `${Math.round(mapHmm * CSS_PX_PER_MM)}px`;
+const mapCssWidth = Math.round(mapWmm * CSS_PX_PER_MM);
+const mapCssHeight = Math.round(mapHmm * CSS_PX_PER_MM);
+el.style.width = `${mapCssWidth}px`;
+el.style.height = `${mapCssHeight}px`;
 
-// Das Karten-Canvas darf je Seite hoechstens 8192 px haben; bei sehr grossen Blaettern sinkt die Karten-Aufloesung entsprechend
-const mapRatio = Math.min(dpi / 96, 8192 / (Math.max(mapWmm, mapHmm) * CSS_PX_PER_MM));
+// Die Karte höchstens mit der tatsächlichen Auflösung des Planblatts zeichnen.
+const output = rasterSize(wMm, hMm, dpi);
+const outputDpi = Math.round(output.k / CSS_PX_PER_MM * 96);
+const mapRatio = Math.min(output.k / CSS_PX_PER_MM,
+  output.width / mapCssWidth,
+  output.height / mapCssHeight);
 const mapDpi = Math.round(mapRatio * 96);
+const actualDpi = sheet ? outputDpi : mapDpi;
+document.getElementById("info").textContent =
+  `1:${scale} · ${paper.toUpperCase()} · ${actualDpi} dpi${actualDpi < dpi ? ` (gewählt: ${dpi} dpi)` : ""} · ${mode} · Bild ${output.width}×${output.height} px`;
 
 // Einbahn-Pfeile: Standard bei Massstab 1:10.000 und groesser (ow=0 aus, ow=1 immer); nur, wenn die Einbahn-Datei existiert.
 // Die Pfeil-Punkte werden hier aus den Linien berechnet (Abstand in Papier-Millimetern, siehe oneway.js).
@@ -140,7 +154,7 @@ const map = new maplibregl.Map({
   center: [lon, lat],
   zoom: zoomForScale(scale, lat),
   pixelRatio: mapRatio,
-  maxCanvasSize: [8192, 8192],
+  maxCanvasSize: [Config.ortsplan.canvasMaxSidePx, Config.ortsplan.canvasMaxSidePx],
   canvasContextAttributes: { preserveDrawingBuffer: true },
   attributionControl: false,
   fadeDuration: 0,
@@ -271,6 +285,7 @@ async function finish() {
     await buildSheet();
   } catch (err) {
     window.__error = String(err && err.stack || err);
+    document.getElementById("info").textContent = `Planblatt fehlgeschlagen: ${err.message || err}`;
     console.error(err);
   }
   window.__ready = true;
@@ -332,17 +347,22 @@ document.getElementById("png").addEventListener("click", () => {
       setTimeout(() => {
         const a = document.createElement("a");
         a.href = url;
-        a.download = `ortsplan-blatt-${scale}-${paper}-${dpi}dpi-seite${i + 1}.png`;
+        a.download = `ortsplan-blatt-${scale}-${paper}-${actualDpi}dpi-seite${i + 1}.png`;
         a.click();
       }, i * 400);
     });
     return;
   }
   map.getCanvas().toBlob((b) => {
+    if (!b) {
+      document.getElementById("info").textContent = "Karte konnte nicht als Bild gespeichert werden.";
+      return;
+    }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(b);
-    a.download = `ortsplan-${scale}-${paper}-${dpi}dpi-${mode}.png`;
+    a.download = `ortsplan-${scale}-${paper}-${actualDpi}dpi-${mode}.png`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   });
 });
 
@@ -359,7 +379,7 @@ pdfBtn.addEventListener("click", async () => {
     const blob = await buildPdf({ pages: window.__sheet, paperMm: [wMm, hMm], title: `${sheetTitle} ${place}` });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = pdfFileName({ place, scale, paper, dpi });
+    a.download = pdfFileName({ place, scale, paper, dpi: actualDpi });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     info.textContent = old;
