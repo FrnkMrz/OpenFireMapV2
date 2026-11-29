@@ -820,14 +820,30 @@ async function setVectorBaseLayer(key, conf) {
     }
     if (requestId !== vectorRequestId) return;
 
-    if (!created) {
-        // Basiskarte nicht veröffentlicht oder Laden gescheitert: nur die Fremdkarte, mit ihrer eigenen Quellenangabe
+    const fallbackToUnderlay = () => {
+        // Basiskarte nicht veröffentlicht, Laden oder WebGL gescheitert: nur die Fremdkarte, mit ihrer eigenen Quellenangabe
         underlay.options.attribution = Config.layers[conf.underlay].attr;
         underlay.addTo(State.map);
+    };
+
+    if (!created) {
+        fallbackToUnderlay();
+        return;
+    }
+    try {
+        created.layer.addTo(State.map);
+    } catch (err) {
+        console.warn('[basemap] OpenFireMap-Ebene konnte nicht gestartet werden:', err);
+        try {
+            if (State.map.hasLayer(created.layer)) State.map.removeLayer(created.layer);
+        } catch {
+            // Teilweise initialisierte Ebene ignorieren
+        }
+        activeVectorLayer = null;
+        fallbackToUnderlay();
         return;
     }
     activeVectorLayer = created.layer;
-    activeVectorLayer.addTo(State.map);
     // Die Leaflet-Anbindung nennt nur die Quellen des Stils; OSM und Protomaps kommen aus der Ebenen-Konfiguration
     State.map.attributionControl?.addAttribution(conf.attr);
 
@@ -855,7 +871,9 @@ export function setBaseLayer(requestedKey) {
     });
     const conf = Config.layers[key];
     if (conf.vector) {
-        setVectorBaseLayer(key, conf);
+        setVectorBaseLayer(key, conf).catch((err) => {
+            console.warn('[basemap] Unerwarteter Fehler beim Laden der Vektor-Ebene:', err);
+        });
         finishBaseLayerSwitch(key);
         return;
     }
