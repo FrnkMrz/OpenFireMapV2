@@ -563,19 +563,64 @@
 
             <div class="overflow-y-auto custom-scroll pr-2 text-xs space-y-6">
 
-                <!-- Hilfe-Bereich (/help/): href setzt i18n.js je nach Sprache (/help/ bzw. /help/en/) -->
-                <section class="rounded-xl border border-blue-400/20 bg-blue-400/5 p-3">
-                    <h3 class="text-sm font-bold text-white mb-1">
-                        <a href="/help/" data-help-link class="text-blue-300 hover:text-blue-200 underline underline-offset-4 focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs" data-i18n="help_page_link">Hilfe &amp; Anleitung</a>
-                    </h3>
-                    <p class="text-slate-300" data-i18n="help_page_hint">Karte, Export, Ortsplan und Hydranten eintragen – Schritt für Schritt erklärt.</p>
-                </section>
+                <div class="space-y-3">
+                    <!-- Seiten der Website als Linkliste (eine Zeile je Ziel, mind. 48 px hoch). Texte stehen in den inneren <span>,
+                         damit data-i18n das Symbol nicht überschreibt. Hilfe: href setzt i18n.js je nach Sprache (/help/ bzw. /help/en/). -->
+                    <ul class="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-white/5">
+                        <li>
+                            <a href="/help/" data-help-link class="group flex min-h-[48px] items-center gap-3 px-3 py-2 text-left hover:bg-slate-900/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500">
+                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 text-blue-300"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-sm font-semibold text-white" data-i18n="help_page_link">Hilfe &amp; Anleitung</span>
+                                    <span class="block leading-snug text-slate-400" data-i18n="help_page_hint">Karte, Export, Ortsplan und Hydranten eintragen – Schritt für Schritt erklärt.</span>
+                                </span>
+                                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-slate-400 group-hover:text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/symbols/" class="group flex min-h-[48px] items-center gap-3 px-3 py-2 text-left hover:bg-slate-900/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500">
+                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 text-blue-300"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg></span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-sm font-semibold text-white" data-i18n="symbols_title">Kartenzeichen &amp; OSM-Tags</span>
+                                </span>
+                                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-slate-400 group-hover:text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/overlay/" class="group flex min-h-[48px] items-center gap-3 px-3 py-2 text-left hover:bg-slate-900/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500">
+                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 text-blue-300"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg></span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-sm font-semibold text-white" data-i18n="overlay_page_link">Overlay &amp; Einbindung</span>
+                                </span>
+                                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-slate-400 group-hover:text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+                            </a>
+                        </li>
+                    </ul>
 
-                <section class="rounded-xl border border-blue-400/20 bg-blue-400/5 p-3">
-                    <h3 class="text-sm font-bold text-white mb-1" data-i18n="symbols_title">Kartenzeichen & OSM-Tags</h3>
-                    <a href="/symbols/" class="text-blue-300 hover:text-blue-200 underline underline-offset-4 focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs" data-i18n="symbols_page_link">Kartenzeichen ansehen</a>
-                <a href="/overlay/" class="ml-3 text-blue-300 hover:text-blue-200 underline underline-offset-4 focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs" data-i18n="overlay_page_link">Overlay & Einbindung</a>
-                </section>
+                    <!-- Impressum und Datenschutz: eigene statische Seiten /impressum/ und /datenschutz/ (Deutsch, Englisch unter #en).
+                         i18n.js setzt bei allen Sprachen außer Deutsch "#en" an das Ziel (data-legal-page, Liste LEGAL_PAGES). Neuer Tab, damit Auswahl,
+                         Export-Dialog und Kartenstand erhalten bleiben (Symbol „öffnet extern“ statt Pfeil). -->
+                    <ul class="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-white/5" data-i18n-aria-label="legal_pages_title" aria-label="Impressum &amp; Datenschutz">
+                        <li>
+                            <a id="legal-imprint-link" href="/impressum/" data-legal-page="imprint" target="_blank" rel="noopener" class="group flex min-h-[48px] items-center gap-3 px-3 py-2 text-left hover:bg-slate-900/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500">
+                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 text-blue-300"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg></span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-sm font-semibold text-white" data-i18n="legal_imprint_link">Impressum</span>
+                                </span>
+                                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-slate-400 group-hover:text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+                            </a>
+                        </li>
+                        <li>
+                            <a id="legal-privacy-link" href="/datenschutz/" data-legal-page="privacy" target="_blank" rel="noopener" class="group flex min-h-[48px] items-center gap-3 px-3 py-2 text-left hover:bg-slate-900/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500">
+                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 text-blue-300"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg></span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-sm font-semibold text-white" data-i18n="legal_privacy_link">Datenschutzerklärung</span>
+                                </span>
+                                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-slate-400 group-hover:text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
 
                 <!-- Einstellungen -->
                 <section class="hidden md:block">
@@ -592,17 +637,6 @@
                             <option value="720" data-i18n="cache_30d">30 Tage</option>
                         </select>
                     </div>
-                </section>
-
-                <!-- Impressum und Datenschutz: eigene statische Seiten /impressum/ und /datenschutz/ (Deutsch, Englisch unter #en).
-                     i18n.js setzt bei allen Sprachen außer Deutsch "#en" an das Ziel (data-legal-page, Liste LEGAL_PAGES). Neuer Tab, damit Auswahl,
-                     Export-Dialog und Kartenstand erhalten bleiben. -->
-                <section class="rounded-xl border border-blue-400/20 bg-blue-400/5 p-3">
-                    <h3 class="text-sm font-bold text-white mb-1" data-i18n="legal_pages_title">Impressum &amp; Datenschutz</h3>
-                    <ul>
-                        <li><a id="legal-imprint-link" href="/impressum/" data-legal-page="imprint" target="_blank" rel="noopener" class="inline-flex min-h-[48px] items-center text-blue-300 hover:text-blue-200 underline underline-offset-4 focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs" data-i18n="legal_imprint_link">Impressum</a></li>
-                        <li><a id="legal-privacy-link" href="/datenschutz/" data-legal-page="privacy" target="_blank" rel="noopener" class="inline-flex min-h-[48px] items-center text-blue-300 hover:text-blue-200 underline underline-offset-4 focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs" data-i18n="legal_privacy_link">Datenschutzerklärung</a></li>
-                    </ul>
                 </section>
 
                 <section>
