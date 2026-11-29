@@ -69,22 +69,10 @@ function openTitleConfirmation(exportFnName) {
             // Vorbefüllen des Ortsnamens für den Export-Dialog
             // NEU: Wenn eine Auswahl (Selection) aktiv ist, nehmen wir das Zentrum DIESER Auswahl.
             // Sonst nehmen wir das Zentrum der Karte.
-            let centerLat = 0;
-            let centerLng = 0;
-
-            if (State.selection.finalBounds) {
-                const selCenter = State.selection.finalBounds.getCenter();
-                centerLat = selCenter.lat;
-                centerLng = selCenter.lng;
-            } else if (State.map) {
-                const mapCenter = State.map.getCenter();
-                centerLat = mapCenter.lat;
-                centerLng = mapCenter.lng;
-            }
-
-            if (centerLat && centerLng) {
+            const center = State.selection.finalBounds?.getCenter() ?? State.map?.getCenter();
+            if (Number.isFinite(center?.lat) && Number.isFinite(center?.lng)) {
                 getExport().then(m => {
-                    m.fetchLocationTitle(centerLat, centerLng).then(city => {
+                    m.fetchLocationTitle(center.lat, center.lng).then(city => {
                         if (city) {
                             input.value = `Ort- und Hydrantenplan ${city}`;
                         } else {

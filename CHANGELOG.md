@@ -40,6 +40,9 @@ All notable changes to this project will be documented in this file.
 - **Kartenstart mit unbekannter Ebene im Permalink** (Code-Review Frontend 3). Der Ebenenwechsel akzeptiert nur konfigurierte Ebenen. Bei einem unbekannten Namen startet die Karte am verlinkten Ort mit Voyager.
 - **Content Security Policy ergänzt** (Code-Review Frontend 4). Karte, Overlay, Status, Kartenzeichen und beide Ortsplan-Seiten erlauben Basis-URLs nur vom eigenen Ursprung und sperren Objekteinbettungen. Test: `test/csp.test.js`.
 - **Karte bleibt bei gesperrtem localStorage bedienbar** (Code-Review Frontend 12). Der Start nutzt die Browsersprache, wenn keine Sprache aus der URL oder dem Speicher verfügbar ist. Cache-Einstellungen gelten bei fehlender Speicherung für die geöffnete Seite, einschließlich „Aus“. Meldungen über gespeicherte Einstellungen erscheinen nur nach erfolgreichem Schreiben. Datenschutz auf Deutsch und Englisch ergänzt. Tests: `test/cache-disabled.test.js`, `test/i18n.test.js` und `tests/map.spec.js`.
+- **PNG-/PDF-Export bei Kachelfehlern und Abbruch** (Code-Review Frontend 10 und 11). Der Export berücksichtigt die maximale native und angezeigte Zoomstufe der tatsächlich verwendeten Rasterebene, auch nach einem Ebenenwechsel. Sind alle Kacheln ausgefallen, erscheint eine Fehlermeldung. „Vorgang abbrechen“ beendet auch laufende Kachelabrufe. Das Menü ist sofort wieder bedienbar und der Abbruch erzeugt keine Fehlermeldung.
+- **Karte und Export berücksichtigen Koordinaten bei 0°** (Code-Review Frontend 13). Marker, GPX, CSV, Kartenbilder und Titelvorschläge behandeln Nullmeridian und Äquator als gültige Koordinaten.
+- **A4-Export berücksichtigt die Kopfzeile** (Code-Review Frontend 14). Das Seitenverhältnis wird aus dem vollständigen Blatt einschließlich Kopf- und Fußzeile bestimmt. Tests für diese Export-Fixes: `test/export-layout.test.js`, `tests/export-low-zoom.spec.js` und `tests/export-raster-tiles.spec.js`.
 
 ## [v0.11.0] - 2026-11-10
 
