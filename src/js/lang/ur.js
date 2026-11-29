@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "CSV بنائیں",
   exporting_title: "ایکسپورٹ ہو رہا ہے",
   loading_tiles: "ٹائل لوڈ ہو رہی ہیں",
+  export_basemap_fallback: "OpenFireMap نقشہ نہیں بنایا جا سکا۔ CARTO نقشے کے ساتھ برآمد کیا گیا۔",
   cancel_btn: "منسوخ کریں",
   zoom_info: "مزید تفصیل کے لیے زوم کریں۔",
   data_info: "ڈیٹا لوڈ ہو رہا ہے…",

@@ -26,19 +26,19 @@ describe('Export mit Vektor-Grundkarte: Rechenhilfen', () => {
                 area += b.w * b.h;
                 expect(b.x + b.w).toBeLessThanOrEqual(width);
                 expect(b.y + b.h).toBeLessThanOrEqual(height);
-                // samt Rand passt jeder Block in einen WebGL-Canvas von 4096 Geräte-Pixeln
-                expect((b.w + 2 * pad) * pixelRatio).toBeLessThanOrEqual(4096);
-                expect((b.h + 2 * pad) * pixelRatio).toBeLessThanOrEqual(4096);
+                // samt Rand passt jeder Block in einen WebGL-Canvas von 2048 Geräte-Pixeln (Safari-Speichergrenze)
+                expect((b.w + 2 * pad) * pixelRatio).toBeLessThanOrEqual(2048);
+                expect((b.h + 2 * pad) * pixelRatio).toBeLessThanOrEqual(2048);
             }
             expect(area).toBe(width * height);
         }
     });
 
     it('kleine Karten brauchen einen Block, große mehrere gleich breite', () => {
-        expect(planVectorBlocks({ width: 2475, height: 1570, pixelRatio: 1 }).blocks).toHaveLength(1);
-        const big = planVectorBlocks({ width: 4480, height: 2340, pixelRatio: 1 }).blocks;
-        expect(big).toHaveLength(2);
-        expect(big[0].w).toBe(big[1].w);
+        expect(planVectorBlocks({ width: 1600, height: 1200, pixelRatio: 1 }).blocks).toHaveLength(1);
+        const a4 = planVectorBlocks({ width: 2475, height: 1570, pixelRatio: 1 }).blocks;
+        expect(a4).toHaveLength(2);
+        expect(Math.abs(a4[0].w - a4[1].w)).toBeLessThanOrEqual(1); // gleichmäßig, Rest höchstens 1 px
         expect(planVectorBlocks({ width: 0, height: 100, pixelRatio: 1 }).blocks).toEqual([]);
     });
 

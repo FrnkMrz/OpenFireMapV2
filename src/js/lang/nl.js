@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "Exporteer naar CSV",
         exporting_title: "Export maken...",
         loading_tiles: "Tegels laden...",
+        export_basemap_fallback: "De OpenFireMap-kaart kon niet worden getekend. Geëxporteerd met de CARTO-kaart.",
         cancel_btn: "Annuleren",
         zoom_info: "ZOOM",
         data_info: "DATA",

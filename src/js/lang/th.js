@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "ส่งออกหัวดับเพลิง (CSV)",
         exporting_title: "กำลังสร้างการส่งออก...",
         loading_tiles: "กำลังโหลดกระเบื้อง...",
+        export_basemap_fallback: "ไม่สามารถวาดแผนที่ OpenFireMap ได้ ส่งออกด้วยแผนที่ CARTO แทน",
         cancel_btn: "ยกเลิก",
         zoom_info: "ซูม",
         data_info: "ข้อมูล",

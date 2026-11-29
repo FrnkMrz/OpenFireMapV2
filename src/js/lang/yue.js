@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "匯出消防喉 (CSV)",
         exporting_title: "建立緊匯出...",
         loading_tiles: "載入緊圖磚...",
+        export_basemap_fallback: "畫唔到 OpenFireMap 地圖，已經改用 CARTO 地圖匯出。",
         cancel_btn: "取消",
         zoom_info: "縮放",
         data_info: "數據",

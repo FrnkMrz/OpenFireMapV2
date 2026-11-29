@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "Buat CSV",
   exporting_title: "Mengekspor",
   loading_tiles: "Memuat tile",
+  export_basemap_fallback: "Peta OpenFireMap tidak dapat digambar. Diekspor dengan peta CARTO.",
   cancel_btn: "Batal",
   zoom_info: "Perbesar untuk melihat lebih detail.",
   data_info: "Memuat data…",

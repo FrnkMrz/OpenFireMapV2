@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "Eksport Pili Bomba (CSV)",
         exporting_title: "Mencipta Eksport...",
         loading_tiles: "Memuatkan Jubin...",
+        export_basemap_fallback: "Peta OpenFireMap tidak dapat dilukis. Dieksport dengan peta CARTO.",
         cancel_btn: "Batal",
         zoom_info: "ZOOM",
         data_info: "DATA",

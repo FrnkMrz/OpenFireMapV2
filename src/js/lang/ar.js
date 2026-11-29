@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "إنشاء CSV",
   exporting_title: "جارٍ التصدير",
   loading_tiles: "جارٍ تحميل البلاطات",
+  export_basemap_fallback: "تعذّر رسم خريطة OpenFireMap. تم التصدير باستخدام خريطة CARTO.",
   cancel_btn: "إلغاء",
   zoom_info: "كبّر لرؤية مزيد من التفاصيل.",
   data_info: "جارٍ تحميل البيانات…",

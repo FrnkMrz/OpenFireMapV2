@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "CSV তৈরি করুন",
   exporting_title: "রপ্তানি হচ্ছে",
   loading_tiles: "টাইল লোড হচ্ছে",
+  export_basemap_fallback: "OpenFireMap মানচিত্র আঁকা যায়নি। CARTO মানচিত্র দিয়ে রপ্তানি করা হয়েছে।",
   cancel_btn: "বাতিল",
   zoom_info: "আরও বিস্তারিত দেখতে জুম করুন।",
   data_info: "ডেটা লোড হচ্ছে…",

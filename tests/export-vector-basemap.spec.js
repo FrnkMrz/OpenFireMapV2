@@ -25,4 +25,6 @@ test('Export mit der Ebene OpenFireMap fällt ohne Basiskarte auf Rasterkacheln 
     const file = await download;
     expect(file.suggestedFilename()).toMatch(/\.png$/);
     expect(warnings.some((w) => w.includes('Vektor-Grundkarte nicht gezeichnet'))).toBe(true);
+    // ... und sagt es sichtbar (Warnung in der Meldungsbox, angesagt über die Status-Live-Region)
+    await expect(page.locator('#notification-live-status')).toContainText('konnte nicht gezeichnet werden');
 });

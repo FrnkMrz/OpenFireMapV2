@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "Exportar Hidrantes (CSV)",
         exporting_title: "Criando exportação...",
         loading_tiles: "Carregando azulejos...",
+        export_basemap_fallback: "Não foi possível desenhar o mapa OpenFireMap. Exportado com o mapa CARTO.",
         cancel_btn: "Cancelar processo",
         zoom_info: "ZOOM",
         data_info: "DADOS",
