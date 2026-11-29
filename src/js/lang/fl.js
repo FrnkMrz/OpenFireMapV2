@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "Exporteer hydranten (CSV)",
         exporting_title: "Export aanmaken...",
         loading_tiles: "Tegels laden...",
+        export_basemap_fallback: "De OpenFireMap-kaart kon niet getekend worden. Geëxporteerd met de CARTO-kaart.",
         cancel_btn: "Annuleren",
         zoom_info: "ZOOM",
         data_info: "DATA",

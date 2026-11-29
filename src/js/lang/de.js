@@ -56,6 +56,7 @@ export const strings = {
     csv_btn: "Hydranten exportieren (CSV)",
     exporting_title: "Export wird erstellt...",
     loading_tiles: "Lade Kacheln...",
+    export_basemap_fallback: "Die Karte „OpenFireMap“ konnte nicht gezeichnet werden. Export mit der CARTO-Karte.",
     cancel_btn: "Vorgang abbrechen",
     zoom_info: "ZOOM",
     data_info: "DATEN",

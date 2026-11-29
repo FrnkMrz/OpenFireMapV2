@@ -1078,6 +1078,7 @@ async function generateMapCanvas(signal) {
   // Quellenangabe der Grundkarte im Kopf: hängt davon ab, was tatsächlich gezeichnet wurde
   let basemapAttribution = rasterConf.textAttr || "";
   let vectorDrawn = false;
+  let basemapFallback = null; // Grund (Text); runImageExport meldet ihn nach dem Download (sonst überschreibt "Download gestartet" die Warnung)
   if (isVector) {
     try {
       const mod = await import("./basemap-ofm.js");
@@ -1106,8 +1107,11 @@ async function generateMapCanvas(signal) {
       basemapAttribution = [layerConf.textAttr, underlayDrawn ? rasterConf.textAttr : ""].filter(Boolean).join(" | ");
     } catch (e) {
       if (signal.aborted) throw signal.reason ?? e;
-      // Kein WebGL, Basiskarte nicht erreichbar o. Ä.: Export wie bisher mit der Raster-Ebene
+      // Kein WebGL, Basiskarte nicht erreichbar o. Ä.: Export wie bisher mit der Raster-Ebene. Sichtbar melden, sonst wundert
+      // man sich über die CARTO-Karte im Ergebnis; der Grund steht in der Konsole.
       console.warn("Export: Vektor-Grundkarte nicht gezeichnet, nutze Rasterkacheln", e);
+      // Kurzer technischer Grund für die Meldung (z. B. kein WebGL, Zeitlimit), damit man ohne Konsole sieht, woran es lag
+      basemapFallback = String(e?.message || e || "?").slice(0, 120);
     }
   }
   if (!vectorDrawn) await drawRaster();
@@ -1271,7 +1275,7 @@ async function generateMapCanvas(signal) {
   ctx.fillText(timeStr, margin + mapWidth, footerY);
 
   const safeTitle = exportFilenameTitle(titleText);
-  return { canvas, filename: `${safeTitle}_Z${targetZoom}` };
+  return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback };
 }
 
 // -----------------------------------------------------------
@@ -1358,7 +1362,9 @@ async function runImageExport(download, message) {
     controller.signal.throwIfAborted();
     download(result);
     toggleExportMenu();
-    showNotification(message, 3000, 'success');
+    // Eigene Karte gewählt, aber CARTO exportiert: als Warnung zusammen mit der Download-Meldung, damit sie stehen bleibt
+    if (result.basemapFallback) showNotification(`${message} ${t("export_basemap_fallback")} (${result.basemapFallback})`, 12000, 'warning');
+    else showNotification(message, 3000, 'success');
   } catch (error) {
     if (State.controllers.export === controller && !controller.signal.aborted && error?.name !== "AbortError") {
       console.error("EXPORT FEHLER:", error);

@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "Vie palopostit (CSV)",
         exporting_title: "Luodaan vientiä...",
         loading_tiles: "Ladataan tiiliä...",
+        export_basemap_fallback: "OpenFireMap-karttaa ei voitu piirtää. Vienti tehtiin CARTO-kartalla.",
         cancel_btn: "Peruuta",
         zoom_info: "ZOOM",
         data_info: "DATA",

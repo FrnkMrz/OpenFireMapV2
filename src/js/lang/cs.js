@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "Exportovat do CSV",
         exporting_title: "Vytváření exportu...",
         loading_tiles: "Načítání dlaždic...",
+        export_basemap_fallback: "Mapu OpenFireMap se nepodařilo vykreslit. Export proběhl s mapou CARTO.",
         cancel_btn: "Zrušit",
         zoom_info: "ZOOM",
         data_info: "DATA",

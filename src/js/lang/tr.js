@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "CSV oluştur",
   exporting_title: "Dışa aktarılıyor",
   loading_tiles: "Döşemeler yükleniyor",
+  export_basemap_fallback: "OpenFireMap haritası çizilemedi. CARTO haritasıyla dışa aktarıldı.",
   cancel_btn: "İptal",
   zoom_info: "Daha fazla ayrıntı için yakınlaştırın.",
   data_info: "Veri yükleniyor…",

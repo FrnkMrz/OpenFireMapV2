@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "Eksporter hydranter (CSV)",
         exporting_title: "Opretter eksport...",
         loading_tiles: "Indlæser fliser...",
+        export_basemap_fallback: "OpenFireMap-kortet kunne ikke tegnes. Eksporteret med CARTO-kortet i stedet.",
         cancel_btn: "Annuller proces",
         zoom_info: "ZOOM",
         data_info: "DATA",

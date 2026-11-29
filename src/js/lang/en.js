@@ -56,6 +56,7 @@ export const strings = {
     csv_btn: "Export Hydrants (CSV)",
     exporting_title: "Creating Export...",
     loading_tiles: "Loading Tiles...",
+    export_basemap_fallback: "The OpenFireMap map could not be drawn. Exported with the CARTO map instead.",
     cancel_btn: "Cancel Process",
     zoom_info: "ZOOM",
     data_info: "DATA",

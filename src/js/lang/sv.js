@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "Exportera brandposter (CSV)",
         exporting_title: "Skapar export...",
         loading_tiles: "Laddar kartrutor...",
+        export_basemap_fallback: "OpenFireMap-kartan kunde inte ritas. Exporterad med CARTO-kartan i stället.",
         cancel_btn: "Avbryt",
         zoom_info: "ZOOM",
         data_info: "DATA",

@@ -26,12 +26,16 @@ export function tileRectToBounds({ startTileX, startTileY, width, height, zoom }
   };
 }
 
+// 2048 Geräte-Pixel je Block (statt 4096): Safari begrenzt den Canvas-Speicher strenger als Chrome; ein Block von 4096²
+// lag genau an seiner Grenze je Canvas und kam zum Export-Bild und zur Bildschirmkarte noch hinzu.
+export const MAX_BLOCK_DEVICE_PX = 2048;
+
 /**
  * Teilt die Karte (logische Pixel) in Blöcke, die samt Rand in einen WebGL-Canvas passen.
  * @param {{width:number, height:number, pixelRatio:number, maxDevicePx?:number, pad?:number}} o
  * @returns {{pad:number, blocks:Array<{x:number, y:number, w:number, h:number}>}}
  */
-export function planVectorBlocks({ width, height, pixelRatio, maxDevicePx = 4096, pad = 128 }) {
+export function planVectorBlocks({ width, height, pixelRatio, maxDevicePx = MAX_BLOCK_DEVICE_PX, pad = 128 }) {
   if (!(width > 0 && height > 0 && pixelRatio > 0)) return { pad, blocks: [] };
   const core = Math.floor(maxDevicePx / pixelRatio) - 2 * pad;
   if (core < 256) throw new Error("planVectorBlocks: Block zu klein");

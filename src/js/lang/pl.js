@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "Eksportuj do CSV",
         exporting_title: "Tworzenie eksportu...",
         loading_tiles: "Ładowanie kafelków...",
+        export_basemap_fallback: "Nie udało się narysować mapy OpenFireMap. Wyeksportowano z mapą CARTO.",
         cancel_btn: "Anuluj",
         zoom_info: "ZOOM",
         data_info: "DANE",

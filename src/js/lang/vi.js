@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "Tạo CSV",
   exporting_title: "Đang xuất",
   loading_tiles: "Đang tải tile",
+  export_basemap_fallback: "Không thể vẽ bản đồ OpenFireMap. Đã xuất bằng bản đồ CARTO.",
   cancel_btn: "Hủy",
   zoom_info: "Phóng to để xem thêm chi tiết.",
   data_info: "Đang tải dữ liệu…",

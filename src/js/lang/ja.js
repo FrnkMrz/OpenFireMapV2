@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "消火栓エクスポート (CSV)",
         exporting_title: "エクスポート作成中...",
         loading_tiles: "タイル読み込み中...",
+        export_basemap_fallback: "OpenFireMap の地図を描画できませんでした。CARTO の地図でエクスポートしました。",
         cancel_btn: "キャンセル",
         zoom_info: "ズーム",
         data_info: "データ",

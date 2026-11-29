@@ -54,6 +54,7 @@ export const strings = {
     csv_btn: "소화전 내보내기 (CSV)",
         exporting_title: "내보내기 생성 중...",
         loading_tiles: "타일 로딩 중...",
+        export_basemap_fallback: "OpenFireMap 지도를 그릴 수 없습니다. CARTO 지도로 내보냈습니다.",
         cancel_btn: "취소",
         zoom_info: "줌",
         data_info: "데이터",
