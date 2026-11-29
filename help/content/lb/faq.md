@@ -26,7 +26,7 @@ Deelweis. Nei Beräicher a Sich brauchen Internet. En gedréckten [Uertsplang](.
 ### Wou kommen d'Donnéeën hier? {#herkunft}
 Aus [OpenStreetMap](https://www.openstreetmap.org/), agedroen vu Fräiwëllegen.
 ### Firwat ass et an Däitschland méi séier? {#schneller}
-An 45 europäesche Länner ginn Daten am Viraus als Kachele virbereet. Anerwäerts gëtt Overpass gefrot. [Méi](../data/#ladeweg).
+An 45 europäesche Länner ginn Daten am Viraus als Kachele virbereet. Datselwecht gëllt fir Japan, Taiwan, Malaysia, Singapur a Brunei. Anerwäerts gëtt Overpass gefrot. [Méi](../data/#ladeweg).
 ### Wéini erschéngt en neien Hydrant? {#neu}
 Nodeems Overpass d'Ännerung verschafft huet. Cache oder Iwwerlaaschtung kënne verzögeren; Läschunge kommen am nächste Basisupdate.
 ### Wéi aktuell sinn d'Daten? {#aktuell}
@@ -64,6 +64,6 @@ Nee, e privaten, net-kommerzielle Projet op Basis vun OSM.
 ### Wat kascht et? {#kosten}
 Näischt. Kee Kont a keng Reklammen. Code op [GitHub](https://github.com/FrnkMrz/OpenFireMapV2) ënner MIT-Lizenz.
 ### Wéi eng Donnéeë ginn iwwer mech gespäichert? {#datenschutz}
-Astellunge bleiwen am Browser; Sich a Kaarte benotzen extern Servicer. [Dateschutz](/?legal=1).
+Astellunge bleiwen am Browser; Sich a Kaarte benotzen extern Servicer. [Dateschutz](/datenschutz/#en).
 ### Wéi erreechen ech Iech? {#kontakt}
 [info@openfiremap.org](mailto:info@openfiremap.org) oder [GitHub-Issue](https://github.com/FrnkMrz/OpenFireMapV2/issues).

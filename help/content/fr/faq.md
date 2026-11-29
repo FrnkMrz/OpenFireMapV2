@@ -44,7 +44,7 @@ D’[OpenStreetMap](https://www.openstreetmap.org/), où les bénévoles ajouten
 
 ### Pourquoi la carte est-elle plus rapide en Europe ? {#schneller}
 
-Les données de 45 pays européens sont préparées à l’avance. Ailleurs, la carte interroge l’API Overpass. Voir [Données et actualité](../data/#ladeweg).
+Les données de 45 pays européens sont préparées à l’avance. Il en va de même pour le Japon, Taïwan, la Malaisie, Singapour et Brunei. Ailleurs, la carte interroge l’API Overpass. Voir [Données et actualité](../data/#ladeweg).
 
 ### Quand ma nouvelle borne apparaîtra-t-elle ? {#neu}
 
@@ -114,7 +114,7 @@ Rien. Aucun compte, publicité ou abonnement. Le code est disponible sur [GitHub
 
 ### Quelles données OpenFireMap conserve-t-il à mon sujet ? {#datenschutz}
 
-La carte fonctionne dans votre navigateur. Les réglages, la dernière vue et le cache y sont enregistrés localement. Voir la [politique de confidentialité](/?legal=1).
+La carte fonctionne dans votre navigateur. Les réglages, la dernière vue et le cache y sont enregistrés localement. Voir la [politique de confidentialité](/datenschutz/#en).
 
 ### Comment vous contacter ? {#kontakt}
 

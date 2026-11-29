@@ -44,7 +44,7 @@ Från [OpenStreetMap](https://www.openstreetmap.org/). Frivilliga, ofta lokala b
 
 ### Varför laddas kartan snabbare i Tyskland än på andra platser? {#schneller}
 
-För Tyskland, Österrike, Schweiz, Liechtenstein, Luxemburg och ytterligare 40 europeiska länder förbereder OpenFireMap data som kartplattor i förväg. På andra håll hämtas den direkt via Overpass API, vars hastighet beror på belastningen på de offentliga servrarna. Mer under [Data och aktualitet](../data/#ladeweg).
+För Tyskland, Österrike, Schweiz, Liechtenstein, Luxemburg och ytterligare 40 europeiska länder förbereder OpenFireMap data som kartplattor i förväg. Detsamma gäller Japan, Taiwan, Malaysia, Singapore och Brunei. På andra håll hämtas den direkt via Overpass API, vars hastighet beror på belastningen på de offentliga servrarna. Mer under [Data och aktualitet](../data/#ladeweg).
 
 ### När visas min nya brandpost? {#neu}
 
@@ -114,7 +114,7 @@ Ingenting. Inget konto, inga annonser och ingen prenumeration. Källkoden finns 
 
 ### Vilka data om mig sparar OpenFireMap? {#datenschutz}
 
-Kartan körs i webbläsaren. Där sparas bara inställningar som språk och cache, den senaste kartvyn, stadsplaninställningar och kartdata du har läst in. Sökning, kartplattor och data kontaktar externa tjänster. Se [integritetspolicyn](/?legal=1).
+Kartan körs i webbläsaren. Där sparas bara inställningar som språk och cache, den senaste kartvyn, stadsplaninställningar och kartdata du har läst in. Sökning, kartplattor och data kontaktar externa tjänster. Se [integritetspolicyn](/datenschutz/#en).
 
 ### Hur kontaktar jag er? {#kontakt}
 

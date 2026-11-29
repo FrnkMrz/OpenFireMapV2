@@ -44,7 +44,7 @@ Z [OpenStreetMap](https://www.openstreetmap.org/). Dobrovolníci, často místn�
 
 ### Proč se mapa načítá v Německu rychleji než jinde? {#schneller}
 
-Pro Německo, Rakousko, Švýcarsko, Lichtenštejnsko, Lucembursko a dalších 40 evropských zemí připravuje OpenFireMap data předem jako dlaždice. Jinde se načítají přímo přes Overpass API, jehož rychlost závisí na vytížení veřejných serverů. Více v části [Data a aktuálnost](../data/#ladeweg).
+Pro Německo, Rakousko, Švýcarsko, Lichtenštejnsko, Lucembursko a dalších 40 evropských zemí připravuje OpenFireMap data předem jako dlaždice. Totéž platí pro Japonsko, Tchaj-wan, Malajsii, Singapur a Brunej. Jinde se načítají přímo přes Overpass API, jehož rychlost závisí na vytížení veřejných serverů. Více v části [Data a aktuálnost](../data/#ladeweg).
 
 ### Kdy se zobrazí nový hydrant? {#neu}
 
@@ -114,7 +114,7 @@ Nic. Bez účtu, reklamy a předplatného. Zdrojový kód je pod licencí MIT na
 
 ### Jaká data o mně OpenFireMap ukládá? {#datenschutz}
 
-Mapa běží ve vašem prohlížeči. Ukládají se tam jen nastavení, například jazyk a mezipaměť, poslední zobrazení mapy, nastavení plánu města a načtená data mapy. Při vyhledávání a načítání mapových dlaždic a dat prohlížeč kontaktuje externí služby. Podrobnosti najdete v [zásadách ochrany soukromí](/?legal=1).
+Mapa běží ve vašem prohlížeči. Ukládají se tam jen nastavení, například jazyk a mezipaměť, poslední zobrazení mapy, nastavení plánu města a načtená data mapy. Při vyhledávání a načítání mapových dlaždic a dat prohlížeč kontaktuje externí služby. Podrobnosti najdete v [zásadách ochrany soukromí](/datenschutz/#en).
 
 ### Jak vás mohu kontaktovat? {#kontakt}
 

@@ -44,7 +44,7 @@ Dari [OpenStreetMap](https://www.openstreetmap.org/). Relawan, sering kali petug
 
 ### Mengapa peta lebih cepat dimuat di Jerman? {#schneller}
 
-Untuk Jerman, Austria, Swiss, Liechtenstein, Luksemburg, dan 40 negara Eropa lainnya, data disiapkan sebagai ubin. Di tempat lain, data diambil langsung lewat Overpass API dan kecepatannya bergantung pada beban server publik. Selengkapnya di [Data & kemutakhiran](../data/#ladeweg).
+Untuk Jerman, Austria, Swiss, Liechtenstein, Luksemburg, dan 40 negara Eropa lainnya, data disiapkan sebagai ubin. Hal yang sama berlaku untuk Jepang, Taiwan, Malaysia, Singapura, dan Brunei. Di tempat lain, data diambil langsung lewat Overpass API dan kecepatannya bergantung pada beban server publik. Selengkapnya di [Data & kemutakhiran](../data/#ladeweg).
 
 ### Kapan hidran baru saya akan muncul? {#neu}
 
@@ -114,7 +114,7 @@ Gratis. Tidak perlu akun, tidak ada iklan atau langganan. Kode sumber berlisensi
 
 ### Data apa yang disimpan OpenFireMap tentang saya? {#datenschutz}
 
-Peta berjalan di browser. Hanya pengaturan seperti bahasa dan cache, tampilan peta terakhir, pengaturan peta kota, dan data peta yang pernah dimuat yang disimpan di sana. Browser menghubungi layanan eksternal untuk pencarian, ubin peta, dan data. Detailnya ada di [kebijakan privasi](/?legal=1).
+Peta berjalan di browser. Hanya pengaturan seperti bahasa dan cache, tampilan peta terakhir, pengaturan peta kota, dan data peta yang pernah dimuat yang disimpan di sana. Browser menghubungi layanan eksternal untuk pencarian, ubin peta, dan data. Detailnya ada di [kebijakan privasi](/datenschutz/#en).
 
 ### Bagaimana menghubungi Anda? {#kontakt}
 

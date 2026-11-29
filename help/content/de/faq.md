@@ -44,7 +44,7 @@ Aus [OpenStreetMap](https://www.openstreetmap.org/). Freiwillige, oft Feuerwehrl
 
 ### Warum lädt die Karte in Deutschland schneller als anderswo? {#schneller}
 
-Für Deutschland, Österreich, die Schweiz, Liechtenstein, Luxemburg und 40 weitere Länder Europas bereitet OpenFireMap die Daten vorab als Kacheln auf. Überall sonst kommen sie direkt über die Overpass API. Das hängt von der Auslastung dieser öffentlichen Server ab. Mehr unter [Daten & Aktualität](../data/#ladeweg).
+Für Deutschland, Österreich, die Schweiz, Liechtenstein, Luxemburg, 40 weitere Länder Europas sowie Japan, Taiwan, Malaysia, Singapur und Brunei bereitet OpenFireMap die Daten vorab als Kacheln auf. Überall sonst kommen sie direkt über die Overpass API. Das hängt von der Auslastung dieser öffentlichen Server ab. Mehr unter [Daten & Aktualität](../data/#ladeweg).
 
 ### Wann erscheint mein neu eingetragener Hydrant? {#neu}
 
@@ -114,7 +114,7 @@ Nichts. Es gibt kein Konto, keine Werbung und kein Abo. Der Quellcode steht unte
 
 ### Welche Daten speichert OpenFireMap über mich? {#datenschutz}
 
-Die Karte läuft in deinem Browser. Gespeichert werden dort nur Einstellungen wie Sprache und Cache, der zuletzt angesehene Ausschnitt, die Einstellungen des Ortsplans und bereits geladene Kartendaten. Für Suche, Kartenkacheln und Daten fragt der Browser externe Dienste an. Die Einzelheiten stehen in der [Datenschutzerklärung](/?legal=1).
+Die Karte läuft in deinem Browser. Gespeichert werden dort nur Einstellungen wie Sprache und Cache, der zuletzt angesehene Ausschnitt, die Einstellungen des Ortsplans und bereits geladene Kartendaten. Für Suche, Kartenkacheln und Daten fragt der Browser externe Dienste an. Die Einzelheiten stehen in der [Datenschutzerklärung](/datenschutz/).
 
 ### Wie erreiche ich euch? {#kontakt}
 

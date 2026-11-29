@@ -73,4 +73,34 @@ describe('i18n.js', () => {
             expect(visible()).toEqual(['en']);
         });
     });
+
+    describe('legal page links (data-legal-page)', () => {
+        beforeEach(() => {
+            document.body.innerHTML = `
+                <a id="imp" data-legal-page="imprint" href="/impressum/">x</a>
+                <a id="priv" data-legal-page="privacy" href="/datenschutz/">x</a>
+                <a id="bad" data-legal-page="javascript:alert(1)//" href="/keep/">x</a>
+                <a id="proto" data-legal-page="__proto__" href="/keep/">x</a>`;
+        });
+        afterEach(() => {
+            document.body.innerHTML = '';
+        });
+
+        const href = (id) => document.getElementById(id).getAttribute('href');
+
+        it('links German to the pages without anchor', async () => {
+            await i18n.setLang('de');
+            expect([href('imp'), href('priv')]).toEqual(['/impressum/', '/datenschutz/']);
+        });
+
+        it('links every other language to the English version (#en)', async () => {
+            await i18n.setLang('pl');
+            expect([href('imp'), href('priv')]).toEqual(['/impressum/#en', '/datenschutz/#en']);
+        });
+
+        it('takes targets only from the fixed list, never from the attribute value', async () => {
+            await i18n.setLang('en');
+            expect([href('bad'), href('proto')]).toEqual(['/keep/', '/keep/']);
+        });
+    });
 });

@@ -44,7 +44,7 @@ Gönüllülerin nesneleri eklediği [OpenStreetMap](https://www.openstreetmap.or
 
 ### Harita Avrupa’da neden daha hızlı? {#schneller}
 
-45 Avrupa ülkesinin verileri önceden döşemeler olarak hazırlanır. Diğer yerlerde Overpass API kullanılır. [Veri ve güncellik](../data/#ladeweg).
+45 Avrupa ülkesinin verileri önceden döşemeler olarak hazırlanır. Aynısı Japonya, Tayvan, Malezya, Singapur ve Brunei için de geçerlidir. Diğer yerlerde Overpass API kullanılır. [Veri ve güncellik](../data/#ladeweg).
 
 ### Yeni hidrant ne zaman görünür? {#neu}
 
@@ -114,7 +114,7 @@ Hayır. OpenFireMap, OpenStreetMap tabanlı özel ve ticari olmayan bir projedir
 
 ### OpenFireMap hakkımda hangi verileri saklar? {#datenschutz}
 
-Harita tarayıcınızda çalışır. Ayarlar, son görünüm ve önbellek yerel olarak tutulur. [Gizlilik politikası](/?legal=1).
+Harita tarayıcınızda çalışır. Ayarlar, son görünüm ve önbellek yerel olarak tutulur. [Gizlilik politikası](/datenschutz/#en).
 
 ### Size nasıl ulaşabilirim? {#kontakt}
 

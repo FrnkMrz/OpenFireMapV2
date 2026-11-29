@@ -12,7 +12,7 @@ A comunidade do [OpenStreetMap](https://www.openstreetmap.org/) adiciona hidrant
 
 ## Como são carregados os hidrantes {#ladeweg}
 
-- **Blocos preparados:** Alemanha, Áustria, Suíça, Liechtenstein, Luxemburgo e mais 40 países europeus usam dados preparados antecipadamente.
+- **Blocos preparados:** Alemanha, Áustria, Suíça, Liechtenstein, Luxemburgo e mais 40 países europeus usam dados preparados antecipadamente. O mesmo se aplica ao Japão, a Taiwan, à Malásia, a Singapura e ao Brunei.
 - **API Overpass:** noutros locais, o mapa consulta diretamente a área visível e uma margem.
 
 Nos países abrangidos, o Overpass só é usado para alterações posteriores à data dos dados de base.
@@ -26,7 +26,8 @@ A [Overpass](https://wiki.openstreetmap.org/wiki/Overpass_API) é um serviço p�
 | Área | Dados de base | Objetos novos e alterados |
 |---|---|---|
 | DACHLiLu | blocos geralmente atualizados diariamente | consultados pelo Overpass |
-| mais 40 países europeus | geralmente semanalmente | Overpass se os dados de base tiverem no máximo 10 dias |
+| mais 40 países europeus | geralmente semanalmente, alguns países diariamente | Overpass se os dados de base tiverem no máximo 10 dias |
+| Japão, Taiwan, Malásia, Singapura, Brunei | geralmente diariamente | Overpass se os dados de base tiverem no máximo 10 dias |
 | resto do mundo | estado do servidor Overpass | em cada consulta |
 
 ### Porque é que um objeto novo não aparece logo? {#verzoegerung}

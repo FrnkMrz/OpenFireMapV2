@@ -44,7 +44,7 @@ Z [OpenStreetMap](https://www.openstreetmap.org/), gdzie wolontariusze dodają o
 
 ### Dlaczego mapa szybciej działa w Europie? {#schneller}
 
-Dane dla 45 krajów Europy są przygotowywane jako kafelki. W pozostałych miejscach używane jest Overpass API. Więcej w [Dane i aktualność](../data/#ladeweg).
+Dane dla 45 krajów Europy są przygotowywane jako kafelki. To samo dotyczy Japonii, Tajwanu, Malezji, Singapuru i Brunei. W pozostałych miejscach używane jest Overpass API. Więcej w [Dane i aktualność](../data/#ladeweg).
 
 ### Kiedy pojawi się nowy hydrant? {#neu}
 
@@ -114,7 +114,7 @@ Nic. Nie wymaga konta, nie ma reklam ani abonamentu. Kod jest na [GitHubie](http
 
 ### Jakie dane OpenFireMap przechowuje o mnie? {#datenschutz}
 
-Mapa działa w przeglądarce. Ustawienia, ostatni widok i pamięć danych są zapisywane lokalnie. Zobacz [politykę prywatności](/?legal=1).
+Mapa działa w przeglądarce. Ustawienia, ostatni widok i pamięć danych są zapisywane lokalnie. Zobacz [politykę prywatności](/datenschutz/#en).
 
 ### Jak się z Wami skontaktować? {#kontakt}
 

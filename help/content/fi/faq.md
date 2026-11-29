@@ -44,7 +44,7 @@ Osittain. Ladatut alueet säilyvät välimuistiasetuksen mukaan jonkin aikaa. Uu
 
 ### Miksi kartta latautuu Saksassa nopeammin kuin muualla? {#schneller}
 
-Saksassa, Itävallassa, Sveitsissä, Liechtensteinissa, Luxemburgissa ja 40 muussa Euroopan maassa tiedot valmistellaan etukäteen karttatiiliksi. Muualla tiedot haetaan suoraan Overpass APIsta, jonka nopeus riippuu julkisten palvelimien kuormituksesta. Lisätietoja: [Tiedot ja ajantasaisuus](../data/#ladeweg).
+Saksassa, Itävallassa, Sveitsissä, Liechtensteinissa, Luxemburgissa ja 40 muussa Euroopan maassa tiedot valmistellaan etukäteen karttatiiliksi. Sama koskee Japania, Taiwania, Malesiaa, Singaporea ja Bruneita. Muualla tiedot haetaan suoraan Overpass APIsta, jonka nopeus riippuu julkisten palvelimien kuormituksesta. Lisätietoja: [Tiedot ja ajantasaisuus](../data/#ladeweg).
 
 ### Milloin uusi paloposti näkyy? {#neu}
 
@@ -114,7 +114,7 @@ Ei mitään. Tiliä, mainoksia tai tilausta ei tarvita. Lähdekoodi on MIT-lisen
 
 ### Mitä tietoja OpenFireMap tallentaa minusta? {#datenschutz}
 
-Kartta toimii selaimessasi. Sinne tallentuvat vain asetukset, kuten kieli ja välimuisti, viimeisin karttanäkymä, kaupunkikartan asetukset ja ladatut karttatiedot. Haku, karttatiilet ja kohdetiedot vaativat yhteyden ulkoisiin palveluihin. Lisätiedot ovat [tietosuojaselosteessa](/?legal=1).
+Kartta toimii selaimessasi. Sinne tallentuvat vain asetukset, kuten kieli ja välimuisti, viimeisin karttanäkymä, kaupunkikartan asetukset ja ladatut karttatiedot. Haku, karttatiilet ja kohdetiedot vaativat yhteyden ulkoisiin palveluihin. Lisätiedot ovat [tietosuojaselosteessa](/datenschutz/#en).
 
 ### Miten saan yhteyden teihin? {#kontakt}
 

@@ -12,7 +12,7 @@ La comunidad de [OpenStreetMap](https://www.openstreetmap.org/) añade hidrantes
 
 ## Cómo se cargan los datos {#ladeweg}
 
-- **Teselas preparadas:** Alemania, Austria, Suiza, Liechtenstein, Luxemburgo y otros 40 países europeos usan teselas creadas de antemano.
+- **Teselas preparadas:** Alemania, Austria, Suiza, Liechtenstein, Luxemburgo y otros 40 países europeos usan teselas creadas de antemano. Lo mismo vale para Japón, Taiwán, Malasia, Singapur y Brunéi.
 - **API Overpass:** en otras zonas, el mapa consulta directamente el área visible y un margen alrededor.
 
 En los países cubiertos, Overpass solo recibe solicitudes de cambios posteriores a la fecha de los datos base.
@@ -26,7 +26,8 @@ En los países cubiertos, Overpass solo recibe solicitudes de cambios posteriore
 | Zona | Datos base | Cambios recientes |
 |---|---|---|
 | DACHLiLu | teselas normalmente diarias | se solicitan a Overpass |
-| otros 40 países europeos | teselas normalmente semanales | Overpass si la base tiene como máximo 10 días |
+| otros 40 países europeos | teselas normalmente semanales, algunos países a diario | Overpass si la base tiene como máximo 10 días |
+| Japón, Taiwán, Malasia, Singapur, Brunéi | teselas normalmente diarias | Overpass si la base tiene como máximo 10 días |
 | resto del mundo | estado de Overpass | en cada consulta |
 
 ### Por qué tarda en aparecer un cambio {#verzoegerung}

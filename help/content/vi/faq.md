@@ -44,7 +44,7 @@ Từ [OpenStreetMap](https://www.openstreetmap.org/). Tình nguyện viên, thư
 
 ### Vì sao bản đồ tải nhanh hơn ở Đức? {#schneller}
 
-Ở Đức, Áo, Thụy Sĩ, Liechtenstein, Luxembourg và 40 quốc gia châu Âu khác, dữ liệu được chuẩn bị thành các ô trước. Nơi khác lấy trực tiếp từ Overpass API, phụ thuộc tải trên máy chủ công khai. Xem [Dữ liệu và độ mới](../data/#ladeweg).
+Ở Đức, Áo, Thụy Sĩ, Liechtenstein, Luxembourg và 40 quốc gia châu Âu khác, dữ liệu được chuẩn bị thành các ô trước. Điều tương tự áp dụng cho Nhật Bản, Đài Loan, Malaysia, Singapore và Brunei. Nơi khác lấy trực tiếp từ Overpass API, phụ thuộc tải trên máy chủ công khai. Xem [Dữ liệu và độ mới](../data/#ladeweg).
 
 ### Khi nào trụ mới xuất hiện? {#neu}
 
@@ -114,7 +114,7 @@ Không. Không cần tài khoản, không quảng cáo, không thuê bao. Mã ng
 
 ### OpenFireMap lưu dữ liệu nào về tôi? {#datenschutz}
 
-Bản đồ chạy trong trình duyệt. Chỉ lưu các cài đặt như ngôn ngữ và bộ nhớ đệm, chế độ xem gần nhất, cài đặt bản đồ thành phố và dữ liệu bản đồ đã tải. Trình duyệt liên hệ dịch vụ ngoài để tìm kiếm, tải ô bản đồ và dữ liệu. Xem [chính sách quyền riêng tư](/?legal=1).
+Bản đồ chạy trong trình duyệt. Chỉ lưu các cài đặt như ngôn ngữ và bộ nhớ đệm, chế độ xem gần nhất, cài đặt bản đồ thành phố và dữ liệu bản đồ đã tải. Trình duyệt liên hệ dịch vụ ngoài để tìm kiếm, tải ô bản đồ và dữ liệu. Xem [chính sách quyền riêng tư](/datenschutz/#en).
 
 ### Liên hệ với bạn bằng cách nào? {#kontakt}
 

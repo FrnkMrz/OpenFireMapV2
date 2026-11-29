@@ -44,7 +44,7 @@ Do [OpenStreetMap](https://www.openstreetmap.org/), onde voluntários registam o
 
 ### Porque é que o mapa carrega mais depressa na Europa? {#schneller}
 
-Os dados de 45 países europeus são preparados antecipadamente em blocos. Noutros locais usa-se a API Overpass. Consulte [Dados e atualidade](../data/#ladeweg).
+Os dados de 45 países europeus são preparados antecipadamente em blocos. O mesmo se aplica ao Japão, a Taiwan, à Malásia, a Singapura e ao Brunei. Noutros locais usa-se a API Overpass. Consulte [Dados e atualidade](../data/#ladeweg).
 
 ### Quando aparece o meu novo hidrante? {#neu}
 
@@ -114,7 +114,7 @@ Nada. Não há conta, anúncios nem subscrição. O código está no [GitHub](ht
 
 ### Que dados o OpenFireMap guarda sobre mim? {#datenschutz}
 
-O mapa funciona no navegador. Definições, última vista e cache são guardadas localmente. Consulte a [política de privacidade](/?legal=1).
+O mapa funciona no navegador. Definições, última vista e cache são guardadas localmente. Consulte a [política de privacidade](/datenschutz/#en).
 
 ### Como posso contactar-vos? {#kontakt}
 

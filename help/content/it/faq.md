@@ -44,7 +44,7 @@ Da [OpenStreetMap](https://www.openstreetmap.org/), dove i volontari registrano 
 
 ### Perché la mappa è più veloce in Europa? {#schneller}
 
-I dati di 45 paesi europei sono preparati in anticipo in tessere. Altrove si usa Overpass API. Vedi [Dati e aggiornamento](../data/#ladeweg).
+I dati di 45 paesi europei sono preparati in anticipo in tessere. Lo stesso vale per Giappone, Taiwan, Malesia, Singapore e Brunei. Altrove si usa Overpass API. Vedi [Dati e aggiornamento](../data/#ladeweg).
 
 ### Quando apparirà il nuovo idrante? {#neu}
 
@@ -114,7 +114,7 @@ Nulla. Nessun account, pubblicità o abbonamento. Il codice è su [GitHub](https
 
 ### Quali dati conserva OpenFireMap su di me? {#datenschutz}
 
-La mappa funziona nel browser. Impostazioni, ultima vista e cache vengono salvati localmente. Vedi l’[informativa sulla privacy](/?legal=1).
+La mappa funziona nel browser. Impostazioni, ultima vista e cache vengono salvati localmente. Vedi l’[informativa sulla privacy](/datenschutz/#en).
 
 ### Come posso contattarvi? {#kontakt}
 

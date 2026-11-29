@@ -44,7 +44,7 @@ From [OpenStreetMap](https://www.openstreetmap.org/). Volunteers, often local fi
 
 ### Why does the map load faster in Germany than elsewhere? {#schneller}
 
-For Germany, Austria, Switzerland, Liechtenstein, Luxembourg and 40 more European countries, OpenFireMap prepares the data in advance as tiles. Everywhere else it comes directly through the Overpass API, which depends on how busy these public servers are. More under [Data & freshness](../data/#ladeweg).
+For Germany, Austria, Switzerland, Liechtenstein, Luxembourg, 40 more European countries and Japan, Taiwan, Malaysia, Singapore and Brunei, OpenFireMap prepares the data in advance as tiles. Everywhere else it comes directly through the Overpass API, which depends on how busy these public servers are. More under [Data & freshness](../data/#ladeweg).
 
 ### When will my new hydrant appear? {#neu}
 
@@ -114,7 +114,7 @@ Nothing. There is no account, no advertising and no subscription. The source cod
 
 ### What data does OpenFireMap store about me? {#datenschutz}
 
-The map runs in your browser. Only settings such as language and cache, the last map view, the town plan settings and map data you have loaded are stored there. For search, map tiles and data your browser contacts external services. The details are in the [privacy policy](/?legal=1).
+The map runs in your browser. Only settings such as language and cache, the last map view, the town plan settings and map data you have loaded are stored there. For search, map tiles and data your browser contacts external services. The details are in the [privacy policy](/datenschutz/#en).
 
 ### How can I reach you? {#kontakt}
 

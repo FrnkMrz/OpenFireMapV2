@@ -14,7 +14,7 @@ Palopostit, vedenottopaikat, paloasemat ja defibrillaattorit lisää OpenStreetM
 
 Alueesta riippuen kartta käyttää yhtä kahdesta tavasta:
 
-- **Valmiit karttatiilet:** Saksasta, Itävallasta, Sveitsistä, Liechtensteinista, Luxemburgista ja 40 muusta Euroopan maasta OpenFireMap muodostaa valmiiksi tietotiilet OpenStreetMapin maapoiminnoista (Geofabrik). Ne sijaitsevat Cloudflaressa ja toimitetaan sen välimuistin kautta. Selain hakee vain näkymän tarvitsemat tiilet.
+- **Valmiit karttatiilet:** Saksasta, Itävallasta, Sveitsistä, Liechtensteinista, Luxemburgista ja 40 muusta Euroopan maasta OpenFireMap muodostaa valmiiksi tietotiilet OpenStreetMapin maapoiminnoista (Geofabrik). Ne sijaitsevat Cloudflaressa ja toimitetaan sen välimuistin kautta. Selain hakee vain näkymän tarvitsemat tiilet. Sama koskee Japania, Taiwania, Malesiaa, Singaporea ja Bruneita.
 - **Overpass-rajapinta:** muualla OpenFireMap kysyy tiedot suoraan julkiselta Overpass-palvelimelta näkyvälle alueelle ja sen ympäristölle.
 
 :::note Miksi kartta on nopeampi Saksassa ja Euroopassa?
@@ -38,7 +38,8 @@ OpenFireMap tuntee neljä Overpass-palvelinta ja kokeilee niitä satunnaisessa j
 | Alue | Perustiedot | Uudet ja muuttuneet kohteet |
 |---|---|---|
 | Saksa, Itävalta, Sveitsi, Liechtenstein, Luxemburg | valmiit tiilet, tavallisesti päivittäin | haetaan Overpassista |
-| 40 muuta Euroopan maata | valmiit tiilet, tavallisesti viikoittain | haetaan Overpassista, kun perustiedot ovat enintään 10 päivää vanhoja |
+| 40 muuta Euroopan maata | valmiit tiilet, tavallisesti viikoittain, osa maista päivittäin | haetaan Overpassista, kun perustiedot ovat enintään 10 päivää vanhoja |
+| Japani, Taiwan, Malesia, Singapore, Brunei | valmiit tiilet, tavallisesti päivittäin | haetaan Overpassista, kun perustiedot ovat enintään 10 päivää vanhoja |
 | muu maailma | Overpass-palvelimen tiedot | jokaisen kyselyn yhteydessä |
 
 Kun tiilet on ladattu, OpenFireMap hakee taustalla kaikki näkymän kohteet, jotka ovat muuttuneet perustietojen päiväyksen jälkeen, ja lisää ne kartalle.
