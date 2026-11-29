@@ -156,6 +156,11 @@ Legende: ✅ nur Stil · 🔶 braucht OFM-Pipeline-Daten · 🔴 braucht eigenen
 **Später**
 21. Gemeindegrenzen kräftiger (Zuständigkeit) 🔶 (schon in der Pipeline)
 22. Hubschrauberlandeplätze an Kliniken 🔴 (Schema prüfen)
+23. Bahnübergänge beschrankt/unbeschrankt unterscheiden 🔶 (vorgemerkt, später aufgreifen). OSM kennt
+    `crossing:barrier` (z. B. `full`, `half`, `no`) und `crossing:light`; die Protomaps-Datei liefert nur
+    `level_crossing` ohne diese Angaben. Weg: Bahnübergänge mit diesen Tags als kleine eigene Ebene aus der
+    OFM-Pipeline liefern (wie Hydranten) und im Stil darüberlegen, Symbol je Art (beschrankt, Halbschranke,
+    nur Licht, ungesichert).
 
 **Vorschlag erster Stil-Durchgang:** Franks sechs Punkte plus 1, 2, 3, 7a, 7b, 8, 14, 16, 17, 18 –
 alles nur Stil, keine neuen Daten. Vorgehen: vom Protomaps-Stil „light“ aus, Vorher/Nachher-Bilder an festen Orten
