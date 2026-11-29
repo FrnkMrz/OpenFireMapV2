@@ -7,6 +7,22 @@ export class RasterExportError extends Error {}
 // Gültige Archivnamen im manifest.json (auch von der Overlay-Seite verwendet)
 export const RASTER_ARCHIVE_NAME = /^(germany|dachlilu)-[0-9a-f]{64}\.pmtiles$/;
 
+// Archivgröße in Dezimaleinheiten (1 GB = 10^9 Byte) wie in Texten, Hilfe und Leitfaden,
+// Zahl im Format der Sprache (de: 5,3 GB, en: 5.3 GB)
+export function formatArchiveSize(bytes, lang = 'en') {
+  if (!Number.isFinite(bytes) || bytes <= 0) return null;
+  const units = ['B', 'KB', 'MB', 'GB'];
+  const power = Math.min(Math.floor(Math.log10(bytes) / 3), units.length - 1);
+  const digits = power ? 1 : 0;
+  let number;
+  try {
+    number = new Intl.NumberFormat(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  } catch {
+    number = new Intl.NumberFormat('en', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  }
+  return `${number.format(bytes / (1000 ** power))} ${units[power]}`;
+}
+
 function tileX(lon, z) {
   return (lon + 180) / 360 * 2 ** z;
 }

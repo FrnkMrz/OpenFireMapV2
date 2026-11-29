@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
 import { zxyToTileId } from 'pmtiles';
-import { buildRasterZip, planRasterTiles, RASTER_ARCHIVE_NAME } from '../src/js/raster-export.js';
+import { buildRasterZip, formatArchiveSize, planRasterTiles, RASTER_ARCHIVE_NAME } from '../src/js/raster-export.js';
 
 vi.mock('../src/js/config.js', () => ({
   Config: { rasterExport: {
@@ -117,5 +117,28 @@ describe('Rasterexport', () => {
     await expect(buildRasterZip({ west: 10, south: 49, east: 12, north: 51 }, 18,
       new AbortController(), vi.fn())).rejects.toThrow('raster_zip_limit');
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('formatArchiveSize', () => {
+  it('rechnet dezimal wie die Texte (5.343.451.815 Byte = 5,3 GB)', () => {
+    expect(formatArchiveSize(5343451815, 'de')).toBe('5,3 GB');
+    expect(formatArchiveSize(5343451815, 'en')).toBe('5.3 GB');
+  });
+
+  it('wählt die Einheit nach Zehnerpotenzen', () => {
+    expect(formatArchiveSize(999, 'en')).toBe('999 B');
+    expect(formatArchiveSize(1000, 'en')).toBe('1.0 KB');
+    expect(formatArchiveSize(4_400_000_000, 'de')).toBe('4,4 GB');
+    expect(formatArchiveSize(12_000_000_000_000, 'en')).toBe('12,000.0 GB');
+  });
+
+  it('liefert null bei fehlender oder ungültiger Größe', () => {
+    expect(formatArchiveSize(NaN, 'de')).toBeNull();
+    expect(formatArchiveSize(0, 'de')).toBeNull();
+  });
+
+  it('fällt bei unbekannter Sprache auf Englisch zurück', () => {
+    expect(formatArchiveSize(5343451815, 'not a locale!')).toBe('5.3 GB');
   });
 });
