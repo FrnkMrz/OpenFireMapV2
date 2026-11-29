@@ -17,6 +17,11 @@ describe('Export: getExportPixelRatio', () => {
     expect(getExportPixelRatio(undefined, 100, 100)).toBe(1);
   });
 
+  it('die eigene Vektor-Grundkarte zeichnet ebenfalls doppelt, solange der Canvas passt', () => {
+    expect(getExportPixelRatio(Config.layers.ofm, 1851, 1600)).toBe(2);
+    expect(getExportPixelRatio(Config.layers.ofm, 2049, 2048)).toBe(1);
+  });
+
   it('großer Ausschnitt fällt auf einfache Auflösung zurück (Fläche > 4096²)', () => {
     expect(getExportPixelRatio(Config.layers.voyager, 2048, 2048)).toBe(2);
     expect(getExportPixelRatio(Config.layers.voyager, 2049, 2048)).toBe(1);
