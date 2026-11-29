@@ -105,7 +105,25 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
         expect(at16(bridge.paint['line-width'])).toBeGreaterThan(at16(road.paint['line-width']));
     });
 
-    it('Pflege-Schild: soziale Einrichtungen nur mit Pflege-Bezug im Namen', () => {
+    it('Reihenfolge: Straßen, Bahn am Boden, Straßenbrücken, Eisenbahnbrücken (Gleise verschwinden unter Brücken)', () => {
+        const ids = style.layers.map((l) => l.id);
+        const at = (id) => { const i = ids.indexOf(id); expect(i, id).toBeGreaterThanOrEqual(0); return i; };
+        const lastRoadFill = Math.max(...ROAD_CLASSES.map((c) => at(`road-fill-${c.id}`)));
+        const firstBridge = Math.min(...ROAD_CLASSES.map((c) => at(`bridge-casing-${c.id}`)));
+        const lastBridgeFill = Math.max(...ROAD_CLASSES.map((c) => at(`bridge-fill-${c.id}`)));
+        for (const id of ['rail', 'rail-dash', 'rail-service', 'tram']) {
+            expect(at(id), id).toBeGreaterThan(lastRoadFill);
+            expect(at(id), id).toBeLessThan(firstBridge);
+        }
+        for (const id of ['bridge-rail-casing', 'bridge-rail', 'bridge-rail-dash']) {
+            expect(at(id), id).toBeGreaterThan(lastBridgeFill);
+        }
+        // Bahn am Boden nur ohne Brücke, Eisenbahnbrücke nur mit Brücke
+        expect(JSON.stringify(style.layers[at('rail')].filter)).toContain('"!=",["get","is_bridge"],true');
+        expect(JSON.stringify(style.layers[at('bridge-rail')].filter)).toContain('"==",["get","is_bridge"],true');
+    });
+
+        it('Pflege-Schild: soziale Einrichtungen nur mit Pflege-Bezug im Namen', () => {
         const care = POI_ICONS.find((p) => p.id === 'poi-care');
         const f = JSON.stringify(poiFilter(care));
         expect(f).toContain('nursing_home');
