@@ -30,9 +30,24 @@ import { setBaseLayer, clearDistanceLine, drawLineToNearest, shareMap, moveMapTo
 // Hilfsfunktion: Button -> Dialog -> Export (lazy)
 const withTitleConfirm = (lazyFnName) => () => openTitleConfirmation(lazyFnName);
 let pendingExportAction = null;
+let exportTitleLookup = null;
 
 function closeExportTitleModal() {
+    exportTitleLookup?.abort();
+    exportTitleLookup = null;
+    pendingExportAction = null;
     document.getElementById('export-title-modal')?.classList.add('hidden');
+}
+
+async function suggestExportTitle(input, center, signal) {
+    try {
+        const { fetchLocationTitle } = await getExport();
+        if (signal.aborted) return;
+        const city = await fetchLocationTitle(center.lat, center.lng, signal);
+        if (!signal.aborted && city && !input.value) input.value = `Ort- und Hydrantenplan ${city}`;
+    } finally {
+        if (!signal.aborted) input.placeholder = t('export_title_placeholder');
+    }
 }
 
 function openTitleConfirmation(exportFnName) {
@@ -62,24 +77,21 @@ function openTitleConfirmation(exportFnName) {
         // 3. Titel vorladen (Logik hierhin verschoben)
         const input = document.getElementById('export-confirm-title');
         if (input) {
-            // IMMER neu laden, damit es zum aktuellen Ausschnitt passt (User-Feedback)
-            input.value = "";
-            input.placeholder = t('export_title_loading');
-
-            // Vorbefüllen des Ortsnamens für den Export-Dialog
-            // NEU: Wenn eine Auswahl (Selection) aktiv ist, nehmen wir das Zentrum DIESER Auswahl.
-            // Sonst nehmen wir das Zentrum der Karte.
             const center = State.selection.finalBounds?.getCenter() ?? State.map?.getCenter();
+            input.value = "";
+            input.placeholder = t('export_title_placeholder');
+            exportTitleLookup?.abort();
             if (Number.isFinite(center?.lat) && Number.isFinite(center?.lng)) {
-                getExport().then(m => {
-                    m.fetchLocationTitle(center.lat, center.lng).then(city => {
-                        if (city) {
-                            input.value = `Ort- und Hydrantenplan ${city}`;
-                        } else {
-                            input.placeholder = t('export_title_placeholder');
-                        }
-                    });
-                });
+                const lookup = new AbortController();
+                exportTitleLookup = lookup;
+                input.placeholder = t('export_title_loading');
+                input.addEventListener('input', () => {
+                    // Auch ein absichtlich wieder geleertes Feld gehört dem Nutzer.
+                    lookup.abort();
+                    input.placeholder = t('export_title_placeholder');
+                }, { once: true, signal: lookup.signal });
+                suggestExportTitle(input, center, lookup.signal)
+                    .catch((error) => console.warn('Export-Titel konnte nicht geladen werden:', error));
             }
             input.focus();
         }
@@ -783,9 +795,9 @@ export function setupUI() {
     addClick('export-confirm-cancel', closeExportTitleModal);
 
     addClick('export-confirm-ok', () => {
-        const modal = document.getElementById('export-title-modal');
-        if (modal) modal.classList.add('hidden');
-        if (pendingExportAction) pendingExportAction();
+        const action = pendingExportAction;
+        closeExportTitleModal();
+        action?.();
     });
 
     // Skip-Link: Fokus auf die Karte setzen, ohne den Permalink-Hash (#zoom/lat/lon/layer) durch #map zu ersetzen.

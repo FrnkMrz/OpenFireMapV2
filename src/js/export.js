@@ -29,6 +29,17 @@ function exportLayerKey() {
 
 const OSM_DATA_ATTRIBUTION = "© OpenStreetMap contributors (ODbL; https://www.openstreetmap.org/copyright)";
 
+function exportFilenameTitle(title) {
+  return (title || "OpenFireMap_Export").replace(/[\s.:/\\]/g, "_");
+}
+
+async function resolveExportTitle(bounds, signal) {
+  const entered = document.getElementById("export-confirm-title")?.value?.trim();
+  if (entered) return entered;
+  const center = bounds.getCenter();
+  return fetchLocationTitle(center.lat, center.lng, signal);
+}
+
 /**
  * Generiert den Dateinamen nach dem Muster:
  * YYYY-MM-DD_HH-mm_Z{Zoom}_{Titel}
@@ -41,7 +52,7 @@ function getExportFilename(title, zoom) {
   const hour = String(now.getHours()).padStart(2, '0');
   const minute = String(now.getMinutes()).padStart(2, '0');
 
-  const safeTitle = (title || "OpenFireMap_Export").replace(/[\s.:/]/g, "_");
+  const safeTitle = exportFilenameTitle(title);
   return `${year}-${month}-${day}_${hour}-${minute}_Z${zoom}_${safeTitle}`;
 }
 
@@ -462,9 +473,8 @@ export function handleSelectionEvents(e, type) {
    TEIL 2: GPX EXPORT
    ============================================================================= */
 
-function escapeXML(str) {
-  if (!str) return "";
-  return str.replace(/[<>&'"]/g, (c) => {
+function escapeXML(value) {
+  return String(value ?? "").replace(/[<>&'"]/g, (c) => {
     switch (c) {
       case "<":
         return "&lt;";
@@ -480,11 +490,35 @@ function escapeXML(str) {
   });
 }
 
-function pointsInBounds(elements, bounds) {
+const EXPORT_WATER_TAGS = ["fire_hydrant", "water_tank", "suction_point", "fire_water_pond", "cistern"];
+
+function exportablePointsInBounds(elements, bounds) {
   return elements.flatMap((element) => {
+    const tags = element.tags || {};
+    const isStation = isFireStation(element);
+    const isDefib = tags.emergency === "defibrillator";
+    const isWater = typeof tags.emergency === "string" && EXPORT_WATER_TAGS.some((tag) => tags.emergency.includes(tag));
+    if (!isStation && !isDefib && !isWater) return [];
     const point = getElementLatLon(element);
-    return point && bounds.contains(L.latLng(point.lat, point.lon)) ? [{ element, ...point }] : [];
+    return point && bounds.contains(L.latLng(point.lat, point.lon))
+      ? [{ element, tags, isStation, isDefib, ...point }]
+      : [];
   });
+}
+
+function downloadExportBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.download = filename;
+  link.href = url;
+  document.body.append(link);
+  try {
+    link.click();
+  } finally {
+    link.remove();
+    // Der Browser kann die Datei erst nach dem Klick aus der Objekt-URL lesen.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
 }
 
 /**
@@ -497,23 +531,14 @@ export async function exportAsGPX() {
     const bounds = State.selection.finalBounds || State.map.getBounds();
     assertExportArea(bounds);
     const elementsForExport = await loadElementsForListExport(bounds);
-    const pointsToExport = pointsInBounds(elementsForExport, bounds);
+    const pointsToExport = exportablePointsInBounds(elementsForExport, bounds);
 
     if (pointsToExport.length === 0) {
       showNotification(t("no_objects"), 3000, 'warning');
       return;
     }
 
-    // TITEL HOLEN (Benutzer-Input)
-    let displayTitle = document.getElementById("export-confirm-title")?.value?.trim() || "";
-    if (!displayTitle) {
-      try {
-        const center = bounds.getCenter();
-        displayTitle = await fetchLocationTitle(center.lat, center.lng);
-      } catch (e) { console.warn(e); }
-    }
-
-    // Neuer Dateiname-Generator
+    const displayTitle = await resolveExportTitle(bounds);
     const filename = getExportFilename(displayTitle, State.exportZoomLevel);
 
     let gpx = '<?xml version="1.0" encoding="UTF-8"?>\n';
@@ -521,33 +546,16 @@ export async function exportAsGPX() {
       '<gpx version="1.1" creator="OpenFireMap V2" xmlns="http://www.topografix.com/GPX/1/1">\n';
     gpx += `  <metadata><name>${escapeXML(displayTitle || "Hydranten Export")}</name><copyright author="OpenStreetMap contributors"><license>https://www.openstreetmap.org/copyright</license></copyright><time>${new Date().toISOString()}</time></metadata>\n`;
 
-    pointsToExport.forEach(({ element: el, lat, lon }) => {
-      const tags = el.tags || {};
-      const isStation =
-        tags.amenity === "fire_station" || tags.building === "fire_station";
-      const isHydrant =
-        tags.emergency &&
-        [
-          "fire_hydrant",
-          "water_tank",
-          "suction_point",
-          "fire_water_pond",
-          "cistern",
-        ].some((t) => tags.emergency.includes(t));
-      const isDefib = tags.emergency === "defibrillator";
-
-      if (!isStation && !isHydrant && !isDefib) return;
-
-      let name =
-        tags.name ||
-        (isStation ? t("station") : isDefib ? t("defib") : t("hydrant"));
-      if (!tags.name && tags["fire_hydrant:type"]) {
+    pointsToExport.forEach(({ tags, isStation, isDefib, lat, lon }) => {
+      const tagName = String(tags.name ?? "");
+      let name = tagName || (isStation ? t("station") : isDefib ? t("defib") : t("hydrant"));
+      if (!tagName && tags["fire_hydrant:type"]) {
         let hType = tags["fire_hydrant:type"];
         if (hType === 'underground' && tags['fire_hydrant:style']?.toLowerCase() === 'wsh') hType = 'wsh';
         name = `H ${hType}`;
       }
-      if (!tags.name && tags["ref"])
-        name = `${isStation ? "Wache" : "H"} ${tags["ref"]}`;
+      if (!tagName && tags.ref)
+        name = `${isStation ? "Wache" : "H"} ${tags.ref}`;
 
       let desc = [];
       for (const [k, v] of Object.entries(tags)) {
@@ -564,12 +572,7 @@ export async function exportAsGPX() {
     gpx += "</gpx>";
 
     const blob = new Blob([gpx], { type: "application/gpx+xml" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.download = `${filename}.gpx`;
-    link.href = url;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadExportBlob(blob, `${filename}.gpx`);
 
     showNotification(`${pointsToExport.length} ${t("gpx_success")}`, 3000, 'success');
     toggleExportMenu();
@@ -615,22 +618,14 @@ export async function exportAsCSV() {
     const bounds = State.selection.finalBounds || State.map.getBounds();
     assertExportArea(bounds);
     const elementsForExport = await loadElementsForListExport(bounds);
-    const pointsToExport = pointsInBounds(elementsForExport, bounds);
+    const pointsToExport = exportablePointsInBounds(elementsForExport, bounds);
 
     if (pointsToExport.length === 0) {
       showNotification(t("no_objects"), 3000, 'warning');
       return;
     }
 
-    // TITEL HOLEN (Benutzer-Input)
-    let displayTitle = document.getElementById("export-confirm-title")?.value?.trim() || "";
-    if (!displayTitle) {
-      try {
-        const center = bounds.getCenter();
-        displayTitle = await fetchLocationTitle(center.lat, center.lng);
-      } catch (e) { console.warn(e); }
-    }
-
+    const displayTitle = await resolveExportTitle(bounds);
     const filename = getExportFilename(displayTitle, State.exportZoomLevel);
 
     const headers = [
@@ -656,25 +651,12 @@ export async function exportAsCSV() {
 
     const rows = [headers.map(escapeCSV).join(";")];
 
-    pointsToExport.forEach(({ element: el, lat, lon }) => {
-      const tags = el.tags || {};
-      const isStation = tags.amenity === "fire_station" || tags.building === "fire_station";
-      const isHydrant = tags.emergency && [
-        "fire_hydrant",
-        "water_tank",
-        "suction_point",
-        "fire_water_pond",
-        "cistern"
-      ].some((t) => tags.emergency.includes(t));
-      const isDefib = tags.emergency === "defibrillator";
-
-      if (!isStation && !isHydrant && !isDefib) return;
-
+    pointsToExport.forEach(({ element: el, tags, isStation, isDefib, lat, lon }) => {
       const type = isStation ? "Feuerwache" : isDefib ? "Defibrillator" : "Hydrant / Wasserstelle";
       const subtype = getCsvSubtype(tags, isStation, isDefib);
 
-      const name = tags.name || "";
-      const ref = tags.ref || "";
+      const name = tags.name ?? "";
+      const ref = tags.ref ?? "";
       const diameter = tags["fire_hydrant:diameter"] || tags.diameter || "";
       const pressure = tags["fire_hydrant:pressure"] || tags.pressure || "";
       const flow = tags["fire_hydrant:flow"] || tags.flow || "";
@@ -713,12 +695,7 @@ export async function exportAsCSV() {
 
     const csvContent = "\uFEFF" + rows.join("\r\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.download = `${filename}.csv`;
-    link.href = url;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadExportBlob(blob, `${filename}.csv`);
 
     showNotification(`${pointsToExport.length} ${t("csv_success") || t("gpx_success")}`, 3000, 'success');
     toggleExportMenu();
@@ -1007,20 +984,8 @@ async function generateMapCanvas(signal) {
   const se = bounds.getSouthEast();
 
   // 3. ORTSBESTIMMUNG
-  let displayTitle = document.getElementById("export-confirm-title")?.value?.trim() || "";
-
-  if (!displayTitle) {
-    try {
-      // WICHTIG: Wenn der Nutzer einen Bereich gewählt hat, nimm dessen Zentrum.
-      // Falls nicht, nimm das Zentrum der Karte.
-      const searchBounds = State.selection.active && State.selection.finalBounds
-        ? State.selection.finalBounds
-        : State.map.getBounds();
-      const center = searchBounds.getCenter();
-      displayTitle = await fetchLocationTitle(center.lat, center.lng, signal);
-    } catch { /* ignore */ }
-    signal.throwIfAborted();
-  }
+  const displayTitle = await resolveExportTitle(bounds, signal);
+  signal.throwIfAborted();
 
   // 4. GRÖSSE BERECHNEN (Präzise Pixel-Mathe für exakte Export-Proportionen)
   const exactMapW = (lon2tile(se.lng, targetZoom) - lon2tile(nw.lng, targetZoom)) * 256;
@@ -1260,7 +1225,7 @@ async function generateMapCanvas(signal) {
   });
   ctx.fillText(timeStr, margin + mapWidth, footerY);
 
-  const safeTitle = titleText.replace(/[\s.:]/g, "_");
+  const safeTitle = exportFilenameTitle(titleText);
   return { canvas, filename: `${safeTitle}_Z${targetZoom}` };
 }
 
@@ -1396,8 +1361,9 @@ export async function fetchLocationTitle(lat, lon, signal) {
       `${Config.nominatimUrl}/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18`,
       { signal },
     );
+    if (!res.ok) return "";
     const d = await res.json();
-    const addr = d.address || {};
+    const addr = d?.address || {};
     const city = addr.city || addr.town || addr.village || addr.municipality || t("export_unknown_city");
     const suburb = addr.suburb || addr.neighbourhood || addr.hamlet || "";
     return city ? (suburb ? `${city} - ${suburb}` : city) : "";
