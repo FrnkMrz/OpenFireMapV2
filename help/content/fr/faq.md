@@ -100,7 +100,7 @@ Uniquement avec une autorisation explicite. Ajoutez de préférence ce que vous 
 
 ### Puis-je utiliser les couches de secours dans ma carte ? {#overlay}
 
-Oui, via la superposition. Consultez la [page de superposition](/overlay/).
+Oui, via la superposition. Consultez la [page de superposition](/overlay/). La superposition raster n’existe que pour l’Allemagne, l’Autriche, la Suisse, le Luxembourg et le Liechtenstein. Elle n’est pas disponible en dehors de ces cinq pays.
 
 ## Projet et mentions légales {#projekt}
 

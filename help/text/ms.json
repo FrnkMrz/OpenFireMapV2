@@ -167,7 +167,7 @@
   "faq.q6": "Adakah ini peta rasmi perkhidmatan bomba?",
   "faq.a6": "Tidak. OpenFireMap ialah projek peribadi bukan komersial berasaskan OpenStreetMap. Ia tidak mempunyai hubungan rasmi dengan mana-mana pihak berkuasa atau pasukan bomba.",
   "faq.q7": "Bagaimanakah saya boleh masukkan lapisan bomba ke peta sendiri?",
-  "faq.a7": "Gunakan lapisan tindanan. <a href=\"/overlay/\">Halaman lapisan tindanan</a> mempunyai demo dan panduan PDF. Hubungi kami untuk membenarkan domain anda.",
+  "faq.a7": "Gunakan lapisan tindanan. <a href=\"/overlay/\">Halaman lapisan tindanan</a> mempunyai demo dan panduan PDF. Hubungi kami untuk membenarkan domain anda. Lapisan tindanan raster hanya tersedia untuk Jerman, Austria, Switzerland, Luxembourg dan Liechtenstein. Ia tidak tersedia di luar lima negara ini.",
   "foot.about": "Objek berkaitan perkhidmatan bomba daripada OpenStreetMap. Projek pembelajaran bukan komersial.",
   "foot.help": "Bantuan",
   "foot.first_steps": "Langkah pertama",

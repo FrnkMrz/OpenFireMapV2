@@ -167,7 +167,7 @@
   "faq.q6": "Apakah ini peta resmi pemadam kebakaran?",
   "faq.a6": "Bukan. OpenFireMap adalah proyek pribadi nonkomersial yang menggunakan OpenStreetMap. Proyek ini tidak secara resmi bekerja sama dengan instansi atau pemadam kebakaran.",
   "faq.q7": "Bagaimana cara menambahkan lapisan pemadam ke peta saya sendiri?",
-  "faq.a7": "Gunakan overlay. <a href=\"/overlay/\">Halaman overlay</a> menyediakan demo dan panduan PDF. Hubungi kami untuk mengizinkan domain Anda.",
+  "faq.a7": "Gunakan overlay. <a href=\"/overlay/\">Halaman overlay</a> menyediakan demo dan panduan PDF. Hubungi kami untuk mengizinkan domain Anda. Overlay raster hanya tersedia untuk Jerman, Austria, Swiss, Luksemburg, dan Liechtenstein. Di luar kelima negara ini, overlay tersebut tidak tersedia.",
   "foot.about": "Objek terkait pemadam kebakaran dari OpenStreetMap. Proyek pembelajaran nonkomersial.",
   "foot.help": "Bantuan",
   "foot.first_steps": "Mulai",

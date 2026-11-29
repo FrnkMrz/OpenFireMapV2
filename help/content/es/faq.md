@@ -100,7 +100,7 @@ Solo con permiso expreso. Es mejor añadir lo que hayas comprobado personalmente
 
 ### ¿Puedo usar las capas de bomberos en mi mapa? {#overlay}
 
-Sí, mediante el overlay. Consulta la [página del overlay](/overlay/).
+Sí, mediante el overlay. Consulta la [página del overlay](/overlay/). El overlay ráster solo está disponible para Alemania, Austria, Suiza, Luxemburgo y Liechtenstein. Fuera de estos cinco países no está disponible.
 
 ## Proyecto y legal {#projekt}
 

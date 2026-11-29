@@ -165,7 +165,7 @@
   "faq.q6": "Czy to oficjalna mapa straży pożarnej?",
   "faq.a6": "Nie. OpenFireMap to prywatny, niekomercyjny projekt oparty na OpenStreetMap. Nie współpracuje oficjalnie z władzami ani strażą pożarną.",
   "faq.q7": "Jak dodać warstwy straży pożarnej do własnej mapy?",
-  "faq.a7": "Użyj nakładki. <a href=\"/overlay/\">Strona nakładki</a> zawiera demo i przewodnik PDF. Napisz do nas, aby aktywować swoją domenę.",
+  "faq.a7": "Użyj nakładki. <a href=\"/overlay/\">Strona nakładki</a> zawiera demo i przewodnik PDF. Napisz do nas, aby aktywować swoją domenę. Nakładka rastrowa jest dostępna tylko dla Niemiec, Austrii, Szwajcarii, Luksemburga i Liechtensteinu. Poza tymi pięcioma krajami nie jest dostępna.",
   "foot.about": "Obiekty związane ze strażą pożarną z OpenStreetMap. Niekomercyjny projekt edukacyjny.",
   "foot.help": "Pomoc",
   "foot.first_steps": "Pierwsze kroki",

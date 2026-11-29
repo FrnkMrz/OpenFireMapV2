@@ -165,7 +165,7 @@
   "faq.q6": "Bu resmî bir itfaiye haritası mı?",
   "faq.a6": "Hayır. OpenFireMap, OpenStreetMap tabanlı özel ve ticari olmayan bir projedir; herhangi bir kurum veya itfaiyeyle resmî işbirliği yoktur.",
   "faq.q7": "İtfaiye katmanlarını kendi haritama nasıl eklerim?",
-  "faq.a7": "Katmanı kullanın. <a href=\"/overlay/\">Katman sayfasında</a> demo ve PDF rehber bulunur. Alan adınızı etkinleştirmek için bize yazın.",
+  "faq.a7": "Katmanı kullanın. <a href=\"/overlay/\">Katman sayfasında</a> demo ve PDF rehber bulunur. Alan adınızı etkinleştirmek için bize yazın. Raster katmanı yalnızca Almanya, Avusturya, İsviçre, Lüksemburg ve Lihtenştayn için sunulur. Bu beş ülkenin dışında kullanılamaz.",
   "foot.about": "OpenStreetMap’ten itfaiyeyle ilgili nesneler. Ticari olmayan eğitim projesi.",
   "foot.help": "Yardım",
   "foot.first_steps": "Başlangıç",

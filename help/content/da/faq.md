@@ -100,7 +100,7 @@ Kun med udtrykkelig tilladelse. Tilføj helst kun det, du selv har set.
 
 ### Kan jeg bruge brandvæsenets lag på mit eget kort? {#overlay}
 
-Ja. Se [overlay-siden](/overlay/).
+Ja. Se [overlay-siden](/overlay/). Rasteroverlayet findes kun for Tyskland, Østrig, Schweiz, Luxembourg og Liechtenstein. Uden for disse fem lande er det ikke tilgængeligt.
 
 ## Projekt og jura {#projekt}
 

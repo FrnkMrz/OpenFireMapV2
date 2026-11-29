@@ -100,7 +100,7 @@ Solo con autorizzazione esplicita. Aggiungi preferibilmente ciò che hai verific
 
 ### Posso usare i livelli dei vigili del fuoco nella mia mappa? {#overlay}
 
-Sì, tramite l’overlay. Vedi la [pagina dell’overlay](/overlay/).
+Sì, tramite l’overlay. Vedi la [pagina dell’overlay](/overlay/). L’overlay raster è disponibile solo per Germania, Austria, Svizzera, Lussemburgo e Liechtenstein. Al di fuori di questi cinque Paesi non è disponibile.
 
 ## Progetto e legale {#projekt}
 

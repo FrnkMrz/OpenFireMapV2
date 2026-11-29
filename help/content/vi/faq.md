@@ -100,7 +100,7 @@ Chỉ khi được cho phép rõ ràng. Sơ đồ được bảo vệ bản quy�
 
 ### Có thể dùng lớp cứu hỏa trên bản đồ riêng không? {#overlay}
 
-Có, bằng lớp phủ. Thông tin ở [trang lớp phủ](/overlay/).
+Có, bằng lớp phủ. Thông tin ở [trang lớp phủ](/overlay/). Lớp phủ raster chỉ có cho Đức, Áo, Thụy Sĩ, Luxembourg và Liechtenstein. Bên ngoài năm quốc gia này, lớp phủ không khả dụng.
 
 ## Dự án và pháp lý {#projekt}
 

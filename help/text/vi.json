@@ -167,7 +167,7 @@
   "faq.q6": "Đây có phải bản đồ cứu hỏa chính thức không?",
   "faq.a6": "Không. OpenFireMap là dự án cá nhân phi thương mại dựa trên OpenStreetMap, không chính thức hợp tác với cơ quan hay đội cứu hỏa nào.",
   "faq.q7": "Làm cách nào đưa lớp cứu hỏa vào bản đồ của tôi?",
-  "faq.a7": "Dùng lớp phủ. <a href=\"/overlay/\">Trang lớp phủ</a> có bản minh họa và hướng dẫn PDF. Hãy liên hệ để cho phép tên miền của bạn.",
+  "faq.a7": "Dùng lớp phủ. <a href=\"/overlay/\">Trang lớp phủ</a> có bản minh họa và hướng dẫn PDF. Hãy liên hệ để cho phép tên miền của bạn. Lớp phủ raster chỉ có cho Đức, Áo, Thụy Sĩ, Luxembourg và Liechtenstein. Bên ngoài năm quốc gia này, lớp phủ không khả dụng.",
   "foot.about": "Đối tượng liên quan đến cứu hỏa từ OpenStreetMap. Dự án học tập phi thương mại.",
   "foot.help": "Trợ giúp",
   "foot.first_steps": "Bắt đầu",

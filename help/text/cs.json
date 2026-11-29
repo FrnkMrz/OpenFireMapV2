@@ -165,7 +165,7 @@
   "faq.q6": "Je to oficiální mapa hasičů?",
   "faq.a6": "Ne. OpenFireMap je soukromý neziskový projekt založený na OpenStreetMap. Oficiálně nespolupracuje s žádným úřadem ani hasičským sborem.",
   "faq.q7": "Jak dostanu vrstvy hasičských služeb do vlastní mapy?",
-  "faq.a7": "Pomocí překryvné vrstvy. Na <a href=\"/overlay/\">stránce překryvné vrstvy</a> najdete ukázku a průvodce v PDF. Chcete-li povolit svou doménu, napište nám.",
+  "faq.a7": "Pomocí překryvné vrstvy. Na <a href=\"/overlay/\">stránce překryvné vrstvy</a> najdete ukázku a průvodce v PDF. Chcete-li povolit svou doménu, napište nám. Rastrová překryvná vrstva je k dispozici jen pro Německo, Rakousko, Švýcarsko, Lucembursko a Lichtenštejnsko. Mimo těchto pět zemí dostupná není.",
   "foot.about": "Objekty související s hasiči z OpenStreetMap. Neziskový vzdělávací projekt.",
   "foot.help": "Nápověda",
   "foot.first_steps": "Začínáme",
