@@ -112,21 +112,55 @@ export function isCacheUsableStale(entry, now = Date.now()) {
   return (now - entry.createdAt) <= staleTtlMs;
 }
 
-/**
- * Minimaler IndexedDB Wrapper (Promise-basiert).
- * @returns {Promise<IDBDatabase>}
- */
+let dbPromise;
+
 function openDB() {
-  return new Promise((resolve, reject) => {
+  if (dbPromise) return dbPromise;
+
+  const pending = new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onerror = () => reject(req.error);
+    req.onblocked = () => reject(new Error('IndexedDB wird durch eine andere Verbindung blockiert'));
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         db.createObjectStore(STORE_NAME);
       }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      if (dbPromise !== pending) {
+        db.close();
+        return;
+      }
+      const forgetConnection = () => {
+        if (dbPromise === pending) dbPromise = undefined;
+      };
+      db.onclose = forgetConnection;
+      db.onversionchange = () => {
+        forgetConnection();
+        db.close();
+      };
+      resolve(db);
+    };
+  });
+  dbPromise = pending;
+  pending.catch(() => {
+    if (dbPromise === pending) dbPromise = undefined;
+  });
+  return pending;
+}
+
+// Ein erfolgreicher Request kann beim Commit der Transaktion noch scheitern.
+async function cacheRequest(mode, operation, checkEnabled = false) {
+  const db = await openDB();
+  if (checkEnabled && isCacheDisabled()) return undefined;
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, mode);
+    const request = operation(tx.objectStore(STORE_NAME));
+    tx.oncomplete = () => resolve(request.result);
+    tx.onerror = (event) => reject(event.target.error || tx.error || new Error('Fehler in der IndexedDB-Transaktion'));
+    tx.onabort = () => reject(tx.error || new DOMException('IndexedDB-Transaktion abgebrochen', 'AbortError'));
   });
 }
 
@@ -161,30 +195,13 @@ export async function getCache(key, maxAgeMs) {
 export async function getCacheEntry(key) {
   if (isCacheDisabled()) return null;
   try {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.get(key);
-
-      req.onerror = () => reject(req.error);
-      req.onsuccess = () => {
-        const normalized = normalizeCacheEntry(req.result);
-
-        if (!normalized) {
-          resolve(null);
-          return;
-        }
-
-        if (normalized.version !== CACHE_ENTRY_VERSION) {
-          deleteCacheEntry(key).catch(console.warn);
-          resolve(null);
-          return;
-        }
-
-        resolve(normalized);
-      };
-    });
+    const entry = await cacheRequest('readonly', (store) => store.get(key), true);
+    const normalized = normalizeCacheEntry(entry);
+    if (normalized && normalized.version !== CACHE_ENTRY_VERSION) {
+      deleteCacheEntry(key).catch(console.warn);
+      return null;
+    }
+    return normalized;
   } catch (e) {
     console.warn('[Cache] Entry read error', e);
     return null;
@@ -193,9 +210,7 @@ export async function getCacheEntry(key) {
 
 export async function deleteCacheEntry(key) {
   try {
-    const db = await openDB();
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).delete(key);
+    await cacheRequest('readwrite', (store) => store.delete(key));
   } catch { /* ignore */ }
 }
 
@@ -218,18 +233,7 @@ export async function setCache(key, data, meta = {}) {
       data: data
     };
 
-    const db = await openDB();
-    return new Promise((resolve) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.put(entry, key);
-
-      req.onerror = () => {
-        console.warn('[Cache] Write error', req.error);
-        resolve(); // Nichts tun, ist nur Cache
-      };
-      req.onsuccess = () => resolve();
-    });
+    await cacheRequest('readwrite', (store) => store.put(entry, key), true);
   } catch (e) {
     console.warn('[Cache] Write error', e);
   }
@@ -240,9 +244,7 @@ export async function setCache(key, data, meta = {}) {
  */
 export async function clearCache() {
   try {
-    const db = await openDB();
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    tx.objectStore(STORE_NAME).clear();
+    await cacheRequest('readwrite', (store) => store.clear());
 
     // Auch alten LocalStorage aufräumen, falls verfügbar.
     try {
