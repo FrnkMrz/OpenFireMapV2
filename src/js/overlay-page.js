@@ -4,7 +4,7 @@ import { fetchPipelineData, fetchPipelineBoundaries } from './pipeline.js';
 import { getMarkerSvg, getHydrantMarkerType, getWaterMarkerKind } from './marker-symbols.js';
 import { initI18n, updatePageLanguage, setLang, getLang, t } from './i18n.js';
 import { isRectWithinKm } from './geometry.js';
-import { buildRasterZip, RASTER_ARCHIVE_NAME } from './raster-export.js';
+import { buildRasterZip, formatArchiveSize, RASTER_ARCHIVE_NAME } from './raster-export.js';
 
 // Rollhofen, Gemeinde Neunkirchen am Sand
 const center = [49.54224, 11.340026];
@@ -35,12 +35,15 @@ let vectorDebounce = null;
 let activeView = 'raster';
 
 const $ = (id) => document.getElementById(id);
-const formatBytes = (bytes) => {
-  if (!Number.isFinite(bytes) || bytes <= 0) return null;
-  const units = ['B', 'KB', 'MB', 'GB'];
-  const power = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
-  return `${(bytes / (1024 ** power)).toFixed(power ? 1 : 0)} ${units[power]}`;
-};
+// Zuletzt geladenes Archiv (für die Neuanzeige beim Sprachwechsel)
+let archiveMeta = null;
+
+function renderArchiveMeta() {
+  if (!archiveMeta) return;
+  const { date, file, bytes } = archiveMeta;
+  const size = bytes === undefined ? null : (formatArchiveSize(bytes, getLang()) || t('overlay_size_unknown'));
+  $('archive-meta').textContent = `${t('overlay_published')} ${date} · ${file}${size ? ` · ${size}` : ''}`;
+}
 
 function readRect(bounds) {
   return {
@@ -84,15 +87,15 @@ async function loadRasterManifest() {
     link.download = manifest.file;
     link.classList.remove('pointer-events-none', 'opacity-50');
     link.removeAttribute('aria-disabled');
-    $('archive-meta').textContent = `${t('overlay_published')} ${manifest.published_at.slice(0, 10)} · ${manifest.file}`;
+    archiveMeta = { date: manifest.published_at.slice(0, 10), file: manifest.file };
+    renderArchiveMeta();
     try {
       const head = await fetch(currentArchiveUrl, { method: 'HEAD', redirect: 'error' });
-      const size = formatBytes(Number(head.headers.get('content-length')));
-      if (head.ok && size) $('archive-meta').textContent += ` · ${size}`;
-      else $('archive-meta').textContent += ` · ${t('overlay_size_unknown')}`;
+      archiveMeta.bytes = head.ok ? Number(head.headers.get('content-length')) : NaN;
     } catch {
-      $('archive-meta').textContent += ` · ${t('overlay_size_unknown')}`;
+      archiveMeta.bytes = NaN;
     }
+    renderArchiveMeta();
   } catch (error) {
     console.error('Overlay-Manifest konnte nicht geladen werden:', error);
     $('raster-status').textContent = t('overlay_manifest_error');
@@ -330,7 +333,10 @@ async function setupLanguage() {
   const select = $('overlay-language');
   select.value = getLang();
   select.addEventListener('change', async () => { await setLang(select.value); });
-  window.addEventListener('ofm:langchange', (event) => { select.value = event.detail.lang; });
+  window.addEventListener('ofm:langchange', (event) => {
+    select.value = event.detail.lang;
+    renderArchiveMeta();
+  });
 }
 
 await setupLanguage();
