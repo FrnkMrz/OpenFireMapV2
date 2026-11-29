@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures.mjs';
  
 // Hilfsfunktion: Wartet bis die App (Leaflet + UI) vollständig initialisiert ist
 async function gotoReady(page, url = '/') {

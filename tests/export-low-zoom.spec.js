@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures.mjs';
 
 // Export bei Kartenzoom 14 (unter der Stufe, ab der Hydranten gezeichnet werden): die Daten für den Ausschnitt
 // werden geladen und der Export schließt ab, statt bei "Lade Daten" stehen zu bleiben.

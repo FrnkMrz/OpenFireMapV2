@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures.mjs';
 
 // WCAG 1.4.10 (Reflow) / 2.1.1 bei 400 % Zoom (Fenster ca. 320 x 256 CSS-Pixel) und
 // WCAG 2.5.8 (Zielgröße mindestens 24 x 24 CSS-Pixel).

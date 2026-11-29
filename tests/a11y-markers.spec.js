@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/fixtures.mjs';
 import AxeBuilder from '@axe-core/playwright';
 
 // Barrierefreiheit der Marker (Phase 2b, Teil 1 und 2): Name, Tab-Stopp, Enter/Leertaste, Escape.
