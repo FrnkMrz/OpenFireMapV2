@@ -12,6 +12,7 @@ import { VectorTile } from '@mapbox/vector-tile';
 import { PbfReader } from 'pbf';
 import { Config } from './config.js';
 import { State } from './state.js';
+import { raceAbort } from './net.js';
 import { isPointInPolygon, isRectInPolygon } from './geometry.js';
 import { resolveEuropeSources, loadEuropeData, buildRegionUrl, getEuropeData, viewportRect, rectIntersectsBounds } from './europe.js';
 
@@ -151,34 +152,44 @@ export async function getVectorTile(pmtiles, z, x, y, signal, scope = '') {
   const versionPrefix = scope ? scope : (_pipelineVersion ? `${_pipelineVersion}|` : '');
   const cacheKey = `${versionPrefix}${z}/${x}/${y}`;
 
-  if (_tileCache.has(cacheKey)) {
-    return _tileCache.get(cacheKey);
+  signal?.throwIfAborted();
+  if (_tileCache.has(cacheKey)) return _tileCache.get(cacheKey);
+
+  let request = _inFlightTileRequests.get(cacheKey);
+  if (!request) {
+    const controller = new AbortController();
+    request = { controller, waiters: 0, promise: null };
+    const current = request;
+    const load = async () => {
+      const resp = await pmtiles.getZxy(z, x, y, controller.signal);
+      if (!resp?.data) return null;
+
+      const vTile = new VectorTile(new PbfReader(new Uint8Array(resp.data)));
+      // Ein verworfener Abruf darf den Cache nach einem Reset nicht erneut füllen.
+      if (_inFlightTileRequests.get(cacheKey) === current) {
+        if (_tileCache.size >= MAX_CACHED_TILES) {
+          _tileCache.delete(_tileCache.keys().next().value);
+        }
+        _tileCache.set(cacheKey, vTile);
+      }
+      return vTile;
+    };
+    _inFlightTileRequests.set(cacheKey, current);
+    current.promise = load().finally(() => {
+      if (_inFlightTileRequests.get(cacheKey) === current) _inFlightTileRequests.delete(cacheKey);
+    });
   }
 
-  if (_inFlightTileRequests.has(cacheKey)) {
-    return _inFlightTileRequests.get(cacheKey);
-  }
-
-  const fetchPromise = (async () => {
-    if (signal?.aborted) return null;
-    const resp = await pmtiles.getZxy(z, x, y, signal);
-    if (!resp || !resp.data) return null;
-
-    const pbf = new PbfReader(new Uint8Array(resp.data));
-    const vTile = new VectorTile(pbf);
-
-    if (_tileCache.size >= MAX_CACHED_TILES) {
-      const oldestKey = _tileCache.keys().next().value;
-      _tileCache.delete(oldestKey);
+  request.waiters++;
+  try {
+    return await raceAbort(request.promise, signal);
+  } finally {
+    request.waiters--;
+    if (request.waiters === 0 && _inFlightTileRequests.get(cacheKey) === request) {
+      _inFlightTileRequests.delete(cacheKey);
+      request.controller.abort();
     }
-    _tileCache.set(cacheKey, vTile);
-    return vTile;
-  })().finally(() => {
-    _inFlightTileRequests.delete(cacheKey);
-  });
-
-  _inFlightTileRequests.set(cacheKey, fetchPromise);
-  return fetchPromise;
+  }
 }
 
 /**
@@ -934,13 +945,13 @@ function startRingPlan(sources, vis, queryZoom, zoom, signal) {
  * die Quellen für den Ring, oder null (kein Ring: Planung gescheitert, zu langsam oder Ring nicht bedient).
  * Ohne Plan (bisheriger Einzelquellen-Weg) bleiben es die Quellen des Ausschnitts.
  */
-async function resolveRingSources(sources, plan) {
+async function resolveRingSources(sources, plan, signal) {
   if (!plan) return sources;
   const ms = Config.pipeline?.europe?.ringPlanTimeoutMs ?? 1500;
   let timer;
   const timeout = new Promise((resolve) => { timer = setTimeout(() => resolve(null), ms); });
   try {
-    return await Promise.race([plan, timeout]);
+    return await raceAbort(Promise.race([plan, timeout]), signal);
   } finally {
     clearTimeout(timer);
   }
@@ -1040,6 +1051,7 @@ export async function fetchPipelinePmtiles(bounds, mode, { signal, zoom, onProgr
 
   // Phase 1: Sichtbare Kacheln zuerst laden und sofort rendern
   await processTilesWithPool(visibleTiles, (x, y) => processTile(x, y, 'visible'), 10, signal);
+  signal?.throwIfAborted();
 
   // Pufferring festlegen: im Mehrquellen-Weg nur, wenn alle seine Quellen da sind (sonst bliebe ein Teil des Rings
   // fälschlich als abgedeckt gemeldet); die Planung lief parallel zu den sichtbaren Kacheln
@@ -1051,7 +1063,8 @@ export async function fetchPipelinePmtiles(bounds, mode, { signal, zoom, onProgr
   let useBuffer = rawTileCount <= 20 && !standalone;
   let ringSources = sources;
   if (useBuffer && ringPlan) {
-    ringSources = await resolveRingSources(sources, ringPlan);
+    ringSources = await resolveRingSources(sources, ringPlan, signal);
+    signal?.throwIfAborted();
     if (!ringSources) { useBuffer = false; ringSources = sources; }
   }
   // Länder, die nur der Ring berührt, können trotzdem in die sichtbaren Kacheln ragen (eine Kachel ist größer als
@@ -1060,6 +1073,7 @@ export async function fetchPipelinePmtiles(bounds, mode, { signal, zoom, onProgr
   const ringOnly = ringSources.filter((r) => !sources.some((s) => s.id === r.id) && headerIntersectsViewport(r.header, visTilesRect));
   if (ringOnly.length > 0) {
     await processTilesWithPool(visibleTiles, (x, y) => processTile(x, y, 'visible', ringOnly), 10, signal);
+    signal?.throwIfAborted();
   }
   if (useBuffer) {
     bufMinX = visMinX - 1;
@@ -1300,6 +1314,7 @@ export async function fetchPipelineBoundaries(bounds, { signal, zoom, onProgress
 
       // Phase 1: Sichtbare Kacheln zuerst
       await processTilesWithPool(visibleTiles, (x, y) => processBoundaryTile(x, y, 'visible'), 10, signal);
+      signal?.throwIfAborted();
 
       // Pufferring festlegen (Quellen schon parallel geplant, siehe fetchPipelinePmtiles)
       const bufferTiles = [];
@@ -1310,7 +1325,8 @@ export async function fetchPipelineBoundaries(bounds, { signal, zoom, onProgress
       let useBuffer = rawTileCount <= 20 && !standalone;
       let ringSources = sources;
       if (useBuffer && ringPlan) {
-        ringSources = await resolveRingSources(sources, ringPlan);
+        ringSources = await resolveRingSources(sources, ringPlan, signal);
+        signal?.throwIfAborted();
         if (!ringSources) { useBuffer = false; ringSources = sources; }
       }
       // nur vom Ring berührte Länder ragen evtl. in die sichtbaren Kacheln (siehe fetchPipelinePmtiles)
@@ -1318,6 +1334,7 @@ export async function fetchPipelineBoundaries(bounds, { signal, zoom, onProgress
       const ringOnly = ringSources.filter((r) => !sources.some((s) => s.id === r.id) && headerIntersectsViewport(r.header, visTilesRect));
       if (ringOnly.length > 0) {
         await processTilesWithPool(visibleTiles, (x, y) => processBoundaryTile(x, y, 'visible', ringOnly), 10, signal);
+        signal?.throwIfAborted();
       }
       if (useBuffer) {
         bufMinX -= 1;

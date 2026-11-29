@@ -51,7 +51,9 @@ function apply(src) {
   if (src.manual !== undefined && src.manual !== null) S.manual = src.manual === true || src.manual === "1";
   if (src.onmap !== undefined && src.onmap !== null) S.onmap = src.onmap === true || src.onmap === "1";
   if (["white", "clear"].includes(src.obg)) S.obg = src.obg;
-  if (+src.scale > 0) S.scale = Math.max(MIN_SCALE, Math.round(+src.scale));
+  if (Number.isFinite(+src.scale) && +src.scale > 0) {
+    S.scale = Math.min(Config.ortsplan.maxScale, Math.max(MIN_SCALE, Math.round(+src.scale)));
+  }
   for (const k of ["lsym", "lroad", "index", "round", "iauto"]) if (src[k] !== undefined && src[k] !== null) S[k] = src[k] === true || src[k] === "1";
   S.icols = Math.round(num(src.icols, 0, 6, S.icols));
   S.isize = num(src.isize, 0.5, 3, S.isize);

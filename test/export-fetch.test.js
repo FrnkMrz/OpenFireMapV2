@@ -81,15 +81,16 @@ describe('fetchDataForExport', () => {
     expect(globalThis.fetch).toHaveBeenCalled();
   });
 
-  it('mischt Overpass-Änderungen seit dem Pipeline-Stand ein (nach type:id)', async () => {
+  it('mischt bei Zoom 14 auch Overpass-Änderungen an Hydranten ein', async () => {
     const oldHydrant = { ...hydrant, tags: { emergency: 'fire_hydrant', note: 'alt' } };
     const newHydrant = { type: 'node', id: 7, lat: 49.56, lon: 11.36, tags: { emergency: 'fire_hydrant' } };
     pipeline.fetchPipelineData.mockResolvedValue([oldHydrant]);
     pipeline.getPipelineOsmDataUntil.mockReturnValue('2026-10-20T00:00:00Z');
     const changed = { ...hydrant, tags: { emergency: 'fire_hydrant', note: 'neu' } };
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ elements: [changed, newHydrant] }) }));
-    const result = await fetchDataForExport(bounds, 15, new AbortController().signal);
+    const result = await fetchDataForExport(bounds, 14, new AbortController().signal);
     expect(decodeURIComponent(globalThis.fetch.mock.calls[0][1].body)).toContain('newer:"2026-10-20T00:00:00Z"');
+    expect(decodeURIComponent(globalThis.fetch.mock.calls[0][1].body)).toContain('fire_hydrant');
     expect(result.elements).toContainEqual(changed);
     expect(result.elements).toContainEqual(newHydrant);
     expect(result.elements).not.toContainEqual(oldHydrant);

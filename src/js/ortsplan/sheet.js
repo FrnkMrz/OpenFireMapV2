@@ -1,6 +1,6 @@
 // Planblatt: Rahmen, Planquadrate, Titel, Legende, Massstabsleiste, Nordpfeil, Strassenverzeichnis.
 // Gezeichnet wird auf ein 2D-Canvas in MILLIMETERN (ctx.scale), das Karten-Canvas wird als Bild eingesetzt.
-import { CSS_PX_PER_MM, ROAD_CLASSES } from "./style.js";
+import { ROAD_CLASSES } from "./style.js";
 import { loadIcons } from "./icons.js";
 import { cellsOfSegment, colLabel, formatCells } from "./grid.js";
 import { makeFitter, planBlock, drawColumns } from "./indexblock.js";
@@ -8,6 +8,8 @@ import { fitText } from "./fittext.js";
 import { planHorizontal } from "./panelplan.js";
 import { snapToFrameInset, EDGE_SNAP } from "./freelayout.js";
 import { ATTRIBUTION_LINES, OSM_NOTICE, SRC_SIZE, SRC_STEP, SRC_FOOT_SIZE, standLine, attributionStrip } from "./attribution.js";
+
+import { rasterSize } from "./raster-size.js";
 
 const FONT = "'Noto Sans', 'Liberation Sans', Arial, sans-serif";
 const NICE_CELLS_M = [100, 200, 250, 500, 1000, 2000, 5000];
@@ -105,11 +107,12 @@ export async function composeSheet(opts) {
   const indexAuto = opts.indexAuto !== false; // Schrift des Verzeichnisses wird groesser, solange alles auf das Blatt passt
   const cellM = opts.cellM || chooseCellM(scale);
   const cellMm = (cellM / scale) * 1000;
-  const k = (dpi / 96) * CSS_PX_PER_MM; // Pixel je mm
+  const { k, width, height } = rasterSize(W, H, dpi);
   const mk = (scaleUi = 1) => {
     const c = document.createElement("canvas");
-    c.width = Math.round(W * k); c.height = Math.round(H * k);
+    c.width = width; c.height = height;
     const g = c.getContext("2d");
+    if (!g) throw new Error("Zeichenfläche für das Planblatt nicht verfügbar.");
     g.scale(k, k);
     g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
     g.scale(scaleUi, scaleUi);
@@ -493,7 +496,14 @@ export async function composeSheet(opts) {
     }
   }
   g.restore();
-  pages.push(c1.toDataURL("image/png"));
+  const savePage = (canvas) => {
+    const url = canvas.toDataURL("image/png");
+    canvas.width = 0;
+    canvas.height = 0;
+    if (url === "data:,") throw new Error("Planblatt konnte nicht als Bild gespeichert werden.");
+    pages.push(url);
+  };
+  savePage(c1);
 
   // Folgeseiten: so viele wie noetig, damit kein Eintrag verloren geht
   (plan.rest?.pages || []).forEach((columns, p) => {
@@ -502,7 +512,7 @@ export async function composeSheet(opts) {
     t2(`${title} – Straßenverzeichnis (Fortsetzung, Seite ${p + 2})`, 12, 14, 5, { bold: true });
     drawColumns({ gc: g2, tf: t2, fitW: setup.fitW, columns, colW: plan.rest.colW, gap: plan.rest.gap, x0: 12, y0: nextTop, fsI: setup.fsI, isz: isz * setup.f, lineH: setup.lineH });
     t2(OSM_NOTICE, 12, Hv - 6, SRC_FOOT_SIZE, { color: "#333" }); // Strassennamen stammen aus OSM: Quellenangabe auch auf den Folgeseiten
-    pages.push(c2.toDataURL("image/png"));
+    savePage(c2);
   });
   // Seite, auf der das Strassenverzeichnis beginnt: 1 = auf dem Blatt, 2 = erst auf der Folgeseite, null = ausgeschaltet oder leer
   const indexPage = !showIndex || !indexCount ? null : plan.first ? 1 : 2;

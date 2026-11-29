@@ -22,10 +22,6 @@ import { getHydrantMarkerType, getWaterMarkerKind } from "./marker-symbols.js";
 import { jsPDF } from "jspdf";
 import { applyPrintTone, monochromeToneFor } from "./print-tone.js";
 
-// Größte Canvas-Seite und größte Fläche für doppelte Auflösung (Safari/iOS-Grenze 4096 × 4096)
-const EXPORT_MAX_SIDE_PX = 14000;
-const EXPORT_MAX_HIDPI_AREA_PX = 4096 * 4096;
-
 const OSM_DATA_ATTRIBUTION = "© OpenStreetMap contributors (ODbL; https://www.openstreetmap.org/copyright)";
 
 /**
@@ -778,6 +774,12 @@ const lon2tile = (lon, z) => ((lon + 180) / 360) * worldSize(z);
  * Erzeugt ein Canvas mit der Karte, Overlays, Titel etc.
  * Gibt { canvas, filename, targetZoom } zurück.
  */
+export function fitsExportCanvas(width, height) {
+  return width > 0 && height > 0
+    && width <= Config.exportCanvasMaxSidePx && height <= Config.exportCanvasMaxSidePx
+    && width * height <= Config.exportCanvasMaxAreaPx;
+}
+
 /**
  * Pixeldichte des Export-Canvas: 2, wenn die Ebene hochaufgelöste Kacheln anbietet ({r} → @2x, CARTO) und der
  * doppelte Canvas in jedem Browser sicher machbar ist, sonst 1. Grenze ist die Fläche (Safari/iOS: 16,7 Mio. Pixel)
@@ -787,9 +789,7 @@ export function getExportPixelRatio(layerConf, width, height) {
   if (!layerConf?.url?.includes("{r}")) return 1;
   const w = width * 2;
   const h = height * 2;
-  if (w > EXPORT_MAX_SIDE_PX || h > EXPORT_MAX_SIDE_PX) return 1;
-  if (w * h > EXPORT_MAX_HIDPI_AREA_PX) return 1;
-  return 2;
+  return fitsExportCanvas(w, h) ? 2 : 1;
 }
 
 /**
@@ -1017,8 +1017,9 @@ async function generateMapCanvas() {
       6378137) /
     (256 * Math.pow(2, targetZoom));
 
-  if (totalWidth > EXPORT_MAX_SIDE_PX || totalHeight > EXPORT_MAX_SIDE_PX)
-    throw new Error(t("too_large") + " (>14000px)");
+  if (!fitsExportCanvas(totalWidth * pixelRatio, totalHeight * pixelRatio)) {
+    throw new Error(t("too_large"));
+  }
 
   // 5. CANVAS
   setStatus(t("export_rendering") || "Karte wird gezeichnet...");
@@ -1030,6 +1031,7 @@ async function generateMapCanvas() {
   canvas.width = totalWidth * pixelRatio;
   canvas.height = totalHeight * pixelRatio;
   const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error(t("too_large"));
   ctx.scale(pixelRatio, pixelRatio);
 
   ctx.fillStyle = "#ffffff";
@@ -1286,6 +1288,7 @@ export async function exportAsPNG() {
     // FIX: toBlob macht in Chrome Probleme mit dem Dateinamen (wird zu UUID).
     // toDataURL ist synchron und blockiert kurz, aber der Dateiname bleibt erhalten.
     const dataUrl = canvas.toDataURL("image/png");
+    if (dataUrl === "data:,") throw new Error(t("too_large"));
 
     const link = document.createElement("a");
     link.download = `${filename}.png`;
@@ -1348,6 +1351,7 @@ export async function exportAsPDF() {
     // 3. Canvas als Bild hinzufügen
     // toDataURL ist synchron und kann bei riesigen Canvas blocken, aber jsPDF braucht es.
     const imgData = canvas.toDataURL("image/jpeg", 0.92); // JPEG für kleinere PDF-Größe; 0,92 hält feine Linien und Schrift sauber
+    if (imgData === "data:,") throw new Error(t("too_large"));
     pdf.addImage(imgData, "JPEG", x, y, renderW, renderH);
 
     // 4. Speichern
