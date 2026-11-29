@@ -1,0 +1,113 @@
+import { describe, it, expect } from 'vitest';
+import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
+import { buildFireStyle, COLORS, ROAD_CLASSES, poiFilter } from '../src/js/basemap-style.js';
+import { POI_ICONS, ONEWAY_ICON, ICON_IDS, iconSvg } from '../src/js/basemap-icons.js';
+import { Config } from '../src/js/config.js';
+
+const style = buildFireStyle({ pmtilesUrl: 'https://example.org/de.pmtiles', glyphsUrl: 'https://example.org/fonts/{fontstack}/{range}.pbf' });
+
+// --- Farbhilfen (WCAG, wie test/marker-colors.test.js) ---
+const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+function luminance(hex) {
+    const ch = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+    const [r, g, b] = rgb(hex);
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+}
+const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+function hsl(hex) {
+    const [r, g, b] = rgb(hex).map((v) => v / 255);
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+    if (max === min) return { h: 0, s: 0, l };
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    const h = max === r ? ((g - b) / d + (g < b ? 6 : 0)) * 60 : max === g ? ((b - r) / d + 2) * 60 : ((r - g) / d + 4) * 60;
+    return { h, s, l };
+}
+// "Rot" = Farbton um 0° mit nennenswerter Sättigung, weder fast weiß noch fast schwarz (Verwechslung mit Hydranten und Wachen)
+const isRedLike = (hex) => { const { h, s, l } = hsl(hex); return (h < 18 || h > 340) && s > 0.35 && l > 0.2 && l < 0.85; };
+
+const allHexIn = (value) => JSON.stringify(value).match(/#[0-9a-fA-F]{6}\b/g) || [];
+
+describe('Feuerwehr-Stil der Grundkarte', () => {
+    it('ist ein gültiger MapLibre-Stil', () => {
+        expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
+    });
+
+    it('hat keine Hintergrund-Ebene (außerhalb der Datei bleibt die Fremdkarte sichtbar)', () => {
+        expect(style.layers.some((l) => l.type === 'background')).toBe(false);
+    });
+
+    it('nutzt kein Rot: das gehört den Feuerwehr-Symbolen', () => {
+        const colors = new Set([...allHexIn(style.layers), ...Object.values(COLORS), ...POI_ICONS.map((p) => p.color), ONEWAY_ICON.color]);
+        const red = [...colors].filter(isRedLike);
+        expect(red).toEqual([]);
+        // Gegenprobe: die Marker-Farben der App gelten als rot
+        expect(isRedLike(Config.colors.hydrant)).toBe(true);
+    });
+
+    it('Schilder: weißer Buchstabe mit mindestens 4,5:1 und Name in Schildfarbe lesbar auf weißem Rand', () => {
+        for (const p of POI_ICONS) {
+            expect(contrast(p.color, '#ffffff'), p.id).toBeGreaterThanOrEqual(4.5);
+        }
+    });
+
+    it('Schilder unterscheiden sich vom Grün der Defibrillatoren und vom Blau der Wasserstellen', () => {
+        const far = (a, b) => Math.abs(hsl(a).h - hsl(b).h) > 12 || Math.abs(hsl(a).l - hsl(b).l) > 0.12;
+        for (const p of POI_ICONS) {
+            expect(far(p.color, Config.colors.defib), `${p.id} vs. Defi`).toBe(true);
+            expect(far(p.color, Config.colors.water), `${p.id} vs. Wasser`).toBe(true);
+        }
+    });
+
+    it('Beschriftungen sind auf ihrem Halo und auf den Flächen lesbar (4,5:1)', () => {
+        expect(contrast(COLORS.roadLabel, COLORS.halo)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(COLORS.houseNumber, COLORS.building)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(COLORS.waterLabel, COLORS.halo)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(COLORS.subplaceLabel, COLORS.earth)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('jedes Schild hat eine Ebene, ein Bild und eine gültige Zoomfolge', () => {
+        for (const p of POI_ICONS) {
+            const layer = style.layers.find((l) => l.layout?.['icon-image'] === p.id);
+            expect(layer, p.id).toBeTruthy();
+            expect(iconSvg(p.id), p.id).toContain('<svg');
+            expect(p.labelZoom, p.id).toBeGreaterThanOrEqual(p.iconZoom);
+        }
+        expect(style.layers.some((l) => l.layout?.['icon-image'] === ONEWAY_ICON.id)).toBe(true);
+        expect(new Set(ICON_IDS).size).toBe(ICON_IDS.length);
+    });
+
+    it('enthält die Punkte des ersten Stil-Durchgangs', () => {
+        const ids = style.layers.map((l) => l.id);
+        for (const id of ['housenumbers', 'oneway-arrows', 'water-river', 'water-stream', 'water-ditch', 'rail', 'rail-dash', 'tracks', 'landuse-hospital-line']) {
+            expect(ids, id).toContain(id);
+        }
+        for (const c of ROAD_CLASSES) {
+            expect(ids).toContain(`road-casing-${c.id}`);
+            expect(ids).toContain(`bridge-casing-${c.id}`);
+            expect(ids).toContain(`tunnel-casing-${c.id}`);
+        }
+        const kinds = POI_ICONS.flatMap((p) => p.kinds);
+        for (const k of ['hospital', 'school', 'kindergarten', 'townhall', 'place_of_worship', 'station', 'nursing_home', 'police', 'fuel']) {
+            expect(kinds, k).toContain(k);
+        }
+    });
+
+    it('Brücken haben eine dunklere und breitere Kontur als normale Straßen', () => {
+        const road = style.layers.find((l) => l.id === 'road-casing-minor');
+        const bridge = style.layers.find((l) => l.id === 'bridge-casing-minor');
+        expect(contrast(bridge.paint['line-color'], COLORS.minorFill)).toBeGreaterThan(contrast(road.paint['line-color'], COLORS.minorFill));
+        const at16 = (expr) => expr[expr.indexOf(15) + 1]; // Leaflet-Zoom 16 = MapLibre-Zoom 15
+        expect(at16(bridge.paint['line-width'])).toBeGreaterThan(at16(road.paint['line-width']));
+    });
+
+    it('Pflege-Schild: soziale Einrichtungen nur mit Pflege-Bezug im Namen', () => {
+        const care = POI_ICONS.find((p) => p.id === 'poi-care');
+        const f = JSON.stringify(poiFilter(care));
+        expect(f).toContain('nursing_home');
+        expect(f).toContain('Senior');
+        expect(f).toContain('Pflege');
+        // ohne Namenshinweis bleibt der Filter ein einfacher kind-Vergleich
+        expect(poiFilter(POI_ICONS.find((p) => p.id === 'poi-hospital'))).toEqual(['in', ['get', 'kind'], ['literal', ['hospital']]]);
+    });
+});

@@ -1,4 +1,4 @@
-// Eigene Basiskarte "OpenFireMap" (Spike): Protomaps-Vektorkarte Deutschland aus der Pipeline-Domain, gezeichnet mit MapLibre
+// Eigene Basiskarte "OpenFireMap": Protomaps-Vektorkarte Deutschland (Feuerwehr-Stil, basemap-style.js) aus der Pipeline-Domain, gezeichnet mit MapLibre
 // als Leaflet-Ebene. Wird erst beim Wählen der Ebene nachgeladen (MapLibre ist groß, das Hauptbundle bleibt schlank).
 // Die Datei ist ein Rechteck um Deutschland (Bereich steht im PMTiles-Kopf); außerhalb fehlen Kacheln, dort ist die
 // Ebene durchsichtig und eine CARTO-Ebene darunter scheint durch (siehe map.js, needsUnderlay). Datenquelle wie beim Ortsplan: Zeigerdatei Config.ortsplan.basemapManifest.
@@ -6,7 +6,8 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol, PMTiles } from "pmtiles";
-import { layers, namedFlavor } from "@protomaps/basemaps";
+import { buildFireStyle } from "./basemap-style.js";
+import { rasterizeIcons } from "./basemap-icons.js";
 // Die Leaflet-Anbindung importiert "leaflet"; vite.config.mjs lenkt das auf das globale window.L um (kein zweites Leaflet im Bundle)
 import "@maplibre/maplibre-gl-leaflet";
 import { Config } from "./config.js";
@@ -54,25 +55,29 @@ export function loadBasemapManifest() {
   return manifestPromise;
 }
 
-/**
- * Stil aus dem Protomaps-Standard ("light", Beschriftung deutsch). Ohne Hintergrund-Ebene, damit außerhalb der Datei
- * die CARTO-Ebene darunter sichtbar bleibt. Ohne Sprite: POI-Symbole fehlen bewusst (später eigener Feuerwehr-Stil).
- */
+let iconsPromise = null;
+
+/** Schilder und Einbahnpfeil einmal rastern (SVG -> ImageData), danach für jede neue Ebene wiederverwenden. */
+function loadIcons() {
+  if (!iconsPromise) iconsPromise = rasterizeIcons().catch((err) => { iconsPromise = null; throw err; });
+  return iconsPromise;
+}
+
+/** Stil der Ebene: Feuerwehr-Stil (basemap-style.js), Schriften von dieser Webseite. */
 export function buildStyle(pmtilesUrl) {
-  const all = layers("protomaps", namedFlavor("light"), { lang: "de" });
-  return {
-    version: 8,
-    glyphs: `${location.origin}/ortsplan-fonts/{fontstack}/{range}.pbf`,
-    sources: {
-      protomaps: {
-        type: "vector",
-        url: `pmtiles://${pmtilesUrl}`,
-        // Quellenangabe setzt map.js (Config.layers.ofm.attr), nicht die Anbindung aus den Quellen
-        attribution: "",
-      },
-    },
-    layers: all.filter((l) => l.type !== "background" && !("icon-image" in (l.layout || {}))),
+  return buildFireStyle({ pmtilesUrl, glyphsUrl: `${location.origin}/ortsplan-fonts/{fontstack}/{range}.pbf` });
+}
+
+/** Meldet die Symbole bei der MapLibre-Karte an; fehlt eines trotzdem, liefert styleimagemissing es nach. */
+function registerIcons(glMap, icons) {
+  const add = (id) => {
+    const icon = icons.get(id);
+    if (icon && !glMap.hasImage(id)) glMap.addImage(id, icon.data, { pixelRatio: icon.pixelRatio });
   };
+  glMap.on("styleimagemissing", (e) => add(e.id));
+  for (const id of icons.keys()) {
+    try { add(id); } catch { /* Stil noch nicht bereit: styleimagemissing übernimmt */ }
+  }
 }
 
 /**
@@ -85,7 +90,10 @@ export async function createOfmBasemapLayer(options = {}) {
   const url = `${Config.pipeline.url}/${manifest.file}`;
   const bounds = await readBounds(url);
   const style = buildStyle(url);
+  // Ohne Symbole zeichnet die Karte trotzdem (nur ohne Schilder und Pfeile)
+  const icons = await loadIcons().catch(() => null);
   const layer = window.L.maplibreGL({ style, interactive: false, ...options });
+  if (icons) layer.once("add", () => registerIcons(layer.getMaplibreMap(), icons));
   return { layer, manifest, bounds };
 }
 

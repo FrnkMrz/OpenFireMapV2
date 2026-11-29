@@ -1,0 +1,422 @@
+// Feuerwehr-Stil der Grundkarte "OpenFireMap" (MapLibre-Style für die Protomaps-Datei, Schema v4).
+// Ziel: ruhiger Untergrund für die Feuerwehr-Symbole der App. Kein Rot (gehört Hydranten und Wachen), gedeckte Flächen,
+// überzeichnete Straßen wie im Ortsplan, früh lesbare Hausnummern, Einbahnpfeile, deutliche Brücken und Tunnel,
+// Bahn und Bahnhöfe, einsatzwichtige Gebäude (Kliniken, Schulen, Kitas, Pflege, Rathaus, Kirchen, Polizei, Tankstellen)
+// und Gewässer nach Bedeutung gestaffelt. Ideenliste: planning/eigene-basiskarte-plan.md.
+//
+// Zoomstufen: Die Leaflet-Anbindung zeigt MapLibre eine Stufe tiefer als Leaflet (512-px-Kacheln). Alle Angaben unten sind
+// in Leaflet-Stufen (wie in der Adresse und der Zoom-Anzeige der App) geschrieben und werden mit Z() umgerechnet.
+
+import { POI_ICONS, ONEWAY_ICON } from "./basemap-icons.js";
+
+const Z = (leafletZoom) => leafletZoom - 1;
+const SRC = "protomaps";
+
+/** Farben an einer Stelle; test/basemap-style.test.js prüft, dass keine davon rot ist. */
+export const COLORS = {
+  earth: "#f3f0ea",
+  residential: "#ece8e1",
+  industrial: "#e2e0e7",
+  hospital: "#e5dcf1",
+  hospitalLine: "#8f7bb3",
+  school: "#f3eac2",
+  schoolLine: "#b59a4f",
+  forest: "#d2e3c3",
+  green: "#e0ebd1",
+  farmland: "#eeeedd",
+  cemetery: "#dae4d0",
+  wetland: "#d8e7e4",
+  sand: "#eee8da",
+  water: "#8ec5f0",
+  waterLineMajor: "#3f93dc",
+  waterLineStream: "#62a9e4",
+  waterLineMinor: "#9ec9ec",
+  poolFill: "#7fc0f2",
+  poolLine: "#2f7fc4",
+  waterLabel: "#1a5a99",
+  building: "#dbd4c7",
+  buildingLine: "#aea38f",
+  roadCasing: "#776f62",
+  bridgeCasing: "#2e2a25",
+  tunnelCasing: "#9d968a",
+  tunnelFill: "#f4f2ed",
+  minorFill: "#ffffff",
+  serviceFill: "#fbfaf7",
+  pedestrianFill: "#f2efe8",
+  tertiaryFill: "#fff3b8",
+  primaryFill: "#ffdc73",
+  highwayFill: "#f5b062",
+  path: "#8a7f6d",
+  track: "#8a6a35",
+  restricted: "#8a8174",
+  rail: "#55595c",
+  railDash: "#ffffff",
+  tram: "#6f7478",
+  boundary: "#8d8d8d",
+  roadLabel: "#1c1c1c",
+  houseNumber: "#3b2d14",
+  placeLabel: "#2a2a2a",
+  subplaceLabel: "#5c5c5c",
+  poiLabel: "#25324a",
+  halo: "#ffffff",
+};
+
+const C = COLORS;
+const FONT = ["Noto Sans Regular"];
+const FONT_MEDIUM = ["Noto Sans Medium"];
+const FONT_ITALIC = ["Noto Sans Italic"];
+
+/** Linienbreite über Leaflet-Zoomstufen: stops = [[lz, px], ...] */
+const width = (stops) => ["interpolate", ["exponential", 1.6], ["zoom"], ...stops.flatMap(([lz, px]) => [Z(lz), px])];
+const size = (stops) => ["interpolate", ["linear"], ["zoom"], ...stops.flatMap(([lz, px]) => [Z(lz), px])];
+
+const get = (k) => ["get", k];
+const isTrue = (k) => ["==", get(k), true];
+const notTrue = (k) => ["!=", get(k), true];
+const kindIn = (...kinds) => ["in", get("kind"), ["literal", kinds]];
+const detailIn = (...d) => ["in", get("kind_detail"), ["literal", d]];
+
+// Straßenklassen, unten nach oben; Breiten der Füllung in px je Leaflet-Zoom (überzeichnet gegenüber Protomaps).
+export const ROAD_CLASSES = [
+  { id: "service", filter: ["all", ["==", get("kind"), "minor_road"], ["==", get("kind_detail"), "service"]], fill: C.serviceFill, minzoom: 14, w: [[14, 0.6], [16, 2.5], [18, 7], [19, 11]] },
+  { id: "pedestrian", filter: ["all", ["==", get("kind"), "minor_road"], detailIn("pedestrian", "living_street")], fill: C.pedestrianFill, minzoom: 14, w: [[14, 1], [16, 4], [18, 11], [19, 16]] },
+  { id: "minor", filter: ["all", ["==", get("kind"), "minor_road"], ["!", detailIn("service", "pedestrian", "living_street")]], fill: C.minorFill, minzoom: 12, w: [[12, 0.5], [14, 1.4], [16, 5], [18, 12], [19, 18]] },
+  { id: "tertiary", filter: ["all", ["==", get("kind"), "major_road"], detailIn("tertiary", "secondary", "tertiary_link", "secondary_link")], fill: C.tertiaryFill, minzoom: 9, w: [[9, 0.6], [12, 1.4], [14, 2.8], [16, 7], [18, 15], [19, 22]] },
+  { id: "primary", filter: ["all", ["==", get("kind"), "major_road"], ["!", detailIn("tertiary", "secondary", "tertiary_link", "secondary_link")]], fill: C.primaryFill, minzoom: 7, w: [[7, 0.6], [10, 1.2], [12, 2], [14, 3.5], [16, 8.5], [18, 17], [19, 24]] },
+  { id: "highway", filter: ["==", get("kind"), "highway"], fill: C.highwayFill, minzoom: 6, w: [[6, 0.6], [9, 1.2], [12, 2.4], [14, 4], [16, 10], [18, 18], [19, 26]] },
+];
+
+// Kontur: ab Zoom 14 zwei Pixel, darunter eines; Brücken deutlich breiter und dunkler.
+const casingOf = (stops, extraLow, extraHigh) => stops.map(([lz, px]) => [lz, px + (lz >= 14 ? extraHigh : extraLow)]);
+
+function roadLayers() {
+  const out = [];
+  const notTunnel = notTrue("is_tunnel");
+
+  // Tunnel: blass, Kontur gestrichelt, unter allem anderen
+  for (const c of ROAD_CLASSES) {
+    out.push({
+      id: `tunnel-casing-${c.id}`, type: "line", source: SRC, "source-layer": "roads", minzoom: Z(Math.max(c.minzoom, 13)),
+      filter: ["all", c.filter, isTrue("is_tunnel")],
+      layout: { "line-cap": "butt", "line-join": "round" },
+      paint: { "line-color": C.tunnelCasing, "line-width": width(casingOf(c.w, 1, 2)), "line-dasharray": [2, 1.5] },
+    });
+  }
+  for (const c of ROAD_CLASSES) {
+    out.push({
+      id: `tunnel-fill-${c.id}`, type: "line", source: SRC, "source-layer": "roads", minzoom: Z(Math.max(c.minzoom, 13)),
+      filter: ["all", c.filter, isTrue("is_tunnel")],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": C.tunnelFill, "line-width": width(c.w) },
+    });
+  }
+
+  // Wege: Fuß- und Radwege gestrichelt, Wirtschafts- und Waldwege kräftiger (Zufahrt Wald- und Flächenbrand)
+  out.push({
+    id: "paths", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
+    filter: ["all", kindIn("path", "other"), ["!=", get("kind_detail"), "track"], notTunnel, notTrue("is_bridge")],
+    layout: { "line-cap": "butt" },
+    paint: { "line-color": C.path, "line-width": width([[15, 0.8], [18, 1.8]]), "line-dasharray": [2, 1.6] },
+  });
+  out.push({
+    id: "tracks", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(13),
+    filter: ["all", ["==", get("kind_detail"), "track"], notTunnel],
+    layout: { "line-cap": "butt" },
+    paint: { "line-color": C.track, "line-width": width([[13, 0.7], [15, 1.4], [18, 3]]), "line-dasharray": [3, 1.5] },
+  });
+
+  // Straßen in zwei Durchgängen (erst ohne, dann Brücken obenauf); je Durchgang erst alle Konturen, dann alle Füllungen
+  for (const [pass, bridge] of [["road", notTrue("is_bridge")], ["bridge", isTrue("is_bridge")]]) {
+    const isBridge = pass === "bridge";
+    for (const c of ROAD_CLASSES) {
+      // Nebenstraßen erst ab Zoom 14 mit Kontur, sonst wird die Übersicht zu dicht
+      const casingMin = ["minor", "service", "pedestrian"].includes(c.id) ? Math.max(c.minzoom, 14) : c.minzoom;
+      out.push({
+        id: `${pass}-casing-${c.id}`, type: "line", source: SRC, "source-layer": "roads",
+        minzoom: Z(isBridge ? Math.max(casingMin, 12) : casingMin),
+        filter: ["all", c.filter, notTunnel, bridge],
+        layout: { "line-cap": isBridge ? "butt" : "round", "line-join": "round" },
+        paint: {
+          "line-color": isBridge ? C.bridgeCasing : C.roadCasing,
+          "line-width": width(isBridge ? casingOf(c.w, 2, 5) : casingOf(c.w, 0.8, 2)),
+        },
+      });
+    }
+    for (const c of ROAD_CLASSES) {
+      out.push({
+        id: `${pass}-fill-${c.id}`, type: "line", source: SRC, "source-layer": "roads",
+        minzoom: Z(isBridge ? Math.max(c.minzoom, 12) : c.minzoom),
+        filter: ["all", c.filter, notTunnel, bridge],
+        layout: { "line-cap": isBridge ? "butt" : "round", "line-join": "round" },
+        paint: { "line-color": c.fill, "line-width": width(c.w) },
+      });
+    }
+    if (isBridge) {
+      out.push({
+        id: "bridge-paths", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
+        filter: ["all", kindIn("path", "other"), isTrue("is_bridge")],
+        layout: { "line-cap": "butt" },
+        paint: { "line-color": C.bridgeCasing, "line-width": width([[15, 1.2], [18, 2.6]]) },
+      });
+    }
+  }
+
+  // Zufahrt beschränkt (privat, gesperrt): gestrichelte Mittellinie auf der Fahrbahn
+  out.push({
+    id: "roads-restricted", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(16),
+    filter: ["all", ["==", get("kind"), "minor_road"], ["has", "access"], ["!", ["in", get("access"), ["literal", ["yes", "permissive", "designated", "destination"]]]], notTunnel],
+    paint: { "line-color": C.restricted, "line-width": width([[16, 1], [18, 2]]), "line-dasharray": [2, 2] },
+  });
+
+  // Bahn: dunkle Linie mit weißen Strichen (klassisch), Straßenbahn dünn und durchgezogen; stillgelegte Strecken nicht
+  const railBase = ["all", ["==", get("kind"), "rail"], ["!", detailIn("tram", "disused", "abandoned", "subway", "funicular")], notTunnel];
+  // Abstell-, Rangier- und Anschlussgleise (service=yard/siding/spur) dünn und ohne Striche, sonst wird ein Bahnhofsvorfeld zum Zebra
+  const mainRail = ["all", railBase, ["!", ["has", "service"]]];
+  out.push({
+    id: "rail-service", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(13),
+    filter: ["all", railBase, ["has", "service"]],
+    paint: { "line-color": C.rail, "line-opacity": 0.55, "line-width": width([[13, 0.5], [16, 1], [18, 1.6]]) },
+  });
+  out.push({
+    id: "rail", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(8),
+    filter: mainRail,
+    paint: { "line-color": C.rail, "line-width": width([[8, 0.6], [12, 1.4], [14, 2.4], [16, 3.6], [18, 5]]) },
+  });
+  out.push({
+    id: "rail-dash", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(13),
+    filter: mainRail,
+    paint: { "line-color": C.railDash, "line-width": width([[13, 0.6], [16, 1.6], [18, 2.4]]), "line-dasharray": [3, 3] },
+  });
+  out.push({
+    id: "tram", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(14),
+    filter: ["all", ["==", get("kind"), "rail"], ["==", get("kind_detail"), "tram"], notTunnel],
+    paint: { "line-color": C.tram, "line-width": width([[14, 0.8], [18, 2]]) },
+  });
+  return out;
+}
+
+function landLayers() {
+  return [
+    { id: "earth", type: "fill", source: SRC, "source-layer": "earth", paint: { "fill-color": C.earth } },
+    {
+      id: "landcover", type: "fill", source: SRC, "source-layer": "landcover", maxzoom: Z(9),
+      paint: {
+        "fill-color": ["match", get("kind"), "forest", C.forest, ["grassland", "scrub"], C.green, "farmland", C.farmland, "urban_area", C.residential, ["barren", "glacier"], C.sand, C.earth],
+      },
+    },
+    {
+      id: "landuse", type: "fill", source: SRC, "source-layer": "landuse",
+      paint: {
+        "fill-color": ["match", get("kind"),
+          ["forest", "wood"], C.forest,
+          ["park", "garden", "grass", "grassland", "meadow", "pitch", "playground", "recreation_ground", "village_green", "golf_course", "dog_park", "scrub", "allotments", "nature_reserve", "protected_area", "national_park"], C.green,
+          ["farmland", "orchard", "vineyard"], C.farmland,
+          "cemetery", C.cemetery,
+          ["wetland"], C.wetland,
+          ["sand", "beach", "bare_rock", "quarry"], C.sand,
+          "residential", C.residential,
+          ["industrial", "commercial", "retail", "railway", "military", "aerodrome", "brownfield", "construction"], C.industrial,
+          "hospital", C.hospital,
+          ["school", "kindergarten", "university", "college"], C.school,
+          "rgba(0,0,0,0)"],
+      },
+    },
+    // Gelände von Kliniken und Schulen zusätzlich umrandet: einsatzwichtig, auch ohne Symbol erkennbar
+    {
+      id: "landuse-hospital-line", type: "line", source: SRC, "source-layer": "landuse", minzoom: Z(14),
+      filter: ["==", get("kind"), "hospital"],
+      paint: { "line-color": C.hospitalLine, "line-width": width([[14, 0.8], [18, 2]]) },
+    },
+    {
+      id: "landuse-school-line", type: "line", source: SRC, "source-layer": "landuse", minzoom: Z(15),
+      filter: kindIn("school", "kindergarten", "university", "college"),
+      paint: { "line-color": C.schoolLine, "line-width": width([[15, 0.8], [18, 1.6]]) },
+    },
+  ];
+}
+
+function waterLayers() {
+  const line = (id, kinds, color, minzoom, w, extra = {}) => ({
+    id, type: "line", source: SRC, "source-layer": "water", minzoom: Z(minzoom),
+    filter: ["all", ["==", ["geometry-type"], "LineString"], kindIn(...kinds)],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": color, "line-width": width(w), ...extra },
+  });
+  return [
+    {
+      id: "water", type: "fill", source: SRC, "source-layer": "water",
+      filter: ["all", ["==", ["geometry-type"], "Polygon"], ["!", kindIn("swimming_pool", "fountain")]],
+      paint: { "fill-color": C.water },
+    },
+    // Gestaffelt: Flüsse und Kanäle kräftig, Bäche mittel, Gräben und Drainagen blass
+    line("water-ditch", ["ditch", "drain"], C.waterLineMinor, 15, [[15, 0.6], [18, 1.6]]),
+    line("water-stream", ["stream"], C.waterLineStream, 13, [[13, 0.8], [15, 1.8], [18, 3.5]]),
+    // Mittellinie: breite Flüsse haben zusätzlich ihre Wasserfläche, darum bei hohem Zoom nicht weiter verbreitern
+    line("water-river", ["river", "canal"], C.waterLineMajor, 9, [[9, 1], [12, 2], [14, 3], [16, 3.5], [18, 4]],
+      { "line-opacity": ["interpolate", ["linear"], ["zoom"], Z(15), 1, Z(17), 0.45] }),
+    {
+      id: "water-pool", type: "fill", source: SRC, "source-layer": "water", minzoom: Z(16),
+      filter: ["==", get("kind"), "swimming_pool"],
+      paint: { "fill-color": C.poolFill, "fill-outline-color": C.poolLine },
+    },
+  ];
+}
+
+function buildingLayers() {
+  return [
+    {
+      id: "buildings", type: "fill", source: SRC, "source-layer": "buildings", minzoom: Z(15),
+      filter: kindIn("building", "building_part"),
+      paint: {
+        "fill-color": C.building,
+        "fill-outline-color": C.buildingLine,
+        "fill-opacity": ["interpolate", ["linear"], ["zoom"], Z(15), 0.6, Z(16), 1],
+      },
+    },
+  ];
+}
+
+function boundaryLayers() {
+  // Gemeindegrenzen zeichnet die App selbst (Pipeline); hier nur Staats- und Landesgrenzen
+  return [
+    {
+      id: "boundaries-country", type: "line", source: SRC, "source-layer": "boundaries",
+      filter: ["<=", get("kind_detail"), 2],
+      paint: { "line-color": C.boundary, "line-width": width([[5, 0.8], [12, 1.6], [16, 2.4]]), "line-dasharray": [4, 2, 1, 2] },
+    },
+    {
+      id: "boundaries-state", type: "line", source: SRC, "source-layer": "boundaries",
+      filter: ["all", [">", get("kind_detail"), 2], ["<=", get("kind_detail"), 4]],
+      paint: { "line-color": C.boundary, "line-width": width([[6, 0.6], [14, 1.2]]), "line-dasharray": [3, 2] },
+    },
+  ];
+}
+
+/** Filter eines Schilds: Kinds, bei nameHints zusätzlich ein Namensteil für die angegebenen Kinds. */
+export function poiFilter(p) {
+  if (!p.nameHints) return kindIn(...p.kinds);
+  const name = ["coalesce", get("name"), ""];
+  const hinted = ["all", kindIn(...p.nameHints.kinds), ["any", ...p.nameHints.any.map((h) => ["in", h, name])]];
+  const plain = p.kinds.filter((k) => !p.nameHints.kinds.includes(k));
+  return plain.length ? ["any", kindIn(...plain), hinted] : hinted;
+}
+
+function labelLayers() {
+  const halo = (w = 1.6) => ({ "text-halo-color": C.halo, "text-halo-width": w });
+  const out = [];
+
+  // Einbahnstraßen: Pfeil in Linienrichtung (Protomaps liefert oneway=yes in Zeichenrichtung)
+  out.push({
+    id: "oneway-arrows", type: "symbol", source: SRC, "source-layer": "roads", minzoom: Z(17),
+    filter: ["all", ["==", get("oneway"), "yes"], kindIn("minor_road", "major_road")],
+    layout: {
+      "symbol-placement": "line",
+      "symbol-spacing": 110,
+      "icon-image": ONEWAY_ICON.id,
+      "icon-size": size([[17, 0.75], [19, 1]]),
+      "icon-rotation-alignment": "map",
+      "icon-keep-upright": false,
+      "icon-padding": 2,
+    },
+  });
+
+  out.push({
+    id: "water-label-line", type: "symbol", source: SRC, "source-layer": "water", minzoom: Z(12),
+    filter: ["all", ["has", "name"], ["==", ["geometry-type"], "LineString"], ["any", kindIn("river", "canal"), ["all", ["==", get("kind"), "stream"], [">=", ["zoom"], Z(15)]]]],
+    layout: { "symbol-placement": "line", "text-field": get("name"), "text-font": FONT_ITALIC, "text-size": size([[12, 11], [16, 13], [18, 15]]), "symbol-spacing": 350, "text-letter-spacing": 0.08 },
+    paint: { "text-color": C.waterLabel, ...halo(1.4) },
+  });
+  out.push({
+    id: "water-label-area", type: "symbol", source: SRC, "source-layer": "water", minzoom: Z(13),
+    filter: ["all", ["has", "name"], ["==", ["geometry-type"], "Point"], kindIn("lake", "water", "basin", "reservoir")],
+    layout: { "text-field": get("name"), "text-font": FONT_ITALIC, "text-size": size([[13, 11], [17, 14]]), "text-max-width": 8 },
+    paint: { "text-color": C.waterLabel, ...halo(1.4) },
+  });
+
+  out.push({
+    id: "road-labels-minor", type: "symbol", source: SRC, "source-layer": "roads", minzoom: Z(15),
+    filter: ["all", ["has", "name"], ["==", get("kind"), "minor_road"]],
+    layout: { "symbol-placement": "line", "text-field": get("name"), "text-font": FONT, "text-size": size([[15, 11], [17, 13], [19, 15]]), "symbol-spacing": 260, "text-padding": 2 },
+    paint: { "text-color": C.roadLabel, ...halo() },
+  });
+  out.push({
+    id: "road-labels-major", type: "symbol", source: SRC, "source-layer": "roads", minzoom: Z(12),
+    filter: ["all", ["has", "name"], kindIn("major_road", "highway")],
+    layout: { "symbol-placement": "line", "text-field": get("name"), "text-font": FONT_MEDIUM, "text-size": size([[12, 11], [15, 12.5], [18, 15]]), "symbol-spacing": 320, "text-padding": 2 },
+    paint: { "text-color": C.roadLabel, ...halo() },
+  });
+
+  // Hausnummern: früh und kräftig (Einsatzadresse finden)
+  out.push({
+    id: "housenumbers", type: "symbol", source: SRC, "source-layer": "buildings", minzoom: Z(17),
+    filter: ["all", ["==", get("kind"), "address"], ["has", "addr_housenumber"]],
+    layout: { "text-field": get("addr_housenumber"), "text-font": FONT_MEDIUM, "text-size": size([[17, 11], [18, 13], [19, 15]]), "text-padding": 1 },
+    paint: { "text-color": C.houseNumber, ...halo(1.5) },
+  });
+
+  // Einsatzwichtige Objekte: Schild (Symbol) und Name; der Name erscheint erst ab labelZoom
+  POI_ICONS.forEach((p, i) => {
+    out.push({
+      id: `poi-${p.id.replace(/^poi-/, "")}`, type: "symbol", source: SRC, "source-layer": "pois", minzoom: Z(p.iconZoom),
+      filter: poiFilter(p),
+      layout: {
+        "icon-image": p.id,
+        "icon-size": size([[p.iconZoom, 0.85], [17, 1.1]]),
+        "icon-allow-overlap": false,
+        "symbol-sort-key": i,
+        "text-field": ["step", ["zoom"], "", Z(p.labelZoom), ["coalesce", get("name"), ""]],
+        "text-font": FONT_MEDIUM,
+        "text-size": size([[p.labelZoom, 11], [18, 13]]),
+        "text-anchor": "left",
+        "text-offset": [1.1, 0],
+        "text-max-width": 9,
+        "text-optional": true,
+      },
+      paint: { "text-color": p.color, ...halo(1.5) },
+    });
+  });
+
+  out.push({
+    id: "places-subplace", type: "symbol", source: SRC, "source-layer": "places", minzoom: Z(13), maxzoom: Z(17),
+    filter: kindIn("neighbourhood", "macrohood"),
+    layout: { "text-field": get("name"), "text-font": FONT_MEDIUM, "text-size": size([[13, 10.5], [16, 12.5]]), "text-transform": "uppercase", "text-letter-spacing": 0.08, "text-max-width": 8 },
+    paint: { "text-color": C.subplaceLabel, ...halo(1.4) },
+  });
+  out.push({
+    id: "places-locality", type: "symbol", source: SRC, "source-layer": "places",
+    filter: ["==", get("kind"), "locality"],
+    layout: {
+      "text-field": get("name"),
+      "text-font": FONT_MEDIUM,
+      "text-size": ["interpolate", ["linear"], ["zoom"], Z(6), ["interpolate", ["linear"], ["coalesce", get("population_rank"), 0], 0, 10, 15, 16], Z(14), ["interpolate", ["linear"], ["coalesce", get("population_rank"), 0], 0, 14, 15, 22]],
+      "symbol-sort-key": ["-", 0, ["coalesce", get("population_rank"), 0]],
+      "text-max-width": 8,
+    },
+    paint: { "text-color": C.placeLabel, ...halo(1.8) },
+  });
+  return out;
+}
+
+/**
+ * Vollständiger Stil. Ohne Hintergrund-Ebene: außerhalb der Datei bleibt die Ebene durchsichtig und die Fremdkarte
+ * darunter sichtbar (siehe map.js). Symbole (Schilder, Einbahnpfeil) liefert basemap-icons.js über map.addImage.
+ * @param {{pmtilesUrl: string, glyphsUrl: string}} opts
+ */
+export function buildFireStyle({ pmtilesUrl, glyphsUrl }) {
+  return {
+    version: 8,
+    glyphs: glyphsUrl,
+    sources: {
+      // Quellenangabe setzt map.js (Config.layers.ofm.attr), nicht die Anbindung aus den Quellen
+      [SRC]: { type: "vector", url: `pmtiles://${pmtilesUrl}`, attribution: "" },
+    },
+    layers: [
+      ...landLayers(),
+      ...waterLayers(),
+      ...buildingLayers(),
+      ...roadLayers(),
+      ...boundaryLayers(),
+      ...labelLayers(),
+    ],
+  };
+}

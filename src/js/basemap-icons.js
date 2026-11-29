@@ -1,0 +1,80 @@
+// Symbole der Grundkarte "OpenFireMap" (Feuerwehr-Stil): eckige Schilder mit Buchstaben, damit sie sich von den runden
+// Feuerwehr-Symbolen der App unterscheiden. Bewusst ohne Rot (Rot gehört Hydranten und Wachen) und ohne das Grün der
+// Defibrillatoren. Weiße Schrift auf jeder Farbe mit mindestens 4,5:1 (test/basemap-style.test.js).
+
+/** Kantenlänge der Schilder in CSS-Pixeln; gerastert wird mit ICON_PIXEL_RATIO für scharfe Darstellung. */
+export const ICON_CSS_PX = 18;
+export const ICON_PIXEL_RATIO = 2;
+
+/**
+ * Schilder je Symbol: Farbe, Text (1-3 Zeichen) oder Form. Kinds stammen aus dem Protomaps-Schema (Ebene "pois").
+ * Reihenfolge = Wichtigkeit (weiter vorn gewinnt bei Überlappung, siehe symbol-sort-key in basemap-style.js).
+ */
+export const POI_ICONS = [
+  // Nur Krankenhäuser; "clinic" sind in den Daten meist Arztzentren und Praxen
+  { id: "poi-hospital", kinds: ["hospital"], color: "#0d47a1", text: "H", iconZoom: 12, labelZoom: 14 },
+  // social_facility hat im Schema keine Unterart (Altenheim wie Beratungsstelle): nur Namen mit Pflege-Bezug, siehe nameHints
+  { id: "poi-care", kinds: ["nursing_home", "social_facility"], color: "#6a1b9a", text: "Pf", iconZoom: 15, labelZoom: 16,
+    nameHints: { kinds: ["social_facility"], any: ["Senior", "senior", "Alten", "alten", "Pflege", "pflege", "Stift", "stift", "Hospiz", "Heim", "heim", "Behindert", "Lebenshilfe"] } },
+  { id: "poi-school", kinds: ["school", "college", "university"], color: "#7a5300", text: "S", iconZoom: 14, labelZoom: 15 },
+  { id: "poi-kita", kinds: ["kindergarten"], color: "#8d5b00", text: "K", iconZoom: 15, labelZoom: 16 },
+  // Bahnhöfe und U-Bahn-Stationen (im Schema nicht unterschieden): Zug-Symbol statt "Bf"
+  { id: "poi-station", kinds: ["station"], color: "#263238", shape: "train", iconZoom: 13, labelZoom: 15 },
+  { id: "poi-townhall", kinds: ["townhall"], color: "#37474f", text: "R", iconZoom: 13, labelZoom: 15 },
+  { id: "poi-police", kinds: ["police"], color: "#283593", text: "Pol", iconZoom: 15, labelZoom: 16 },
+  { id: "poi-fuel", kinds: ["fuel"], color: "#8a4b00", text: "T", iconZoom: 15, labelZoom: 17 },
+  { id: "poi-church", kinds: ["place_of_worship"], color: "#5d5650", shape: "cross", iconZoom: 15, labelZoom: 17 },
+];
+
+/** Pfeil für Einbahnstraßen, zeigt in Linienrichtung (nach Osten, MapLibre dreht ihn entlang der Linie). */
+export const ONEWAY_ICON = { id: "oneway-arrow", color: "#4a443b" };
+
+const S = 100; // SVG-Koordinaten 0..100
+
+function signSvg({ color, text, shape }) {
+  const box = `<rect x="4" y="4" width="92" height="92" rx="16" fill="${color}" stroke="#ffffff" stroke-width="8"/>`;
+  if (shape === "train") {
+    return `${box}<rect x="28" y="18" width="44" height="52" rx="10" fill="#ffffff"/><rect x="35" y="26" width="30" height="16" rx="3" fill="${color}"/><circle cx="38" cy="58" r="5" fill="${color}"/><circle cx="62" cy="58" r="5" fill="${color}"/><path d="M34 70 L26 84 M66 70 L74 84" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>`;
+  }
+  if (shape === "cross") {
+    return `${box}<path d="M50 20 V80 M30 40 H70" stroke="#ffffff" stroke-width="12" stroke-linecap="square" fill="none"/>`;
+  }
+  const size = text.length >= 3 ? 34 : text.length === 2 ? 46 : 62;
+  return `${box}<text x="50" y="${50 + size * 0.36}" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="${size}" text-anchor="middle" fill="#ffffff">${text}</text>`;
+}
+
+/** SVG-Text eines Symbols (für Rasterung im Browser und für Tests). */
+export function iconSvg(id) {
+  const open = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}" width="${S}" height="${S}">`;
+  if (id === ONEWAY_ICON.id) {
+    return `${open}<path d="M8 40 H58 V24 L94 50 L58 76 V60 H8 Z" fill="${ONEWAY_ICON.color}" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/></svg>`;
+  }
+  const def = POI_ICONS.find((p) => p.id === id);
+  if (!def) return null;
+  return `${open}${signSvg(def)}</svg>`;
+}
+
+export const ICON_IDS = [...POI_ICONS.map((p) => p.id), ONEWAY_ICON.id];
+
+/**
+ * Rastert alle Symbole (nur im Browser). Liefert Map id -> { data: ImageData, pixelRatio } für map.addImage.
+ * Der Einbahnpfeil ist flacher (Breite 2:1), damit er in eine Fahrbahn passt.
+ */
+export async function rasterizeIcons() {
+  const out = new Map();
+  for (const id of ICON_IDS) {
+    const w = ICON_CSS_PX * ICON_PIXEL_RATIO;
+    const h = id === ONEWAY_ICON.id ? Math.round(w / 2) : w;
+    const img = new Image();
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg(id));
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (id === ONEWAY_ICON.id) ctx.drawImage(img, 0, 25, 100, 50, 0, 0, w, h); // nur der mittlere Streifen des Pfeils
+    else ctx.drawImage(img, 0, 0, w, h);
+    out.set(id, { data: ctx.getImageData(0, 0, w, h), pixelRatio: ICON_PIXEL_RATIO });
+  }
+  return out;
+}
