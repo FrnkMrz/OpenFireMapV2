@@ -3,7 +3,10 @@ import { test, expect } from './helpers/fixtures.mjs';
 // Export-Ausschnitt ohne Maus: sichtbaren Ausschnitt übernehmen, Auswahlmodus mit Escape abbrechen.
 
 async function openMap(page) {
-    await page.goto('/?lang=de#17/48.1351/11.5820/voyager');
+    // Die Auswahl braucht keine Fachdaten. Netzantworten dürfen den Dialog und seine Ansagen nicht beeinflussen.
+    await page.route('**/pipeline.openfiremap.org/**', route => route.abort());
+    await page.route('**/api/interpreter', route => route.fulfill({ json: { elements: [] } }));
+    await page.goto('/?lang=de#17/48.1351/11.5820/voyager', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.leaflet-container');
     await page.waitForFunction(() => window.State && window.State.map);
 }
@@ -74,6 +77,15 @@ test.describe('Export-Auswahl per Tastatur', () => {
         await expect.poll(async () => (await selection(page)).active).toBe(true); // export.js wird beim ersten Klick nachgeladen
         expect(await page.evaluate(() => window.State.map.dragging.enabled())).toBe(false);
 
+        // Ansagen sind vorübergehend. Zeichne sie ab dem ersten Escape auf.
+        await page.evaluate(() => {
+            const region = document.getElementById('notification-live-status');
+            window.selectionAnnouncements = [];
+            new MutationObserver(() => {
+                if (region.textContent) window.selectionAnnouncements.push(region.textContent);
+            }).observe(region, { childList: true, characterData: true, subtree: true });
+        });
+
         // 1. Escape schließt den Dialog, 2. Escape bricht den Auswahlmodus ab
         await page.keyboard.press('Escape');
         await expect(page.locator('#export-menu')).toBeHidden();
@@ -81,7 +93,8 @@ test.describe('Export-Auswahl per Tastatur', () => {
         expect((await selection(page)).active).toBe(false);
         expect(await page.evaluate(() => window.State.map.dragging.enabled())).toBe(true);
         expect(await page.evaluate(() => document.getElementById('map').classList.contains('selection-mode'))).toBe(false);
-        await expect(page.locator('#notification-live-status')).toContainText('Auswahl abgebrochen');
+        await expect.poll(() => page.evaluate(() => window.selectionAnnouncements.join(' ')))
+            .toContain('Auswahl abgebrochen');
     });
 
     test('Eine schon fixierte Auswahl bleibt, wenn der Auswahlmodus danach nicht aktiv ist', async ({ page }) => {
