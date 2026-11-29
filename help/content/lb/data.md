@@ -9,7 +9,7 @@ order: 4
 ## Wou d'Donnéeën hierkommen {#quelle}
 Hydranten, Waasserstellen, Pompjeesgebaier an AEDe ginn vun der [OpenStreetMap](https://www.openstreetmap.org/)-Communautéit agedroen. OpenFireMap weist se nëmmen un.
 ## Wéi d'Kaart lued {#ladeweg}
-- **Virbereet Kachelen:** Däitschland, Éisträich, Schwäiz, Liechtenstein, Lëtzebuerg an 40 aner europäesch Länner benotze virbereet Kachelen.
+- **Virbereet Kachelen:** Däitschland, Éisträich, Schwäiz, Liechtenstein, Lëtzebuerg an 40 aner europäesch Länner benotze virbereet Kachelen. Datselwecht gëllt fir Japan, Taiwan, Malaysia, Singapur a Brunei.
 - **Overpass API:** An anere Géigenden gëtt de sichtbare Beräich plus Rand direkt nogefrot.
 :::note Firwat Europa méi séier ass
 Hydranten kommen aus de Kachelen; Overpass kritt nëmmen d'Ännerungen zanter dem Basisdatum.
@@ -20,7 +20,8 @@ D'[Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) sicht OSM no 
 | Beräich | Basisdaten | Nei/geännert Entréeën |
 |---|---|---|
 | DACHLiLu | meeschtens all Dag nei | iwwer Overpass |
-| Aner 40 europäesch Länner | meeschtens all Woch | bis Basisdaten 10 Deeg al sinn |
+| Aner 40 europäesch Länner | meeschtens all Woch, verschidde Länner all Dag | bis Basisdaten 10 Deeg al sinn |
+| Japan, Taiwan, Malaysia, Singapur, Brunei | meeschtens all Dag | bis Basisdaten 10 Deeg al sinn |
 | De Rescht | Overpass-Stand | bei all Ufro |
 No de Kachelen sicht d'Kaart am Hannergrond no Ännerungen.
 ### Firwat eng Ännerung nach feelt {#verzoegerung}

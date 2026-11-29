@@ -44,7 +44,7 @@ Fra [OpenStreetMap](https://www.openstreetmap.org/), hvor frivillige indtaster o
 
 ### Hvorfor indlæses kortet hurtigere i Europa? {#schneller}
 
-Datafliser for 45 europæiske lande forberedes på forhånd. Andre steder bruges Overpass API. Se [Data og aktualitet](../data/#ladeweg).
+Datafliser for 45 europæiske lande forberedes på forhånd. Det samme gælder Japan, Taiwan, Malaysia, Singapore og Brunei. Andre steder bruges Overpass API. Se [Data og aktualitet](../data/#ladeweg).
 
 ### Hvornår vises en ny brandhane? {#neu}
 

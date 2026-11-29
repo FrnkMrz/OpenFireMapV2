@@ -12,7 +12,7 @@ De [OpenStreetMap](https://www.openstreetmap.org/)-gemeenschap voegt brandkranen
 
 ## Hoe brandkraangegevens worden geladen {#ladeweg}
 
-- **Voorbereide tegels:** Duitsland, Oostenrijk, Zwitserland, Liechtenstein, Luxemburg en 40 andere Europese landen gebruiken vooraf voorbereide gegevens.
+- **Voorbereide tegels:** Duitsland, Oostenrijk, Zwitserland, Liechtenstein, Luxemburg en 40 andere Europese landen gebruiken vooraf voorbereide gegevens. Hetzelfde geldt voor Japan, Taiwan, Maleisië, Singapore en Brunei.
 - **Overpass API:** elders vraagt de kaart de zichtbare zone en een marge rechtstreeks op.
 
 In gedekte landen wordt Overpass alleen gebruikt voor wijzigingen sinds de datum van de basisgegevens.
@@ -26,7 +26,8 @@ In gedekte landen wordt Overpass alleen gebruikt voor wijzigingen sinds de datum
 | Gebied | Basisgegevens | Nieuwe en gewijzigde objecten |
 |---|---|---|
 | DACHLiLu | tegels meestal dagelijks vernieuwd | opgevraagd via Overpass |
-| 40 andere Europese landen | meestal wekelijks | Overpass zolang basisgegevens maximaal 10 dagen oud zijn |
+| 40 andere Europese landen | meestal wekelijks, sommige landen dagelijks | Overpass zolang basisgegevens maximaal 10 dagen oud zijn |
+| Japan, Taiwan, Maleisië, Singapore, Brunei | meestal dagelijks | Overpass zolang basisgegevens maximaal 10 dagen oud zijn |
 | rest van de wereld | status Overpass-server | bij elke query |
 
 ### Waarom verschijnt een nieuwe brandkraan niet meteen? {#verzoegerung}

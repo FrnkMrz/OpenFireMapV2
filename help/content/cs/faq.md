@@ -44,7 +44,7 @@ Z [OpenStreetMap](https://www.openstreetmap.org/). Dobrovolníci, často místn�
 
 ### Proč se mapa načítá v Německu rychleji než jinde? {#schneller}
 
-Pro Německo, Rakousko, Švýcarsko, Lichtenštejnsko, Lucembursko a dalších 40 evropských zemí připravuje OpenFireMap data předem jako dlaždice. Jinde se načítají přímo přes Overpass API, jehož rychlost závisí na vytížení veřejných serverů. Více v části [Data a aktuálnost](../data/#ladeweg).
+Pro Německo, Rakousko, Švýcarsko, Lichtenštejnsko, Lucembursko a dalších 40 evropských zemí připravuje OpenFireMap data předem jako dlaždice. Totéž platí pro Japonsko, Tchaj-wan, Malajsii, Singapur a Brunej. Jinde se načítají přímo přes Overpass API, jehož rychlost závisí na vytížení veřejných serverů. Více v části [Data a aktuálnost](../data/#ladeweg).
 
 ### Kdy se zobrazí nový hydrant? {#neu}
 

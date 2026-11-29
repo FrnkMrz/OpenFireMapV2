@@ -14,7 +14,7 @@ Brandposter, vattenpunkter, brandstationer och hjärtstartare läggs till av [Op
 
 Beroende på område används ett av två sätt:
 
-- **Förberedda kartplattor:** För Tyskland, Österrike, Schweiz, Liechtenstein, Luxemburg och 40 andra europeiska länder bygger OpenFireMap kartplattor i förväg från OpenStreetMaps landsutdrag (Geofabrik). De finns hos Cloudflare och levereras via dess cache. Webbläsaren hämtar bara de få plattor som behövs för vyn.
+- **Förberedda kartplattor:** För Tyskland, Österrike, Schweiz, Liechtenstein, Luxemburg och 40 andra europeiska länder bygger OpenFireMap kartplattor i förväg från OpenStreetMaps landsutdrag (Geofabrik). De finns hos Cloudflare och levereras via dess cache. Webbläsaren hämtar bara de få plattor som behövs för vyn. Detsamma gäller Japan, Taiwan, Malaysia, Singapore och Brunei.
 - **Overpass API:** På andra platser frågar kartan en offentlig Overpass-server direkt efter det synliga området och en marginal runt det.
 
 :::note Varför går det snabbare i Tyskland och Europa?
@@ -38,7 +38,8 @@ OpenFireMap känner till fyra Overpass-servrar och provar dem i slumpmässig ord
 | Område | Grunddata | Nya och ändrade poster |
 |---|---|---|
 | Tyskland, Österrike, Schweiz, Liechtenstein, Luxemburg | förberedda plattor, vanligtvis byggda dagligen | hämtas från Overpass |
-| 40 andra europeiska länder | förberedda plattor, vanligtvis byggda varje vecka | hämtas från Overpass så länge grunddatan är högst 10 dagar gammal |
+| 40 andra europeiska länder | förberedda plattor, vanligtvis byggda varje vecka, vissa länder varje dag | hämtas från Overpass så länge grunddatan är högst 10 dagar gammal |
+| Japan, Taiwan, Malaysia, Singapore, Brunei | förberedda plattor, vanligtvis byggda varje dag | hämtas från Overpass så länge grunddatan är högst 10 dagar gammal |
 | resten av världen | Overpass-serverns data | vid varje fråga |
 
 När plattorna har lästs in frågar OpenFireMap i bakgrunden efter allt i vyn som ändrats sedan grunddatadatumet och lägger till det på kartan.

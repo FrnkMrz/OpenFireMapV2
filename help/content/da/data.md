@@ -12,7 +12,7 @@ Frivillige i [OpenStreetMap](https://www.openstreetmap.org/) tilføjer brandhane
 
 ## Sådan indlæses data {#ladeweg}
 
-- **Forberedte kortfliser:** Tyskland, Østrig, Schweiz, Liechtenstein, Luxembourg og 40 andre europæiske lande bruger datafliser, der bygges på forhånd.
+- **Forberedte kortfliser:** Tyskland, Østrig, Schweiz, Liechtenstein, Luxembourg og 40 andre europæiske lande bruger datafliser, der bygges på forhånd. Det samme gælder Japan, Taiwan, Malaysia, Singapore og Brunei.
 - **Overpass API:** andre områder spørges direkte for den synlige visning og en margin.
 
 I de dækkede lande spørger OpenFireMap kun Overpass om ændringer siden grunddataenes dato.
@@ -26,7 +26,8 @@ Overpass er en offentlig tjeneste, der søger i OpenStreetMap efter objekter i e
 | Område | Grunddata | Nye og ændrede objekter |
 |---|---|---|
 | DACHLiLu | fliser opdateres normalt dagligt | hentes via Overpass |
-| 40 yderligere europæiske lande | normalt ugentligt | Overpass, når grunddata er højst 10 dage gamle |
+| 40 yderligere europæiske lande | normalt ugentligt, enkelte lande dagligt | Overpass, når grunddata er højst 10 dage gamle |
+| Japan, Taiwan, Malaysia, Singapore, Brunei | normalt dagligt | Overpass, når grunddata er højst 10 dage gamle |
 | resten af verden | Overpass-serverens data | ved hver forespørgsel |
 
 ### Hvorfor vises et nyt objekt ikke straks? {#verzoegerung}

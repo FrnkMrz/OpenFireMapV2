@@ -44,7 +44,7 @@ De [OpenStreetMap](https://www.openstreetmap.org/), donde voluntarios registran 
 
 ### ¿Por qué carga más rápido en Europa? {#schneller}
 
-En 45 países europeos los datos se preparan como teselas. En otros lugares se consultan mediante Overpass. Consulta [Datos y actualidad](../data/#ladeweg).
+En 45 países europeos los datos se preparan como teselas. Lo mismo vale para Japón, Taiwán, Malasia, Singapur y Brunéi. En otros lugares se consultan mediante Overpass. Consulta [Datos y actualidad](../data/#ladeweg).
 
 ### ¿Cuándo aparecerá un hidrante nuevo? {#neu}
 

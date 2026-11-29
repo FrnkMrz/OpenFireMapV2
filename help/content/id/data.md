@@ -14,7 +14,7 @@ Hidran, titik air, pos pemadam, dan defibrilator ditambahkan oleh komunitas [Ope
 
 Bergantung pada wilayah, peta memakai salah satu dari dua cara:
 
-- **Ubin yang telah disiapkan:** untuk Jerman, Austria, Swiss, Liechtenstein, Luksemburg, serta 40 negara Eropa lainnya, OpenFireMap membuat ubin data terlebih dahulu dari ekstrak negara OpenStreetMap (Geofabrik). Ubin dihosting di Cloudflare dan dikirim melalui cache-nya. Browser hanya mengambil beberapa ubin yang diperlukan untuk tampilan.
+- **Ubin yang telah disiapkan:** untuk Jerman, Austria, Swiss, Liechtenstein, Luksemburg, serta 40 negara Eropa lainnya, OpenFireMap membuat ubin data terlebih dahulu dari ekstrak negara OpenStreetMap (Geofabrik). Ubin dihosting di Cloudflare dan dikirim melalui cache-nya. Browser hanya mengambil beberapa ubin yang diperlukan untuk tampilan. Hal yang sama berlaku untuk Jepang, Taiwan, Malaysia, Singapura, dan Brunei.
 - **Overpass API:** di wilayah lain, OpenFireMap meminta data area yang terlihat beserta margin langsung dari server Overpass publik.
 
 :::note Mengapa lebih cepat di Jerman dan Eropa
@@ -37,7 +37,8 @@ OpenFireMap mengenal empat server Overpass dan mencobanya dalam urutan acak. Jik
 | Wilayah | Data dasar | Entri baru dan berubah |
 |---|---|---|
 | Jerman, Austria, Swiss, Liechtenstein, Luksemburg | ubin yang biasanya dibuat ulang setiap hari | diminta dari Overpass |
-| 40 negara Eropa lainnya | ubin yang biasanya dibuat ulang setiap minggu | diminta dari Overpass selama data dasar berumur paling lama 10 hari |
+| 40 negara Eropa lainnya | ubin yang biasanya dibuat ulang setiap minggu, beberapa negara setiap hari | diminta dari Overpass selama data dasar berumur paling lama 10 hari |
+| Jepang, Taiwan, Malaysia, Singapura, Brunei | ubin yang biasanya dibuat ulang setiap hari | diminta dari Overpass selama data dasar berumur paling lama 10 hari |
 | wilayah dunia lainnya | kondisi server Overpass | pada setiap permintaan |
 
 Setelah memuat ubin siap pakai, OpenFireMap meminta perubahan di area tampilan sejak tanggal data dasar di latar belakang, lalu menambahkannya ke peta.

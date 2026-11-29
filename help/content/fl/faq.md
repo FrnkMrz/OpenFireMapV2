@@ -44,7 +44,7 @@ Uit [OpenStreetMap](https://www.openstreetmap.org/), waar vrijwilligers objecten
 
 ### Waarom laadt de kaart sneller in Europa? {#schneller}
 
-Gegevens voor 45 Europese landen worden vooraf als tegels klaargezet. Elders gebruikt de kaart Overpass API. Zie [Gegevens en actualiteit](../data/#ladeweg).
+Gegevens voor 45 Europese landen worden vooraf als tegels klaargezet. Hetzelfde geldt voor Japan, Taiwan, Maleisië, Singapore en Brunei. Elders gebruikt de kaart Overpass API. Zie [Gegevens en actualiteit](../data/#ladeweg).
 
 ### Wanneer verschijnt mijn nieuwe brandkraan? {#neu}
 

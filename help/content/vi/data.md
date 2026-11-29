@@ -14,7 +14,7 @@ Cộng đồng [OpenStreetMap](https://www.openstreetmap.org/) thêm trụ nư�
 
 Tùy khu vực, bản đồ sử dụng một trong hai cách:
 
-- **Ô bản đồ chuẩn bị sẵn:** tại Đức, Áo, Thụy Sĩ, Liechtenstein, Luxembourg và 40 quốc gia châu Âu khác, OpenFireMap tạo trước các ô dữ liệu từ bản trích xuất OpenStreetMap theo quốc gia (Geofabrik). Chúng được lưu trên Cloudflare và phân phối qua bộ nhớ đệm. Trình duyệt chỉ lấy một vài ô cần thiết cho màn hình.
+- **Ô bản đồ chuẩn bị sẵn:** tại Đức, Áo, Thụy Sĩ, Liechtenstein, Luxembourg và 40 quốc gia châu Âu khác, OpenFireMap tạo trước các ô dữ liệu từ bản trích xuất OpenStreetMap theo quốc gia (Geofabrik). Chúng được lưu trên Cloudflare và phân phối qua bộ nhớ đệm. Trình duyệt chỉ lấy một vài ô cần thiết cho màn hình. Điều tương tự áp dụng cho Nhật Bản, Đài Loan, Malaysia, Singapore và Brunei.
 - **Overpass API:** ở những nơi khác, OpenFireMap gửi truy vấn trực tiếp đến máy chủ Overpass công khai cho khu vực đang thấy và vùng đệm xung quanh.
 
 :::note Vì sao Đức và châu Âu nhanh hơn
@@ -37,7 +37,8 @@ OpenFireMap biết bốn máy chủ Overpass và thử theo thứ tự ngẫu nh
 | Khu vực | Dữ liệu nền | Mục mới và thay đổi |
 |---|---|---|
 | Đức, Áo, Thụy Sĩ, Liechtenstein, Luxembourg | ô chuẩn bị sẵn, thường dựng lại hằng ngày | truy vấn từ Overpass |
-| 40 quốc gia châu Âu khác | ô chuẩn bị sẵn, thường dựng lại hằng tuần | truy vấn Overpass khi dữ liệu nền không quá 10 ngày |
+| 40 quốc gia châu Âu khác | ô chuẩn bị sẵn, thường dựng lại hằng tuần, một số quốc gia hằng ngày | truy vấn Overpass khi dữ liệu nền không quá 10 ngày |
+| Nhật Bản, Đài Loan, Malaysia, Singapore, Brunei | ô chuẩn bị sẵn, thường dựng lại hằng ngày | truy vấn Overpass khi dữ liệu nền không quá 10 ngày |
 | phần còn lại của thế giới | trạng thái máy chủ Overpass | mỗi lần truy vấn |
 
 Sau khi tải các ô chuẩn bị sẵn, OpenFireMap truy vấn nền các thay đổi trong vùng xem kể từ ngày dữ liệu nền rồi bổ sung lên bản đồ.

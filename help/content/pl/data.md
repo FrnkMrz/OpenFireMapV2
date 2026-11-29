@@ -12,7 +12,7 @@ Społeczność [OpenStreetMap](https://www.openstreetmap.org/) dodaje hydranty, 
 
 ## Jak mapa ładuje hydranty {#ladeweg}
 
-- **Przygotowane kafelki:** Niemcy, Austria, Szwajcaria, Liechtenstein, Luksemburg i 40 kolejnych krajów europejskich korzystają z danych przygotowanych z wyprzedzeniem.
+- **Przygotowane kafelki:** Niemcy, Austria, Szwajcaria, Liechtenstein, Luksemburg i 40 kolejnych krajów europejskich korzystają z danych przygotowanych z wyprzedzeniem. To samo dotyczy Japonii, Tajwanu, Malezji, Singapuru i Brunei.
 - **Overpass API:** w pozostałych miejscach mapa pyta bezpośrednio o widoczny obszar i jego margines.
 
 W krajach objętych kafelkami Overpass służy tylko do pobierania zmian od daty danych bazowych.
@@ -26,7 +26,8 @@ W krajach objętych kafelkami Overpass służy tylko do pobierania zmian od daty
 | Obszar | Dane bazowe | Nowe i zmienione obiekty |
 |---|---|---|
 | DACHLiLu | kafelki zwykle codzienne | pobierane przez Overpass |
-| 40 kolejnych krajów Europy | zwykle cotygodniowe | Overpass, jeśli dane bazowe mają najwyżej 10 dni |
+| 40 kolejnych krajów Europy | zwykle cotygodniowe, niektóre kraje codziennie | Overpass, jeśli dane bazowe mają najwyżej 10 dni |
+| Japonia, Tajwan, Malezja, Singapur, Brunei | zwykle codzienne | Overpass, jeśli dane bazowe mają najwyżej 10 dni |
 | reszta świata | stan serwera Overpass | przy każdym zapytaniu |
 
 ### Dlaczego nowy obiekt nie pojawia się od razu? {#verzoegerung}
