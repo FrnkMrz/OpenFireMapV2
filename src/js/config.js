@@ -162,6 +162,19 @@ export const Config = {
    * - maxZoom: Maximaler Zoom der Basemap
    */
   layers: {
+    // Eigene Basiskarte (Spike): Protomaps-Vektorkarte Deutschland, siehe basemap-ofm.js. Außerhalb Deutschlands liegt
+    // "underlay" darunter (lädt nur, wenn der Ausschnitt nicht ganz im Deutschland-Umriss liegt); der Export nutzt vorerst
+    // "exportLayer" (Rasterkacheln), bis es einen Export-Weg für Vektorkarten gibt.
+    ofm: {
+      vector: true,
+      underlay: "voyager",
+      exportLayer: "voyager",
+      attr:
+        OSM_ATTRIBUTION + ' ' +
+        '&copy; <a href="https://protomaps.com" target="_blank" rel="noopener noreferrer">Protomaps</a>',
+      textAttr: "© Protomaps",
+      maxZoom: 19,
+    },
     voyager: {
       url: `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`,
       attr:

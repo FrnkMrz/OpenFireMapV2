@@ -22,6 +22,11 @@ import { getHydrantMarkerType, getWaterMarkerKind } from "./marker-symbols.js";
 import { jsPDF } from "jspdf";
 import { applyPrintTone, monochromeToneFor } from "./print-tone.js";
 
+// Ebene, deren Rasterkacheln der Export zeichnet: Vektor-Ebenen (z. B. "ofm") nennen vorerst eine Raster-Ebene (exportLayer)
+function exportLayerKey() {
+  return Config.layers[State.activeLayerKey]?.exportLayer || State.activeLayerKey;
+}
+
 // Größte Canvas-Seite und größte Fläche für doppelte Auflösung (Safari/iOS-Grenze 4096 × 4096)
 const EXPORT_MAX_SIDE_PX = 14000;
 const EXPORT_MAX_HIDPI_AREA_PX = 4096 * 4096;
@@ -274,7 +279,7 @@ export function setExportColorMode(mode) {
  * Topo-Layer: maximale Zoomstufe ist begrenzt (Tile-Verfügbarkeit).
  */
 export function setExportZoom(z) {
-  if (State.activeLayerKey === "topo" && z > 17) return;
+  if (exportLayerKey() === "topo" && z > 17) return;
   State.exportZoomLevel = z;
   document.querySelectorAll(".zoom-btn").forEach((b) => {
     b.classList.remove(
@@ -995,7 +1000,7 @@ async function generateMapCanvas() {
 
   // Doppelte Auflösung (@2x-Kacheln), wenn die Ebene sie anbietet und der Canvas klein genug bleibt.
   // Gezeichnet wird weiter in logischen Pixeln (ctx.scale), Kacheln, Marker und Schrift werden dadurch schärfer.
-  const layerConf = Config.layers[State.activeLayerKey];
+  const layerConf = Config.layers[exportLayerKey()];
   const pixelRatio = getExportPixelRatio(layerConf, totalWidth, totalHeight);
 
   // Logischer Kachel-Startpunkt dieses Canvas-Ausschnitts, auf ganze Geräte-Pixel gelegt (sonst helle Nähte, s. snapTileOrigin)
@@ -1122,8 +1127,8 @@ async function generateMapCanvas() {
     mapTop * pixelRatio,
     mapWidth * pixelRatio,
     mapHeight * pixelRatio,
-    Config.exportPrintTone?.[State.activeLayerKey],
-    State.exportColorMode === "bw" ? monochromeToneFor(Config.exportMonochrome, State.activeLayerKey) : null,
+    Config.exportPrintTone?.[exportLayerKey()],
+    State.exportColorMode === "bw" ? monochromeToneFor(Config.exportMonochrome, exportLayerKey()) : null,
   );
 
   // 8. OVERLAYS ZEICHNEN
@@ -1148,8 +1153,8 @@ async function generateMapCanvas() {
       });
 
       ctx.beginPath();
-      ctx.strokeStyle = (State.activeLayerKey === 'satellite') ? Config.colors.boundsSatellite : Config.colors.bounds;
-      ctx.lineWidth = (State.activeLayerKey === 'satellite') ? 3 : 1;
+      ctx.strokeStyle = (exportLayerKey() === 'satellite') ? Config.colors.boundsSatellite : Config.colors.bounds;
+      ctx.lineWidth = (exportLayerKey() === 'satellite') ? 3 : 1;
       ctx.setLineDash([10, 10]);
       ctx.moveTo(coords[0][0], coords[0][1]);
       for (let i = 1; i < coords.length; i++) ctx.lineTo(coords[i][0], coords[i][1]);
@@ -1225,7 +1230,7 @@ async function generateMapCanvas() {
   ctx.fillStyle = "#64748b";
   ctx.fillText(OSM_DATA_ATTRIBUTION, centerX, margin + 123, mapWidth - 24);
   ctx.fillText(
-    Config.layers[State.activeLayerKey].textAttr || "",
+    Config.layers[exportLayerKey()].textAttr || "",
     centerX,
     margin + 146,
     mapWidth - 24,

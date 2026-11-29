@@ -17,6 +17,11 @@ import { getHydrantMarkerType, getMarkerSvg, getWaterMarkerKind } from './marker
 import { DEFAULT_BASEMAP_TILE_ERROR_CONFIG, monitorTileErrors } from './tile-error-monitor.js';
 
 let activeBaseTileLayer = null;
+// Ebene "OpenFireMap" (Vektor, basemap-ofm.js): Vektor-Ebene, Fremdkarte darunter und deren Umschalter bei Kartenbewegung
+let activeVectorLayer = null;
+let activeUnderlayLayer = null;
+let underlayMoveHandler = null;
+let vectorRequestId = 0;
 let stopActiveBaseTileMonitor = null;
 
 function hideBasemapUnavailableAlert() {
@@ -763,20 +768,97 @@ export function initMapLogic() {
     State.map.fire('moveend');
 }
 
+function createBaseTileLayer(key) {
+    const conf = Config.layers[key];
+    const options = { attribution: conf.attr, maxZoom: conf.maxZoom };
+    if (conf.subdomains) options.subdomains = conf.subdomains;
+    if (conf.maxNativeZoom) options.maxNativeZoom = conf.maxNativeZoom;
+    return L.tileLayer(conf.url, options);
+}
+
+function clearVectorBasemap() {
+    vectorRequestId++;
+    if (underlayMoveHandler) State.map.off('moveend', underlayMoveHandler);
+    underlayMoveHandler = null;
+    if (activeVectorLayer) {
+        State.map.removeLayer(activeVectorLayer);
+        State.map.attributionControl?.removeAttribution(activeVectorLayer.options.ofmAttribution);
+    }
+    activeVectorLayer = null;
+    activeUnderlayLayer = null;
+}
+
+/**
+ * Ebene "OpenFireMap": Vektorkarte (nachgeladen) in eigenem Pane über den Kacheln, die Fremdkarte (conf.underlay) nur,
+ * solange der Ausschnitt nicht ganz in Deutschland liegt. Fehlt die Basiskarte, bleibt nur die Fremdkarte.
+ */
+async function setVectorBaseLayer(key, conf) {
+    const requestId = vectorRequestId;
+    const underlay = createBaseTileLayer(conf.underlay);
+    underlay.options.attribution = undefined; // Quellenangabe kommt von der Vektor-Ebene (conf.attr), OSM nicht doppelt
+    activeUnderlayLayer = underlay;
+    activeBaseTileLayer = underlay;
+    stopActiveBaseTileMonitor = monitorTileErrors(underlay, {
+        ...DEFAULT_BASEMAP_TILE_ERROR_CONFIG,
+        isActive: () => State.activeLayerKey === key && activeUnderlayLayer === underlay && State.map.hasLayer(underlay),
+        onUnavailable: showBasemapUnavailableAlert,
+    });
+
+    let mod = null;
+    let created = null;
+    try {
+        mod = await import('./basemap-ofm.js');
+        if (requestId !== vectorRequestId) return;
+        if (!State.map.getPane('ofmVector')) {
+            const pane = State.map.createPane('ofmVector');
+            pane.style.zIndex = '250'; // über tilePane (200), unter Grenzen/Markern (overlayPane 400)
+            pane.style.pointerEvents = 'none';
+        }
+        created = await mod.createOfmBasemapLayer({ pane: 'ofmVector', ofmAttribution: conf.attr });
+    } catch (err) {
+        console.warn('[basemap] OpenFireMap-Ebene nicht geladen:', err);
+    }
+    if (requestId !== vectorRequestId) return;
+
+    if (!created) {
+        // Basiskarte nicht veröffentlicht oder Laden gescheitert: nur die Fremdkarte, mit ihrer eigenen Quellenangabe
+        underlay.options.attribution = Config.layers[conf.underlay].attr;
+        underlay.addTo(State.map);
+        return;
+    }
+    activeVectorLayer = created.layer;
+    activeVectorLayer.addTo(State.map);
+    // Die Leaflet-Anbindung nennt nur die Quellen des Stils; OSM und Protomaps kommen aus der Ebenen-Konfiguration
+    State.map.attributionControl?.addAttribution(conf.attr);
+
+    const sync = () => {
+        const b = State.map.getBounds();
+        const need = mod.needsUnderlay({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() });
+        const has = State.map.hasLayer(underlay);
+        if (need && !has) underlay.addTo(State.map);
+        else if (!need && has) State.map.removeLayer(underlay);
+    };
+    underlayMoveHandler = sync;
+    State.map.on('moveend', sync);
+    sync();
+}
+
 export function setBaseLayer(key) {
     State.activeLayerKey = key;
     hideBasemapUnavailableAlert();
     stopActiveBaseTileMonitor?.();
     stopActiveBaseTileMonitor = null;
+    clearVectorBasemap();
     State.map.eachLayer(layer => {
         if (layer instanceof L.TileLayer) State.map.removeLayer(layer);
     });
     const conf = Config.layers[key];
-    const options = { attribution: conf.attr, maxZoom: conf.maxZoom };
-    if (conf.subdomains) options.subdomains = conf.subdomains;
-    if (conf.maxNativeZoom) options.maxNativeZoom = conf.maxNativeZoom;
-
-    activeBaseTileLayer = L.tileLayer(conf.url, options);
+    if (conf.vector) {
+        setVectorBaseLayer(key, conf);
+        finishBaseLayerSwitch(key);
+        return;
+    }
+    activeBaseTileLayer = createBaseTileLayer(key);
     const tileLayer = activeBaseTileLayer;
     stopActiveBaseTileMonitor = monitorTileErrors(tileLayer, {
         ...DEFAULT_BASEMAP_TILE_ERROR_CONFIG,
@@ -784,7 +866,10 @@ export function setBaseLayer(key) {
         onUnavailable: showBasemapUnavailableAlert,
     });
     tileLayer.addTo(State.map);
+    finishBaseLayerSwitch(key);
+}
 
+function finishBaseLayerSwitch(key) {
     document.querySelectorAll('.layer-btn').forEach(btn => {
         btn.classList.remove('active');
         btn.setAttribute('aria-pressed', 'false');
