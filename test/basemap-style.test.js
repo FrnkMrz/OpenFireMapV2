@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { buildFireStyle, COLORS, ROAD_CLASSES, poiFilter } from '../src/js/basemap-style.js';
-import { POI_ICONS, ONEWAY_ICON, ICON_IDS, iconSvg } from '../src/js/basemap-icons.js';
+import { POI_ICONS, ONEWAY_ICON, LEVEL_CROSSING_ICON, ICON_IDS, iconSvg } from '../src/js/basemap-icons.js';
 import { Config } from '../src/js/config.js';
 
 const style = buildFireStyle({ pmtilesUrl: 'https://example.org/de.pmtiles', glyphsUrl: 'https://example.org/fonts/{fontstack}/{range}.pbf' });
@@ -38,7 +38,7 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
     });
 
     it('nutzt kein Rot: das gehört den Feuerwehr-Symbolen', () => {
-        const colors = new Set([...allHexIn(style.layers), ...Object.values(COLORS), ...POI_ICONS.map((p) => p.color), ONEWAY_ICON.color]);
+        const colors = new Set([...allHexIn(style.layers), ...Object.values(COLORS), ...POI_ICONS.map((p) => p.color), ONEWAY_ICON.color, LEVEL_CROSSING_ICON.color, ...allHexIn(ICON_IDS.map(iconSvg))]);
         const red = [...colors].filter(isRedLike);
         expect(red).toEqual([]);
         // Gegenprobe: die Marker-Farben der App gelten als rot
@@ -74,6 +74,10 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
             expect(p.labelZoom, p.id).toBeGreaterThanOrEqual(p.iconZoom);
         }
         expect(style.layers.some((l) => l.layout?.['icon-image'] === ONEWAY_ICON.id)).toBe(true);
+        const lc = style.layers.find((l) => l.layout?.['icon-image'] === LEVEL_CROSSING_ICON.id);
+        expect(lc?.filter).toEqual(['==', ['get', 'kind'], 'level_crossing']);
+        expect(lc.layout['icon-allow-overlap']).toBe(true);
+        expect(iconSvg(LEVEL_CROSSING_ICON.id)).toContain('<svg');
         expect(new Set(ICON_IDS).size).toBe(ICON_IDS.length);
     });
 
@@ -88,7 +92,7 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
             expect(ids).toContain(`tunnel-casing-${c.id}`);
         }
         const kinds = POI_ICONS.flatMap((p) => p.kinds);
-        for (const k of ['hospital', 'school', 'kindergarten', 'townhall', 'place_of_worship', 'station', 'nursing_home', 'police', 'fuel']) {
+        for (const k of ['hospital', 'school', 'kindergarten', 'townhall', 'place_of_worship', 'station', 'halt', 'nursing_home', 'police', 'fuel']) {
             expect(kinds, k).toContain(k);
         }
     });

@@ -18,13 +18,19 @@ export const POI_ICONS = [
     nameHints: { kinds: ["social_facility"], any: ["Senior", "senior", "Alten", "alten", "Pflege", "pflege", "Stift", "stift", "Hospiz", "Heim", "heim", "Behindert", "Lebenshilfe"] } },
   { id: "poi-school", kinds: ["school", "college", "university"], color: "#7a5300", text: "S", iconZoom: 14, labelZoom: 15 },
   { id: "poi-kita", kinds: ["kindergarten"], color: "#8d5b00", text: "K", iconZoom: 15, labelZoom: 16 },
-  // Bahnhöfe und U-Bahn-Stationen (im Schema nicht unterschieden): Zug-Symbol statt "Bf"
-  { id: "poi-station", kinds: ["station"], color: "#263238", shape: "train", iconZoom: 13, labelZoom: 15 },
+  // Bahnhöfe, U-Bahn-Stationen (im Schema nicht unterschieden) und Haltepunkte (railway=halt, kind "halt"): Zug-Symbol
+  { id: "poi-station", kinds: ["station", "halt"], color: "#263238", shape: "train", iconZoom: 13, labelZoom: 15 },
   { id: "poi-townhall", kinds: ["townhall"], color: "#37474f", text: "R", iconZoom: 13, labelZoom: 15 },
   { id: "poi-police", kinds: ["police"], color: "#283593", text: "Pol", iconZoom: 15, labelZoom: 16 },
   { id: "poi-fuel", kinds: ["fuel"], color: "#8a4b00", text: "T", iconZoom: 15, labelZoom: 17 },
   { id: "poi-church", kinds: ["place_of_worship"], color: "#5d5650", shape: "cross", iconZoom: 15, labelZoom: 17 },
 ];
+
+/**
+ * Bahnübergang (railway=level_crossing, kind "level_crossing"): Andreaskreuz, bewusst dunkel statt rot-weiß (Rot gehört den
+ * Feuerwehr-Symbolen). Ob beschrankt oder unbeschrankt, liefert das Protomaps-Schema nicht.
+ */
+export const LEVEL_CROSSING_ICON = { id: "level-crossing", color: "#1f2328" };
 
 /** Pfeil für Einbahnstraßen, zeigt in Linienrichtung (nach Osten, MapLibre dreht ihn entlang der Linie). */
 export const ONEWAY_ICON = { id: "oneway-arrow", color: "#4a443b" };
@@ -49,12 +55,17 @@ export function iconSvg(id) {
   if (id === ONEWAY_ICON.id) {
     return `${open}<path d="M8 40 H58 V24 L94 50 L58 76 V60 H8 Z" fill="${ONEWAY_ICON.color}" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/></svg>`;
   }
+  if (id === LEVEL_CROSSING_ICON.id) {
+    // Andreaskreuz auf weißer Scheibe mit dunklem Rand: wirkt wie ein Schild und steht auf Straße wie Gleis
+    const bar = (a) => `<rect x="17" y="42" width="66" height="16" rx="3" transform="rotate(${a} 50 50)"/>`;
+    return `${open}<circle cx="50" cy="50" r="44" fill="#ffffff" stroke="${LEVEL_CROSSING_ICON.color}" stroke-width="7"/><g fill="${LEVEL_CROSSING_ICON.color}">${bar(45)}${bar(-45)}</g></svg>`;
+  }
   const def = POI_ICONS.find((p) => p.id === id);
   if (!def) return null;
   return `${open}${signSvg(def)}</svg>`;
 }
 
-export const ICON_IDS = [...POI_ICONS.map((p) => p.id), ONEWAY_ICON.id];
+export const ICON_IDS = [...POI_ICONS.map((p) => p.id), ONEWAY_ICON.id, LEVEL_CROSSING_ICON.id];
 
 /**
  * Rastert alle Symbole (nur im Browser). Liefert Map id -> { data: ImageData, pixelRatio } für map.addImage.
