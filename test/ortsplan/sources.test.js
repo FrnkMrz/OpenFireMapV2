@@ -34,13 +34,36 @@ describe("getSources (Betrieb)", () => {
     expect(s.fireMeta).toBeNull();
   });
 
-  it("ohne Zeigerdatei gibt es keine Basiskarte; unsichere Dateinamen werden abgelehnt", async () => {
+  it("akzeptiert versionierte PMTiles-Dateien in relativen Verzeichnissen", async () => {
+    const file = "basemap/DE/de_20261101-abc123.pmtiles";
+    stubFetch({ ...JSON_BY_PATH, "/basemap/de.json": { file } });
+    const { getSources } = await import("../../src/js/ortsplan/sources.js");
+    const result = await getSources(new URLSearchParams(""));
+    expect(new URL(result.basemapUrl).pathname).toBe(`/${file}`);
+    expect(result.basemapMeta).toEqual({ file });
+  });
+
+  it("ohne Zeigerdatei gibt es keine Basiskarte", async () => {
     stubFetch({});
-    let { getSources } = await import("../../src/js/ortsplan/sources.js");
+    const { getSources } = await import("../../src/js/ortsplan/sources.js");
     expect((await getSources(new URLSearchParams(""))).basemapUrl).toBeNull();
-    vi.resetModules();
-    stubFetch({ "/basemap/de.json": { file: "../geheim.pmtiles" } });
-    ({ getSources } = await import("../../src/js/ortsplan/sources.js"));
-    expect((await getSources(new URLSearchParams(""))).basemapUrl).toBeNull();
+  });
+
+  it.each([
+    "../geheim.pmtiles",
+    "/basemap/de.pmtiles",
+    "https://example.test/de.pmtiles",
+    "basemap//de.pmtiles",
+    "basemap/de neu.pmtiles",
+    "basemap/de.pmtiles?version=2",
+    "basemap/de.json",
+    null,
+  ])("verwirft einen ungültigen Basiskartenpfad (%s)", async (file) => {
+    stubFetch({ ...JSON_BY_PATH, "/basemap/de.json": { file } });
+    const { getSources } = await import("../../src/js/ortsplan/sources.js");
+    const result = await getSources(new URLSearchParams(""));
+    expect(result.basemapUrl).toBeNull();
+    expect(result.basemapMeta).toBeNull();
+    expect(result.fireUrl).toContain("?v=");
   });
 });

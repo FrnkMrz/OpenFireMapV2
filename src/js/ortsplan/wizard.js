@@ -10,6 +10,7 @@ import { Protocol, PMTiles } from "pmtiles";
 import { Config } from "../config.js";
 import { APP_VERSION } from "../version.js";
 import { getSources, SHEET_PATH } from "./sources.js";
+import { fetchPlaceSuggestion } from "./place.js";
 import { buildStyle } from "./style.js";
 import { PAPER_MM, ALL_SIDES, computeLayout, groundSizeM, metersPerPx, NICE_SCALES, parseFormat } from "./layout.js";
 import { parsePos, formatPos, clampPos, estimateSizes, estimateTitle, defaultPos, rectsOverlap, blockRect, blockDims, snapMap, clampGroupOffset, mapSizeMm, MAP_MARGIN, snapToFrameInset, EDGE_INSET, EDGE_SNAP, sourceSize } from "./freelayout.js";
@@ -71,10 +72,12 @@ for (const s of NICE_SCALES) $("scale").add(new Option(s.toLocaleString("de-DE")
 
 // ---- Karte ----
 const protocol = new Protocol();
+const baseArchive = new PMTiles(baseUrl);
+protocol.add(baseArchive);
 maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
 maplibregl.addProtocol("pmtiles", protocol.tile);
 let header = null;
-try { header = await new PMTiles(baseUrl).getHeader(); } catch { /* ohne Abdeckung */ }
+try { header = await baseArchive.getHeader(); } catch { /* ohne Abdeckung */ }
 
 const map = new maplibregl.Map({
   container: "map",
@@ -472,9 +475,7 @@ async function suggestPlace() {
   if (key === appliedKey) return;
   if (T.place) { T.place = ""; $("o-place").value = ""; $("place-hint").textContent = ""; drawPreview(); updateText(); }
   try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=de&lat=${fc.lat.toFixed(5)}&lon=${fc.lng.toFixed(5)}`, { signal: AbortSignal.timeout(8000) });
-    const a = (await r.json()).address || {};
-    const name = a.village || a.town || a.city || a.municipality || a.hamlet || a.suburb || "";
+    const name = await fetchPlaceSuggestion(fc.lat, fc.lng);
     if (name && !T.placeEdited && key === centerKey()) {
       T.place = name; appliedKey = key; $("o-place").value = name;
       $("place-hint").textContent = "Vorschlag aus der Kartenmitte, du kannst ihn ändern.";
