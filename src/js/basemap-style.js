@@ -426,8 +426,9 @@ function labelLayers() {
       "icon-size": size([[15, 0.9], [17, 1.2], [19, 1.5]]),
       "icon-allow-overlap": false,
       "icon-ignore-placement": false,
-      // großzügiger Abstand: auch bei drei, vier Gleisen (bei Zoom 19 bis ~45 px auseinander) bleibt ein Kreuz je Übergang
-      "icon-padding": 24,
+      // Abstand wächst mit dem Zoom (Basis 2 = gleiche Strecke im Gelände): Punkte innerhalb von rund 15 m fallen bei jedem
+      // Zoom zu einem Kreuz zusammen, auch bei drei, vier Gleisen und bei Zoom 21 (dort liegen die Gleise ~100 px auseinander)
+      "icon-padding": ["interpolate", ["exponential", 2], ["zoom"], Z(17), 4, Z(19), 24, Z(21), 140, Z(22), 290],
     },
   });
   return out;

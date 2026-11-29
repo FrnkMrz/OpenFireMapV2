@@ -78,6 +78,11 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
         expect(lc?.filter).toEqual(['==', ['get', 'kind'], 'level_crossing']);
         // je Gleis ein Punkt: die Kreuze dürfen sich nicht überlagern (sonst drei Kreuze an einem Übergang) ...
         expect(lc.layout['icon-allow-overlap']).toBe(false);
+        // Abstand wächst mit dem Zoom (bei Zoom 21 viermal so weit auseinander wie bei 19): mindestens verdoppelt je zwei Stufen
+        const pad = lc.layout['icon-padding'];
+        expect(pad[0]).toBe('interpolate');
+        const stops = Object.fromEntries(pad.slice(3).reduce((acc, v, i, arr) => (i % 2 ? acc : [...acc, [arr[i], arr[i + 1]]]), []));
+        expect(stops[20]).toBeGreaterThanOrEqual(4 * stops[18]); // Leaflet 21 vs. 19 (MapLibre eine Stufe tiefer)
         // ... und werden als oberste Symbol-Ebene vor allen Beschriftungen platziert
         expect(style.layers.at(-1).id).toBe('level-crossings');
         expect(iconSvg(LEVEL_CROSSING_ICON.id)).toContain('<svg');
