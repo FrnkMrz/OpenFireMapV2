@@ -12,6 +12,8 @@ import { rasterizeIcons } from "./basemap-icons.js";
 import "@maplibre/maplibre-gl-leaflet";
 import { Config } from "./config.js";
 
+const BASEMAP_PATH_RE = /^(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.pmtiles$/i;
+
 let protocol = null;
 let manifestPromise = null;
 
@@ -45,7 +47,7 @@ export function loadBasemapManifest() {
     const url = `${Config.pipeline.url}/${Config.ortsplan.basemapManifest}`;
     manifestPromise = fetch(url, { signal: AbortSignal.timeout(Config.ortsplan.manifestTimeoutMs) })
       .then((r) => (r.ok ? r.json() : null))
-      .then((m) => (typeof m?.file === "string" && !m.file.includes("..") && !m.file.startsWith("/") ? m : null))
+      .then((m) => (typeof m?.file === "string" && BASEMAP_PATH_RE.test(m.file) ? m : null))
       .catch(() => null)
       .then((m) => {
         if (!m) manifestPromise = null; // nächster Versuch beim nächsten Wählen der Ebene
