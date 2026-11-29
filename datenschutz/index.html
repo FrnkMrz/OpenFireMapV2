@@ -15,7 +15,8 @@
      public/sw.js (nur eigene Dateien). Keine Cookies im Code.
    - Standort: ui.js locateUser() (nur auf Knopfdruck, Punkt 25 s, Linie zum nächsten Hydranten, nichts gespeichert).
    - Hosts im Browser: CSP in index.html, overlay/, status/, ortsplan/, ortsplan/blatt/, symbols/, help/layout.html;
-     Kartenebenen Config.layers (Start: voyager = CARTO, state.js), Overpass Config.overpassEndpoints, Nominatim
+     Kartenebenen Config.layers (Start: voyager = CARTO, state.js; Ebene ofm = Vektorkarte aus pipeline.url laut
+     Config.ortsplan.basemapManifest, basemap-ofm.js, darunter/Export Voyager), Overpass Config.overpassEndpoints, Nominatim
      api.js geocodeNominatim(), export.js fetchLocationTitle() (Aufruf ui.js beim Titel-Dialog), ortsplan/wizard.js
      (reverse), Pipeline Config.pipeline.url, Raster Config.rasterExport.manifestUrl und overlay/index.html.
    - Teilen: map.js (Web Share API bzw. Zwischenablage).
@@ -109,11 +110,12 @@
           <li><strong>OpenTopoMap</strong> (opentopomap.org): Ebene „Topographisch (OSM)“;</li>
           <li><strong>OpenStreetMap Foundation</strong> (Vereinigtes Königreich; tile.openstreetmap.org): Ebene „OSM (Intl)“ und Overlay-Seite;</li>
           <li><strong>FOSSGIS e.V.</strong> (Deutschland; tile.openstreetmap.de): Ebene „OSM (DE Style)“;</li>
-          <li><strong>Bayerische Vermessungsverwaltung</strong> (Deutschland; bayernwolke.de): Ebenen „BayernAtlas“ und „Bayern Luftbild“.</li>
+          <li><strong>Bayerische Vermessungsverwaltung</strong> (Deutschland; bayernwolke.de): Ebenen „BayernAtlas“ und „Bayern Luftbild“;</li>
+          <li><strong>pipeline.openfiremap.org</strong> (Speicher bei Cloudflare, Inc., USA): Ebene „OpenFireMap (Test)“. Das ist eine Vektorkarte für Deutschland und angrenzende Gebiete, die Ihr Browser selbst zeichnet; er fragt nur die Teile der Datei ab, die zum Ausschnitt gehören, die Schriften kommen von dieser Webseite. Ragt der Ausschnitt über das Gebiet dieser Karte hinaus, lädt der Browser darunter zusätzlich die Ebene „Standard (Voyager)“ von CARTO.</li>
         </ul>
         <p>
           Beim Export (PNG, PDF) lädt der Browser die Kartenbilder der gewählten Ebene ebenso direkt vom jeweiligen
-          Server. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer funktionierenden
+          Server; bei der Ebene „OpenFireMap (Test)“ sind das vorerst die Kartenbilder von „Standard (Voyager)“ (CARTO). Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer funktionierenden
           Karte). Es gelten zusätzlich die Datenschutzhinweise der Anbieter.
         </p>
 
@@ -248,11 +250,12 @@
           <li><strong>OpenTopoMap</strong> (opentopomap.org): layer "Topographic (OSM)";</li>
           <li><strong>OpenStreetMap Foundation</strong> (United Kingdom; tile.openstreetmap.org): layer "OSM (Intl)" and overlay page;</li>
           <li><strong>FOSSGIS e.V.</strong> (Germany; tile.openstreetmap.de): layer "OSM (DE Style)";</li>
-          <li><strong>Bavarian Surveying Administration</strong> (Germany; bayernwolke.de): layers "Bavaria Base" and "Bavaria Aerial".</li>
+          <li><strong>Bavarian Surveying Administration</strong> (Germany; bayernwolke.de): layers "Bavaria Base" and "Bavaria Aerial";</li>
+          <li><strong>pipeline.openfiremap.org</strong> (storage at Cloudflare, Inc., USA): layer "OpenFireMap (Test)". This is a vector map of Germany and neighbouring areas that your browser draws itself; it only requests the parts of the file that belong to the visible area, and the fonts come from this website. If the visible area extends beyond this map, your browser additionally loads the layer "Standard (Voyager)" from CARTO underneath.</li>
         </ul>
         <p>
           For an export (PNG, PDF) your browser likewise loads the map images of the selected layer directly from the
-          respective server. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a working map). The privacy policies
+          respective server; for the layer "OpenFireMap (Test)" these are, for now, the map images of "Standard (Voyager)" (CARTO). Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a working map). The privacy policies
           of the providers also apply.
         </p>
 
