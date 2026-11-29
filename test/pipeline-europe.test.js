@@ -174,6 +174,36 @@ describe('fetchPipelinePmtiles über mehrere Quellen', () => {
     expect(ids(els)).toEqual(['node:1', 'node:2', 'node:3']);
   });
 
+  for (const [name, fetchTiles] of [
+    ['Fachobjekte', (bounds, options) => fetchPipelinePmtiles(bounds, 'all', options)],
+    ['Grenzen', fetchPipelineBoundaries],
+  ]) {
+    it(`${name}: verwendet die gemeinsame Zoomstufe aller Header`, async () => {
+      useEurope({ netherlands: {}, belgium: {}, france: {} });
+      headers.france = header(-5.2, 41.3, 8.3, 48.9);
+      headers.netherlands = { ...header(2.9, 50.7, 7.3, 54), minZoom: 12, maxZoom: 13 };
+      headers.belgium = { ...header(2.5, 49.4, 6.5, 51.6), minZoom: 13 };
+      await fetchTiles(MAASTRICHT, { zoom: 16, standalone: true });
+      expect(urlsUsed()).toHaveLength(3);
+      expect(new Set(calls.map(({ z }) => z))).toEqual(new Set([13]));
+    });
+
+    it(`${name}: meldet unvereinbare Zoomstufen vor dem Kachelabruf`, async () => {
+      useEurope({ netherlands: {}, belgium: {}, france: {} });
+      headers.france = header(-5.2, 41.3, 8.3, 48.9);
+      headers.netherlands = { ...header(2.9, 50.7, 7.3, 54), minZoom: 15, maxZoom: 16 };
+      headers.belgium = header(2.5, 49.4, 6.5, 51.6);
+      await expect(fetchTiles(MAASTRICHT, { zoom: 16 })).rejects.toThrow(/keine gemeinsame Kachel-Zoomstufe/);
+      expect(calls).toHaveLength(0);
+    });
+
+    it(`${name}: verweist bei mehr als 300 sichtbaren Kacheln auf den Rückfallweg`, async () => {
+      const bounds = { south: 48, north: 50, west: 9, east: 11 };
+      await expect(fetchTiles(bounds, { zoom: 14 })).rejects.toThrow(/Tile-Ausschnitt zu groß/);
+      expect(calls).toHaveLength(0);
+    });
+  }
+
   it('dasselbe Objekt in zwei Auszügen erscheint nur einmal (type:id)', async () => {
     useEurope({ netherlands: {}, belgium: {}, france: {} });
     headers.france = header(-5.2, 41.3, 8.3, 48.9);   // Rechteck reicht bis Maastricht, die Datei nicht
@@ -246,6 +276,20 @@ describe('fetchPipelinePmtiles über mehrere Quellen', () => {
     clearPipelineCache();
     useEurope({ netherlands: {}, belgium: {}, france: {} });
     await expect(fetchPipelinePmtiles(MAASTRICHT, 'all', { zoom: 16 })).resolves.toBeDefined();
+  });
+
+  it('verträgt Rundungsabweichungen an der Außenkante und zwischen zwei Headern', async () => {
+    useEurope({ netherlands: {}, belgium: {}, france: {} });
+    headers.france = header(-5.2, 41.3, 8.3, 48.9);
+    headers.dach = header(20, 45, 21, 46);
+    headers.netherlands = header(2.9, 50.800004, MAASTRICHT.east - 0.000005, 54);
+    headers.belgium = header(2.5, 49.4, 6.5, 50.799996);
+    const result = await fetchPipelinePmtiles(MAASTRICHT, 'all', { zoom: 16, standalone: true });
+    expect(result).toHaveLength(0);
+    expect(urlsUsed()).toEqual(expect.arrayContaining([
+      `${BASE}/${regionFile('netherlands')}`,
+      `${BASE}/${regionFile('belgium')}`,
+    ]));
   });
 
   it('keine Quelle enthält den Ausschnitt: PmtilesCoverageMismatch', async () => {
@@ -480,6 +524,18 @@ describe('Pufferring über mehrere Quellen', () => {
     expect(be.some((c) => nl[0].x === c.x && nl[0].y === c.y)).toBe(false);
     const reg = (await import('../src/js/europe.js')).getEuropeData().manifest.regions;
     expect(getPipelineOsmDataUntil(els)).toBe(reg.belgium.osmDataUntil);   // ältester Stand schließt den Ring ein
+  });
+
+  it('bleibt beim sichtbaren Ausschnitt, wenn eine Ring-Quelle die Kachelstufe nicht anbietet', async () => {
+    setupBorder({ netherlands: {}, belgium: {} });
+    headers.belgium.maxZoom = 13;
+    const onBufferComplete = vi.fn();
+    const els = await fetchPipelinePmtiles(BREDA, 'all', { zoom: 16, onBufferComplete });
+    await waitForPendingBuffers({ timeoutMs: 500 });
+    expect(ids(els)).toEqual(['node:111']);
+    expect(calls.map(({ z }) => z)).toEqual([14]);
+    expect(onBufferComplete).not.toHaveBeenCalled();
+    expect(sameRect(els.loadedBounds, BREDA)).toBe(true);
   });
 
   it('wird der Ring nicht von allen Quellen bedient (Belgien nicht veröffentlicht), gibt es keinen Ring und keine Abdeckungsmeldung dafür', async () => {

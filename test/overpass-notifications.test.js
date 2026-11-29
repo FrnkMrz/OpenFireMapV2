@@ -32,6 +32,7 @@ describe('fetchWithRetry: Benachrichtigungen gehören dem Request', () => {
         showNotification.mockClear();
         hideNotification.mockClear();
         document.body.innerHTML = '';
+        localStorage.clear();
         vi.useFakeTimers();
         vi.stubGlobal('navigator', { ...globalThis.navigator, onLine: true });
         ({ _testing: { fetchWithRetry } } = await import('../src/js/api.js'));
@@ -40,6 +41,7 @@ describe('fetchWithRetry: Benachrichtigungen gehören dem Request', () => {
     afterEach(() => {
         globalThis.fetch = realFetch;
         vi.unstubAllGlobals();
+        vi.restoreAllMocks();
         vi.useRealTimers();
     });
 
@@ -58,6 +60,27 @@ describe('fetchWithRetry: Benachrichtigungen gehören dem Request', () => {
         // "Serverfehler, neuer Versuch" + "Versuche Server …"
         expect(showNotification).toHaveBeenCalledTimes(2);
         expect(hideNotification).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['https://overpass-api.de/api/interpreter', 'Server 1'],
+        ['https://z.overpass-api.de/api/interpreter', 'Server 2'],
+        ['https://lz4.overpass-api.de/api/interpreter', 'Server 3'],
+        ['https://other.example/api/interpreter', 'Alternativ-Server'],
+    ])('benennt beim Retry den tatsächlich verwendeten Server %s', async (endpoint, label) => {
+        const { Config } = await import('../src/js/config.js');
+        const originals = Config.overpassEndpoints;
+        Config.overpassEndpoints = ['https://first.example/api/interpreter', endpoint];
+        vi.spyOn(Math, 'random').mockReturnValue(0.99);
+        globalThis.fetch = vi.fn().mockImplementationOnce(serverError).mockImplementation(okResponse);
+        try {
+            const { err } = await run({});
+            expect(err).toBeUndefined();
+            expect(globalThis.fetch.mock.calls[1][0]).toBe(endpoint);
+            expect(showNotification).toHaveBeenCalledWith(expect.stringContaining(` ${label}...`), 60000, 'info');
+        } finally {
+            Config.overpassEndpoints = originals;
+        }
     });
 
     it('lässt Meldungen anderer Abläufe in Ruhe, wenn ein stiller Request erfolgreich ist', async () => {

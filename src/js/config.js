@@ -81,6 +81,7 @@ export const Config = {
     url: "https://pipeline.openfiremap.org",
     usePmtiles: true,
     pmtilesFile: "openfiremap.pmtiles",
+    maxVisibleTiles: 300, // oberhalb dieses Limits übernimmt Overpass auch für Gemeindegrenzen
     // Änderungen seit dem OSM-Datenstand der Pipeline (metadata.json: osm_data_until) per Overpass
     // `newer:` für den sichtbaren Ausschnitt nachladen. Findet neue und geänderte Objekte, keine gelöschten.
     liveDelta: true,

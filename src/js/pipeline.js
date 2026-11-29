@@ -40,6 +40,7 @@ let _lastMetadataFetchTime = 0;
 let _pendingMetadataPromise = null;
 const METADATA_CACHE_TTL_MS = 10 * 60 * 1000; // 10 Minuten
 const METADATA_TIMEOUT_MS = 3000; // 3 Sekunden Timeout
+const HEADER_COORDINATE_EPS = 1e-5; // ca. 1 Meter Toleranz für Rundungsungenauigkeiten
 
 // In-Memory-Cache für dekodierte Vektorkacheln (FIFO/LRU, max. 256 Kacheln)
 const _tileCache = new Map();
@@ -365,6 +366,13 @@ export function tile2lat(y, z) {
   return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
 }
 
+function headerZoomRange(header) {
+  return {
+    minZoom: Number.isFinite(header?.minZoom) ? header.minZoom : 12,
+    maxZoom: Number.isFinite(header?.maxZoom) ? header.maxZoom : 14,
+  };
+}
+
 /**
  * Berechnet die Kachel-Zoomstufe für den aktuellen Kartenzoom basierend auf dem PMTiles-Header.
  * Entkoppelt den Kartenzoom vom Kachel-Detail (z. B. z14 Kacheln für Kartenzoom 16).
@@ -373,10 +381,34 @@ export function tile2lat(y, z) {
  * @returns {number}
  */
 export function computeQueryZoom(currentZoom, header = _pmtilesHeader) {
-  const minZoom = Number.isFinite(header?.minZoom) ? header.minZoom : 12;
-  const maxZoom = Number.isFinite(header?.maxZoom) ? header.maxZoom : 14;
+  const { minZoom, maxZoom } = headerZoomRange(header);
   const z = typeof currentZoom === 'number' ? currentZoom : 14;
   return Math.min(Math.max(z, minZoom), maxZoom);
+}
+
+function visibleTileGrid(bounds, zoom, sources) {
+  const ranges = sources.map(({ header }) => headerZoomRange(header));
+  const minZoom = Math.max(...ranges.map((range) => range.minZoom));
+  const maxZoom = Math.min(...ranges.map((range) => range.maxZoom));
+  if (minZoom > maxZoom) {
+    throw new PmtilesCoverageMismatch(
+      'Die PMTiles-Quellen haben keine gemeinsame Kachel-Zoomstufe',
+      { sources: sources.map((source) => source.id), minZoom, maxZoom }
+    );
+  }
+
+  const queryZoom = computeQueryZoom(zoom, { minZoom, maxZoom });
+  const { south, north, west, east } = extractBoundsCoords(bounds);
+  const visMinX = lon2tile(west, queryZoom);
+  const visMaxX = lon2tile(east, queryZoom);
+  const visMinY = lat2tile(north, queryZoom);
+  const visMaxY = lat2tile(south, queryZoom);
+  const rawTileCount = (visMaxX - visMinX + 1) * (visMaxY - visMinY + 1);
+  if (rawTileCount > Config.pipeline.maxVisibleTiles) {
+    throw new Error(`Tile-Ausschnitt zu groß (${rawTileCount} Kacheln), wechsle auf Fallback.`);
+  }
+
+  return { queryZoom, south, north, west, east, visMinX, visMaxX, visMinY, visMaxY, rawTileCount };
 }
 
 /**
@@ -656,6 +688,15 @@ function extractBoundsCoords(bounds) {
   return { south, north, west, east };
 }
 
+function headerCoverageBounds(header) {
+  return {
+    south: (header.minLat ?? -90) - HEADER_COORDINATE_EPS,
+    north: (header.maxLat ?? 90) + HEADER_COORDINATE_EPS,
+    west: (header.minLon ?? -180) - HEADER_COORDINATE_EPS,
+    east: (header.maxLon ?? 180) + HEADER_COORDINATE_EPS,
+  };
+}
+
 /**
  * Prüft, ob ein gegebenes Rechteck (bounds) vollständig innerhalb der
  * minLat/minLon/maxLat/maxLon-Grenzen eines PMTiles-Headers liegt.
@@ -668,18 +709,9 @@ export function isViewportInHeader(bounds, header) {
   const { south, north, west, east } = extractBoundsCoords(bounds);
   if (south == null || north == null || west == null || east == null) return false;
 
-  const minLat = header.minLat ?? -90;
-  const maxLat = header.maxLat ?? 90;
-  const minLon = header.minLon ?? -180;
-  const maxLon = header.maxLon ?? 180;
-
-  const EPS = 1e-5; // ca. 1 Meter Toleranz für Rundungsungenauigkeiten
-  return (
-    south >= minLat - EPS &&
-    north <= maxLat + EPS &&
-    west >= minLon - EPS &&
-    east <= maxLon + EPS
-  );
+  const coverage = headerCoverageBounds(header);
+  return south >= coverage.south && north <= coverage.north &&
+    west >= coverage.west && east <= coverage.east;
 }
 
 /**
@@ -759,11 +791,8 @@ function getEuropeHandle(url) {
 /** Überschneidet das Rechteck des PMTiles-Headers den Ausschnitt? (anders als isViewportInHeader: Schnitt statt Enthaltensein) */
 function headerIntersectsViewport(header, rect) {
   if (!header) return false;
-  const minLat = header.minLat ?? -90;
-  const maxLat = header.maxLat ?? 90;
-  const minLon = header.minLon ?? -180;
-  const maxLon = header.maxLon ?? 180;
-  return rect.west <= maxLon && rect.east >= minLon && rect.south <= maxLat && rect.north >= minLat;
+  const { west, south, east, north } = headerCoverageBounds(header);
+  return rectIntersectsBounds(rect, [west, south, east, north]);
 }
 
 /**
@@ -772,17 +801,15 @@ function headerIntersectsViewport(header, rect) {
  * der den Ausschnitt nur anschneidet, darf ihn nicht als geladen erscheinen lassen.
  */
 function headersCoverRect(headers, rect) {
-  const boxes = headers.map((h) => ({
-    minLat: h?.minLat ?? -90, maxLat: h?.maxLat ?? 90, minLon: h?.minLon ?? -180, maxLon: h?.maxLon ?? 180
-  }));
+  const boxes = headers.map(headerCoverageBounds);
   const cuts = (lo, hi, values) => [lo, hi, ...values.filter((v) => v > lo && v < hi)].sort((a, b) => a - b);
-  const xs = cuts(rect.west, rect.east, boxes.flatMap((b) => [b.minLon, b.maxLon]));
-  const ys = cuts(rect.south, rect.north, boxes.flatMap((b) => [b.minLat, b.maxLat]));
+  const xs = cuts(rect.west, rect.east, boxes.flatMap((b) => [b.west, b.east]));
+  const ys = cuts(rect.south, rect.north, boxes.flatMap((b) => [b.south, b.north]));
   for (let i = 0; i < xs.length - 1; i++) {
     for (let j = 0; j < ys.length - 1; j++) {
       const cx = (xs[i] + xs[i + 1]) / 2;
       const cy = (ys[j] + ys[j + 1]) / 2;
-      if (!boxes.some((b) => cx >= b.minLon && cx <= b.maxLon && cy >= b.minLat && cy <= b.maxLat)) return false;
+      if (!boxes.some((b) => cx >= b.west && cx <= b.east && cy >= b.south && cy <= b.north)) return false;
     }
   }
   return true;
@@ -945,13 +972,16 @@ function startRingPlan(sources, vis, queryZoom, zoom, signal) {
  * die Quellen für den Ring, oder null (kein Ring: Planung gescheitert, zu langsam oder Ring nicht bedient).
  * Ohne Plan (bisheriger Einzelquellen-Weg) bleiben es die Quellen des Ausschnitts.
  */
-async function resolveRingSources(sources, plan, signal) {
+async function resolveRingSources(sources, plan, queryZoom, signal) {
   if (!plan) return sources;
   const ms = Config.pipeline?.europe?.ringPlanTimeoutMs ?? 1500;
   let timer;
   const timeout = new Promise((resolve) => { timer = setTimeout(() => resolve(null), ms); });
   try {
-    return await raceAbort(Promise.race([plan, timeout]), signal);
+    const planned = await raceAbort(Promise.race([plan, timeout]), signal);
+    // Nur einen Ring melden, dessen Quellen auf dem Raster der sichtbaren Kacheln abrufbar sind.
+    if (!planned?.every(({ header }) => computeQueryZoom(queryZoom, header) === queryZoom)) return null;
+    return planned;
   } finally {
     clearTimeout(timer);
   }
@@ -971,23 +1001,8 @@ export async function fetchPipelinePmtiles(bounds, mode, { signal, zoom, onProgr
   loadEuropeData(); // Manifest bei Bedarf auffrischen (blockiert und wirft nie; ohne Schalter sofort fertig)
   const sources = await planPipelineSources(bounds, zoom, signal);
 
-  const currentZoom = typeof zoom === 'number' ? zoom : 14;
-  const queryZoom = computeQueryZoom(currentZoom, sources[0].header);
-
-  const south = typeof bounds.getSouth === 'function' ? bounds.getSouth() : bounds.south;
-  const north = typeof bounds.getNorth === 'function' ? bounds.getNorth() : bounds.north;
-  const west = typeof bounds.getWest === 'function' ? bounds.getWest() : bounds.west;
-  const east = typeof bounds.getEast === 'function' ? bounds.getEast() : bounds.east;
-
-  const visMinX = lon2tile(west, queryZoom);
-  const visMaxX = lon2tile(east, queryZoom);
-  const visMinY = lat2tile(north, queryZoom);
-  const visMaxY = lat2tile(south, queryZoom);
-
-  const rawTileCount = (visMaxX - visMinX + 1) * (visMaxY - visMinY + 1);
-  if (rawTileCount > 300) {
-    throw new Error(`Tile-Ausschnitt zu groß (${rawTileCount} Kacheln), wechsle auf Fallback.`);
-  }
+  const { queryZoom, south, north, west, east, visMinX, visMaxX, visMinY, visMaxY, rawTileCount } =
+    visibleTileGrid(bounds, zoom, sources);
 
   const targetLayers = mode === 'stations'
     ? ['fire_stations']
@@ -1063,7 +1078,7 @@ export async function fetchPipelinePmtiles(bounds, mode, { signal, zoom, onProgr
   let useBuffer = rawTileCount <= 20 && !standalone;
   let ringSources = sources;
   if (useBuffer && ringPlan) {
-    ringSources = await resolveRingSources(sources, ringPlan, signal);
+    ringSources = await resolveRingSources(sources, ringPlan, queryZoom, signal);
     signal?.throwIfAborted();
     if (!ringSources) { useBuffer = false; ringSources = sources; }
   }
@@ -1219,20 +1234,8 @@ export async function fetchPipelineBoundaries(bounds, { signal, zoom, onProgress
       loadEuropeData(); // Manifest bei Bedarf auffrischen (blockiert und wirft nie)
       const sources = await planPipelineSources(bounds, zoom, signal);
 
-      const currentZoom = typeof zoom === 'number' ? zoom : 14;
-      const queryZoom = computeQueryZoom(currentZoom, sources[0].header);
-
-      const south = typeof bounds.getSouth === 'function' ? bounds.getSouth() : bounds.south;
-      const north = typeof bounds.getNorth === 'function' ? bounds.getNorth() : bounds.north;
-      const west = typeof bounds.getWest === 'function' ? bounds.getWest() : bounds.west;
-      const east = typeof bounds.getEast === 'function' ? bounds.getEast() : bounds.east;
-
-      const visMinX = lon2tile(west, queryZoom);
-      const visMaxX = lon2tile(east, queryZoom);
-      const visMinY = lat2tile(north, queryZoom);
-      const visMaxY = lat2tile(south, queryZoom);
-
-      const rawTileCount = (visMaxX - visMinX + 1) * (visMaxY - visMinY + 1);
+      const { queryZoom, south, north, west, east, visMinX, visMaxX, visMinY, visMaxY, rawTileCount } =
+        visibleTileGrid(bounds, zoom, sources);
 
       const boundaryMap = new Map();
       // Mehrquellen-Weg: je Kachel die Linien, die schon aus einer Datei stammen (Kennung -> Datei). Dieselbe Linie aus
@@ -1325,7 +1328,7 @@ export async function fetchPipelineBoundaries(bounds, { signal, zoom, onProgress
       let useBuffer = rawTileCount <= 20 && !standalone;
       let ringSources = sources;
       if (useBuffer && ringPlan) {
-        ringSources = await resolveRingSources(sources, ringPlan, signal);
+        ringSources = await resolveRingSources(sources, ringPlan, queryZoom, signal);
         signal?.throwIfAborted();
         if (!ringSources) { useBuffer = false; ringSources = sources; }
       }

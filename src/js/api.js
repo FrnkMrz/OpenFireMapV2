@@ -520,6 +520,12 @@ async function fetchWithRetry(overpassQueryString, opts) {
   }
 }
 
+const OVERPASS_SERVER_LABELS = new Map([
+  ['overpass-api.de', 'Server 1'],
+  ['z.overpass-api.de', 'Server 2'],
+  ['lz4.overpass-api.de', 'Server 3'],
+]);
+
 async function fetchWithRetryAttempt(overpassQueryString, opts, ctx) {
   const {
     cacheKey, cacheTtlMs, cacheMeta = null, reqId, skipCache = false, signal = null, minElementCount = null, silent = false,
@@ -576,9 +582,7 @@ async function fetchWithRetryAttempt(overpassQueryString, opts, ctx) {
     try {
       // Zeige bei Retry (nicht beim ersten Versuch) welcher Server probiert wird
       if (!silent && attemptNum > 0) {
-        const serverName = endpoint.includes('overpass-api.de') ? 'Server 1' :
-          endpoint.includes('z.overpass-api.de') ? 'Server 2' :
-            endpoint.includes('lz4.overpass-api.de') ? 'Server 3' : 'Alternativ-Server';
+        const serverName = OVERPASS_SERVER_LABELS.get(new URL(endpoint).hostname) ?? 'Alternativ-Server';
 
         notify(`${t('trying_server')} ${serverName}...`, 60000, 'info');
       }
