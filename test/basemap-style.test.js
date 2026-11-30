@@ -171,12 +171,15 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
             for (let i = 1; i < pts.length; i++) if (lz <= pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]]; return a[1] + (b[1] - a[1]) * (lz - a[0]) / (b[0] - a[0]); }
             return pts.at(-1)[1];
         };
-        for (const lz of [16, 18]) {
+        for (const lz of [14, 15, 16, 18]) {
             const w = order.map((id) => widthAt(layer(id).paint['line-width'], lz));
             for (let i = 1; i < w.length; i++) expect(w[i - 1], `${order[i - 1]} > ${order[i]} bei ${lz}`).toBeGreaterThan(w[i]);
             expect(w[0], `Fluss deutlich breiter als Bach bei ${lz}`).toBeGreaterThanOrEqual(1.5 * w[1]);
             expect(w[1], `Bach deutlich breiter als Graben bei ${lz}`).toBeGreaterThanOrEqual(2 * w[2]);
         }
+        // Fluss bei mittlerem Zoom nicht breiter als eine Nebenstraße wirkt (Rückmeldung Praxistest)
+        for (const lz of [13, 14, 15]) expect(widthAt(layer('water-river').paint['line-width'], lz), `Fluss bei ${lz}`).toBeLessThanOrEqual(3);
+        expect(widthAt(layer('water-river').paint['line-width'], 16)).toBeLessThanOrEqual(3.5);
         // je Stufe heller (Fluss am kräftigsten)
         const lum = order.map((id) => luminance(layer(id).paint['line-color']));
         for (let i = 1; i < lum.length; i++) expect(lum[i], order[i]).toBeGreaterThan(lum[i - 1]);
