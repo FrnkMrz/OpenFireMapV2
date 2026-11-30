@@ -55,6 +55,7 @@ export const strings = {
   exporting_title: "Đang xuất",
   loading_tiles: "Đang tải tile",
   export_basemap_fallback: "Không thể vẽ bản đồ OpenFireMap. Đã xuất bằng bản đồ CARTO.",
+  export_zoom_reduced: "Đã xuất ở mức thu phóng {to}: mức {from} quá lớn cho khu vực này (ở mức {from} tối đa khoảng {km} × {km} km).",
   cancel_btn: "Hủy",
   zoom_info: "Phóng to để xem thêm chi tiết.",
   data_info: "Đang tải dữ liệu…",

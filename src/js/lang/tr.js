@@ -55,6 +55,7 @@ export const strings = {
   exporting_title: "Dışa aktarılıyor",
   loading_tiles: "Döşemeler yükleniyor",
   export_basemap_fallback: "OpenFireMap haritası çizilemedi. CARTO haritasıyla dışa aktarıldı.",
+  export_zoom_reduced: "Yakınlaştırma {to} ile dışa aktarıldı: bu alan için yakınlaştırma {from} çok büyük olurdu ({from} düzeyinde en fazla yaklaşık {km} × {km} km).",
   cancel_btn: "İptal",
   zoom_info: "Daha fazla ayrıntı için yakınlaştırın.",
   data_info: "Veri yükleniyor…",

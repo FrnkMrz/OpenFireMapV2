@@ -55,6 +55,7 @@ export const strings = {
         exporting_title: "エクスポート作成中...",
         loading_tiles: "タイル読み込み中...",
         export_basemap_fallback: "OpenFireMap の地図を描画できませんでした。CARTO の地図でエクスポートしました。",
+        export_zoom_reduced: "ズーム {to} でエクスポートしました。この範囲ではズーム {from} は大きすぎます（ズーム {from} では最大約 {km} × {km} km）。",
         cancel_btn: "キャンセル",
         zoom_info: "ズーム",
         data_info: "データ",

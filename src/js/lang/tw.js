@@ -55,6 +55,7 @@ export const strings = {
         exporting_title: "正在建立匯出...",
         loading_tiles: "載入圖磚中...",
         export_basemap_fallback: "無法繪製 OpenFireMap 地圖，已改用 CARTO 地圖匯出。",
+        export_zoom_reduced: "已用縮放 {to} 匯出：此範圍用縮放 {from} 會太大（縮放 {from} 最多約 {km} × {km} 公里）。",
         cancel_btn: "取消",
         zoom_info: "縮放",
         data_info: "數據",

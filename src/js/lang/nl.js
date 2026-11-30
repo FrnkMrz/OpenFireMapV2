@@ -55,6 +55,7 @@ export const strings = {
         exporting_title: "Export maken...",
         loading_tiles: "Tegels laden...",
         export_basemap_fallback: "De OpenFireMap-kaart kon niet worden getekend. Geëxporteerd met de CARTO-kaart.",
+        export_zoom_reduced: "Geëxporteerd met zoom {to}: zoom {from} zou te groot zijn voor dit gebied (bij zoom {from} hooguit ongeveer {km} × {km} km).",
         cancel_btn: "Annuleren",
         zoom_info: "ZOOM",
         data_info: "DATA",

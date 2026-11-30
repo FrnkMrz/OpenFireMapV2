@@ -55,6 +55,7 @@ export const strings = {
   exporting_title: "निर्यात हो रहा है",
   loading_tiles: "टाइलें लोड हो रही हैं",
   export_basemap_fallback: "OpenFireMap मानचित्र नहीं बनाया जा सका। CARTO मानचित्र के साथ निर्यात किया गया।",
+  export_zoom_reduced: "ज़ूम {to} पर निर्यात किया गया: इस क्षेत्र के लिए ज़ूम {from} बहुत बड़ा होता (ज़ूम {from} पर अधिकतम लगभग {km} × {km} किमी)।",
   cancel_btn: "रद्द करें",
   zoom_info: "अधिक विवरण के लिए ज़ूम इन करें।",
   data_info: "डेटा लोड हो रहा है…",

@@ -738,6 +738,28 @@ const lat2tile = (lat, z) =>
   worldSize(z);
 const lon2tile = (lon, z) => ((lon + 180) / 360) * worldSize(z);
 
+/**
+ * Höchste Zoomstufe ab `zoom` abwärts (bis `minZoom`), bei der das Export-Bild samt Kopf, Fuß und Format (A4) noch in
+ * die Canvas-Grenze passt (Config.exportCanvasMaxAreaPx, Safari/iOS). null, wenn auch `minZoom` nicht passt.
+ * @param {{lat:number, lng:number}} nw @param {{lat:number, lng:number}} se
+ */
+export function largestFittingExportZoom(nw, se, zoom, format, minZoom = 12) {
+  for (let z = zoom; z >= minZoom; z--) {
+    const w = (lon2tile(se.lng, z) - lon2tile(nw.lng, z)) * 256;
+    const h = (lat2tile(se.lat, z) - lat2tile(nw.lat, z)) * 256;
+    const { totalWidth, totalHeight } = exportCanvasLayout(w, h, format);
+    if (fitsExportCanvas(totalWidth, totalHeight)) return z;
+  }
+  return null;
+}
+
+/** Größte quadratische Fläche (km Seitenlänge, auf 0,1 gerundet), die bei Zoom z an Breite lat in die Canvas-Grenze passt. */
+export function maxExportSideKm(zoom, lat) {
+  const sidePx = Math.sqrt(Config.exportCanvasMaxAreaPx) - 2 * 40; // Rand links und rechts wie exportCanvasLayout
+  const mPerPx = (Math.cos((lat * Math.PI) / 180) * 2 * Math.PI * 6378137) / (256 * 2 ** zoom);
+  return Math.floor((sidePx * mPerPx) / 100) / 10;
+}
+
 
 
 /**
@@ -905,9 +927,17 @@ async function generateMapCanvas(signal) {
   const isVector = !!layerConf.vector;
   // Raster-Ebene: die gewählte; bei Vektor-Ebenen der Untergrund/Rückfall (muss dieselbe Zoomstufe können)
   const rasterConf = isVector ? Config.layers[layerConf.exportLayer] : layerConf;
-  const targetZoom = exportTileZoom(exportTileZoom(State.exportZoomLevel, layerConf), rasterConf);
+  const wantedZoom = exportTileZoom(exportTileZoom(State.exportZoomLevel, layerConf), rasterConf);
   const bounds = State.selection.finalBounds || State.map.getBounds();
   assertExportArea(bounds);
+  // Passt das Bild bei der gewählten Zoomstufe nicht in die Canvas-Grenze (Safari/iOS), automatisch die höchste Stufe
+  // nehmen, die passt; runImageExport meldet das nach dem Download (zoomReduced)
+  const fitZoom = largestFittingExportZoom(bounds.getNorthWest(), bounds.getSouthEast(), wantedZoom, State.exportFormat);
+  if (fitZoom === null) throw new Error(t("too_large"));
+  const targetZoom = fitZoom;
+  const zoomReduced = fitZoom < wantedZoom
+    ? { from: wantedZoom, to: fitZoom, km: maxExportSideKm(wantedZoom, bounds.getCenter().lat) }
+    : null;
 
   // DATEN LADEN (Explizit für diesen Ausschnitt & Zoom)
   setStatus(t("loading_data") || "Lade Daten..."); // Fallback String falls Key fehlt
@@ -1275,7 +1305,7 @@ async function generateMapCanvas(signal) {
   ctx.fillText(timeStr, margin + mapWidth, footerY);
 
   const safeTitle = exportFilenameTitle(titleText);
-  return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback };
+  return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback, zoomReduced };
 }
 
 // -----------------------------------------------------------
@@ -1363,7 +1393,14 @@ async function runImageExport(download, message) {
     download(result);
     toggleExportMenu();
     // Eigene Karte gewählt, aber CARTO exportiert: als Warnung zusammen mit der Download-Meldung, damit sie stehen bleibt
-    if (result.basemapFallback) showNotification(`${message} ${t("export_basemap_fallback")} (${result.basemapFallback})`, 12000, 'warning');
+    // Hinweise nach dem Download (sonst überschreibt "Download gestartet" sie): kleinere Zoomstufe, Rückfall auf CARTO
+    const notes = [];
+    if (result.zoomReduced) {
+      const z = result.zoomReduced;
+      notes.push(t("export_zoom_reduced").replaceAll("{to}", z.to).replaceAll("{from}", z.from).replaceAll("{km}", String(z.km).replace(".", getLang() === "de" ? "," : ".")));
+    }
+    if (result.basemapFallback) notes.push(`${t("export_basemap_fallback")} (${result.basemapFallback})`);
+    if (notes.length) showNotification([message, ...notes].join(" "), 12000, 'warning');
     else showNotification(message, 3000, 'success');
   } catch (error) {
     if (State.controllers.export === controller && !controller.signal.aborted && error?.name !== "AbortError") {
