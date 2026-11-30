@@ -55,6 +55,7 @@ export const strings = {
         exporting_title: "正在创建导出...",
         loading_tiles: "加载瓦片中...",
         export_basemap_fallback: "无法绘制 OpenFireMap 地图，已改用 CARTO 地图导出。",
+        export_zoom_reduced: "已使用缩放 {to} 导出：此范围使用缩放 {from} 会过大（缩放 {from} 最多约 {km} × {km} 公里）。",
         cancel_btn: "取消",
         zoom_info: "缩放",
         data_info: "数据",

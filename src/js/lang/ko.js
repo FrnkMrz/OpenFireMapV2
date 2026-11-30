@@ -55,6 +55,7 @@ export const strings = {
         exporting_title: "내보내기 생성 중...",
         loading_tiles: "타일 로딩 중...",
         export_basemap_fallback: "OpenFireMap 지도를 그릴 수 없습니다. CARTO 지도로 내보냈습니다.",
+        export_zoom_reduced: "줌 {to}(으)로 내보냈습니다. 이 영역에는 줌 {from}이(가) 너무 큽니다(줌 {from}에서는 최대 약 {km} × {km} km).",
         cancel_btn: "취소",
         zoom_info: "줌",
         data_info: "데이터",

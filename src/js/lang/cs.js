@@ -55,6 +55,7 @@ export const strings = {
         exporting_title: "Vytváření exportu...",
         loading_tiles: "Načítání dlaždic...",
         export_basemap_fallback: "Mapu OpenFireMap se nepodařilo vykreslit. Export proběhl s mapou CARTO.",
+        export_zoom_reduced: "Exportováno v přiblížení {to}: přiblížení {from} by bylo pro tento výřez příliš velké (při {from} nejvýše asi {km} × {km} km).",
         cancel_btn: "Zrušit",
         zoom_info: "ZOOM",
         data_info: "DATA",

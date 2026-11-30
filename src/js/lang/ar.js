@@ -55,6 +55,7 @@ export const strings = {
   exporting_title: "جارٍ التصدير",
   loading_tiles: "جارٍ تحميل البلاطات",
   export_basemap_fallback: "تعذّر رسم خريطة OpenFireMap. تم التصدير باستخدام خريطة CARTO.",
+  export_zoom_reduced: "تم التصدير بمستوى التكبير {to}: المستوى {from} كبير جدًا لهذه المنطقة (عند المستوى {from} بحد أقصى نحو {km} × {km} كم).",
   cancel_btn: "إلغاء",
   zoom_info: "كبّر لرؤية مزيد من التفاصيل.",
   data_info: "جارٍ تحميل البيانات…",

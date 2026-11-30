@@ -55,6 +55,7 @@ export const strings = {
         exporting_title: "Tworzenie eksportu...",
         loading_tiles: "Ładowanie kafelków...",
         export_basemap_fallback: "Nie udało się narysować mapy OpenFireMap. Wyeksportowano z mapą CARTO.",
+        export_zoom_reduced: "Wyeksportowano w powiększeniu {to}: powiększenie {from} byłoby za duże dla tego obszaru (przy {from} najwyżej ok. {km} × {km} km).",
         cancel_btn: "Anuluj",
         zoom_info: "ZOOM",
         data_info: "DANE",

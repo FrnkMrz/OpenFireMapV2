@@ -55,6 +55,7 @@ export const strings = {
   exporting_title: "Экспортируется",
   loading_tiles: "Загрузка тайлов",
   export_basemap_fallback: "Не удалось отрисовать карту OpenFireMap. Экспорт выполнен с картой CARTO.",
+  export_zoom_reduced: "Экспортировано с масштабом {to}: масштаб {from} слишком велик для этого участка (при {from} не более примерно {km} × {km} км).",
   cancel_btn: "Отмена",
   zoom_info: "Увеличьте масштаб, чтобы увидеть больше деталей.",
   data_info: "Загрузка данных…",

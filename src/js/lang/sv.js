@@ -55,6 +55,7 @@ export const strings = {
         exporting_title: "Skapar export...",
         loading_tiles: "Laddar kartrutor...",
         export_basemap_fallback: "OpenFireMap-kartan kunde inte ritas. Exporterad med CARTO-kartan i stället.",
+        export_zoom_reduced: "Exporterad med zoom {to}: zoom {from} skulle vara för stort för detta område (vid zoom {from} högst cirka {km} × {km} km).",
         cancel_btn: "Avbryt",
         zoom_info: "ZOOM",
         data_info: "DATA",
