@@ -161,6 +161,30 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
         }
     });
 
+    it('Gewässer in drei Stufen: Fluss breiter und kräftiger als Bach, Graben blass und gestrichelt', () => {
+        const layer = (id) => style.layers.find((l) => l.id === id);
+        const order = ['water-river', 'water-stream', 'water-ditch'];
+        // Breite bei Leaflet-Zoom lz aus dem interpolate-Ausdruck (Stützstellen in MapLibre-Zoom), linear genähert
+        const widthAt = (expr, lz) => {
+            const pts = []; for (let i = 3; i < expr.length; i += 2) pts.push([expr[i] + 1, expr[i + 1]]);
+            if (lz <= pts[0][0]) return pts[0][1];
+            for (let i = 1; i < pts.length; i++) if (lz <= pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]]; return a[1] + (b[1] - a[1]) * (lz - a[0]) / (b[0] - a[0]); }
+            return pts.at(-1)[1];
+        };
+        for (const lz of [16, 18]) {
+            const w = order.map((id) => widthAt(layer(id).paint['line-width'], lz));
+            for (let i = 1; i < w.length; i++) expect(w[i - 1], `${order[i - 1]} > ${order[i]} bei ${lz}`).toBeGreaterThan(w[i]);
+            expect(w[0], `Fluss deutlich breiter als Bach bei ${lz}`).toBeGreaterThanOrEqual(1.5 * w[1]);
+            expect(w[1], `Bach deutlich breiter als Graben bei ${lz}`).toBeGreaterThanOrEqual(2 * w[2]);
+        }
+        // je Stufe heller (Fluss am kräftigsten)
+        const lum = order.map((id) => luminance(layer(id).paint['line-color']));
+        for (let i = 1; i < lum.length; i++) expect(lum[i], order[i]).toBeGreaterThan(lum[i - 1]);
+        expect(layer('water-ditch').paint['line-dasharray']).toBeTruthy();
+        // jeder Bach gleich (auch ohne Namen): als stream erfasst = meist noch zum Ansaugen geeignet
+        expect(style.layers.some((l) => l.id === 'water-stream-minor')).toBe(false);
+    });
+
     it('Pflege-Schild: soziale Einrichtungen nur mit Pflege-Bezug im Namen', () => {
         const care = POI_ICONS.find((p) => p.id === 'poi-care');
         const f = JSON.stringify(poiFilter(care));

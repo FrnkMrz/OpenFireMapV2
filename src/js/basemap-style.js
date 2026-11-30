@@ -28,9 +28,9 @@ export const COLORS = {
   wetland: "#d8e7e4",
   sand: "#eee8da",
   water: "#8ec5f0",
-  waterLineMajor: "#3f93dc",
-  waterLineStream: "#62a9e4",
-  waterLineMinor: "#9ec9ec",
+  waterLineMajor: "#2a7fd4",
+  waterLineStream: "#4a9ae0",
+  waterLineMinor: "#a7cdee",
   poolFill: "#7fc0f2",
   poolLine: "#2f7fc4",
   waterLabel: "#1a5a99",
@@ -325,12 +325,13 @@ function waterLayers() {
       filter: ["all", ["==", ["geometry-type"], "Polygon"], ["!", kindIn("swimming_pool", "fountain")]],
       paint: { "fill-color": C.water },
     },
-    // Gestaffelt: Flüsse und Kanäle kräftig, Bäche mittel, Gräben und Drainagen blass
-    line("water-ditch", ["ditch", "drain"], C.waterLineMinor, 15, [[15, 0.6], [18, 1.6]]),
-    line("water-stream", ["stream"], C.waterLineStream, 13, [[13, 0.8], [15, 1.8], [18, 3.5]]),
-    // Mittellinie: breite Flüsse haben zusätzlich ihre Wasserfläche, darum bei hohem Zoom nicht weiter verbreitern
-    line("water-river", ["river", "canal"], C.waterLineMajor, 9, [[9, 1], [12, 2], [14, 3], [16, 3.5], [18, 4]],
-      { "line-opacity": ["interpolate", ["linear"], ["zoom"], Z(15), 1, Z(17), 0.45] }),
+    // Drei Stufen: Flüsse und Kanäle kräftig und breit, Bäche (stream) deutlich (meist noch zum Ansaugen geeignet),
+    // Gräben und Drainagen (künstlich, kleiner) blass und gestrichelt, damit sie nicht mit Bächen verwechselt werden.
+    line("water-ditch", ["ditch", "drain"], C.waterLineMinor, 15, [[15, 0.5], [18, 1.2], [19, 1.6]], { "line-dasharray": [4, 2] }),
+    line("water-stream", ["stream"], C.waterLineStream, 13, [[13, 0.8], [15, 1.6], [18, 3], [19, 3.6]]),
+    // Mittellinie: breite Flüsse haben zusätzlich ihre Wasserfläche, darum bei hohem Zoom etwas zurücknehmen
+    line("water-river", ["river", "canal"], C.waterLineMajor, 9, [[9, 1.2], [12, 2.2], [14, 3.6], [16, 5], [18, 6]],
+      { "line-opacity": ["interpolate", ["linear"], ["zoom"], Z(15), 1, Z(17), 0.65] }),
     {
       id: "water-pool", type: "fill", source: SRC, "source-layer": "water", minzoom: Z(16),
       filter: ["==", get("kind"), "swimming_pool"],
