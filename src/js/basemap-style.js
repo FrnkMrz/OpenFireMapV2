@@ -40,6 +40,7 @@ export const COLORS = {
   bridgeCasing: "#2e2a25",
   tunnelCasing: "#9d968a",
   tunnelFill: "#f4f2ed",
+  tunnelWall: "#5f584d",
   minorFill: "#ffffff",
   serviceFill: "#fbfaf7",
   pedestrianFill: "#f2efe8",
@@ -95,22 +96,35 @@ function roadLayers() {
   const isTrack = ["==", get("kind_detail"), "track"];
   const isPath = ["all", kindIn("path", "other"), ["!=", get("kind_detail"), "track"]];
 
-  // Wege und Wirtschaftswege im Tunnel (Unterführung unter Autobahn oder Bahn): blass, ganz unten. Sonst endet der Weg
-  // sichtbar am Straßenrand, obwohl es einen Durchgang gibt (wichtig für die Zufahrt).
-  out.push(
-    {
-      id: "tunnel-tracks", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(13),
-      filter: ["all", isTrack, isTrue("is_tunnel")],
-      layout: { "line-cap": "butt" },
-      paint: { "line-color": C.track, "line-opacity": 0.5, "line-width": width([[13, 0.7], [15, 1.4], [18, 3]]), "line-dasharray": [1.5, 1.5] },
-    },
-    {
-      id: "tunnel-paths", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
-      filter: ["all", isPath, isTrue("is_tunnel")],
-      layout: { "line-cap": "butt" },
-      paint: { "line-color": C.path, "line-opacity": 0.5, "line-width": width([[15, 0.8], [18, 1.8]]), "line-dasharray": [1.5, 1.5] },
-    },
-  );
+  // Wege und Wirtschaftswege im Tunnel (Unterführung unter Straße, Autobahn oder Bahn): über den Straßen und Gleisen am
+  // Boden gezeichnet, als zwei gestrichelte Tunnelwände (line-gap-width) mit dem Weg dazwischen. So bleibt die Fahrbahn
+  // sichtbar und man erkennt den Durchgang (wichtig für die Zufahrt); unter den Straßen gezeichnet endete der Weg am Rand.
+  const tunnelWays = () => {
+    const inTunnel = ["all", kindIn("path", "other"), isTrue("is_tunnel")];
+    return [
+      {
+        id: "tunnel-ways-walls", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
+        filter: inTunnel,
+        layout: { "line-cap": "butt", "line-join": "round" },
+        paint: {
+          "line-color": C.tunnelWall, "line-width": width([[15, 0.8], [18, 1.4], [20, 2]]),
+          "line-gap-width": width([[15, 3], [18, 7], [20, 14]]), "line-dasharray": [3, 2],
+        },
+      },
+      {
+        id: "tunnel-tracks", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(13),
+        filter: ["all", inTunnel, isTrack],
+        layout: { "line-cap": "butt" },
+        paint: { "line-color": C.track, "line-opacity": 0.8, "line-width": width([[13, 0.7], [15, 1.4], [18, 3]]), "line-dasharray": [1.5, 1.5] },
+      },
+      {
+        id: "tunnel-paths", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
+        filter: ["all", inTunnel, isPath],
+        layout: { "line-cap": "butt" },
+        paint: { "line-color": C.path, "line-opacity": 0.8, "line-width": width([[15, 0.8], [18, 1.8]]), "line-dasharray": [1.5, 1.5] },
+      },
+    ];
+  };
 
   // Tunnel: blass, Kontur gestrichelt, unter allem anderen
   for (const c of ROAD_CLASSES) {
@@ -252,6 +266,7 @@ function roadLayers() {
         paint: { "line-color": C.restricted, "line-width": width([[16, 1], [18, 2]]), "line-dasharray": [2, 2] },
       });
       out.push(...railLayers("", notTrue("is_bridge")));
+      out.push(...tunnelWays());
     }
   }
   return out;
