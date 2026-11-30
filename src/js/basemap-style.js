@@ -28,9 +28,10 @@ export const COLORS = {
   wetland: "#d8e7e4",
   sand: "#eee8da",
   water: "#8ec5f0",
-  waterLineMajor: "#3f93dc",
+  waterLineMajor: "#2a7fd4",
   waterLineStream: "#62a9e4",
-  waterLineMinor: "#9ec9ec",
+  waterLineStreamMinor: "#8dbde8",
+  waterLineMinor: "#a7cdee",
   poolFill: "#7fc0f2",
   poolLine: "#2f7fc4",
   waterLabel: "#1a5a99",
@@ -325,12 +326,15 @@ function waterLayers() {
       filter: ["all", ["==", ["geometry-type"], "Polygon"], ["!", kindIn("swimming_pool", "fountain")]],
       paint: { "fill-color": C.water },
     },
-    // Gestaffelt: Flüsse und Kanäle kräftig, Bäche mittel, Gräben und Drainagen blass
-    line("water-ditch", ["ditch", "drain"], C.waterLineMinor, 15, [[15, 0.6], [18, 1.6]]),
-    line("water-stream", ["stream"], C.waterLineStream, 13, [[13, 0.8], [15, 1.8], [18, 3.5]]),
-    // Mittellinie: breite Flüsse haben zusätzlich ihre Wasserfläche, darum bei hohem Zoom nicht weiter verbreitern
-    line("water-river", ["river", "canal"], C.waterLineMajor, 9, [[9, 1], [12, 2], [14, 3], [16, 3.5], [18, 4]],
-      { "line-opacity": ["interpolate", ["linear"], ["zoom"], Z(15), 1, Z(17), 0.45] }),
+    // Vier Stufen, damit Fluss und Graben klar zu unterscheiden sind (Löschwasserentnahme nur am Fluss sinnvoll):
+    // Flüsse und Kanäle kräftig und breit, benannte Bäche mittel, namenlose Bäche dünn (in OSM oft Gräben, die als
+    // stream erfasst sind), Gräben und Drainagen blass und gestrichelt.
+    line("water-ditch", ["ditch", "drain"], C.waterLineMinor, 15, [[15, 0.5], [18, 1.2], [19, 1.6]], { "line-dasharray": [4, 2] }),
+    { ...line("water-stream-minor", ["stream"], C.waterLineStreamMinor, 14, [[14, 0.5], [16, 0.9], [18, 1.5], [19, 2]]), filter: ["all", ["==", ["geometry-type"], "LineString"], ["==", get("kind"), "stream"], ["!", ["has", "name"]]] },
+    { ...line("water-stream", ["stream"], C.waterLineStream, 13, [[13, 0.6], [15, 1.2], [18, 2.2], [19, 2.8]]), filter: ["all", ["==", ["geometry-type"], "LineString"], ["==", get("kind"), "stream"], ["has", "name"]] },
+    // Mittellinie: breite Flüsse haben zusätzlich ihre Wasserfläche, darum bei hohem Zoom etwas zurücknehmen
+    line("water-river", ["river", "canal"], C.waterLineMajor, 9, [[9, 1.2], [12, 2.2], [14, 3.6], [16, 5], [18, 6]],
+      { "line-opacity": ["interpolate", ["linear"], ["zoom"], Z(15), 1, Z(17), 0.65] }),
     {
       id: "water-pool", type: "fill", source: SRC, "source-layer": "water", minzoom: Z(16),
       filter: ["==", get("kind"), "swimming_pool"],
