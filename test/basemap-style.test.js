@@ -131,12 +131,22 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
         expect(JSON.stringify(style.layers[at('bridge-rail')].filter)).toContain('"==",["get","is_bridge"],true');
     });
 
-    it('Wege unter und über Autobahnen: Tunnel ganz unten, Wegbrücken über allen Straßenbrücken', () => {
+    it('Wege unter und über Straßen: Tunnelwände über der Fahrbahn, Wegbrücken über allen Straßenbrücken', () => {
         const ids = style.layers.map((l) => l.id);
         const at = (id) => { const i = ids.indexOf(id); expect(i, id).toBeGreaterThanOrEqual(0); return i; };
-        const firstRoad = Math.min(...ROAD_CLASSES.map((c) => at(`tunnel-casing-${c.id}`)));
-        expect(at('tunnel-tracks')).toBeLessThan(firstRoad);
-        expect(at('tunnel-paths')).toBeLessThan(firstRoad);
+        // Unterführung: über Straßen und Gleisen am Boden (sonst unsichtbar unter der Fahrbahn), unter allen Brücken
+        const lastRoadFill = Math.max(...ROAD_CLASSES.map((c) => at(`road-fill-${c.id}`)));
+        const firstBridge = Math.min(...ROAD_CLASSES.map((c) => at(`bridge-casing-${c.id}`)));
+        for (const id of ['tunnel-ways-walls', 'tunnel-tracks', 'tunnel-paths']) {
+            expect(at(id), id).toBeGreaterThan(Math.max(lastRoadFill, at('rail-dash')));
+            expect(at(id), id).toBeLessThan(firstBridge);
+        }
+        // zwei Wände mit Lücke dazwischen, gestrichelt (Fahrbahn bleibt sichtbar)
+        const walls = style.layers[at('tunnel-ways-walls')].paint;
+        expect(walls['line-gap-width']).toBeTruthy();
+        expect(walls['line-dasharray']).toBeTruthy();
+        expect(contrast(COLORS.tunnelWall, COLORS.primaryFill)).toBeGreaterThanOrEqual(3);
+        expect(contrast(COLORS.tunnelWall, COLORS.earth)).toBeGreaterThanOrEqual(3);
         const lastBridgeFill = Math.max(...ROAD_CLASSES.map((c) => at(`bridge-fill-${c.id}`)));
         for (const id of ['bridge-paths-casing', 'bridge-paths-fill', 'bridge-tracks', 'bridge-paths']) {
             expect(at(id), id).toBeGreaterThan(lastBridgeFill);
