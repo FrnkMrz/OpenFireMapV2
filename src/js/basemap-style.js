@@ -29,8 +29,7 @@ export const COLORS = {
   sand: "#eee8da",
   water: "#8ec5f0",
   waterLineMajor: "#2a7fd4",
-  waterLineStream: "#62a9e4",
-  waterLineStreamMinor: "#8dbde8",
+  waterLineStream: "#4a9ae0",
   waterLineMinor: "#a7cdee",
   poolFill: "#7fc0f2",
   poolLine: "#2f7fc4",
@@ -326,12 +325,10 @@ function waterLayers() {
       filter: ["all", ["==", ["geometry-type"], "Polygon"], ["!", kindIn("swimming_pool", "fountain")]],
       paint: { "fill-color": C.water },
     },
-    // Vier Stufen, damit Fluss und Graben klar zu unterscheiden sind (Löschwasserentnahme nur am Fluss sinnvoll):
-    // Flüsse und Kanäle kräftig und breit, benannte Bäche mittel, namenlose Bäche dünn (in OSM oft Gräben, die als
-    // stream erfasst sind), Gräben und Drainagen blass und gestrichelt.
+    // Drei Stufen: Flüsse und Kanäle kräftig und breit, Bäche (stream) deutlich (meist noch zum Ansaugen geeignet),
+    // Gräben und Drainagen (künstlich, kleiner) blass und gestrichelt, damit sie nicht mit Bächen verwechselt werden.
     line("water-ditch", ["ditch", "drain"], C.waterLineMinor, 15, [[15, 0.5], [18, 1.2], [19, 1.6]], { "line-dasharray": [4, 2] }),
-    { ...line("water-stream-minor", ["stream"], C.waterLineStreamMinor, 14, [[14, 0.5], [16, 0.9], [18, 1.5], [19, 2]]), filter: ["all", ["==", ["geometry-type"], "LineString"], ["==", get("kind"), "stream"], ["!", ["has", "name"]]] },
-    { ...line("water-stream", ["stream"], C.waterLineStream, 13, [[13, 0.6], [15, 1.2], [18, 2.2], [19, 2.8]]), filter: ["all", ["==", ["geometry-type"], "LineString"], ["==", get("kind"), "stream"], ["has", "name"]] },
+    line("water-stream", ["stream"], C.waterLineStream, 13, [[13, 0.8], [15, 1.6], [18, 3], [19, 3.6]]),
     // Mittellinie: breite Flüsse haben zusätzlich ihre Wasserfläche, darum bei hohem Zoom etwas zurücknehmen
     line("water-river", ["river", "canal"], C.waterLineMajor, 9, [[9, 1.2], [12, 2.2], [14, 3.6], [16, 5], [18, 6]],
       { "line-opacity": ["interpolate", ["linear"], ["zoom"], Z(15), 1, Z(17), 0.65] }),
