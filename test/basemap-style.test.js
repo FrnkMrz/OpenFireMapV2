@@ -131,7 +131,27 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
         expect(JSON.stringify(style.layers[at('bridge-rail')].filter)).toContain('"==",["get","is_bridge"],true');
     });
 
-        it('Pflege-Schild: soziale Einrichtungen nur mit Pflege-Bezug im Namen', () => {
+    it('Wege unter und über Autobahnen: Tunnel ganz unten, Wegbrücken über allen Straßenbrücken', () => {
+        const ids = style.layers.map((l) => l.id);
+        const at = (id) => { const i = ids.indexOf(id); expect(i, id).toBeGreaterThanOrEqual(0); return i; };
+        const firstRoad = Math.min(...ROAD_CLASSES.map((c) => at(`tunnel-casing-${c.id}`)));
+        expect(at('tunnel-tracks')).toBeLessThan(firstRoad);
+        expect(at('tunnel-paths')).toBeLessThan(firstRoad);
+        const lastBridgeFill = Math.max(...ROAD_CLASSES.map((c) => at(`bridge-fill-${c.id}`)));
+        for (const id of ['bridge-paths-casing', 'bridge-paths-fill', 'bridge-tracks', 'bridge-paths']) {
+            expect(at(id), id).toBeGreaterThan(lastBridgeFill);
+        }
+        expect(at('bridge-paths-casing')).toBeLessThan(at('bridge-paths-fill'));
+        expect(at('bridge-paths-fill')).toBeLessThan(at('bridge-tracks'));
+        // am Boden weder Tunnel noch Brücken, sonst läge der Weg unter der Autobahn bzw. doppelt
+        for (const id of ['tracks', 'paths']) {
+            const f = JSON.stringify(style.layers[at(id)].filter);
+            expect(f, id).toContain('"!=",["get","is_bridge"],true');
+            expect(f, id).toContain('"!=",["get","is_tunnel"],true');
+        }
+    });
+
+    it('Pflege-Schild: soziale Einrichtungen nur mit Pflege-Bezug im Namen', () => {
         const care = POI_ICONS.find((p) => p.id === 'poi-care');
         const f = JSON.stringify(poiFilter(care));
         expect(f).toContain('nursing_home');

@@ -92,6 +92,25 @@ const casingOf = (stops, extraLow, extraHigh) => stops.map(([lz, px]) => [lz, px
 function roadLayers() {
   const out = [];
   const notTunnel = notTrue("is_tunnel");
+  const isTrack = ["==", get("kind_detail"), "track"];
+  const isPath = ["all", kindIn("path", "other"), ["!=", get("kind_detail"), "track"]];
+
+  // Wege und Wirtschaftswege im Tunnel (Unterführung unter Autobahn oder Bahn): blass, ganz unten. Sonst endet der Weg
+  // sichtbar am Straßenrand, obwohl es einen Durchgang gibt (wichtig für die Zufahrt).
+  out.push(
+    {
+      id: "tunnel-tracks", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(13),
+      filter: ["all", isTrack, isTrue("is_tunnel")],
+      layout: { "line-cap": "butt" },
+      paint: { "line-color": C.track, "line-opacity": 0.5, "line-width": width([[13, 0.7], [15, 1.4], [18, 3]]), "line-dasharray": [1.5, 1.5] },
+    },
+    {
+      id: "tunnel-paths", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
+      filter: ["all", isPath, isTrue("is_tunnel")],
+      layout: { "line-cap": "butt" },
+      paint: { "line-color": C.path, "line-opacity": 0.5, "line-width": width([[15, 0.8], [18, 1.8]]), "line-dasharray": [1.5, 1.5] },
+    },
+  );
 
   // Tunnel: blass, Kontur gestrichelt, unter allem anderen
   for (const c of ROAD_CLASSES) {
@@ -114,13 +133,13 @@ function roadLayers() {
   // Wege: Fuß- und Radwege gestrichelt, Wirtschafts- und Waldwege kräftiger (Zufahrt Wald- und Flächenbrand)
   out.push({
     id: "paths", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
-    filter: ["all", kindIn("path", "other"), ["!=", get("kind_detail"), "track"], notTunnel, notTrue("is_bridge")],
+    filter: ["all", isPath, notTunnel, notTrue("is_bridge")],
     layout: { "line-cap": "butt" },
     paint: { "line-color": C.path, "line-width": width([[15, 0.8], [18, 1.8]]), "line-dasharray": [2, 1.6] },
   });
   out.push({
     id: "tracks", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(13),
-    filter: ["all", ["==", get("kind_detail"), "track"], notTunnel],
+    filter: ["all", isTrack, notTunnel, notTrue("is_bridge")],
     layout: { "line-cap": "butt" },
     paint: { "line-color": C.track, "line-width": width([[13, 0.7], [15, 1.4], [18, 3]]), "line-dasharray": [3, 1.5] },
   });
@@ -195,12 +214,35 @@ function roadLayers() {
       });
     }
     if (isBridge) {
-      out.push({
-        id: "bridge-paths", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
-        filter: ["all", kindIn("path", "other"), isTrue("is_bridge")],
-        layout: { "line-cap": "butt" },
-        paint: { "line-color": C.bridgeCasing, "line-width": width([[15, 1.2], [18, 2.6]]) },
-      });
+      // Weg- und Wirtschaftswegbrücken (z. B. über die Autobahn): Brückenkontur mit hellem Belag, darauf die Wegsignatur,
+      // damit der Weg sichtbar über die Fahrbahn weiterläuft (vorher nur ein dünner schwarzer Strich bzw. unter der Straße)
+      const pathBridge = ["all", kindIn("path", "other"), notTunnel, isTrue("is_bridge")];
+      out.push(
+        {
+          id: "bridge-paths-casing", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
+          filter: pathBridge,
+          layout: { "line-cap": "butt", "line-join": "round" },
+          paint: { "line-color": C.bridgeCasing, "line-width": width([[15, 4], [18, 9], [19, 12]]) },
+        },
+        {
+          id: "bridge-paths-fill", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
+          filter: pathBridge,
+          layout: { "line-cap": "butt", "line-join": "round" },
+          paint: { "line-color": C.serviceFill, "line-width": width([[15, 2.4], [18, 6], [19, 8]]) },
+        },
+        {
+          id: "bridge-tracks", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(13),
+          filter: ["all", pathBridge, isTrack],
+          layout: { "line-cap": "butt" },
+          paint: { "line-color": C.track, "line-width": width([[13, 0.7], [15, 1.4], [18, 3]]), "line-dasharray": [3, 1.5] },
+        },
+        {
+          id: "bridge-paths", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
+          filter: ["all", pathBridge, isPath],
+          layout: { "line-cap": "butt" },
+          paint: { "line-color": C.path, "line-width": width([[15, 0.8], [18, 1.8]]), "line-dasharray": [2, 1.6] },
+        },
+      );
       out.push(...railLayers("bridge-", isTrue("is_bridge")));
     } else {
       // Zufahrt beschränkt (privat, gesperrt): gestrichelte Mittellinie auf der Fahrbahn
