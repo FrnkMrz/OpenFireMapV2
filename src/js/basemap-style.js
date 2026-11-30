@@ -329,8 +329,9 @@ function waterLayers() {
     // Gräben und Drainagen (künstlich, kleiner) blass und gestrichelt, damit sie nicht mit Bächen verwechselt werden.
     line("water-ditch", ["ditch", "drain"], C.waterLineMinor, 15, [[15, 0.5], [18, 1.2], [19, 1.6]], { "line-dasharray": [4, 2] }),
     line("water-stream", ["stream"], C.waterLineStream, 13, [[13, 0.8], [15, 1.6], [18, 3], [19, 3.6]]),
-    // Mittellinie: breite Flüsse haben zusätzlich ihre Wasserfläche, darum bei hohem Zoom etwas zurücknehmen
-    line("water-river", ["river", "canal"], C.waterLineMajor, 9, [[9, 1.2], [12, 2.2], [14, 3.6], [16, 5], [18, 6]],
+    // Mittellinie: breite Flüsse haben zusätzlich ihre Wasserfläche, darum bei hohem Zoom etwas zurücknehmen.
+    // Zwischen 13 und 16 nur langsam breiter (vorher wirkten kleine Flüsse dort wie Hauptstraßen).
+    line("water-river", ["river", "canal"], C.waterLineMajor, 9, [[9, 1.2], [12, 2.2], [13, 2.4], [14, 2.6], [15, 3], [16, 3.4], [18, 5]],
       { "line-opacity": ["interpolate", ["linear"], ["zoom"], Z(15), 1, Z(17), 0.65] }),
     {
       id: "water-pool", type: "fill", source: SRC, "source-layer": "water", minzoom: Z(16),
