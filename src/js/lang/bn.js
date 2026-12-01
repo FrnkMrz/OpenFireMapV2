@@ -63,6 +63,8 @@ export const strings = {
   loading_tiles: "টাইল লোড হচ্ছে",
   export_basemap_fallback: "OpenFireMap মানচিত্র আঁকা যায়নি। CARTO মানচিত্র দিয়ে রপ্তানি করা হয়েছে।",
   export_zoom_reduced: "জুম {to}-এ রপ্তানি করা হয়েছে: এই এলাকার জন্য জুম {from} খুব বড় হতো (জুম {from}-এ সর্বোচ্চ প্রায় {km} × {km} কিমি)।",
+  export_zoom_limit: "জুম {z}: প্রায় {km} × {km} কিমি পর্যন্ত।",
+  export_zoom_limit_over: "এই এলাকাটি বড়, তাই জুম {to}-এ রপ্তানি হবে।",
   cancel_btn: "বাতিল",
   zoom_info: "আরও বিস্তারিত দেখতে জুম করুন।",
   data_info: "ডেটা লোড হচ্ছে…",

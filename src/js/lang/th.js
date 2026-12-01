@@ -63,6 +63,8 @@ export const strings = {
         loading_tiles: "กำลังโหลดกระเบื้อง...",
         export_basemap_fallback: "ไม่สามารถวาดแผนที่ OpenFireMap ได้ ส่งออกด้วยแผนที่ CARTO แทน",
         export_zoom_reduced: "ส่งออกที่ซูม {to}: ซูม {from} ใหญ่เกินไปสำหรับพื้นที่นี้ (ที่ซูม {from} ได้สูงสุดประมาณ {km} × {km} กม.)",
+        export_zoom_limit: "ซูม {z}: ได้ถึงประมาณ {km} × {km} กม.",
+        export_zoom_limit_over: "พื้นที่นี้ใหญ่กว่า จึงจะส่งออกที่ซูม {to}",
         cancel_btn: "ยกเลิก",
         zoom_info: "ซูม",
         data_info: "ข้อมูล",

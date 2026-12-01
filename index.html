@@ -456,7 +456,7 @@
                 <div>
                     <label class="text-xs uppercase font-bold text-slate-400 tracking-wider"
                         data-i18n="zoom_label">Zoom</label>
-                    <div class="mt-2 grid grid-cols-4 gap-2" role="group" data-i18n-aria-label="aria_zoom_group" aria-label="Zoomstufe auswählen">
+                    <div class="mt-2 grid grid-cols-4 gap-2" role="group" data-i18n-aria-label="aria_zoom_group" aria-label="Zoomstufe auswählen" aria-describedby="zoom-limit-hint">
                         <button id="zoom-15" aria-pressed="false"
                             class="zoom-btn bg-white/5 p-2 rounded-xl text-xs font-bold border border-white/10 hover:bg-white/10">15</button>
                         <button id="zoom-16" aria-pressed="false"
@@ -466,6 +466,8 @@
                         <button id="zoom-18" aria-pressed="true"
                             class="zoom-btn bg-white/10 p-2 rounded-xl text-xs font-bold border border-blue-400/50 text-blue-300 active">18</button>
                     </div>
+                    <!-- Bis zu welcher Fläche die Zoomstufe reicht (updateZoomLimitHint in export.js) -->
+                    <p id="zoom-limit-hint" class="mt-2 text-xs text-slate-400"></p>
                 </div>
 
                 <!-- 3b. Grundkarte farbig oder S/W (nur PNG/PDF) -->

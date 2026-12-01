@@ -63,6 +63,8 @@ export const strings = {
         loading_tiles: "Indlæser fliser...",
         export_basemap_fallback: "OpenFireMap-kortet kunne ikke tegnes. Eksporteret med CARTO-kortet i stedet.",
         export_zoom_reduced: "Eksporteret med zoom {to}: zoom {from} ville være for stort til dette udsnit (ved zoom {from} højst ca. {km} × {km} km).",
+        export_zoom_limit: "Zoom {z}: op til ca. {km} × {km} km.",
+        export_zoom_limit_over: "Dette udsnit er større og eksporteres med zoom {to}.",
         cancel_btn: "Annuller proces",
         zoom_info: "ZOOM",
         data_info: "DATA",

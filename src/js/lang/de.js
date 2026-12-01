@@ -65,6 +65,8 @@ export const strings = {
     loading_tiles: "Lade Kacheln...",
     export_basemap_fallback: "Die Karte „OpenFireMap“ konnte nicht gezeichnet werden. Export mit der CARTO-Karte.",
     export_zoom_reduced: "Mit Zoom {to} exportiert: Zoom {from} wäre für diesen Ausschnitt zu groß (bei Zoom {from} höchstens etwa {km} × {km} km).",
+    export_zoom_limit: "Zoom {z}: bis etwa {km} × {km} km.",
+    export_zoom_limit_over: "Dieser Ausschnitt ist größer und wird mit Zoom {to} exportiert.",
     cancel_btn: "Vorgang abbrechen",
     zoom_info: "ZOOM",
     data_info: "DATEN",

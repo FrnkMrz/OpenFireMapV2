@@ -63,6 +63,8 @@ export const strings = {
         loading_tiles: "Lueden Kachelen...",
         export_basemap_fallback: "D'OpenFireMap-Kaart konnt net gezeechent ginn. Export mat der CARTO-Kaart.",
         export_zoom_reduced: "Mat Zoom {to} exportéiert: Zoom {from} wier fir dësen Ausschnëtt ze grouss (bei Zoom {from} héchstens ongeféier {km} × {km} km).",
+        export_zoom_limit: "Zoom {z}: bis ongeféier {km} × {km} km.",
+        export_zoom_limit_over: "Dësen Ausschnëtt ass méi grouss a gëtt mat Zoom {to} exportéiert.",
         cancel_btn: "Oofbriechen",
         zoom_info: "ZOOM",
         data_info: "DATEN",

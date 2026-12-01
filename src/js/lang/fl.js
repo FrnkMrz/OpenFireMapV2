@@ -63,6 +63,8 @@ export const strings = {
         loading_tiles: "Tegels laden...",
         export_basemap_fallback: "De OpenFireMap-kaart kon niet getekend worden. Geëxporteerd met de CARTO-kaart.",
         export_zoom_reduced: "Geëxporteerd met zoom {to}: zoom {from} zou te groot zijn voor dit gebied (bij zoom {from} hooguit ongeveer {km} × {km} km).",
+        export_zoom_limit: "Zoom {z}: hanggang mga {km} × {km} km.",
+        export_zoom_limit_over: "Mas malaki ang lugar na ito at ie-export sa zoom {to}.",
         cancel_btn: "Annuleren",
         zoom_info: "ZOOM",
         data_info: "DATA",

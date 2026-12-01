@@ -63,6 +63,8 @@ export const strings = {
         loading_tiles: "Ładowanie kafelków...",
         export_basemap_fallback: "Nie udało się narysować mapy OpenFireMap. Wyeksportowano z mapą CARTO.",
         export_zoom_reduced: "Wyeksportowano w powiększeniu {to}: powiększenie {from} byłoby za duże dla tego obszaru (przy {from} najwyżej ok. {km} × {km} km).",
+        export_zoom_limit: "Przybliżenie {z}: do około {km} × {km} km.",
+        export_zoom_limit_over: "Ten obszar jest większy i zostanie wyeksportowany z przybliżeniem {to}.",
         cancel_btn: "Anuluj",
         zoom_info: "ZOOM",
         data_info: "DANE",

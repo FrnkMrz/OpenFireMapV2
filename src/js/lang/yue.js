@@ -63,6 +63,8 @@ export const strings = {
         loading_tiles: "載入緊圖磚...",
         export_basemap_fallback: "畫唔到 OpenFireMap 地圖，已經改用 CARTO 地圖匯出。",
         export_zoom_reduced: "已經用縮放 {to} 匯出：呢個範圍用縮放 {from} 會太大（縮放 {from} 最多大約 {km} × {km} 公里）。",
+        export_zoom_limit: "縮放 {z}：最多大約 {km} × {km} 公里。",
+        export_zoom_limit_over: "呢個範圍大過上限，會用縮放 {to} 匯出。",
         cancel_btn: "取消",
         zoom_info: "縮放",
         data_info: "數據",

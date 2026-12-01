@@ -566,7 +566,8 @@ export function toggleExportMenu() {
             document.getElementById('export-setup')?.classList.remove('hidden');
             progress?.classList.add('hidden');
         }
-
+        // Hinweis, bis zu welcher Fläche die gewählte Zoomstufe reicht (misst beim ersten Öffnen die Bildgrenze des Browsers)
+        getExport().then((m) => m.updateZoomLimitHint()).catch(() => {});
     }
 }
 

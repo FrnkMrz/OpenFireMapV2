@@ -63,6 +63,8 @@ export const strings = {
         loading_tiles: "Ladataan tiiliä...",
         export_basemap_fallback: "OpenFireMap-karttaa ei voitu piirtää. Vienti tehtiin CARTO-kartalla.",
         export_zoom_reduced: "Viety zoomilla {to}: zoom {from} olisi liian suuri tälle alueelle (zoomilla {from} enintään noin {km} × {km} km).",
+        export_zoom_limit: "Zoomaus {z}: enintään noin {km} × {km} km.",
+        export_zoom_limit_over: "Tämä alue on suurempi, joten se viedään zoomauksella {to}.",
         cancel_btn: "Peruuta",
         zoom_info: "ZOOM",
         data_info: "DATA",
