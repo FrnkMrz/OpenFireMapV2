@@ -31,6 +31,7 @@ export const strings = {
         layer_std: "標準 (Voyager)",
         layer_print: "列印 (淺色)",
         layer_night: "夜間 (深色)",
+        layer_night_short: "夜間",
         layer_sat: "衛星 (Esri)",
         layer_topo: "地形 (OSM)",
         layer_osm: "OSM (國際)",

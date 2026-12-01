@@ -31,6 +31,7 @@ export const strings = {
   layer_std: "Standar",
   layer_print: "Cetak",
   layer_night: "Malam",
+  layer_night_short: "Malam",
   layer_sat: "Satelit",
   layer_topo: "Topografi",
   layer_osm: "OpenStreetMap",

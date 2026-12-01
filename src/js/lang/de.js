@@ -33,6 +33,7 @@ export const strings = {
     layer_std: "Standard (Voyager)",
     layer_print: "Druck (Hell)",
     layer_night: "Nacht (Dunkel)",
+    layer_night_short: "Nacht",
     layer_sat: "Satellit (Esri)",
     layer_topo: "Topographisch (OSM)",
     layer_osm: "OSM (Intl)",

@@ -31,6 +31,7 @@ export const strings = {
   layer_std: "قياسي",
   layer_print: "طباعة",
   layer_night: "ليلي",
+  layer_night_short: "ليلي",
   layer_sat: "قمر صناعي",
   layer_topo: "طبوغرافي",
   layer_osm: "OpenStreetMap",
