@@ -204,3 +204,7 @@ Beobachtungen:
 
 - Weg A (direkt aus R2, ohne Edge-Cache) oder B (Kachel-Worker mit Cache): nach den R2-Abrufzahlen.
 - Erfahrungen auf echten Geräten (Android, iPhone, älterer Laptop).
+
+## Nacht-Testebene (01.12.2026)
+
+Die zusätzliche Ebene „OpenFireMap · Nacht (Test)“ verwendet denselben Karteninhalt und dieselben Zoomstufen wie der helle Feuerwehr-Stil. Die Farben, Beschriftungen und der Einbahnpfeil sind für dunkle Flächen abgestimmt; Gemeindegrenzen werden heller gezeichnet. Am Rand und bei Fehlern dient CARTO Dark als Unterlage. Beide Testebenen exportieren vorerst mit Voyager. Die Ebenenwahl erfolgt manuell und bleibt im Kartenlink erhalten. Vor einer endgültigen Farbentscheidung ist ein Test auf einem gedimmten Tablet im dunklen Fahrzeug nötig.

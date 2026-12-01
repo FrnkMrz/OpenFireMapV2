@@ -301,3 +301,19 @@ test('Maus: Klick auf ein Symbol bei Zoom 17 zeichnet nur den Radius, keine Deta
     await expect(page.locator('.range-label')).toHaveCount(1);
     await expect(page.locator('.leaflet-tooltip:not(.range-label)')).toHaveCount(0);
 });
+
+
+test('OpenFireMap Nacht ist wählbar, verlinkbar und fällt dunkel zurück', async ({ page }) => {
+    await page.route('**/basemap/de.json', route => route.fulfill({ status: 503, body: '' }));
+    await gotoReady(page, '/?lang=de#14/49.555/11.35/ofm_night');
+    await expect(page.locator('#btn-ofm_night')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => page.evaluate(() => Object.values(window.State.map._layers)
+        .some(layer => layer instanceof window.L.TileLayer && layer._url.includes('/dark_all/')))).toBe(true);
+    await jsClick(page, '#btn-ofm');
+    await expect(page.locator('#btn-ofm')).toHaveAttribute('aria-pressed', 'true');
+    await jsClick(page, '#btn-ofm_night');
+    await expect(page.locator('#btn-ofm_night')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => page.evaluate(() => window.location.hash)).toContain('/ofm_night');
+    await expect.poll(() => page.evaluate(() => Object.values(window.State.map._layers)
+        .some(layer => layer instanceof window.L.TileLayer && layer._url.includes('/dark_all/')))).toBe(true);
+});
