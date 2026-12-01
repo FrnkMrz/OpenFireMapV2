@@ -28,8 +28,9 @@ Menu eksportu.
 2. Wybierz format dowolny lub A4 poziomo/pionowo.
 3. Zaznacz prostokąt albo wybierz **Use visible area**.
 4. Ustaw poziom szczegółów od 15 do 18.
-5. Wybierz PNG, PDF, GPX lub CSV.
-6. Sprawdź tytuł i kliknij **Create**.
+5. Dla PNG/PDF wybierz **PLAN** lub **TYLKO MAPA** (zob. [niżej](#nur-karte)).
+6. Wybierz PNG, PDF, GPX lub CSV.
+7. Sprawdź tytuł i kliknij **Create**.
 :::
 
 Okno pokazuje postęp; **Cancel Process** przerywa eksport.
@@ -37,6 +38,10 @@ Okno pokazuje postęp; **Cancel Process** przerywa eksport.
 ## Zawartość planu {#plan}
 
 PNG i PDF zawierają mapę, tytuł, skalę, datę i atrybucję OpenStreetMap.
+
+## Tylko mapa {#nur-karte}
+
+Opcja **TYLKO MAPA** daje sam wycinek mapy, bez ramki, tytułu i stopki, np. do własnych dokumentów. Skala jest w lewym dolnym rogu. Informacja o źródłach (OpenStreetMap i mapa podkładowa) jest mała w prawym dolnym rogu i musi pozostać widoczna. W PDF formaty A4 wypełniają całą stronę; przy **Dowolny** strona ma rozmiar obrazu.
 
 ## GPX i CSV {#gpx-csv}
 

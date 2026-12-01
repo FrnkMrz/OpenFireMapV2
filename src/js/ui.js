@@ -76,6 +76,13 @@ function openTitleConfirmation(exportFnName) {
 
         // 3. Titel vorladen (Logik hierhin verschoben)
         const input = document.getElementById('export-confirm-title');
+        // „Nur Karte“ zeichnet keinen Titel: Hinweis, dass er nur den Dateinamen bestimmt (nur PNG/PDF).
+        // aria-describedby nur, solange der Hinweis sichtbar ist (versteckter Text würde sonst trotzdem vorgelesen)
+        const plainHint = document.getElementById('export-confirm-plain-hint');
+        const showPlainHint = State.exportLayout === 'plain' && (exportFnName === 'exportAsPNG' || exportFnName === 'exportAsPDF');
+        plainHint?.classList.toggle('hidden', !showPlainHint);
+        if (showPlainHint) input?.setAttribute('aria-describedby', 'export-confirm-plain-hint');
+        else input?.removeAttribute('aria-describedby');
         if (input) {
             const center = State.selection.finalBounds?.getCenter() ?? State.map?.getCenter();
             input.value = "";
@@ -788,6 +795,9 @@ export function setupUI() {
     // 5b. Grundkarte farbig oder S/W — lazy
     ['color', 'bw'].forEach(mode => {
         addClick(`color-${mode}`, async () => { const m = await getExport(); m.setExportColorMode(mode); });
+    });
+    ['plan', 'plain'].forEach(mode => {
+        addClick(`layout-${mode}`, async () => { const m = await getExport(); m.setExportLayout(mode); });
     });
 
     // 6. Export-Aktionen & Bestätigungs-Dialog
