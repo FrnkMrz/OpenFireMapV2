@@ -197,7 +197,8 @@ export function renderArticle(md, { lang, shots, root, file, marked }) {
       const ids = opts.spots ? opts.spots.split(',') : [];
       const spots = ids.map((id, i) => {
         const set = opts.set || name;
-        const p = shots?.[lang]?.[set]?.[id] || shots?.[HELP_X_DEFAULT_LANG]?.[set]?.[id];
+        // Lagen der Sprache, deren Bild gezeigt wird: ohne eigenes Bild sind es die englischen (sonst verrutschen die Nummern)
+        const p = shots?.[imageLang]?.[set]?.[id] || shots?.[HELP_X_DEFAULT_LANG]?.[set]?.[id];
         if (!p) throw new Error(`${file}: Hotspot ${set}:${id} fehlt in help/shots.json (${lang})`);
         return `<span class="spot" aria-hidden="true" data-x="${p.x}" data-y="${p.y}">${i + 1}</span>`;
       }).join('');
