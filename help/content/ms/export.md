@@ -28,8 +28,9 @@ Menu eksport.
 2. **Pilih nisbah aspek (1):** **Bebas** untuk sebarang kawasan, **A4 landskap** atau **A4 potret** untuk nisbah kertas A4.
 3. **Tetapkan kawasan:** **Pilih kawasan pada peta (2)** membolehkan anda menyeret segi empat. **Gunakan kawasan yang kelihatan (3)** mengambil paparan semasa (dalam nisbah A4 jika dipilih). Jika tiada pilihan, paparan semasa dieksport.
 4. **Pilih tahap butiran (4):** zum 15 hingga 18. Tahap lebih tinggi memberi lebih butiran dan fail lebih besar. Untuk jalan, 18 sesuai; untuk seluruh bandar, 16 lebih baik.
-5. **Klik format:** peta pili bomba sebagai **PNG (5)** atau **PDF**, data pili sebagai **GPX (6)** atau **CSV**.
-6. **Semak tajuk:** OpenFireMap mencadangkan tajuk berdasarkan nama tempat. Ubah jika perlu dan klik **Cipta**.
+5. Untuk PNG/PDF, pilih **PELAN** atau **PETA SAHAJA** (lihat [di bawah](#nur-karte)).
+6. **Klik format:** peta pili bomba sebagai **PNG (5)** atau **PDF**, data pili sebagai **GPX (6)** atau **CSV**.
+7. **Semak tajuk:** OpenFireMap mencadangkan tajuk berdasarkan nama tempat. Ubah jika perlu dan klik **Cipta**.
 :::
 
 :::figure title frame=plain
@@ -47,6 +48,10 @@ Nama fail mengandungi tarikh, masa, tahap butiran dan tajuk, contohnya `2026-11-
 :::tip Pelan mudah dibaca
 Pilih latar **Cetak (Light)** sebelum mengeksport. Simbol paling menonjol dan penggunaan dakwat berkurang. **Topografi** mencapai tahap butiran 17.
 :::
+
+## Peta sahaja {#nur-karte}
+
+Dengan **PETA SAHAJA** anda hanya mendapat keratan peta, tanpa bingkai, tajuk dan pengaki, contohnya untuk dokumen sendiri. Skala berada di bawah kiri. Atribusi (OpenStreetMap dan peta latar) dipaparkan kecil di bawah kanan dan mesti kekal kelihatan. Dalam PDF, format A4 memenuhi seluruh halaman; dengan **Bebas**, saiz halaman sama dengan imej.
 
 ## GPX dan CSV {#gpx-csv}
 

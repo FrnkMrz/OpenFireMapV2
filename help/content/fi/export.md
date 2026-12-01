@@ -28,8 +28,9 @@ Vientivalikko.
 2. **Valitse kuvasuhde (1):** **Vapaa** sopii mille tahansa alueelle, **A4 vaaka** tai **A4 pysty** A4-arkin mittasuhteille.
 3. **Valitse alue:** **Valitse alue kartalta (2)** antaa vetää suorakulmion. **Käytä näkyvää aluetta (3)** ottaa nykyisen näkymän (valitussa A4-muodossa A4:n mittasuhteilla). Jos et valitse aluetta, vientiin tulee näkyvä näkymä.
 4. **Valitse tarkkuus (4):** zoomaustasot 15–18. Suurempi taso näyttää enemmän yksityiskohtia ja tekee suuremman tiedoston. Kadulle sopii 18, koko kaupungille 16.
-5. **Valitse muoto:** palopostikartta **PNG (5)**- tai **PDF**-muodossa, palopostit **GPX (6)**- tai **CSV**-muodossa.
-6. **Tarkista otsikko:** OpenFireMap ehdottaa paikannimeen perustuvaa otsikkoa. Muuta sitä tarvittaessa ja napsauta **Luo**.
+5. Valitse PNG/PDF:lle **SUUNNITELMA** tai **VAIN KARTTA** (ks. [alla](#nur-karte)).
+6. **Valitse muoto:** palopostikartta **PNG (5)**- tai **PDF**-muodossa, palopostit **GPX (6)**- tai **CSV**-muodossa.
+7. **Tarkista otsikko:** OpenFireMap ehdottaa paikannimeen perustuvaa otsikkoa. Muuta sitä tarvittaessa ja napsauta **Luo**.
 :::
 
 :::figure title frame=plain
@@ -47,6 +48,10 @@ Tiedostonimi sisältää päiväyksen, kellonajan, tarkkuustason ja otsikon, esi
 :::tip Selkeä kartta
 Valitse **Tulostus (Light)** -tausta ennen vientiä. Symbolit erottuvat silloin parhaiten ja tulostamiseen kuluu vähemmän mustetta. **Topografinen** yltää tarkkuustasolle 17.
 :::
+
+## Vain kartta {#nur-karte}
+
+**VAIN KARTTA** antaa pelkän kartta-alueen ilman kehystä, otsikkoa ja alatunnistetta, esimerkiksi omiin asiakirjoihin. Mittakaava on vasemmassa alakulmassa. Lähdetiedot (OpenStreetMap ja taustakartta) ovat pienellä oikeassa alakulmassa, ja niiden on pysyttävä näkyvissä. PDF:ssä A4-muodot täyttävät koko sivun; **Vapaa**-muodossa sivu on kuvan kokoinen.
 
 ## GPX ja CSV {#gpx-csv}
 

@@ -28,8 +28,9 @@ Menu ekspor.
 2. **Pilih rasio (1):** **Free** untuk area apa pun, **A4 landscape** atau **A4 portrait** untuk proporsi kertas A4.
 3. **Atur area:** **Select Area on Map (2)** memungkinkan Anda menarik persegi di peta. **Use visible area (3)** memakai tampilan saat ini (dengan proporsi A4 jika dipilih). Jika tidak memilih area, tampilan yang terlihat akan diekspor.
 4. **Pilih tingkat detail (4):** zoom 15 sampai 18. Tingkat lebih tinggi menampilkan detail lebih banyak dan menghasilkan berkas lebih besar. Untuk satu jalan, gunakan 18; untuk seluruh kota, 16 lebih sesuai.
-5. **Pilih format:** peta hidran sebagai **PNG (5)** atau **PDF**, objek sebagai **GPX (6)** atau **CSV**.
-6. **Periksa judul:** OpenFireMap menyarankan judul berdasarkan nama tempat. Ubah bila perlu lalu klik **Create**.
+5. Untuk PNG/PDF, pilih **DENAH** atau **HANYA PETA** (lihat [di bawah](#nur-karte)).
+6. **Pilih format:** peta hidran sebagai **PNG (5)** atau **PDF**, objek sebagai **GPX (6)** atau **CSV**.
+7. **Periksa judul:** OpenFireMap menyarankan judul berdasarkan nama tempat. Ubah bila perlu lalu klik **Create**.
 :::
 
 :::figure title frame=plain
@@ -47,6 +48,10 @@ Nama berkas mencantumkan tanggal, waktu, tingkat detail, dan judul, misalnya `20
 :::tip Peta yang mudah dibaca
 Pilih latar **Print (Light)** sebelum ekspor. Simbol lebih mudah terlihat pada latar yang terang.
 :::
+
+## Hanya peta {#nur-karte}
+
+Dengan **HANYA PETA** kamu hanya mendapat potongan peta, tanpa bingkai, judul, dan kaki halaman, misalnya untuk dokumen sendiri. Skala ada di kiri bawah. Atribusi (OpenStreetMap dan peta latar) tampil kecil di kanan bawah dan harus tetap terlihat. Di PDF, format A4 mengisi seluruh halaman; dengan **Bebas**, ukuran halaman sama dengan gambar.
 
 ## GPX dan CSV {#gpx-csv}
 

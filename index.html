@@ -477,6 +477,22 @@
                     </div>
                 </div>
 
+                <!-- 3c. Gestaltung: fertiger Plan oder nur die Karte (nur PNG/PDF) -->
+                <div>
+                    <label class="text-xs uppercase font-bold text-slate-400 tracking-wider"
+                        data-i18n="layout_label">Gestaltung (PNG/PDF)</label>
+                    <div class="mt-2 grid grid-cols-2 gap-2" role="group" data-i18n-aria-label="aria_layout_group" aria-label="Gestaltung des Plans auswählen">
+                        <button id="layout-plan" aria-pressed="true"
+                            class="layout-btn bg-white/10 p-2 rounded-xl text-xs font-bold border border-blue-400/50 text-blue-300 active"
+                            data-i18n="layout_plan" data-i18n-title="layout_plan_title"
+                            title="Fertiger Plan mit Rahmen, Titel, Datum, Maßstab und Quellenangabe.">PLAN</button>
+                        <button id="layout-plain" aria-pressed="false"
+                            class="layout-btn bg-white/5 p-2 rounded-xl text-xs font-bold border border-white/10 hover:bg-white/10"
+                            data-i18n="layout_plain" data-i18n-title="layout_plain_title"
+                            title="Nur der Kartenausschnitt mit Maßstab, ohne Rahmen und Titel. Die Quellenangabe steht klein unten rechts im Bild.">NUR KARTE</button>
+                    </div>
+                </div>
+
                 <!-- 4. Hydrantenplan PNG -->
                 <button id="png-btn"
                     class="w-full bg-blue-600 hover:bg-blue-700 py-3 rounded-xl font-semibold transition-colors flex items-center justify-center gap-2 shadow-lg">
@@ -528,6 +544,8 @@
             <input type="text" id="export-confirm-title"
                 class="w-full bg-slate-800/50 text-white rounded-xl px-3 py-2 border border-white/10 text-lg font-semibold focus:outline-hidden focus:border-blue-500 transition-colors mb-6"
                 data-i18n-placeholder="export_title_loading" placeholder="Lade Ortsnamen …" autocomplete="off">
+            <p id="export-confirm-plain-hint" class="hidden -mt-4 mb-6 text-sm text-slate-400"
+                data-i18n="export_title_filename_only">Bei „Nur Karte“ steht der Titel nur im Dateinamen.</p>
 
             <div class="grid grid-cols-2 gap-3">
                 <button id="export-confirm-cancel" data-i18n="export_confirm_cancel"

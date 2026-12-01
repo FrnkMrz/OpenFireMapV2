@@ -28,8 +28,9 @@ Nabídka exportu.
 2. **Zvolte poměr stran (1):** **Free** pro libovolnou oblast, **A4 landscape** nebo **A4 portrait** pro poměr stran papíru A4.
 3. **Nastavte oblast:** **Select Area on Map (2)** umožňuje tažením vybrat obdélník na mapě. **Use visible area (3)** použije aktuální zobrazení (při výběru formátu A4 v poměru A4). Pokud nic nevyberete, OpenFireMap exportuje viditelné zobrazení.
 4. **Zvolte úroveň detailů (4):** přiblížení 15 až 18. Vyšší úroveň znamená více detailů a větší soubor. Pro ulici je vhodná 18, pro celé město spíše 16.
-5. **Klikněte na formát:** mapa hydrantů jako **PNG (5)** nebo **PDF**, hydranty jako **GPX (6)** nebo **CSV**.
-6. **Zkontrolujte nadpis:** OpenFireMap navrhne nadpis s názvem místa. V případě potřeby ho upravte a klikněte na **Create**.
+5. Pro PNG/PDF zvolte **PLÁN** nebo **JEN MAPA** (viz [níže](#nur-karte)).
+6. **Klikněte na formát:** mapa hydrantů jako **PNG (5)** nebo **PDF**, hydranty jako **GPX (6)** nebo **CSV**.
+7. **Zkontrolujte nadpis:** OpenFireMap navrhne nadpis s názvem místa. V případě potřeby ho upravte a klikněte na **Create**.
 :::
 
 :::figure title frame=plain
@@ -47,6 +48,10 @@ Název souboru obsahuje datum, čas, úroveň detailů a nadpis, například `20
 :::tip Čitelné plány
 Před exportem přepněte na podklad **Print (Light)**. Symboly pak lépe vyniknou a tisk spotřebuje méně inkoustu. **Topographic** dosahuje úrovně detailů 17.
 :::
+
+## Jen mapa {#nur-karte}
+
+Volba **JEN MAPA** dá jen výřez mapy bez rámečku, názvu a zápatí, například pro vlastní dokumenty. Měřítko je vlevo dole. Uvedení zdrojů (OpenStreetMap a podkladová mapa) je malým písmem vpravo dole a musí zůstat viditelné. V PDF vyplní formáty A4 celou stránku; u volby **Volný** má stránka velikost obrázku.
 
 ## GPX a CSV {#gpx-csv}
 

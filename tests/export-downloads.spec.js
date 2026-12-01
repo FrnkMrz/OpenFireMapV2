@@ -127,3 +127,58 @@ for (const format of ['png', 'pdf']) {
         expect(download.suggestedFilename()).toBe(`Gebiet_West_Nord_Z15.${format}`);
     });
 }
+
+/** PNG-Maße aus dem IHDR-Block (Bytes 16–23). */
+function pngSize(buf) {
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+test('„Nur Karte“ lässt Rahmen und Kopf weg und schreibt die Quellenangabe ins Bild', async ({ page }) => {
+    await page.route(REVERSE, route => route.fulfill({ json: { address: { city: 'Testort' } } }));
+    await prepare(page);
+
+    const planFile = await (await confirmDownload(page, 'png', 'Plan')).path();
+    const plan = pngSize(await readFile(planFile));
+
+    await page.locator('#export-btn-trigger').click();
+    await page.locator('#layout-plain').click();
+    await expect(page.locator('#layout-plain')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#layout-plan')).toHaveAttribute('aria-pressed', 'false');
+    await page.locator('#png-btn').click();
+    await expect(page.locator('#export-confirm-plain-hint')).toBeVisible();
+    await expect(page.locator('#export-confirm-title')).toHaveAttribute('aria-describedby', 'export-confirm-plain-hint');
+    await page.locator('#export-confirm-title').fill('Karte');
+    const download = page.waitForEvent('download');
+    await page.locator('#export-confirm-ok').click();
+    const plainBuf = await readFile(await (await download).path());
+    const plain = pngSize(plainBuf);
+
+    // Rand 2 × 40 px, Kopf 170 px und Fuß 60 px entfallen (mal Pixeldichte der @2x-Kacheln)
+    const ratio = (plan.width - plain.width) / 80;
+    expect([1, 2]).toContain(ratio);
+    expect(plan.height - plain.height).toBe(310 * ratio);
+
+    // Unten rechts liegt der helle Quellenkasten über der grauen Kachel-Attrappe, in der Ecke selbst (Randabstand) nicht
+    const probe = await page.evaluate(async ({ b64, ratio }) => {
+        const { plainOverlayMetrics } = await import('/src/js/export.js');
+        const img = new Image();
+        img.src = `data:image/png;base64,${b64}`;
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = img.width;
+        c.height = img.height;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const { inset } = plainOverlayMetrics(img.width / ratio, img.height / ratio, 'free');
+        const px = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
+        const d = inset * ratio;
+        return { box: px(img.width - d - 2, img.height - d - 2), corner: px(img.width - 2, img.height - 2) };
+    }, { b64: plainBuf.toString('base64'), ratio });
+    expect(Math.min(...probe.box)).toBeGreaterThan(Math.max(...probe.corner));
+
+    // Der Hinweis gilt nur für Bilder: GPX zeigt ihn nicht
+    await page.locator('#export-btn-trigger').click();
+    await page.locator('#gpx-btn').click();
+    await expect(page.locator('#export-confirm-plain-hint')).toBeHidden();
+    await expect(page.locator('#export-confirm-title')).not.toHaveAttribute('aria-describedby', /./);
+});

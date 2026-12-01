@@ -10,7 +10,7 @@ order: 5
 
 | Format | Result | Good for |
 |---|---|---|
-| **PNG** | image of the area with title, scale bar, date and credit | notice boards, e-mail, presentations |
+| **PNG** | image of the area with title, scale bar, date and credit, or the map only | notice boards, e-mail, presentations, your own documents |
 | **PDF** | the same plan as PDF | printing, filing |
 | **GPX** | hydrants and other objects as waypoints | navigation devices, operations and outdoor apps |
 | **CSV** | table with all details per object | spreadsheets, analysis, comparing with your own lists |
@@ -28,8 +28,9 @@ The export menu.
 2. **Choose the aspect ratio (1):** **Free** for any area, **A4 landscape** or **A4 portrait** for the proportions of an A4 sheet.
 3. **Set the area:** **Select Area on Map (2)** lets you drag a rectangle on the map. **Use visible area (3)** takes the current view (in A4 proportions if chosen). If you select nothing, OpenFireMap exports the visible view.
 4. **Choose the detail level (4):** zoom 15 to 18. Higher means more detail and a larger file. For a street, 18 is right; for a whole town, 16 is better.
-5. **Click a format:** hydrant map as **PNG (5)** or **PDF**, hydrants as **GPX (6)** or **CSV**.
-6. **Check the title:** OpenFireMap suggests a title with the place name. Change it if needed and click **Create**.
+5. **Choose the layout (PNG/PDF only):** **Plan** gives the finished plan with frame and title, **Map only** just the map area (see [below](#nur-karte)).
+6. **Click a format:** hydrant map as **PNG (5)** or **PDF**, hydrants as **GPX (6)** or **CSV**.
+7. **Check the title:** OpenFireMap suggests a title with the place name. Change it if needed and click **Create**. With **Map only**, the title is only used for the file name.
 :::
 
 :::figure title frame=plain
@@ -43,6 +44,12 @@ While the plan is being created, a progress window shows what is happening. **Ca
 PNG and PDF contain the selected area with the current [background map](../layers/), all fire service objects, municipal borders, the title, a scale bar, date and detail level, and the credit “© OpenStreetMap contributors”.
 
 The file name contains date, time, detail level and title, for example `2026-11-19_14-30_Z18_Nuremberg.png`.
+
+## Map only {#nur-karte}
+
+With **Layout: Map only** you get just the map area, without frame, title and footer, for example to use it in your own documents or an operations plan. The scale bar is at the bottom left. The credit for OpenStreetMap and the background map is shown small at the bottom right. It must stay visible.
+
+With **A4 landscape** and **A4 portrait**, the map fills the whole A4 page in the PDF. The scale bar and the credit keep a distance from the edge so the printer does not cut them off. With **Free**, the PDF page is the size of the image.
 
 :::tip Readable plans
 Switch to the **Print (Light)** background before exporting. The symbols then stand out best and printing uses less ink. **Topographic** goes up to detail level 17.
@@ -64,5 +71,5 @@ If you print in black and white, for example on a laser printer, set **Base map*
 - If the area contains no objects, you see the message “No objects in selected area!”.
 
 :::note Credit
-The data is licensed under the Open Database License. If you pass on or display a plan, “© OpenStreetMap contributors” must remain visible. So do not crop the credit.
+The data is licensed under the Open Database License. If you pass on or display a plan, “© OpenStreetMap contributors” must remain visible. So do not crop the credit, including the small box at the bottom right with **Map only**.
 :::

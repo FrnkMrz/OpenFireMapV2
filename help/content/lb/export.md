@@ -23,8 +23,9 @@ Exportmenü.
 2. Fräi, A4 quer oder A4 héich auswielen.
 3. Beräich op der Kaart zéien oder „Sichtbaren Ausschnëtt benotzen“ drécken.
 4. Zoom 15 bis 18 wielen. Méi héich heescht méi Detail a méi grouss Datei.
-5. PNG/PDF-Kaart oder GPX/CSV-Punkten auswielen.
-6. Titel iwwerpréiwen a „Erstellen“ drécken.
+5. Fir PNG/PDF **PLAN** oder **NËMMEN KAART** wielen (kuck [ënnen](#nur-karte)).
+6. PNG/PDF-Kaart oder GPX/CSV-Punkten auswielen.
+7. Titel iwwerpréiwen a „Erstellen“ drécken.
 :::
 :::figure title frame=plain
 Den Titel kann nach ugepasst ginn.
@@ -35,6 +36,10 @@ PNG/PDF enthalen Hannergrond, Pompjeesobjeten, Gemengegrenzen, Titel, Moossstaf,
 :::tip Liesbar drécken
 „Drock (Light)“ léisst d'Symboler erausstiechen a spuert Tënt. Topographesch geet bis Zoom 17.
 :::
+## Nëmmen Kaart {#nur-karte}
+
+Mat **NËMMEN KAART** kriss du just den Ausschnëtt vun der Kaart, ouni Rumm, Titel a Fousszeil, zum Beispill fir eegen Dokumenter. De Moossstaf steet ënne lénks. D’Quellenugab (OpenStreetMap an Hannergrondkaart) steet kleng ënne riets a muss siichtbar bleiwen. Am PDF fëllen d’A4-Formater déi ganz Säit; bei **Fräi** ass d’Säit esou grouss wéi d’Bild.
+
 ## GPX a CSV {#gpx-csv}
 GPX späichert Objeten als Waypoints mat Detailer. CSV ass semikolon-getrennt a enthält Typ, Koordinaten, Duerchmiesser, Adress, OSM-ID, Quell a Lizenz. Kolonnentitele sinn op Däitsch.
 ## Grenzen {#grenzen}
