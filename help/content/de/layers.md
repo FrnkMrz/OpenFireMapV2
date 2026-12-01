@@ -25,7 +25,7 @@ Das Menü „Kartenebenen“ am Computer.
 | **BayernAtlas** | amtliche Karte der Bayerischen Vermessungsverwaltung, nur in Bayern |
 | **Bayern Luftbild** | amtliche Luftbilder, nur in Bayern |
 
-Die gewählte Hintergrundkarte bleibt beim Teilen erhalten. Für den [Export](../export/) verwenden die beiden OpenFireMap-Testebenen vorerst die helle Standardkarte (Voyager). Außerhalb der eigenen Abdeckung oder bei einem Ladefehler erscheint bei der hellen Testebene Voyager, bei der Nacht-Testebene die dunkle CARTO-Karte.
+Die gewählte Hintergrundkarte bleibt beim Teilen erhalten. Beim [Export](../export/) verwenden beide OpenFireMap-Testebenen den hellen OpenFireMap-Stil; außerhalb der Abdeckung und als Ersatz dient die Standardkarte (Voyager). Außerhalb der eigenen Abdeckung oder bei einem Ladefehler erscheint bei der hellen Testebene Voyager, bei der Nacht-Testebene die dunkle CARTO-Karte.
 
 :::tip Hausnummern finden
 Bei Zoomstufe 17 und 18 zeigen Standard und OSM die Hausnummern. So lässt sich ein Hydrant schnell einer Adresse zuordnen.

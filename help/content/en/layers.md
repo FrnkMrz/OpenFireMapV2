@@ -25,7 +25,7 @@ The “Map layers” menu on a computer.
 | **Bavaria Base** | official map of the Bavarian surveying administration, Bavaria only |
 | **Bavaria Aerial** | official aerial imagery, Bavaria only |
 
-The chosen background is kept when you share a link. For [export](../export/), both OpenFireMap test layers currently use the light standard map (Voyager). Outside the basemap coverage or if it fails to load, the light test layer falls back to Voyager and the night test layer to the dark CARTO map.
+The chosen background is kept when you share a link. For [export](../export/), both OpenFireMap test layers use the light OpenFireMap style; the standard map (Voyager) is used outside the coverage and as a fallback. Outside the basemap coverage or if it fails to load, the light test layer falls back to Voyager and the night test layer to the dark CARTO map.
 
 :::tip Finding house numbers
 At zoom levels 17 and 18, Standard and OSM show house numbers. That makes it easy to match a hydrant to an address.
