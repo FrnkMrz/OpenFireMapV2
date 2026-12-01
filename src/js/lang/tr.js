@@ -31,6 +31,7 @@ export const strings = {
   layer_std: "Standart",
   layer_print: "Yazdırma",
   layer_night: "Gece",
+  layer_night_short: "Gece",
   layer_sat: "Uydu",
   layer_topo: "Topo",
   layer_osm: "OpenStreetMap",

@@ -31,6 +31,7 @@ export const strings = {
   layer_std: "मानक",
   layer_print: "प्रिंट",
   layer_night: "रात",
+  layer_night_short: "रात",
   layer_sat: "उपग्रह",
   layer_topo: "टोपो",
   layer_osm: "OpenStreetMap",

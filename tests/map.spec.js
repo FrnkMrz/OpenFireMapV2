@@ -307,6 +307,8 @@ test('OpenFireMap Nacht ist wählbar, verlinkbar und fällt dunkel zurück', asy
     await page.route('**/basemap/de.json', route => route.fulfill({ status: 503, body: '' }));
     await gotoReady(page, '/?lang=de#14/49.555/11.35/ofm_night');
     await expect(page.locator('#btn-ofm_night')).toHaveAttribute('aria-pressed', 'true');
+    // Kurztext: nicht „Nacht (Dunkel) (Test)“ wie mit dem Text der CARTO-Ebene
+    await expect(page.locator('#btn-ofm_night')).toHaveText(/^\s*OpenFireMap · Nacht \(Test\)\s*$/);
     await expect.poll(() => page.evaluate(() => Object.values(window.State.map._layers)
         .some(layer => layer instanceof window.L.TileLayer && layer._url.includes('/dark_all/')))).toBe(true);
     await jsClick(page, '#btn-ofm');

@@ -31,6 +31,7 @@ export const strings = {
         layer_std: "Standard (Voyager)",
         layer_print: "Cetak (Terang)",
         layer_night: "Malam (Gelap)",
+        layer_night_short: "Malam",
         layer_sat: "Satelit (Esri)",
         layer_topo: "Topografi (OSM)",
         layer_osm: "OSM (Antarabangsa)",
