@@ -120,6 +120,16 @@ test.describe('Kontraste', () => {
         await expectHoverContrast(page, '#export-title-modal');
     });
 
+    test('Export-Titel-Dialog mit Hinweis „Nur Karte“', async ({ page }) => {
+        await openMap(page);
+        await page.evaluate(() => {
+            document.getElementById('export-title-modal').classList.remove('hidden');
+            document.getElementById('export-confirm-plain-hint').classList.remove('hidden');
+        });
+        await expect(page.locator('#export-confirm-plain-hint')).toBeVisible();
+        await expectContrast(page);
+    });
+
     test('Marker-Details (Tooltip)', async ({ page }) => {
         await openMap(page);
         await page.locator('.leaflet-marker-icon[aria-label^="Hydrant"]').focus();

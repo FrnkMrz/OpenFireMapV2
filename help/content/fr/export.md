@@ -28,8 +28,9 @@ Menu d’export.
 2. Choisissez le format libre ou A4 paysage/portrait.
 3. Tracez un rectangle ou choisissez **Use visible area**.
 4. Sélectionnez le niveau de détail de 15 à 18.
-5. Choisissez PNG, PDF, GPX ou CSV.
-6. Vérifiez le titre et sélectionnez **Create**.
+5. Pour PNG/PDF, choisissez **PLAN** ou **CARTE SEULE** (voir [ci-dessous](#nur-karte)).
+6. Choisissez PNG, PDF, GPX ou CSV.
+7. Vérifiez le titre et sélectionnez **Create**.
 :::
 
 Une fenêtre indique la progression ; **Cancel Process** interrompt l’export.
@@ -37,6 +38,10 @@ Une fenêtre indique la progression ; **Cancel Process** interrompt l’export.
 ## Contenu du plan {#plan}
 
 Le PNG et le PDF contiennent la zone, le fond de carte, les objets, le titre, l’échelle, la date et l’attribution OpenStreetMap.
+
+## Carte seule {#nur-karte}
+
+Avec **CARTE SEULE**, vous obtenez uniquement l’extrait de carte, sans cadre, titre ni pied de page, par exemple pour vos propres documents. L’échelle est en bas à gauche. Les sources (OpenStreetMap et fond de carte) figurent en petit en bas à droite et doivent rester visibles. En PDF, les formats A4 remplissent toute la page ; avec **Libre**, la page a la taille de l’image.
 
 ## GPX et CSV {#gpx-csv}
 

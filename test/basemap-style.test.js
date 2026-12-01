@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { buildFireStyle, COLORS, NIGHT_COLORS, ROAD_CLASSES, poiFilter } from '../src/js/basemap-style.js';
-import { POI_ICONS, ONEWAY_ICON, ICON_IDS, iconSvg } from '../src/js/basemap-icons.js';
+import { POI_ICONS, ONEWAY_ICON, LEVEL_CROSSING_ICON, ICON_IDS, iconSvg } from '../src/js/basemap-icons.js';
 import { Config } from '../src/js/config.js';
 
 const style = buildFireStyle({ pmtilesUrl: 'https://example.org/de.pmtiles', glyphsUrl: 'https://example.org/fonts/{fontstack}/{range}.pbf' });
@@ -38,7 +38,7 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
     });
 
     it('nutzt kein Rot: das gehört den Feuerwehr-Symbolen', () => {
-        const colors = new Set([...allHexIn(style.layers), ...Object.values(COLORS), ...POI_ICONS.map((p) => p.color), ONEWAY_ICON.color]);
+        const colors = new Set([...allHexIn(style.layers), ...Object.values(COLORS), ...POI_ICONS.map((p) => p.color), ONEWAY_ICON.color, LEVEL_CROSSING_ICON.color, ...allHexIn(ICON_IDS.map(iconSvg))]);
         const red = [...colors].filter(isRedLike);
         expect(red).toEqual([]);
         // Gegenprobe: die Marker-Farben der App gelten als rot
@@ -74,6 +74,18 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
             expect(p.labelZoom, p.id).toBeGreaterThanOrEqual(p.iconZoom);
         }
         expect(style.layers.some((l) => l.layout?.['icon-image'] === ONEWAY_ICON.id)).toBe(true);
+        const lc = style.layers.find((l) => l.layout?.['icon-image'] === LEVEL_CROSSING_ICON.id);
+        expect(lc?.filter).toEqual(['==', ['get', 'kind'], 'level_crossing']);
+        // je Gleis ein Punkt: die Kreuze dürfen sich nicht überlagern (sonst drei Kreuze an einem Übergang) ...
+        expect(lc.layout['icon-allow-overlap']).toBe(false);
+        // Abstand wächst mit dem Zoom (bei Zoom 21 viermal so weit auseinander wie bei 19): mindestens verdoppelt je zwei Stufen
+        const pad = lc.layout['icon-padding'];
+        expect(pad[0]).toBe('interpolate');
+        const stops = Object.fromEntries(pad.slice(3).reduce((acc, v, i, arr) => (i % 2 ? acc : [...acc, [arr[i], arr[i + 1]]]), []));
+        expect(stops[20]).toBeGreaterThanOrEqual(4 * stops[18]); // Leaflet 21 vs. 19 (MapLibre eine Stufe tiefer)
+        // ... und werden als oberste Symbol-Ebene vor allen Beschriftungen platziert
+        expect(style.layers.at(-1).id).toBe('level-crossings');
+        expect(iconSvg(LEVEL_CROSSING_ICON.id)).toContain('<svg');
         expect(new Set(ICON_IDS).size).toBe(ICON_IDS.length);
     });
 
@@ -88,7 +100,7 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
             expect(ids).toContain(`tunnel-casing-${c.id}`);
         }
         const kinds = POI_ICONS.flatMap((p) => p.kinds);
-        for (const k of ['hospital', 'school', 'kindergarten', 'townhall', 'place_of_worship', 'station', 'nursing_home', 'police', 'fuel']) {
+        for (const k of ['hospital', 'school', 'kindergarten', 'townhall', 'place_of_worship', 'station', 'halt', 'nursing_home', 'police', 'fuel']) {
             expect(kinds, k).toContain(k);
         }
     });
@@ -99,6 +111,81 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
         expect(contrast(bridge.paint['line-color'], COLORS.minorFill)).toBeGreaterThan(contrast(road.paint['line-color'], COLORS.minorFill));
         const at16 = (expr) => expr[expr.indexOf(15) + 1]; // Leaflet-Zoom 16 = MapLibre-Zoom 15
         expect(at16(bridge.paint['line-width'])).toBeGreaterThan(at16(road.paint['line-width']));
+    });
+
+    it('Reihenfolge: Straßen, Bahn am Boden, Straßenbrücken, Eisenbahnbrücken (Gleise verschwinden unter Brücken)', () => {
+        const ids = style.layers.map((l) => l.id);
+        const at = (id) => { const i = ids.indexOf(id); expect(i, id).toBeGreaterThanOrEqual(0); return i; };
+        const lastRoadFill = Math.max(...ROAD_CLASSES.map((c) => at(`road-fill-${c.id}`)));
+        const firstBridge = Math.min(...ROAD_CLASSES.map((c) => at(`bridge-casing-${c.id}`)));
+        const lastBridgeFill = Math.max(...ROAD_CLASSES.map((c) => at(`bridge-fill-${c.id}`)));
+        for (const id of ['rail', 'rail-dash', 'rail-service', 'tram']) {
+            expect(at(id), id).toBeGreaterThan(lastRoadFill);
+            expect(at(id), id).toBeLessThan(firstBridge);
+        }
+        for (const id of ['bridge-rail-casing', 'bridge-rail', 'bridge-rail-dash']) {
+            expect(at(id), id).toBeGreaterThan(lastBridgeFill);
+        }
+        // Bahn am Boden nur ohne Brücke, Eisenbahnbrücke nur mit Brücke
+        expect(JSON.stringify(style.layers[at('rail')].filter)).toContain('"!=",["get","is_bridge"],true');
+        expect(JSON.stringify(style.layers[at('bridge-rail')].filter)).toContain('"==",["get","is_bridge"],true');
+    });
+
+    it('Wege unter und über Straßen: Tunnelwände über der Fahrbahn, Wegbrücken über allen Straßenbrücken', () => {
+        const ids = style.layers.map((l) => l.id);
+        const at = (id) => { const i = ids.indexOf(id); expect(i, id).toBeGreaterThanOrEqual(0); return i; };
+        // Unterführung: über Straßen und Gleisen am Boden (sonst unsichtbar unter der Fahrbahn), unter allen Brücken
+        const lastRoadFill = Math.max(...ROAD_CLASSES.map((c) => at(`road-fill-${c.id}`)));
+        const firstBridge = Math.min(...ROAD_CLASSES.map((c) => at(`bridge-casing-${c.id}`)));
+        for (const id of ['tunnel-ways-walls', 'tunnel-tracks', 'tunnel-paths']) {
+            expect(at(id), id).toBeGreaterThan(Math.max(lastRoadFill, at('rail-dash')));
+            expect(at(id), id).toBeLessThan(firstBridge);
+        }
+        // zwei Wände mit Lücke dazwischen, gestrichelt (Fahrbahn bleibt sichtbar)
+        const walls = style.layers[at('tunnel-ways-walls')].paint;
+        expect(walls['line-gap-width']).toBeTruthy();
+        expect(walls['line-dasharray']).toBeTruthy();
+        expect(contrast(COLORS.tunnelWall, COLORS.primaryFill)).toBeGreaterThanOrEqual(3);
+        expect(contrast(COLORS.tunnelWall, COLORS.earth)).toBeGreaterThanOrEqual(3);
+        const lastBridgeFill = Math.max(...ROAD_CLASSES.map((c) => at(`bridge-fill-${c.id}`)));
+        for (const id of ['bridge-paths-casing', 'bridge-paths-fill', 'bridge-tracks', 'bridge-paths']) {
+            expect(at(id), id).toBeGreaterThan(lastBridgeFill);
+        }
+        expect(at('bridge-paths-casing')).toBeLessThan(at('bridge-paths-fill'));
+        expect(at('bridge-paths-fill')).toBeLessThan(at('bridge-tracks'));
+        // am Boden weder Tunnel noch Brücken, sonst läge der Weg unter der Autobahn bzw. doppelt
+        for (const id of ['tracks', 'paths']) {
+            const f = JSON.stringify(style.layers[at(id)].filter);
+            expect(f, id).toContain('"!=",["get","is_bridge"],true');
+            expect(f, id).toContain('"!=",["get","is_tunnel"],true');
+        }
+    });
+
+    it('Gewässer in drei Stufen: Fluss breiter und kräftiger als Bach, Graben blass und gestrichelt', () => {
+        const layer = (id) => style.layers.find((l) => l.id === id);
+        const order = ['water-river', 'water-stream', 'water-ditch'];
+        // Breite bei Leaflet-Zoom lz aus dem interpolate-Ausdruck (Stützstellen in MapLibre-Zoom), linear genähert
+        const widthAt = (expr, lz) => {
+            const pts = []; for (let i = 3; i < expr.length; i += 2) pts.push([expr[i] + 1, expr[i + 1]]);
+            if (lz <= pts[0][0]) return pts[0][1];
+            for (let i = 1; i < pts.length; i++) if (lz <= pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]]; return a[1] + (b[1] - a[1]) * (lz - a[0]) / (b[0] - a[0]); }
+            return pts.at(-1)[1];
+        };
+        for (const lz of [14, 15, 16, 18]) {
+            const w = order.map((id) => widthAt(layer(id).paint['line-width'], lz));
+            for (let i = 1; i < w.length; i++) expect(w[i - 1], `${order[i - 1]} > ${order[i]} bei ${lz}`).toBeGreaterThan(w[i]);
+            expect(w[0], `Fluss deutlich breiter als Bach bei ${lz}`).toBeGreaterThanOrEqual(1.5 * w[1]);
+            expect(w[1], `Bach deutlich breiter als Graben bei ${lz}`).toBeGreaterThanOrEqual(2 * w[2]);
+        }
+        // Fluss bei mittlerem Zoom nicht breiter als eine Nebenstraße wirkt (Rückmeldung Praxistest)
+        for (const lz of [13, 14, 15]) expect(widthAt(layer('water-river').paint['line-width'], lz), `Fluss bei ${lz}`).toBeLessThanOrEqual(3);
+        expect(widthAt(layer('water-river').paint['line-width'], 16)).toBeLessThanOrEqual(3.5);
+        // je Stufe heller (Fluss am kräftigsten)
+        const lum = order.map((id) => luminance(layer(id).paint['line-color']));
+        for (let i = 1; i < lum.length; i++) expect(lum[i], order[i]).toBeGreaterThan(lum[i - 1]);
+        expect(layer('water-ditch').paint['line-dasharray']).toBeTruthy();
+        // jeder Bach gleich (auch ohne Namen): als stream erfasst = meist noch zum Ansaugen geeignet
+        expect(style.layers.some((l) => l.id === 'water-stream-minor')).toBe(false);
     });
 
     it('Pflege-Schild: soziale Einrichtungen nur mit Pflege-Bezug im Namen', () => {
@@ -116,6 +203,7 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
 describe('Nachtstil der Grundkarte', () => {
     const night = buildFireStyle({ pmtilesUrl: 'https://example.org/de.pmtiles', glyphsUrl: 'https://example.org/fonts/{fontstack}/{range}.pbf', night: true });
     it('ist gültig und behält Geometrie, Filter und Zoomstufen des hellen Stils', () => {
+        expect(Object.keys(NIGHT_COLORS).sort()).toEqual(Object.keys(COLORS).sort());
         expect(validateStyleMin(night).map((e) => e.message)).toEqual([]);
         expect(night.layers.map(({ paint, ...layer }) => layer)).toEqual(style.layers.map(({ paint, ...layer }) => layer));
         expect(night.layers.some((l) => l.type === 'background')).toBe(false);

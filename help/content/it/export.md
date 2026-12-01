@@ -28,8 +28,9 @@ Menu di esportazione.
 2. Scegli formato libero o A4 orizzontale/verticale.
 3. Disegna un rettangolo oppure scegli **Use visible area**.
 4. Imposta il livello di dettaglio da 15 a 18.
-5. Scegli PNG, PDF, GPX o CSV.
-6. Controlla il titolo e scegli **Create**.
+5. Per PNG/PDF scegli **PIANTA** o **SOLO MAPPA** (vedi [sotto](#nur-karte)).
+6. Scegli PNG, PDF, GPX o CSV.
+7. Controlla il titolo e scegli **Create**.
 :::
 
 Una finestra mostra l’avanzamento; **Cancel Process** interrompe l’esportazione.
@@ -37,6 +38,10 @@ Una finestra mostra l’avanzamento; **Cancel Process** interrompe l’esportazi
 ## Contenuto del piano {#plan}
 
 PNG e PDF includono la mappa, il titolo, la scala, la data e l’attribuzione OpenStreetMap.
+
+## Solo mappa {#nur-karte}
+
+Con **SOLO MAPPA** ottieni solo l’area della mappa, senza cornice, titolo e piè di pagina, ad esempio per i tuoi documenti. La scala è in basso a sinistra. L’attribuzione (OpenStreetMap e mappa di sfondo) compare in piccolo in basso a destra e deve restare visibile. Nel PDF i formati A4 riempiono tutta la pagina; con **Libero** la pagina ha le dimensioni dell’immagine.
 
 ## GPX e CSV {#gpx-csv}
 

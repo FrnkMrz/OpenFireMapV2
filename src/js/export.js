@@ -21,10 +21,12 @@ import { cancelSelectionMode } from "./map.js";
 import { getHydrantMarkerType, getWaterMarkerKind } from "./marker-symbols.js";
 import { jsPDF } from "jspdf";
 import { applyPrintTone, monochromeToneFor } from "./print-tone.js";
+import { tileRectToBounds } from "./basemap-export-plan.js";
 
-// Ebene, deren Rasterkacheln der Export zeichnet: Vektor-Ebenen (z. B. "ofm") nennen vorerst eine Raster-Ebene (exportLayer)
+// Ebene des Exports = gewählte Ebene. Vektor-Ebenen (z. B. "ofm") zeichnet basemap-ofm.js; ihre Raster-Ebene
+// "exportLayer" dient als Untergrund außerhalb der Datei und als Rückfall, wenn das Zeichnen scheitert.
 function exportLayerKey() {
-  return Config.layers[State.activeLayerKey]?.exportLayer || State.activeLayerKey;
+  return Config.layers[State.activeLayerKey] ? State.activeLayerKey : "voyager";
 }
 
 const OSM_DATA_ATTRIBUTION = "© OpenStreetMap contributors (ODbL; https://www.openstreetmap.org/copyright)";
@@ -265,6 +267,24 @@ export function setExportColorMode(mode) {
   State.exportColorMode = mode;
   document.querySelectorAll(".color-btn").forEach((b) => {
     const on = b.id === `color-${mode}`;
+    b.classList.toggle("active", on);
+    b.classList.toggle("text-blue-300", on);
+    b.classList.toggle("border-blue-400/50", on);
+    b.classList.toggle("bg-white/10", on);
+    b.classList.toggle("bg-white/5", !on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+
+/**
+ * Gestaltung für PNG/PDF: 'plan' (Rahmen, Titel, Lizenzen) oder 'plain' (nur Karte, Quellenangabe im Bild).
+ * Nur State + UI, wird bewusst nicht gespeichert.
+ */
+export function setExportLayout(mode) {
+  if (mode !== "plan" && mode !== "plain") return;
+  State.exportLayout = mode;
+  document.querySelectorAll(".layout-btn").forEach((b) => {
+    const on = b.id === `layout-${mode}`;
     b.classList.toggle("active", on);
     b.classList.toggle("text-blue-300", on);
     b.classList.toggle("border-blue-400/50", on);
@@ -736,6 +756,28 @@ const lat2tile = (lat, z) =>
   worldSize(z);
 const lon2tile = (lon, z) => ((lon + 180) / 360) * worldSize(z);
 
+/**
+ * Höchste Zoomstufe ab `zoom` abwärts (bis `minZoom`), bei der das Export-Bild samt Kopf, Fuß und Format (A4) noch in
+ * die Canvas-Grenze passt (Config.exportCanvasMaxAreaPx, Safari/iOS). null, wenn auch `minZoom` nicht passt.
+ * @param {{lat:number, lng:number}} nw @param {{lat:number, lng:number}} se
+ */
+export function largestFittingExportZoom(nw, se, zoom, format, minZoom = 12, layout = "plan") {
+  for (let z = zoom; z >= minZoom; z--) {
+    const w = (lon2tile(se.lng, z) - lon2tile(nw.lng, z)) * 256;
+    const h = (lat2tile(se.lat, z) - lat2tile(nw.lat, z)) * 256;
+    const { totalWidth, totalHeight } = exportCanvasLayout(w, h, format, layout);
+    if (fitsExportCanvas(totalWidth, totalHeight)) return z;
+  }
+  return null;
+}
+
+/** Größte quadratische Fläche (km Seitenlänge, auf 0,1 gerundet), die bei Zoom z an Breite lat in die Canvas-Grenze passt. */
+export function maxExportSideKm(zoom, lat, layout = "plan") {
+  const sidePx = Math.sqrt(Config.exportCanvasMaxAreaPx) - 2 * exportCanvasLayout(1, 1, "free", layout).margin; // Rand links und rechts
+  const mPerPx = (Math.cos((lat * Math.PI) / 180) * 2 * Math.PI * 6378137) / (256 * 2 ** zoom);
+  return Math.floor((sidePx * mPerPx) / 100) / 10;
+}
+
 
 
 /**
@@ -755,7 +797,8 @@ export function fitsExportCanvas(width, height) {
  * und die Seitenlänge (14000 px wie beim normalen Export).
  */
 export function getExportPixelRatio(layerConf, width, height) {
-  if (!layerConf?.url?.includes("{r}")) return 1;
+  // Vektor-Ebenen zeichnen in jeder Auflösung; Raster-Ebenen nur, wenn sie @2x-Kacheln anbieten
+  if (!layerConf?.vector && !layerConf?.url?.includes("{r}")) return 1;
   const w = width * 2;
   const h = height * 2;
   return fitsExportCanvas(w, h) ? 2 : 1;
@@ -793,10 +836,16 @@ export function exportTileZoom(zoom, layer) {
   return Math.min(zoom, layer.maxZoom ?? Infinity, layer.maxNativeZoom ?? Infinity);
 }
 
-export function exportCanvasLayout(width, height, format) {
-  const margin = 40;
-  const bannerH = 170;
-  const footerH = 60;
+/**
+ * Maße des Export-Bilds. layout 'plan': Rand, Kopf (Titel, Lizenzen) und Fußzeile um die Karte; 'plain' („Nur Karte“):
+ * nur die Karte, die Quellenangabe steht dann im Bild (drawPlainOverlay). Bei DIN-Formaten hat die ganze Seite das
+ * A4-Verhältnis, bei 'plain' also die Karte selbst.
+ */
+export function exportCanvasLayout(width, height, format, layout = "plan") {
+  const plain = layout === "plain";
+  const margin = plain ? 0 : 40;
+  const bannerH = plain ? 0 : 170;
+  const footerH = plain ? 0 : 60;
   const horizontalSpace = 2 * margin;
   const verticalSpace = 2 * margin + bannerH + footerH;
 
@@ -815,6 +864,129 @@ export function exportCanvasLayout(width, height, format) {
     totalWidth: mapWidth + horizontalSpace,
     totalHeight: mapHeight + verticalSpace,
   };
+}
+
+const OSM_CONTRIBUTORS_ONLY = /^©\s*OpenStreetMap contributors$/i;
+
+/**
+ * Quellenangabe im Bild bei „Nur Karte“: Herkunft, OSM-Daten (Objekte und Grenzen, ODbL) und die Grundkarte, die
+ * tatsächlich gezeichnet wurde (basemapAttribution wie im Plan-Kopf, Teile mit " | " getrennt). Ein bloßes
+ * „© OpenStreetMap contributors“ der Grundkarte (Ebenen OSM, OSM Deutschland) steht schon im OSM-Teil.
+ * @param {string} basemapAttribution
+ * @returns {string}
+ */
+export function exportAttributionText(basemapAttribution) {
+  const basemap = String(basemapAttribution || "")
+    .split(" | ")
+    .map((s) => s.trim())
+    .filter((s) => s && !OSM_CONTRIBUTORS_ONLY.test(s));
+  return ["OpenFireMap.org", OSM_DATA_ATTRIBUTION, ...basemap].join(" | ");
+}
+
+/**
+ * Bricht die Quellenangabe in Zeilen von höchstens maxWidth um: zuerst an den Trennern " | ", ein zu langer Teil
+ * (z. B. Esri) an Leerzeichen. Es geht nie Text verloren; ein einzelnes überlanges Wort bleibt eine eigene Zeile.
+ * @param {string} text
+ * @param {number} maxWidth
+ * @param {(s: string) => number} measure Breite eines Texts (ctx.measureText(s).width)
+ * @returns {string[]}
+ */
+export function wrapAttributionLines(text, maxWidth, measure) {
+  const lines = [];
+  let cur = "";
+  const fits = (s) => measure(s) <= maxWidth;
+  for (const seg of String(text).split(" | ")) {
+    const joined = cur ? `${cur} | ${seg}` : seg;
+    if (fits(joined)) { cur = joined; continue; }
+    if (cur) lines.push(cur);
+    if (fits(seg)) { cur = seg; continue; }
+    cur = "";
+    for (const word of seg.split(" ")) {
+      const cand = cur ? `${cur} ${word}` : word;
+      if (!cur || fits(cand)) cur = cand;
+      else { lines.push(cur); cur = word; }
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+/**
+ * Schriftgröße und Randabstand (logische Pixel) für Quellenangabe und Maßstab bei „Nur Karte“. Der Abstand entspricht
+ * Config.exportPlain.printSafeMm auf dem Blatt: DIN-Formate füllen A4 randlos, freie Formate werden als PDF mit pdfDpi
+ * gesetzt. Bei kleinen Bildern höchstens 5 % der kürzeren Seite, mindestens 8 px.
+ */
+export function plainOverlayMetrics(totalWidth, totalHeight, format) {
+  const c = Config.exportPlain;
+  const fontSize = Math.min(c.fontMaxPx, Math.max(c.fontMinPx, Math.round(Math.max(totalWidth, totalHeight) / c.fontPerPx)));
+  const mmPerPx = format === "a4l" ? 297 / totalWidth : format === "a4p" ? 210 / totalWidth : 25.4 / c.pdfDpi;
+  const inset = Math.max(8, Math.min(Math.ceil(c.printSafeMm / mmPerPx), Math.round(0.05 * Math.min(totalWidth, totalHeight))));
+  return { fontSize, inset };
+}
+
+/** Maßstabsbalken: runde Länge (m) und Breite (px), höchstens 30 % von maxWidth. */
+function scaleBarSize(mPerPx, maxWidth) {
+  for (const d of [1000, 500, 250, 100, 50]) {
+    if (d / mPerPx <= maxWidth * 0.3) return { distM: d, scaleW: d / mPerPx };
+  }
+  return { distM: 100, scaleW: 100 / mPerPx };
+}
+
+/** Zeichnet den Maßstab (weißer Kasten, Balken, Beschriftung); x/y = linkes Ende der Grundlinie. */
+function drawScaleBar(ctx, x, y, { distM, scaleW }, fontPx = 18) {
+  ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+  ctx.fillRect(x - 10, y - fontPx - 32, scaleW + 20, fontPx + 42);
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x, y - 10);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x + scaleW, y);
+  ctx.lineTo(x + scaleW, y - 10);
+  ctx.stroke();
+  ctx.fillStyle = "#0f172a";
+  ctx.font = `bold ${fontPx}px Arial`;
+  ctx.textAlign = "center";
+  ctx.fillText(`${distM} m`, x + scaleW / 2, y - 15);
+}
+
+/**
+ * „Nur Karte“: Quellenangabe unten rechts in einem halbtransparenten weißen Kasten (umgebrochen statt gestaucht) und
+ * der Maßstab unten links. Ist der Kasten so breit, dass der Maßstab daneben keinen Platz hat, steht der Maßstab
+ * darüber. Bilder schmaler als scaleBarMinWidthPx bekommen keinen Maßstab.
+ */
+function drawPlainOverlay(ctx, { width, height, format, attribution, mPerPx }) {
+  const { fontSize, inset } = plainOverlayMetrics(width, height, format);
+  const pad = Math.round(fontSize * 0.5);
+  const lineH = Math.round(fontSize * 1.3);
+  ctx.font = `${fontSize}px Arial, sans-serif`;
+  const usable = width - 2 * inset - 2 * pad;
+  const maxText = width >= Config.exportPlain.scaleBarMinWidthPx
+    ? Math.max(usable * Config.exportPlain.attributionMaxShare, Math.min(usable, 260))
+    : usable;
+  const lines = wrapAttributionLines(attribution, maxText, (s) => ctx.measureText(s).width);
+  const textW = Math.min(usable, Math.max(...lines.map((l) => ctx.measureText(l).width)));
+  const boxW = textW + 2 * pad;
+  const boxH = lines.length * lineH + 2 * pad - (lineH - fontSize);
+  const boxX = width - inset - boxW;
+  const boxY = height - inset - boxH;
+
+  ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+  ctx.fillRect(boxX, boxY, boxW, boxH);
+  ctx.fillStyle = "#0f172a";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "top";
+  lines.forEach((line, i) => ctx.fillText(line, width - inset - pad, boxY + pad + i * lineH, usable));
+  ctx.textBaseline = "alphabetic";
+
+  if (width < Config.exportPlain.scaleBarMinWidthPx) return;
+  const scaleFont = Math.max(14, Math.round(fontSize * 1.2));
+  const bar = scaleBarSize(mPerPx, width);
+  const scaleBoxW = bar.scaleW + 20;
+  const besideBox = boxX - inset >= inset + scaleBoxW;
+  const x = inset + 10;
+  const y = besideBox ? height - inset - 10 : boxY - inset - 10;
+  drawScaleBar(ctx, x, y, bar, scaleFont);
 }
 
 function loadExportTiles(tiles, layer, pixelRatio, signal) {
@@ -899,9 +1071,21 @@ async function generateMapCanvas(signal) {
   // 2. PARAMETER
   const layerKey = exportLayerKey();
   const layerConf = Config.layers[layerKey];
-  const targetZoom = exportTileZoom(State.exportZoomLevel, layerConf);
+  const isVector = !!layerConf.vector;
+  // Raster-Ebene: die gewählte; bei Vektor-Ebenen der Untergrund/Rückfall (muss dieselbe Zoomstufe können)
+  const rasterConf = isVector ? Config.layers[layerConf.exportLayer] : layerConf;
+  const wantedZoom = exportTileZoom(exportTileZoom(State.exportZoomLevel, layerConf), rasterConf);
   const bounds = State.selection.finalBounds || State.map.getBounds();
   assertExportArea(bounds);
+  // Passt das Bild bei der gewählten Zoomstufe nicht in die Canvas-Grenze (Safari/iOS), automatisch die höchste Stufe
+  // nehmen, die passt; runImageExport meldet das nach dem Download (zoomReduced)
+  const layout = State.exportLayout === "plain" ? "plain" : "plan";
+  const fitZoom = largestFittingExportZoom(bounds.getNorthWest(), bounds.getSouthEast(), wantedZoom, State.exportFormat, 12, layout);
+  if (fitZoom === null) throw new Error(t("too_large"));
+  const targetZoom = fitZoom;
+  const zoomReduced = fitZoom < wantedZoom
+    ? { from: wantedZoom, to: fitZoom, km: maxExportSideKm(wantedZoom, bounds.getCenter().lat, layout) }
+    : null;
 
   // DATEN LADEN (Explizit für diesen Ausschnitt & Zoom)
   setStatus(t("loading_data") || "Lade Daten..."); // Fallback String falls Key fehlt
@@ -991,7 +1175,7 @@ async function generateMapCanvas(signal) {
   const exactMapW = (lon2tile(se.lng, targetZoom) - lon2tile(nw.lng, targetZoom)) * 256;
   const exactMapH = (lat2tile(se.lat, targetZoom) - lat2tile(nw.lat, targetZoom)) * 256;
   const { margin, bannerH, footerH, mapWidth, mapHeight, mapTop, totalWidth, totalHeight } =
-    exportCanvasLayout(exactMapW, exactMapH, State.exportFormat);
+    exportCanvasLayout(exactMapW, exactMapH, State.exportFormat, layout);
 
   const tempCanvas = document.createElement("canvas");
   const tempCtx = tempCanvas.getContext("2d");
@@ -1031,7 +1215,8 @@ async function generateMapCanvas(signal) {
   }
 
   // 5. CANVAS
-  setStatus(t("export_rendering") || "Karte wird gezeichnet...");
+  // (Schlüssel "export_rendering" gab es in keiner Sprache: die Statuszeile zeigte den Rohtext)
+  setStatus(t("loading_tiles"));
 
   // Kurzer Timeout, damit das UI den Status aktualisieren kann, bevor der Main Thread blockiert
   await new Promise(resolve => setTimeout(resolve, 50));
@@ -1056,17 +1241,58 @@ async function generateMapCanvas(signal) {
     }
   }
 
-  const results = await loadExportTiles(tileQueue, layerConf, pixelRatio, signal);
-  signal.throwIfAborted();
-
   // Nur innerhalb der eigentlichen Karte zeichnen (schützt Rand & Header vor Kacheln/Icons)
   ctx.save();
   ctx.beginPath();
   ctx.rect(margin, mapTop, mapWidth, mapHeight);
-  ctx.clip(); 
+  ctx.clip();
 
-  // 7. ZEICHNEN (Tiles)
-  drawExportTiles(ctx, results, { startTileX, startTileY, left: margin, top: mapTop });
+  // 7. ZEICHNEN: Vektor-Grundkarte (eigene Ebene) oder Rasterkacheln
+  const drawRaster = async () => {
+    const results = await loadExportTiles(tileQueue, rasterConf, pixelRatio, signal);
+    signal.throwIfAborted();
+    drawExportTiles(ctx, results, { startTileX, startTileY, left: margin, top: mapTop });
+  };
+  // Quellenangabe der Grundkarte im Kopf: hängt davon ab, was tatsächlich gezeichnet wurde
+  let basemapAttribution = rasterConf.textAttr || "";
+  let vectorDrawn = false;
+  let basemapFallback = null; // Grund (Text); runImageExport meldet ihn nach dem Download (sonst überschreibt "Download gestartet" die Warnung)
+  if (isVector) {
+    try {
+      const mod = await import("./basemap-ofm.js");
+      const source = await mod.getBasemapSource();
+      if (!source) throw new Error("Grundkarte nicht veröffentlicht");
+      signal.throwIfAborted();
+      const rect = tileRectToBounds({ startTileX, startTileY, width: mapWidth, height: mapHeight, zoom: targetZoom });
+      const underlay = mod.needsUnderlay(rect, source.bounds);
+      // Außerhalb der Datei ist die Vektorkarte durchsichtig: dort die Raster-Ebene darunter, wie auf dem Bildschirm
+      let underlayDrawn = false;
+      if (underlay) {
+        // Fehlt der Untergrund (z. B. CARTO gesperrt), bleibt der Rand eben weiß; die eigene Karte wird trotzdem gezeichnet
+        underlayDrawn = await drawRaster().then(() => true, (err) => {
+          if (signal.aborted) throw signal.reason ?? err;
+          console.warn("Export: Untergrund außerhalb der Grundkarte fehlt", err);
+          return false;
+        });
+      }
+      setStatus(`${t("loading_tiles")} (Z${targetZoom})`);
+      await mod.renderBasemapToCanvas(ctx, {
+        url: source.url, startTileX, startTileY, zoom: targetZoom, width: mapWidth, height: mapHeight,
+        left: margin, top: mapTop, pixelRatio, signal,
+        onProgress: (done, total) => { if (total > 1 && done < total) setStatus(`${t("loading_tiles")} (Z${targetZoom}, ${done + 1}/${total})`); },
+      });
+      vectorDrawn = true;
+      basemapAttribution = [layerConf.textAttr, underlayDrawn ? rasterConf.textAttr : ""].filter(Boolean).join(" | ");
+    } catch (e) {
+      if (signal.aborted) throw signal.reason ?? e;
+      // Kein WebGL, Basiskarte nicht erreichbar o. Ä.: Export wie bisher mit der Raster-Ebene. Sichtbar melden, sonst wundert
+      // man sich über die CARTO-Karte im Ergebnis; der Grund steht in der Konsole.
+      console.warn("Export: Vektor-Grundkarte nicht gezeichnet, nutze Rasterkacheln", e);
+      // Kurzer technischer Grund für die Meldung (z. B. kein WebGL, Zeitlimit), damit man ohne Konsole sieht, woran es lag
+      basemapFallback = String(e?.message || e || "?").slice(0, 120);
+    }
+  }
+  if (!vectorDrawn) await drawRaster();
 
   // Druckkurve (und ggf. S/W): nur die Kacheln, vor Grenzen und Markern (deren Farben bleiben unverändert)
   // getImageData arbeitet in Geräte-Pixeln, darum der Bereich mal pixelRatio
@@ -1076,8 +1302,9 @@ async function generateMapCanvas(signal) {
     mapTop * pixelRatio,
     mapWidth * pixelRatio,
     mapHeight * pixelRatio,
-    Config.exportPrintTone?.[layerKey],
-    State.exportColorMode === "bw" ? monochromeToneFor(Config.exportMonochrome, layerKey) : null,
+    // Druckkurve nur für Rasterkacheln (die eigene Grundkarte ist schon kräftig genug); S/W für jede Ebene
+    vectorDrawn ? null : Config.exportPrintTone?.[isVector ? layerConf.exportLayer : layerKey],
+    State.exportColorMode === "bw" ? monochromeToneFor(Config.exportMonochrome, vectorDrawn ? layerKey : (isVector ? layerConf.exportLayer : layerKey)) : null,
   );
 
   // 8. OVERLAYS ZEICHNEN
@@ -1147,8 +1374,15 @@ async function generateMapCanvas(signal) {
   }
   ctx.restore();
 
-  // 9. HEADER & FOOTER
+  // 9. RAHMEN ODER QUELLENANGABE IM BILD
   setStatus(t("layout_final"));
+  const attribution = exportAttributionText(basemapAttribution);
+
+  if (layout === "plain") {
+    drawPlainOverlay(ctx, { width: totalWidth, height: totalHeight, format: State.exportFormat, attribution, mPerPx });
+    const safeTitle = exportFilenameTitle(titleText);
+    return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback, zoomReduced, layout, pixelRatio, title: titleText, attribution };
+  }
 
   ctx.fillStyle = Config.colors.bgHeader;
   ctx.fillRect(margin, margin, mapWidth, bannerH);
@@ -1180,38 +1414,15 @@ async function generateMapCanvas(signal) {
   ctx.fillStyle = "#64748b";
   ctx.fillText(OSM_DATA_ATTRIBUTION, centerX, margin + 123, mapWidth - 24);
   ctx.fillText(
-    layerConf.textAttr || "",
+    basemapAttribution,
     centerX,
     margin + 146,
     mapWidth - 24,
   );
 
-  // Scale Bar
-  const prettyD = [1000, 500, 250, 100, 50];
-  let distM = 100, scaleW = 100 / mPerPx;
-  for (let d of prettyD) {
-    let w = d / mPerPx;
-    if (w <= mapWidth * 0.3) {
-      distM = d;
-      scaleW = w;
-      break;
-    }
-  }
-  const sX = margin + mapWidth - scaleW - 40;
-  const sY = mapTop + mapHeight - 40;
-  ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
-  ctx.fillRect(sX - 10, sY - 50, scaleW + 20, 60);
-  ctx.strokeStyle = "#0f172a";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(sX, sY - 10);
-  ctx.lineTo(sX, sY);
-  ctx.lineTo(sX + scaleW, sY);
-  ctx.lineTo(sX + scaleW, sY - 10);
-  ctx.stroke();
-  ctx.fillStyle = "#0f172a";
-  ctx.font = "bold 18px Arial";
-  ctx.fillText(`${distM} m`, sX + scaleW / 2, sY - 15);
+  // Maßstab unten rechts in der Karte
+  const bar = scaleBarSize(mPerPx, mapWidth);
+  drawScaleBar(ctx, margin + mapWidth - bar.scaleW - 40, mapTop + mapHeight - 40, bar);
 
   // Footer
   const footerY = mapTop + mapHeight + footerH / 2 + 10;
@@ -1226,7 +1437,7 @@ async function generateMapCanvas(signal) {
   ctx.fillText(timeStr, margin + mapWidth, footerY);
 
   const safeTitle = exportFilenameTitle(titleText);
-  return { canvas, filename: `${safeTitle}_Z${targetZoom}` };
+  return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback, zoomReduced, layout, pixelRatio, title: titleText, attribution };
 }
 
 // -----------------------------------------------------------
@@ -1255,19 +1466,21 @@ export function exportAsPNG() {
 // EXPORT IMPL: PDF
 // -----------------------------------------------------------
 export function exportAsPDF() {
-  return runImageExport(({ canvas, filename }) => {
+  return runImageExport(({ canvas, filename, layout, pixelRatio, title, attribution }) => {
     const statusEl = document.querySelector(".exporting-active");
     if (statusEl) statusEl.innerText = "Erstelle PDF...";
 
     // 1. PDF initialisieren
-    // Wir nehmen A4 als Voreinstellung, aber passen die Orientierung dem Canvas an.
+    // A4, Orientierung nach dem Canvas. „Nur Karte“ im freien Format: Seite so groß wie das Bild (keine weißen Ränder)
     const orient = canvas.width > canvas.height ? "l" : "p";
     const pdf = new jsPDF({
       orientation: orient,
       unit: "mm",
-      format: "a4",
+      format: pdfPageFormat({ layout, format: State.exportFormat, width: canvas.width / (pixelRatio || 1), height: canvas.height / (pixelRatio || 1) }),
       compress: true
     });
+    // Quellenangabe auch in den Dateieigenschaften (ersetzt nicht die sichtbare Angabe im Bild)
+    pdf.setProperties({ title: title || filename, subject: attribution || "", creator: "OpenFireMap.org" });
 
     // 2. Maße berechnen (Einpassen auf A4)
     const pageWidth = pdf.internal.pageSize.getWidth();
@@ -1304,6 +1517,16 @@ export function exportAsPDF() {
   }, "Download gestartet (PDF)!");
 }
 
+/**
+ * Seitenformat des PDF: A4, außer „Nur Karte“ im freien Format, dann [Breite, Höhe] in mm aus den logischen Pixeln
+ * bei Config.exportPlain.pdfDpi (DIN-Formate haben bei „Nur Karte“ schon das A4-Verhältnis und füllen die Seite).
+ */
+export function pdfPageFormat({ layout, format, width, height }) {
+  if (layout !== "plain" || format === "a4l" || format === "a4p") return "a4";
+  const mmPerPx = 25.4 / Config.exportPlain.pdfDpi;
+  return [Math.round(width * mmPerPx * 10) / 10, Math.round(height * mmPerPx * 10) / 10];
+}
+
 async function runImageExport(download, message) {
   cancelExport();
   const controller = new AbortController();
@@ -1313,7 +1536,16 @@ async function runImageExport(download, message) {
     controller.signal.throwIfAborted();
     download(result);
     toggleExportMenu();
-    showNotification(message, 3000, 'success');
+    // Eigene Karte gewählt, aber CARTO exportiert: als Warnung zusammen mit der Download-Meldung, damit sie stehen bleibt
+    // Hinweise nach dem Download (sonst überschreibt "Download gestartet" sie): kleinere Zoomstufe, Rückfall auf CARTO
+    const notes = [];
+    if (result.zoomReduced) {
+      const z = result.zoomReduced;
+      notes.push(t("export_zoom_reduced").replaceAll("{to}", z.to).replaceAll("{from}", z.from).replaceAll("{km}", String(z.km).replace(".", getLang() === "de" ? "," : ".")));
+    }
+    if (result.basemapFallback) notes.push(`${t("export_basemap_fallback")} (${result.basemapFallback})`);
+    if (notes.length) showNotification([message, ...notes].join(" "), 12000, 'warning');
+    else showNotification(message, 3000, 'success');
   } catch (error) {
     if (State.controllers.export === controller && !controller.signal.aborted && error?.name !== "AbortError") {
       console.error("EXPORT FEHLER:", error);

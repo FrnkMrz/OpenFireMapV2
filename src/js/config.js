@@ -169,9 +169,10 @@ export const Config = {
    * - maxZoom: Maximaler Zoom der Basemap
    */
   layers: {
-    // Eigene Basiskarte (Spike): Protomaps-Vektorkarte, Rechteck um Deutschland, siehe basemap-ofm.js. "underlay" liegt
-    // darunter (lädt nur, wenn der Ausschnitt über das Rechteck der Datei hinausragt); der Export nutzt vorerst
-    // "exportLayer" (Rasterkacheln), bis es einen Export-Weg für Vektorkarten gibt.
+    // Eigene Basiskarte: Protomaps-Vektorkarte im Feuerwehr-Stil, Rechteck um Deutschland, siehe basemap-ofm.js.
+    // "underlay" liegt darunter (lädt nur, wenn der Ausschnitt über das Rechteck der Datei hinausragt). Der Export
+    // zeichnet die Vektorkarte selbst (renderBasemapToCanvas); "exportLayer" ist dort Untergrund außerhalb der Datei
+    // und Rückfall, wenn das Zeichnen scheitert (kein WebGL, Basiskarte nicht erreichbar).
     ofm: {
       vector: true,
       underlay: "voyager",
@@ -281,6 +282,24 @@ export const Config = {
   exportMaxSideKm: 10,
   exportCanvasMaxSidePx: 14000,
   exportCanvasMaxAreaPx: 4096 * 4096,
+
+  /**
+   * Export „Nur Karte“ (ohne Rahmen, Kopf und Fußzeile; Quellenangabe klein im Bild, siehe drawPlainOverlay in export.js)
+   * - pdfDpi: Auflösung, mit der ein freies Format die PDF-Seite bestimmt (Seite = Bildgröße statt A4 mit Rand)
+   * - printSafeMm: Abstand von Quellenangabe und Maßstab zum Blattrand; Drucker lassen 4–5 mm unbedruckt
+   * - fontMinPx/fontMaxPx/fontPerPx: Schriftgröße der Quellenangabe (logische Pixel) = längere Bildseite / fontPerPx
+   * - attributionMaxShare: höchstens dieser Anteil der Bildbreite für den Kasten, sonst Zeilenumbruch
+   * - scaleBarMinWidthPx: schmalere Bilder bekommen keinen Maßstab (die Quellenangabe hat Vorrang)
+   */
+  exportPlain: {
+    pdfDpi: 150,
+    printSafeMm: 6,
+    fontMinPx: 12,
+    fontMaxPx: 28,
+    fontPerPx: 160,
+    attributionMaxShare: 0.6,
+    scaleBarMinWidthPx: 400,
+  },
 
   /**
    * Druckkurve für PNG/PDF-Export je Hintergrundkarte (siehe print-tone.js). Die Bildschirmkarten sind für Papier zu blass.

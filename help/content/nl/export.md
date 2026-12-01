@@ -28,8 +28,9 @@ Het exportmenu.
 2. Kies vrije verhouding of A4 liggend/staand.
 3. Teken een rechthoek of kies **Use visible area**.
 4. Kies detailniveau 15 tot 18.
-5. Kies PNG, PDF, GPX of CSV.
-6. Controleer de titel en klik op **Create**.
+5. Kies voor PNG/PDF **PLAN** of **ALLEEN KAART** (zie [hieronder](#nur-karte)).
+6. Kies PNG, PDF, GPX of CSV.
+7. Controleer de titel en klik op **Create**.
 :::
 
 Een voortgangsvenster toont de status; **Cancel Process** breekt de export af.
@@ -37,6 +38,10 @@ Een voortgangsvenster toont de status; **Cancel Process** breekt de export af.
 ## Inhoud van het plan {#plan}
 
 PNG en PDF bevatten de kaart, titel, schaal, datum en OpenStreetMap-bronvermelding.
+
+## Alleen kaart {#nur-karte}
+
+Met **ALLEEN KAART** krijg je alleen de kaartuitsnede, zonder kader, titel en voettekst, bijvoorbeeld voor eigen documenten. De schaal staat linksonder. De bronvermelding (OpenStreetMap en achtergrondkaart) staat klein rechtsonder en moet zichtbaar blijven. In de pdf vullen de A4-formaten de hele pagina; bij **Vrij** is de pagina zo groot als de afbeelding.
 
 ## GPX en CSV {#gpx-csv}
 

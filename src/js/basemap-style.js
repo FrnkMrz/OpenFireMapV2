@@ -7,7 +7,7 @@
 // Zoomstufen: Die Leaflet-Anbindung zeigt MapLibre eine Stufe tiefer als Leaflet (512-px-Kacheln). Alle Angaben unten sind
 // in Leaflet-Stufen (wie in der Adresse und der Zoom-Anzeige der App) geschrieben und werden mit Z() umgerechnet.
 
-import { POI_ICONS, ONEWAY_ICON } from "./basemap-icons.js";
+import { POI_ICONS, ONEWAY_ICON, LEVEL_CROSSING_ICON } from "./basemap-icons.js";
 
 const Z = (leafletZoom) => leafletZoom - 1;
 const SRC = "protomaps";
@@ -28,9 +28,9 @@ export const COLORS = {
   wetland: "#d8e7e4",
   sand: "#eee8da",
   water: "#8ec5f0",
-  waterLineMajor: "#3f93dc",
-  waterLineStream: "#62a9e4",
-  waterLineMinor: "#9ec9ec",
+  waterLineMajor: "#2a7fd4",
+  waterLineStream: "#4a9ae0",
+  waterLineMinor: "#a7cdee",
   poolFill: "#7fc0f2",
   poolLine: "#2f7fc4",
   waterLabel: "#1a5a99",
@@ -40,6 +40,7 @@ export const COLORS = {
   bridgeCasing: "#2e2a25",
   tunnelCasing: "#9d968a",
   tunnelFill: "#f4f2ed",
+  tunnelWall: "#5f584d",
   minorFill: "#ffffff",
   serviceFill: "#fbfaf7",
   pedestrianFill: "#f2efe8",
@@ -69,7 +70,7 @@ export const NIGHT_COLORS = {
   wetland: "#263b3b", sand: "#393932", water: "#234961", waterLineMajor: "#5596bd",
   waterLineStream: "#5085a5", waterLineMinor: "#496b7c", poolFill: "#315d76", poolLine: "#6aa1c0",
   waterLabel: "#b3d5eb", building: "#474b4d", buildingLine: "#777d7e",
-  roadCasing: "#161b1f", bridgeCasing: "#a9b0b1", tunnelCasing: "#929b9d", tunnelFill: "#363e42",
+  roadCasing: "#161b1f", bridgeCasing: "#a9b0b1", tunnelCasing: "#929b9d", tunnelFill: "#363e42", tunnelWall: "#a4aaa8",
   minorFill: "#697174", serviceFill: "#515a5d", pedestrianFill: "#5b6262", tertiaryFill: "#807b65",
   primaryFill: "#93845f", highwayFill: "#a0875d", path: "#939b93", track: "#b3a17a",
   restricted: "#d2d3cb", rail: "#a8b0b1", railDash: "#30373a", tram: "#929b9e",
@@ -107,6 +108,38 @@ function roadLayers(C) {
   const classes = ROAD_CLASSES.map((c) => ({ ...c, fill: C[`${c.id}Fill`] }));
   const out = [];
   const notTunnel = notTrue("is_tunnel");
+  const isTrack = ["==", get("kind_detail"), "track"];
+  const isPath = ["all", kindIn("path", "other"), ["!=", get("kind_detail"), "track"]];
+
+  // Wege und Wirtschaftswege im Tunnel (Unterführung unter Straße, Autobahn oder Bahn): über den Straßen und Gleisen am
+  // Boden gezeichnet, als zwei gestrichelte Tunnelwände (line-gap-width) mit dem Weg dazwischen. So bleibt die Fahrbahn
+  // sichtbar und man erkennt den Durchgang (wichtig für die Zufahrt); unter den Straßen gezeichnet endete der Weg am Rand.
+  const tunnelWays = () => {
+    const inTunnel = ["all", kindIn("path", "other"), isTrue("is_tunnel")];
+    return [
+      {
+        id: "tunnel-ways-walls", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
+        filter: inTunnel,
+        layout: { "line-cap": "butt", "line-join": "round" },
+        paint: {
+          "line-color": C.tunnelWall, "line-width": width([[15, 0.8], [18, 1.4], [20, 2]]),
+          "line-gap-width": width([[15, 3], [18, 7], [20, 14]]), "line-dasharray": [3, 2],
+        },
+      },
+      {
+        id: "tunnel-tracks", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(13),
+        filter: ["all", inTunnel, isTrack],
+        layout: { "line-cap": "butt" },
+        paint: { "line-color": C.track, "line-opacity": 0.8, "line-width": width([[13, 0.7], [15, 1.4], [18, 3]]), "line-dasharray": [1.5, 1.5] },
+      },
+      {
+        id: "tunnel-paths", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
+        filter: ["all", inTunnel, isPath],
+        layout: { "line-cap": "butt" },
+        paint: { "line-color": C.path, "line-opacity": 0.8, "line-width": width([[15, 0.8], [18, 1.8]]), "line-dasharray": [1.5, 1.5] },
+      },
+    ];
+  };
 
   // Tunnel: blass, Kontur gestrichelt, unter allem anderen
   for (const c of classes) {
@@ -129,18 +162,61 @@ function roadLayers(C) {
   // Wege: Fuß- und Radwege gestrichelt, Wirtschafts- und Waldwege kräftiger (Zufahrt Wald- und Flächenbrand)
   out.push({
     id: "paths", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
-    filter: ["all", kindIn("path", "other"), ["!=", get("kind_detail"), "track"], notTunnel, notTrue("is_bridge")],
+    filter: ["all", isPath, notTunnel, notTrue("is_bridge")],
     layout: { "line-cap": "butt" },
     paint: { "line-color": C.path, "line-width": width([[15, 0.8], [18, 1.8]]), "line-dasharray": [2, 1.6] },
   });
   out.push({
     id: "tracks", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(13),
-    filter: ["all", ["==", get("kind_detail"), "track"], notTunnel],
+    filter: ["all", isTrack, notTunnel, notTrue("is_bridge")],
     layout: { "line-cap": "butt" },
     paint: { "line-color": C.track, "line-width": width([[13, 0.7], [15, 1.4], [18, 3]]), "line-dasharray": [3, 1.5] },
   });
 
-  // Straßen in zwei Durchgängen (erst ohne, dann Brücken obenauf); je Durchgang erst alle Konturen, dann alle Füllungen
+  // Bahn: dunkle Linie mit weißen Strichen (klassisch), Straßenbahn dünn und durchgezogen; stillgelegte Strecken nicht.
+  // Abstell-, Rangier- und Anschlussgleise (service=yard/siding/spur) dünn und ohne Striche, sonst wird ein Bahnhofsvorfeld zum Zebra.
+  const railBase = ["all", ["==", get("kind"), "rail"], ["!", detailIn("tram", "disused", "abandoned", "subway", "funicular")], notTunnel];
+  const railWidth = [[8, 0.6], [12, 1.4], [14, 2.4], [16, 3.6], [18, 5]];
+  const railLayers = (prefix, bridge) => {
+    const base = ["all", railBase, bridge];
+    const main = ["all", base, ["!", ["has", "service"]]];
+    const layers = [];
+    if (prefix) {
+      // Eisenbahnbrücke: dunkle Kontur wie bei Straßenbrücken
+      layers.push({
+        id: `${prefix}rail-casing`, type: "line", source: SRC, "source-layer": "roads", minzoom: Z(12),
+        filter: ["all", ["==", get("kind"), "rail"], ["!=", get("kind_detail"), "disused"], notTunnel, bridge],
+        layout: { "line-cap": "butt" },
+        paint: { "line-color": C.bridgeCasing, "line-width": width(railWidth.map(([lz, px]) => [lz, px + (lz >= 14 ? 5 : 2)])) },
+      });
+    }
+    layers.push(
+      {
+        id: `${prefix}rail-service`, type: "line", source: SRC, "source-layer": "roads", minzoom: Z(13),
+        filter: ["all", base, ["has", "service"]],
+        paint: { "line-color": C.rail, "line-opacity": 0.55, "line-width": width([[13, 0.5], [16, 1], [18, 1.6]]) },
+      },
+      {
+        id: `${prefix}rail`, type: "line", source: SRC, "source-layer": "roads", minzoom: Z(8),
+        filter: main,
+        paint: { "line-color": C.rail, "line-width": width(railWidth) },
+      },
+      {
+        id: `${prefix}rail-dash`, type: "line", source: SRC, "source-layer": "roads", minzoom: Z(13),
+        filter: main,
+        paint: { "line-color": C.railDash, "line-width": width([[13, 0.6], [16, 1.6], [18, 2.4]]), "line-dasharray": [3, 3] },
+      },
+      {
+        id: `${prefix}tram`, type: "line", source: SRC, "source-layer": "roads", minzoom: Z(14),
+        filter: ["all", ["==", get("kind"), "rail"], ["==", get("kind_detail"), "tram"], notTunnel, bridge],
+        paint: { "line-color": C.tram, "line-width": width([[14, 0.8], [18, 2]]) },
+      },
+    );
+    return layers;
+  };
+
+  // Reihenfolge von unten nach oben: Straßen am Boden, Bahn am Boden, Straßenbrücken, Eisenbahnbrücken. So verschwinden
+  // Gleise unter einer Straßenbrücke und Straßen unter einer Eisenbahnbrücke. Je Durchgang erst alle Konturen, dann alle Füllungen.
   for (const [pass, bridge] of [["road", notTrue("is_bridge")], ["bridge", isTrue("is_bridge")]]) {
     const isBridge = pass === "bridge";
     for (const c of classes) {
@@ -167,46 +243,47 @@ function roadLayers(C) {
       });
     }
     if (isBridge) {
+      // Weg- und Wirtschaftswegbrücken (z. B. über die Autobahn): Brückenkontur mit hellem Belag, darauf die Wegsignatur,
+      // damit der Weg sichtbar über die Fahrbahn weiterläuft (vorher nur ein dünner schwarzer Strich bzw. unter der Straße)
+      const pathBridge = ["all", kindIn("path", "other"), notTunnel, isTrue("is_bridge")];
+      out.push(
+        {
+          id: "bridge-paths-casing", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
+          filter: pathBridge,
+          layout: { "line-cap": "butt", "line-join": "round" },
+          paint: { "line-color": C.bridgeCasing, "line-width": width([[15, 4], [18, 9], [19, 12]]) },
+        },
+        {
+          id: "bridge-paths-fill", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
+          filter: pathBridge,
+          layout: { "line-cap": "butt", "line-join": "round" },
+          paint: { "line-color": C.serviceFill, "line-width": width([[15, 2.4], [18, 6], [19, 8]]) },
+        },
+        {
+          id: "bridge-tracks", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(13),
+          filter: ["all", pathBridge, isTrack],
+          layout: { "line-cap": "butt" },
+          paint: { "line-color": C.track, "line-width": width([[13, 0.7], [15, 1.4], [18, 3]]), "line-dasharray": [3, 1.5] },
+        },
+        {
+          id: "bridge-paths", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
+          filter: ["all", pathBridge, isPath],
+          layout: { "line-cap": "butt" },
+          paint: { "line-color": C.path, "line-width": width([[15, 0.8], [18, 1.8]]), "line-dasharray": [2, 1.6] },
+        },
+      );
+      out.push(...railLayers("bridge-", isTrue("is_bridge")));
+    } else {
+      // Zufahrt beschränkt (privat, gesperrt): gestrichelte Mittellinie auf der Fahrbahn
       out.push({
-        id: "bridge-paths", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
-        filter: ["all", kindIn("path", "other"), isTrue("is_bridge")],
-        layout: { "line-cap": "butt" },
-        paint: { "line-color": C.bridgeCasing, "line-width": width([[15, 1.2], [18, 2.6]]) },
+        id: "roads-restricted", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(16),
+        filter: ["all", ["==", get("kind"), "minor_road"], ["has", "access"], ["!", ["in", get("access"), ["literal", ["yes", "permissive", "designated", "destination"]]]], notTunnel, notTrue("is_bridge")],
+        paint: { "line-color": C.restricted, "line-width": width([[16, 1], [18, 2]]), "line-dasharray": [2, 2] },
       });
+      out.push(...railLayers("", notTrue("is_bridge")));
+      out.push(...tunnelWays());
     }
   }
-
-  // Zufahrt beschränkt (privat, gesperrt): gestrichelte Mittellinie auf der Fahrbahn
-  out.push({
-    id: "roads-restricted", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(16),
-    filter: ["all", ["==", get("kind"), "minor_road"], ["has", "access"], ["!", ["in", get("access"), ["literal", ["yes", "permissive", "designated", "destination"]]]], notTunnel],
-    paint: { "line-color": C.restricted, "line-width": width([[16, 1], [18, 2]]), "line-dasharray": [2, 2] },
-  });
-
-  // Bahn: dunkle Linie mit weißen Strichen (klassisch), Straßenbahn dünn und durchgezogen; stillgelegte Strecken nicht
-  const railBase = ["all", ["==", get("kind"), "rail"], ["!", detailIn("tram", "disused", "abandoned", "subway", "funicular")], notTunnel];
-  // Abstell-, Rangier- und Anschlussgleise (service=yard/siding/spur) dünn und ohne Striche, sonst wird ein Bahnhofsvorfeld zum Zebra
-  const mainRail = ["all", railBase, ["!", ["has", "service"]]];
-  out.push({
-    id: "rail-service", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(13),
-    filter: ["all", railBase, ["has", "service"]],
-    paint: { "line-color": C.rail, "line-opacity": 0.55, "line-width": width([[13, 0.5], [16, 1], [18, 1.6]]) },
-  });
-  out.push({
-    id: "rail", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(8),
-    filter: mainRail,
-    paint: { "line-color": C.rail, "line-width": width([[8, 0.6], [12, 1.4], [14, 2.4], [16, 3.6], [18, 5]]) },
-  });
-  out.push({
-    id: "rail-dash", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(13),
-    filter: mainRail,
-    paint: { "line-color": C.railDash, "line-width": width([[13, 0.6], [16, 1.6], [18, 2.4]]), "line-dasharray": [3, 3] },
-  });
-  out.push({
-    id: "tram", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(14),
-    filter: ["all", ["==", get("kind"), "rail"], ["==", get("kind_detail"), "tram"], notTunnel],
-    paint: { "line-color": C.tram, "line-width": width([[14, 0.8], [18, 2]]) },
-  });
   return out;
 }
 
@@ -263,12 +340,14 @@ function waterLayers(C) {
       filter: ["all", ["==", ["geometry-type"], "Polygon"], ["!", kindIn("swimming_pool", "fountain")]],
       paint: { "fill-color": C.water },
     },
-    // Gestaffelt: Flüsse und Kanäle kräftig, Bäche mittel, Gräben und Drainagen blass
-    line("water-ditch", ["ditch", "drain"], C.waterLineMinor, 15, [[15, 0.6], [18, 1.6]]),
-    line("water-stream", ["stream"], C.waterLineStream, 13, [[13, 0.8], [15, 1.8], [18, 3.5]]),
-    // Mittellinie: breite Flüsse haben zusätzlich ihre Wasserfläche, darum bei hohem Zoom nicht weiter verbreitern
-    line("water-river", ["river", "canal"], C.waterLineMajor, 9, [[9, 1], [12, 2], [14, 3], [16, 3.5], [18, 4]],
-      { "line-opacity": ["interpolate", ["linear"], ["zoom"], Z(15), 1, Z(17), 0.45] }),
+    // Drei Stufen: Flüsse und Kanäle kräftig und breit, Bäche (stream) deutlich (meist noch zum Ansaugen geeignet),
+    // Gräben und Drainagen (künstlich, kleiner) blass und gestrichelt, damit sie nicht mit Bächen verwechselt werden.
+    line("water-ditch", ["ditch", "drain"], C.waterLineMinor, 15, [[15, 0.5], [18, 1.2], [19, 1.6]], { "line-dasharray": [4, 2] }),
+    line("water-stream", ["stream"], C.waterLineStream, 13, [[13, 0.8], [15, 1.6], [18, 3], [19, 3.6]]),
+    // Mittellinie: breite Flüsse haben zusätzlich ihre Wasserfläche, darum bei hohem Zoom etwas zurücknehmen.
+    // Zwischen 13 und 16 nur langsam breiter (vorher wirkten kleine Flüsse dort wie Hauptstraßen).
+    line("water-river", ["river", "canal"], C.waterLineMajor, 9, [[9, 1.2], [12, 2.2], [13, 2.4], [14, 2.6], [15, 3], [16, 3.4], [18, 5]],
+      { "line-opacity": ["interpolate", ["linear"], ["zoom"], Z(15), 1, Z(17), 0.65] }),
     {
       id: "water-pool", type: "fill", source: SRC, "source-layer": "water", minzoom: Z(16),
       filter: ["==", get("kind"), "swimming_pool"],
@@ -408,6 +487,23 @@ function labelLayers(C, night = false) {
       "text-max-width": 8,
     },
     paint: { "text-color": C.placeLabel, ...halo(1.8) },
+  });
+  // Bahnübergänge: Andreaskreuz, ab Zoom 15. OSM hat je Gleis einen eigenen Punkt (zweigleisig: zwei Kreuze wenige Meter
+  // auseinander, bei mehreren Gleisen entsprechend mehr); die Kreuze verdrängen sich deshalb gegenseitig, pro Übergang bleibt eines. Als oberste Symbol-Ebene
+  // werden sie zuerst platziert, Beschriftungen weichen ihnen aus (icon-ignore-placement: andere dürfen darüber, sie selbst
+  // aber nicht übereinander).
+  out.push({
+    id: "level-crossings", type: "symbol", source: SRC, "source-layer": "pois", minzoom: Z(15),
+    filter: ["==", get("kind"), "level_crossing"],
+    layout: {
+      "icon-image": LEVEL_CROSSING_ICON.id,
+      "icon-size": size([[15, 0.9], [17, 1.2], [19, 1.5]]),
+      "icon-allow-overlap": false,
+      "icon-ignore-placement": false,
+      // Abstand wächst mit dem Zoom (Basis 2 = gleiche Strecke im Gelände): Punkte innerhalb von rund 15 m fallen bei jedem
+      // Zoom zu einem Kreuz zusammen, auch bei drei, vier Gleisen und bei Zoom 21 (dort liegen die Gleise ~100 px auseinander)
+      "icon-padding": ["interpolate", ["exponential", 2], ["zoom"], Z(17), 4, Z(19), 24, Z(21), 140, Z(22), 290],
+    },
   });
   return out;
 }

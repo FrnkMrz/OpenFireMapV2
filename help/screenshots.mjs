@@ -91,6 +91,8 @@ const exportSpots = {
 };
 
 const DESKTOP = { width: 1440, height: 900 };
+// Das Export-Menü ist höher als 900 px (seit dem Schalter „Gestaltung“): für sein Bild ein höheres Fenster, sonst fehlt CSV
+const DESKTOP_EXPORT = { width: 1440, height: 1000 };
 const MOBILE = { width: 390, height: 844 };
 
 const desktopSpots = {
@@ -136,11 +138,15 @@ try {
     await d.waitForTimeout(300);
 
     // Export-Menü mit Nummern
+    await d.setViewportSize(DESKTOP_EXPORT);
+    await d.waitForTimeout(800);
     await d.click('#export-btn-trigger');
     await d.waitForTimeout(600);
-    const exportClip = await clipAround(d, '#export-menu', DESKTOP, { top: 30, right: 30, bottom: 30, left: 50 });
+    const exportClip = await clipAround(d, '#export-menu', DESKTOP_EXPORT, { top: 30, right: 30, bottom: 30, left: 50 });
     result[lang].sizes.export = await shot(d, 'export', lang, exportClip);
-    result[lang].export = await measure(d, exportSpots, DESKTOP, exportClip);
+    result[lang].export = await measure(d, exportSpots, DESKTOP_EXPORT, exportClip);
+    await d.setViewportSize(DESKTOP);
+    await d.waitForTimeout(600);
 
     // Titel-Dialog (Ortsname kommt von Nominatim)
     await d.click('#png-btn');

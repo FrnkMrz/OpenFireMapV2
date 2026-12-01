@@ -28,8 +28,9 @@ Dışa aktarma menüsü.
 2. Serbest biçimi veya yatay/dikey A4’ü seçin.
 3. Haritada bir dikdörtgen çizin ya da **Use visible area** seçin.
 4. 15–18 arasında ayrıntı düzeyini seçin.
-5. PNG, PDF, GPX veya CSV biçimini seçin.
-6. Başlığı kontrol edip **Create**’e basın.
+5. PNG/PDF için **PLAN** veya **YALNIZCA HARİTA** seçin (bkz. [aşağıda](#nur-karte)).
+6. PNG, PDF, GPX veya CSV biçimini seçin.
+7. Başlığı kontrol edip **Create**’e basın.
 :::
 
 İlerleme penceresi işlemi gösterir; **Cancel Process** durdurur.
@@ -37,6 +38,10 @@ Dışa aktarma menüsü.
 ## Planın içeriği {#plan}
 
 PNG ve PDF harita alanını, başlığı, ölçeği, tarihi ve OpenStreetMap atfını içerir.
+
+## Yalnızca harita {#nur-karte}
+
+**YALNIZCA HARİTA** ile çerçeve, başlık ve alt bilgi olmadan yalnızca harita alanını alırsınız, örneğin kendi belgeleriniz için. Ölçek sol alttadır. Kaynak bilgisi (OpenStreetMap ve arka plan haritası) sağ altta küçük yazılır ve görünür kalmalıdır. PDF’te A4 biçimleri sayfanın tamamını doldurur; **Serbest** seçildiğinde sayfa görüntü boyutundadır.
 
 ## GPX ve CSV {#gpx-csv}
 
