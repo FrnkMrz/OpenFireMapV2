@@ -27,7 +27,7 @@ Das Export-Menü.
 1. **Export-Menü öffnen:** der Knopf mit dem Pfeil nach unten, oben links neben Kartenebenen.
 2. **Format-Vorlage wählen (1):** **Frei** für einen beliebigen Ausschnitt, **DIN quer** oder **DIN hoch** für das Seitenverhältnis eines DIN-Blatts.
 3. **Ausschnitt festlegen:** mit **Ausschnitt auf Karte wählen (2)** ziehst du ein Rechteck auf der Karte. **Sichtbaren Ausschnitt übernehmen (3)** nimmt den aktuellen Ausschnitt (bei DIN im passenden Seitenverhältnis). Wählst du nichts, exportiert OpenFireMap den sichtbaren Ausschnitt.
-4. **Detailgrad wählen (4):** Zoomstufe 15 bis 18. Je höher, desto mehr Details und desto größer die Datei. Für einen Straßenzug ist 18 richtig, für einen ganzen Ort eher 16.
+4. **Detailgrad wählen (4):** Zoomstufe 15 bis 18. Je höher, desto mehr Details und desto größer die Datei. Unter den Knöpfen steht, bis zu welcher Fläche die gewählte Stufe reicht: Zoom 18 am Computer bis etwa 3 × 3 km, auf Smartphone und Tablet bis etwa 1,5 × 1,5 km. Ist der Ausschnitt größer, nimmt der Export automatisch die nächstkleinere Stufe und sagt das vorher an.
 5. **Gestaltung wählen (nur PNG/PDF):** **Plan** liefert den fertigen Plan mit Rahmen und Titel, **Nur Karte** nur den Kartenausschnitt (siehe [unten](#nur-karte)).
 6. **Format anklicken:** Hydrantenplan als **PNG (5)** oder **PDF**, Hydranten als **GPX (6)** oder **CSV**.
 7. **Titel prüfen:** OpenFireMap schlägt einen Titel mit dem Ortsnamen vor. Ändere ihn bei Bedarf und klicke auf **Erstellen**. Bei **Nur Karte** bestimmt der Titel nur den Dateinamen.

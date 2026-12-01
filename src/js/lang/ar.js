@@ -63,6 +63,8 @@ export const strings = {
   loading_tiles: "جارٍ تحميل البلاطات",
   export_basemap_fallback: "تعذّر رسم خريطة OpenFireMap. تم التصدير باستخدام خريطة CARTO.",
   export_zoom_reduced: "تم التصدير بمستوى التكبير {to}: المستوى {from} كبير جدًا لهذه المنطقة (عند المستوى {from} بحد أقصى نحو {km} × {km} كم).",
+  export_zoom_limit: "التكبير {z}: حتى نحو {km} × {km} كم.",
+  export_zoom_limit_over: "هذه المنطقة أكبر وسيتم تصديرها بمستوى التكبير {to}.",
   cancel_btn: "إلغاء",
   zoom_info: "كبّر لرؤية مزيد من التفاصيل.",
   data_info: "جارٍ تحميل البيانات…",

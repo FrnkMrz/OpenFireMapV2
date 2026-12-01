@@ -63,6 +63,8 @@ export const strings = {
         loading_tiles: "加载瓦片中...",
         export_basemap_fallback: "无法绘制 OpenFireMap 地图，已改用 CARTO 地图导出。",
         export_zoom_reduced: "已使用缩放 {to} 导出：此范围使用缩放 {from} 会过大（缩放 {from} 最多约 {km} × {km} 公里）。",
+        export_zoom_limit: "缩放 {z}：最多约 {km} × {km} 公里。",
+        export_zoom_limit_over: "此范围较大，将以缩放 {to} 导出。",
         cancel_btn: "取消",
         zoom_info: "缩放",
         data_info: "数据",

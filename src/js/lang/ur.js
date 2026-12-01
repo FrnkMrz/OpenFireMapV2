@@ -63,6 +63,8 @@ export const strings = {
   loading_tiles: "ٹائل لوڈ ہو رہی ہیں",
   export_basemap_fallback: "OpenFireMap نقشہ نہیں بنایا جا سکا۔ CARTO نقشے کے ساتھ برآمد کیا گیا۔",
   export_zoom_reduced: "زوم {to} پر برآمد کیا گیا: اس علاقے کے لیے زوم {from} بہت بڑا ہوتا (زوم {from} پر زیادہ سے زیادہ تقریباً {km} × {km} کلومیٹر)۔",
+  export_zoom_limit: "زوم {z}: تقریباً {km} × {km} کلومیٹر تک۔",
+  export_zoom_limit_over: "یہ علاقہ بڑا ہے اور زوم {to} پر برآمد ہوگا۔",
   cancel_btn: "منسوخ کریں",
   zoom_info: "مزید تفصیل کے لیے زوم کریں۔",
   data_info: "ڈیٹا لوڈ ہو رہا ہے…",

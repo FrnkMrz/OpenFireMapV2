@@ -257,6 +257,7 @@ export function setExportFormat(fmt) {
     btn.setAttribute("aria-pressed", "true");
   }
   clearSelection();
+  updateZoomLimitHint();
 }
 
 /**
@@ -292,6 +293,7 @@ export function setExportLayout(mode) {
     b.classList.toggle("bg-white/5", !on);
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
+  updateZoomLimitHint();
 }
 
 /**
@@ -320,6 +322,7 @@ export function setExportZoom(zoom) {
     );
     btn.setAttribute("aria-pressed", "true");
   }
+  updateZoomLimitHint();
 }
 
 /** Leaflet-Bounds als schlichtes Rechteck (für die Größenprüfung in geometry.js) */
@@ -426,6 +429,7 @@ export function useViewAsSelection() {
   document.getElementById("selection-info").classList.remove("hidden");
   showNotification(t("area_from_view"), 3000, "success");
   noticeIfLimited(bounds);
+  updateZoomLimitHint();
 }
 
 function clearSelection() {
@@ -436,6 +440,7 @@ function clearSelection() {
   State.selection.startPoint = null;
   State.selection.finalBounds = null;
   document.getElementById("selection-info").classList.add("hidden");
+  updateZoomLimitHint();
 }
 
 /**
@@ -486,6 +491,7 @@ export function handleSelectionEvents(e, type) {
     State.map.getContainer().classList.remove("selection-mode");
     document.getElementById("selection-info").classList.remove("hidden");
     noticeIfLimited(State.selection.finalBounds);
+    updateZoomLimitHint();
   }
 }
 
@@ -756,26 +762,133 @@ const lat2tile = (lat, z) =>
   worldSize(z);
 const lon2tile = (lon, z) => ((lon + 180) / 360) * worldSize(z);
 
+/* -----------------------------------------------------------------------------
+   Bildgrenze je Browser
+   -----------------------------------------------------------------------------
+   Safari auf iPhone/iPad legt höchstens 16,7 Mio. Pixel je Canvas an (Config.exportCanvasMaxAreaPx), bei Zoom 18
+   also etwa 1,5 × 1,5 km. Am Computer schaffen Chrome, Firefox und Safari deutlich mehr. Darum wird dort einmal je
+   Sitzung gemessen, ob ein Canvas der großen Grenze (Config.exportCanvasLargeAreaPx) wirklich funktioniert.
+----------------------------------------------------------------------------- */
+let measuredCanvasArea = null;
+
+/**
+ * Legt der Browser einen Canvas side × side an und lässt sich die letzte Ecke beschreiben und lesen? Zu große Canvas
+ * liefern je nach Browser keinen Kontext, werfen einen Fehler oder bleiben leer. Der Speicher wird sofort freigegeben.
+ */
+export function canvasWorks(side, doc = globalThis.document) {
+  let c = null;
+  try {
+    c = doc.createElement("canvas");
+    c.width = side;
+    c.height = side;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return false;
+    ctx.fillStyle = "#0a141e";
+    ctx.fillRect(side - 1, side - 1, 1, 1);
+    const d = ctx.getImageData(side - 1, side - 1, 1, 1).data;
+    return d[0] === 10 && d[1] === 20 && d[2] === 30 && d[3] === 255;
+  } catch {
+    return false;
+  } finally {
+    if (c) {
+      c.width = 0;
+      c.height = 0;
+    }
+  }
+}
+
+/**
+ * Größte erlaubte Fläche des Export-Canvas in Pixeln: die große Grenze nur am Computer (Maus/Trackpad als Hauptzeiger)
+ * und nur, wenn der Browser einen solchen Canvas tatsächlich anlegt; sonst die sichere Grenze. Einmal gemessen.
+ */
+export function exportCanvasAreaLimit() {
+  if (measuredCanvasArea === null) {
+    const safe = Config.exportCanvasMaxAreaPx;
+    const large = Config.exportCanvasLargeAreaPx;
+    const desktop = !!globalThis.matchMedia?.("(pointer: fine)").matches;
+    measuredCanvasArea = large > safe && desktop && globalThis.document && canvasWorks(Math.floor(Math.sqrt(large)))
+      ? large
+      : safe;
+  }
+  return measuredCanvasArea;
+}
+
+/** Nur für Tests: Messung verwerfen. */
+export function resetExportCanvasAreaLimit() {
+  measuredCanvasArea = null;
+}
+
 /**
  * Höchste Zoomstufe ab `zoom` abwärts (bis `minZoom`), bei der das Export-Bild samt Kopf, Fuß und Format (A4) noch in
- * die Canvas-Grenze passt (Config.exportCanvasMaxAreaPx, Safari/iOS). null, wenn auch `minZoom` nicht passt.
+ * die Canvas-Grenze passt (exportCanvasAreaLimit). null, wenn auch `minZoom` nicht passt.
  * @param {{lat:number, lng:number}} nw @param {{lat:number, lng:number}} se
  */
-export function largestFittingExportZoom(nw, se, zoom, format, minZoom = 12, layout = "plan") {
+export function largestFittingExportZoom(nw, se, zoom, format, minZoom = 12, layout = "plan", maxArea = exportCanvasAreaLimit()) {
   for (let z = zoom; z >= minZoom; z--) {
     const w = (lon2tile(se.lng, z) - lon2tile(nw.lng, z)) * 256;
     const h = (lat2tile(se.lat, z) - lat2tile(nw.lat, z)) * 256;
     const { totalWidth, totalHeight } = exportCanvasLayout(w, h, format, layout);
-    if (fitsExportCanvas(totalWidth, totalHeight)) return z;
+    if (fitsExportCanvas(totalWidth, totalHeight, maxArea)) return z;
   }
   return null;
 }
 
 /** Größte quadratische Fläche (km Seitenlänge, auf 0,1 gerundet), die bei Zoom z an Breite lat in die Canvas-Grenze passt. */
-export function maxExportSideKm(zoom, lat, layout = "plan") {
-  const sidePx = Math.sqrt(Config.exportCanvasMaxAreaPx) - 2 * exportCanvasLayout(1, 1, "free", layout).margin; // Rand links und rechts
+export function maxExportSideKm(zoom, lat, layout = "plan", maxArea = exportCanvasAreaLimit()) {
+  const sidePx = Math.sqrt(maxArea) - 2 * exportCanvasLayout(1, 1, "free", layout).margin; // Rand links und rechts
   const mPerPx = (Math.cos((lat * Math.PI) / 180) * 2 * Math.PI * 6378137) / (256 * 2 ** zoom);
   return Math.floor((sidePx * mPerPx) / 100) / 10;
+}
+
+/**
+ * Zoomstufe des Bild-Exports für eine Fläche nach den aktuellen Einstellungen: gewünscht (durch die Ebene begrenzt),
+ * tatsächlich (passt in die Bildgrenze, null = gar nicht) und die größte Seitenlänge bei der gewünschten Stufe.
+ */
+function exportZoomPlan(bounds) {
+  const layerConf = Config.layers[exportLayerKey()];
+  const rasterConf = layerConf.vector ? Config.layers[layerConf.exportLayer] : layerConf;
+  const wantedZoom = exportTileZoom(exportTileZoom(State.exportZoomLevel, layerConf), rasterConf);
+  const layout = State.exportLayout === "plain" ? "plain" : "plan";
+  const fitZoom = largestFittingExportZoom(bounds.getNorthWest(), bounds.getSouthEast(), wantedZoom, State.exportFormat, 12, layout);
+  const km = Math.min(maxExportSideKm(wantedZoom, bounds.getCenter().lat, layout), Config.exportMaxSideKm);
+  return { layerConf, rasterConf, wantedZoom, fitZoom, layout, km };
+}
+
+/** Kilometer mit einer Nachkommastelle im Zahlformat der Sprache (3,1 bzw. 3.1). */
+function formatKm(km) {
+  try {
+    return new Intl.NumberFormat(getLang(), { maximumFractionDigits: 1 }).format(km);
+  } catch {
+    return String(km);
+  }
+}
+
+/**
+ * Hinweis unter den Zoom-Knöpfen: bis zu welcher Fläche die gewählte Stufe reicht und ob der aktuelle Ausschnitt
+ * (Auswahl, sonst sichtbare Karte) mit einer kleineren Stufe exportiert würde. Aufruf bei jeder Änderung von Zoom,
+ * Format, Gestaltung, Auswahl und Kartenausschnitt.
+ */
+export function updateZoomLimitHint() {
+  const el = document.getElementById("zoom-limit-hint");
+  if (!el || !State.map) return;
+  const bounds = State.selection.finalBounds || State.map.getBounds();
+  const { wantedZoom, fitZoom, km } = exportZoomPlan(bounds);
+  const kmText = formatKm(km);
+  let text = t("export_zoom_limit").replaceAll("{z}", wantedZoom).replaceAll("{km}", kmText);
+  let warn = false;
+  if (!isRectWithinKm(boundsToRect(bounds), Config.exportMaxSideKm)) {
+    text += ` ${withMaxKm(t("export_area_too_large"))}`;
+    warn = true;
+  } else if (fitZoom === null) {
+    text += ` ${t("too_large")}`;
+    warn = true;
+  } else if (fitZoom < wantedZoom) {
+    text += ` ${t("export_zoom_limit_over").replaceAll("{to}", fitZoom)}`;
+    warn = true;
+  }
+  el.textContent = text;
+  el.classList.toggle("text-amber-300", warn);
+  el.classList.toggle("text-slate-400", !warn);
 }
 
 
@@ -785,10 +898,10 @@ export function maxExportSideKm(zoom, lat, layout = "plan") {
  * Erzeugt ein Canvas mit der Karte, Overlays, Titel etc.
  * Gibt { canvas, filename, targetZoom } zurück.
  */
-export function fitsExportCanvas(width, height) {
+export function fitsExportCanvas(width, height, maxArea = exportCanvasAreaLimit()) {
   return width > 0 && height > 0
     && width <= Config.exportCanvasMaxSidePx && height <= Config.exportCanvasMaxSidePx
-    && width * height <= Config.exportCanvasMaxAreaPx;
+    && width * height <= maxArea;
 }
 
 /**
@@ -796,12 +909,12 @@ export function fitsExportCanvas(width, height) {
  * doppelte Canvas in jedem Browser sicher machbar ist, sonst 1. Grenze ist die Fläche (Safari/iOS: 16,7 Mio. Pixel)
  * und die Seitenlänge (14000 px wie beim normalen Export).
  */
-export function getExportPixelRatio(layerConf, width, height) {
+export function getExportPixelRatio(layerConf, width, height, maxArea = exportCanvasAreaLimit()) {
   // Vektor-Ebenen zeichnen in jeder Auflösung; Raster-Ebenen nur, wenn sie @2x-Kacheln anbieten
   if (!layerConf?.vector && !layerConf?.url?.includes("{r}")) return 1;
   const w = width * 2;
   const h = height * 2;
-  return fitsExportCanvas(w, h) ? 2 : 1;
+  return fitsExportCanvas(w, h, maxArea) ? 2 : 1;
 }
 
 /**
@@ -1070,22 +1183,16 @@ async function generateMapCanvas(signal) {
 
   // 2. PARAMETER
   const layerKey = exportLayerKey();
-  const layerConf = Config.layers[layerKey];
-  const isVector = !!layerConf.vector;
-  // Raster-Ebene: die gewählte; bei Vektor-Ebenen der Untergrund/Rückfall (muss dieselbe Zoomstufe können)
-  const rasterConf = isVector ? Config.layers[layerConf.exportLayer] : layerConf;
-  const wantedZoom = exportTileZoom(exportTileZoom(State.exportZoomLevel, layerConf), rasterConf);
   const bounds = State.selection.finalBounds || State.map.getBounds();
   assertExportArea(bounds);
-  // Passt das Bild bei der gewählten Zoomstufe nicht in die Canvas-Grenze (Safari/iOS), automatisch die höchste Stufe
-  // nehmen, die passt; runImageExport meldet das nach dem Download (zoomReduced)
-  const layout = State.exportLayout === "plain" ? "plain" : "plan";
-  const fitZoom = largestFittingExportZoom(bounds.getNorthWest(), bounds.getSouthEast(), wantedZoom, State.exportFormat, 12, layout);
+  // Raster-Ebene: die gewählte; bei Vektor-Ebenen der Untergrund/Rückfall (muss dieselbe Zoomstufe können).
+  // Passt das Bild bei der gewählten Zoomstufe nicht in die Canvas-Grenze (exportCanvasAreaLimit), automatisch die
+  // höchste Stufe nehmen, die passt; runImageExport meldet das nach dem Download (zoomReduced)
+  const { layerConf, rasterConf, wantedZoom, fitZoom, layout, km } = exportZoomPlan(bounds);
+  const isVector = !!layerConf.vector;
   if (fitZoom === null) throw new Error(t("too_large"));
   const targetZoom = fitZoom;
-  const zoomReduced = fitZoom < wantedZoom
-    ? { from: wantedZoom, to: fitZoom, km: maxExportSideKm(wantedZoom, bounds.getCenter().lat, layout) }
-    : null;
+  const zoomReduced = fitZoom < wantedZoom ? { from: wantedZoom, to: fitZoom, km } : null;
 
   // DATEN LADEN (Explizit für diesen Ausschnitt & Zoom)
   setStatus(t("loading_data") || "Lade Daten..."); // Fallback String falls Key fehlt
@@ -1444,21 +1551,16 @@ async function generateMapCanvas(signal) {
 // EXPORT IMPL: PNG
 // -----------------------------------------------------------
 export function exportAsPNG() {
-  return runImageExport(({ canvas, filename }) => {
+  return runImageExport(async ({ canvas, filename }) => {
     const statusEl = document.querySelector(".exporting-active");
     if (statusEl) statusEl.innerText = "Speichere PNG...";
 
-    // FIX: toBlob macht in Chrome Probleme mit dem Dateinamen (wird zu UUID).
-    // toDataURL ist synchron und blockiert kurz, aber der Dateiname bleibt erhalten.
-    const dataUrl = canvas.toDataURL("image/png");
-    if (dataUrl === "data:,") throw new Error(t("too_large"));
-
-    const link = document.createElement("a");
-    link.download = `${filename}.png`;
-    link.href = dataUrl;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    // Als Blob statt Data-URL: große Bilder (Zoom 18 über mehrere km) ergäben eine Data-URL von vielen 100 MB, die der
+    // Browser als Link nicht mehr zuverlässig herunterlädt. Den Dateinamen behält downloadExportBlob (Link im DOM,
+    // Objekt-URL erst nach einer Minute freigegeben).
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) throw new Error(t("too_large"));
+    downloadExportBlob(blob, `${filename}.png`);
   }, "Download gestartet (PNG)!");
 }
 
@@ -1534,14 +1636,14 @@ async function runImageExport(download, message) {
   try {
     const result = await generateMapCanvas(controller.signal);
     controller.signal.throwIfAborted();
-    download(result);
+    await download(result);
     toggleExportMenu();
     // Eigene Karte gewählt, aber CARTO exportiert: als Warnung zusammen mit der Download-Meldung, damit sie stehen bleibt
     // Hinweise nach dem Download (sonst überschreibt "Download gestartet" sie): kleinere Zoomstufe, Rückfall auf CARTO
     const notes = [];
     if (result.zoomReduced) {
       const z = result.zoomReduced;
-      notes.push(t("export_zoom_reduced").replaceAll("{to}", z.to).replaceAll("{from}", z.from).replaceAll("{km}", String(z.km).replace(".", getLang() === "de" ? "," : ".")));
+      notes.push(t("export_zoom_reduced").replaceAll("{to}", z.to).replaceAll("{from}", z.from).replaceAll("{km}", formatKm(z.km)));
     }
     if (result.basemapFallback) notes.push(`${t("export_basemap_fallback")} (${result.basemapFallback})`);
     if (notes.length) showNotification([message, ...notes].join(" "), 12000, 'warning');
@@ -1580,6 +1682,10 @@ export function initSelectionLogic() {
   State.map.on("mousedown", (e) => handleSelectionEvents(e, "down"));
   State.map.on("mousemove", (e) => handleSelectionEvents(e, "move"));
   State.map.on("mouseup", (e) => handleSelectionEvents(e, "up"));
+  // Hinweis zur Zoom-Grenze hängt ohne Auswahl am sichtbaren Ausschnitt: nur bei offenem Export-Menü neu rechnen
+  State.map.on("moveend", () => {
+    if (!document.getElementById("export-menu")?.classList.contains("hidden")) updateZoomLimitHint();
+  });
 
   console.log("Auswahl-Werkzeug wurde initialisiert.");
 }

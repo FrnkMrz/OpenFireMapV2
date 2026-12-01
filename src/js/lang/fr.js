@@ -63,6 +63,8 @@ export const strings = {
         loading_tiles: "Chargement des tuiles...",
         export_basemap_fallback: "Impossible de dessiner la carte OpenFireMap. Export réalisé avec la carte CARTO.",
         export_zoom_reduced: "Exporté au zoom {to} : le zoom {from} serait trop grand pour cette zone (au zoom {from}, au maximum environ {km} × {km} km).",
+        export_zoom_limit: "Zoom {z} : jusqu’à environ {km} × {km} km.",
+        export_zoom_limit_over: "Cette zone est plus grande et sera exportée au zoom {to}.",
         cancel_btn: "Annuler",
         zoom_info: "ZOOM",
         data_info: "DONNÉES",

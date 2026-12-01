@@ -63,6 +63,8 @@ export const strings = {
         loading_tiles: "Memuatkan Jubin...",
         export_basemap_fallback: "Peta OpenFireMap tidak dapat dilukis. Dieksport dengan peta CARTO.",
         export_zoom_reduced: "Dieksport pada zum {to}: zum {from} terlalu besar untuk kawasan ini (pada zum {from} paling banyak kira-kira {km} × {km} km).",
+        export_zoom_limit: "Zum {z}: sehingga kira-kira {km} × {km} km.",
+        export_zoom_limit_over: "Kawasan ini lebih besar dan akan dieksport pada zum {to}.",
         cancel_btn: "Batal",
         zoom_info: "ZOOM",
         data_info: "DATA",

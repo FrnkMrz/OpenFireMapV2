@@ -281,7 +281,12 @@ export const Config = {
    */
   exportMaxSideKm: 10,
   exportCanvasMaxSidePx: 14000,
+  // Sichere Bildgrenze für jeden Browser (Safari auf iPhone/iPad: 16,7 Mio. Pixel je Canvas). Bei Zoom 18 reicht das nur
+  // für etwa 1,5 × 1,5 km.
   exportCanvasMaxAreaPx: 4096 * 4096,
+  // Größere Grenze für Computer (Maus/Trackpad als Hauptzeiger), wenn der Browser einen Canvas dieser Größe tatsächlich
+  // anlegt (einmal gemessen, exportCanvasAreaLimit in export.js): Zoom 18 dann bis etwa 3 × 3 km. null = immer die sichere.
+  exportCanvasLargeAreaPx: 8192 * 8192,
 
   /**
    * Export „Nur Karte“ (ohne Rahmen, Kopf und Fußzeile; Quellenangabe klein im Bild, siehe drawPlainOverlay in export.js)

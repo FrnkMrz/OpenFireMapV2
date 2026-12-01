@@ -27,7 +27,7 @@ The export menu.
 1. **Open the export menu:** the button with the down arrow, at the top left next to map layers.
 2. **Choose the aspect ratio (1):** **Free** for any area, **A4 landscape** or **A4 portrait** for the proportions of an A4 sheet.
 3. **Set the area:** **Select Area on Map (2)** lets you drag a rectangle on the map. **Use visible area (3)** takes the current view (in A4 proportions if chosen). If you select nothing, OpenFireMap exports the visible view.
-4. **Choose the detail level (4):** zoom 15 to 18. Higher means more detail and a larger file. For a street, 18 is right; for a whole town, 16 is better.
+4. **Choose the detail level (4):** zoom 15 to 18. Higher means more detail and a larger file. Below the buttons you see how large an area the chosen level covers: zoom 18 reaches about 3 × 3 km on a computer and about 1.5 × 1.5 km on phones and tablets. If the area is larger, the export automatically uses the next lower level and tells you beforehand.
 5. **Choose the layout (PNG/PDF only):** **Plan** gives the finished plan with frame and title, **Map only** just the map area (see [below](#nur-karte)).
 6. **Click a format:** hydrant map as **PNG (5)** or **PDF**, hydrants as **GPX (6)** or **CSV**.
 7. **Check the title:** OpenFireMap suggests a title with the place name. Change it if needed and click **Create**. With **Map only**, the title is only used for the file name.

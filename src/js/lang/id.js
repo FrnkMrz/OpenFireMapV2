@@ -63,6 +63,8 @@ export const strings = {
   loading_tiles: "Memuat tile",
   export_basemap_fallback: "Peta OpenFireMap tidak dapat digambar. Diekspor dengan peta CARTO.",
   export_zoom_reduced: "Diekspor dengan zoom {to}: zoom {from} terlalu besar untuk area ini (pada zoom {from} paling banyak sekitar {km} × {km} km).",
+  export_zoom_limit: "Zoom {z}: hingga sekitar {km} × {km} km.",
+  export_zoom_limit_over: "Area ini lebih besar dan akan diekspor dengan zoom {to}.",
   cancel_btn: "Batal",
   zoom_info: "Perbesar untuk melihat lebih detail.",
   data_info: "Memuat data…",
