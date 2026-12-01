@@ -1551,7 +1551,7 @@ async function generateMapCanvas(signal) {
 // EXPORT IMPL: PNG
 // -----------------------------------------------------------
 export function exportAsPNG() {
-  return runImageExport(async ({ canvas, filename }) => {
+  return runImageExport(async ({ canvas, filename }, signal) => {
     const statusEl = document.querySelector(".exporting-active");
     if (statusEl) statusEl.innerText = "Speichere PNG...";
 
@@ -1559,6 +1559,8 @@ export function exportAsPNG() {
     // Browser als Link nicht mehr zuverlässig herunterlädt. Den Dateinamen behält downloadExportBlob (Link im DOM,
     // Objekt-URL erst nach einer Minute freigegeben).
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    // Abbruch während der Kodierung: nichts herunterladen (runImageExport meldet dann auch keinen Erfolg)
+    signal.throwIfAborted();
     if (!blob) throw new Error(t("too_large"));
     downloadExportBlob(blob, `${filename}.png`);
   }, "Download gestartet (PNG)!");
@@ -1636,7 +1638,8 @@ async function runImageExport(download, message) {
   try {
     const result = await generateMapCanvas(controller.signal);
     controller.signal.throwIfAborted();
-    await download(result);
+    await download(result, controller.signal);
+    controller.signal.throwIfAborted();
     toggleExportMenu();
     // Eigene Karte gewählt, aber CARTO exportiert: als Warnung zusammen mit der Download-Meldung, damit sie stehen bleibt
     // Hinweise nach dem Download (sonst überschreibt "Download gestartet" sie): kleinere Zoomstufe, Rückfall auf CARTO

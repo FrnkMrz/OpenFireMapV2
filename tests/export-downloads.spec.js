@@ -182,3 +182,26 @@ test('„Nur Karte“ lässt Rahmen und Kopf weg und schreibt die Quellenangabe 
     await expect(page.locator('#export-confirm-plain-hint')).toBeHidden();
     await expect(page.locator('#export-confirm-title')).not.toHaveAttribute('aria-describedby', /./);
 });
+
+test('Abbruch während der PNG-Kodierung lädt nichts herunter und meldet keinen Erfolg', async ({ page }) => {
+    await page.addInitScript(() => {
+        // toBlob anhalten, bis der Test den Abbruch ausgelöst hat
+        const toBlob = HTMLCanvasElement.prototype.toBlob;
+        HTMLCanvasElement.prototype.toBlob = function (cb, ...args) {
+            window.pngEncoding = true;
+            window.finishPng = () => toBlob.call(this, cb, ...args);
+        };
+    });
+    await prepare(page);
+    let downloaded = false;
+    page.on('download', () => { downloaded = true; });
+    await page.locator('#png-btn').click();
+    await page.locator('#export-confirm-title').fill('Abbruch');
+    await page.locator('#export-confirm-ok').click();
+    await page.waitForFunction(() => window.pngEncoding === true, null, { timeout: 30000 });
+    await page.evaluate(async () => (await import('/src/js/export.js')).cancelExport());
+    await page.evaluate(() => window.finishPng());
+    await page.waitForTimeout(1000);
+    expect(downloaded).toBe(false);
+    await expect(page.locator('#notification-box')).not.toContainText('Download gestartet');
+});
