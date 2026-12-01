@@ -62,7 +62,21 @@ export const COLORS = {
   halo: "#ffffff",
 };
 
-const C = COLORS;
+// Gedämpfte Nachtfarben; Rot bleibt für die Feuerwehr-Symbole reserviert.
+export const NIGHT_COLORS = {
+  earth: "#20262a", residential: "#292f33", industrial: "#30303b",
+  hospital: "#393047", hospitalLine: "#a695bd", school: "#393629", schoolLine: "#ad9b64",
+  forest: "#20372f", green: "#293a31", farmland: "#32362e", cemetery: "#304036",
+  wetland: "#263b3b", sand: "#393932", water: "#234961", waterLineMajor: "#5596bd",
+  waterLineStream: "#5085a5", waterLineMinor: "#496b7c", poolFill: "#315d76", poolLine: "#6aa1c0",
+  waterLabel: "#b3d5eb", building: "#474b4d", buildingLine: "#777d7e",
+  roadCasing: "#161b1f", bridgeCasing: "#a9b0b1", tunnelCasing: "#929b9d", tunnelFill: "#363e42", tunnelWall: "#a4aaa8",
+  minorFill: "#697174", serviceFill: "#515a5d", pedestrianFill: "#5b6262", tertiaryFill: "#807b65",
+  primaryFill: "#93845f", highwayFill: "#a0875d", path: "#939b93", track: "#b3a17a",
+  restricted: "#d2d3cb", rail: "#a8b0b1", railDash: "#30373a", tram: "#929b9e",
+  boundary: "#888f91", roadLabel: "#f1f0e9", houseNumber: "#fff5d5", placeLabel: "#eeefea",
+  subplaceLabel: "#c7cecb", poiLabel: "#e4e6e2", halo: "#171d20",
+};
 const FONT = ["Noto Sans Regular"];
 const FONT_MEDIUM = ["Noto Sans Medium"];
 const FONT_ITALIC = ["Noto Sans Italic"];
@@ -79,18 +93,19 @@ const detailIn = (...d) => ["in", get("kind_detail"), ["literal", d]];
 
 // Straßenklassen, unten nach oben; Breiten der Füllung in px je Leaflet-Zoom (überzeichnet gegenüber Protomaps).
 export const ROAD_CLASSES = [
-  { id: "service", filter: ["all", ["==", get("kind"), "minor_road"], ["==", get("kind_detail"), "service"]], fill: C.serviceFill, minzoom: 14, w: [[14, 0.6], [16, 2.5], [18, 7], [19, 11]] },
-  { id: "pedestrian", filter: ["all", ["==", get("kind"), "minor_road"], detailIn("pedestrian", "living_street")], fill: C.pedestrianFill, minzoom: 14, w: [[14, 1], [16, 4], [18, 11], [19, 16]] },
-  { id: "minor", filter: ["all", ["==", get("kind"), "minor_road"], ["!", detailIn("service", "pedestrian", "living_street")]], fill: C.minorFill, minzoom: 12, w: [[12, 0.5], [14, 1.4], [16, 5], [18, 12], [19, 18]] },
-  { id: "tertiary", filter: ["all", ["==", get("kind"), "major_road"], detailIn("tertiary", "secondary", "tertiary_link", "secondary_link")], fill: C.tertiaryFill, minzoom: 9, w: [[9, 0.6], [12, 1.4], [14, 2.8], [16, 7], [18, 15], [19, 22]] },
-  { id: "primary", filter: ["all", ["==", get("kind"), "major_road"], ["!", detailIn("tertiary", "secondary", "tertiary_link", "secondary_link")]], fill: C.primaryFill, minzoom: 7, w: [[7, 0.6], [10, 1.2], [12, 2], [14, 3.5], [16, 8.5], [18, 17], [19, 24]] },
-  { id: "highway", filter: ["==", get("kind"), "highway"], fill: C.highwayFill, minzoom: 6, w: [[6, 0.6], [9, 1.2], [12, 2.4], [14, 4], [16, 10], [18, 18], [19, 26]] },
+  { id: "service", filter: ["all", ["==", get("kind"), "minor_road"], ["==", get("kind_detail"), "service"]], fill: COLORS.serviceFill, minzoom: 14, w: [[14, 0.6], [16, 2.5], [18, 7], [19, 11]] },
+  { id: "pedestrian", filter: ["all", ["==", get("kind"), "minor_road"], detailIn("pedestrian", "living_street")], fill: COLORS.pedestrianFill, minzoom: 14, w: [[14, 1], [16, 4], [18, 11], [19, 16]] },
+  { id: "minor", filter: ["all", ["==", get("kind"), "minor_road"], ["!", detailIn("service", "pedestrian", "living_street")]], fill: COLORS.minorFill, minzoom: 12, w: [[12, 0.5], [14, 1.4], [16, 5], [18, 12], [19, 18]] },
+  { id: "tertiary", filter: ["all", ["==", get("kind"), "major_road"], detailIn("tertiary", "secondary", "tertiary_link", "secondary_link")], fill: COLORS.tertiaryFill, minzoom: 9, w: [[9, 0.6], [12, 1.4], [14, 2.8], [16, 7], [18, 15], [19, 22]] },
+  { id: "primary", filter: ["all", ["==", get("kind"), "major_road"], ["!", detailIn("tertiary", "secondary", "tertiary_link", "secondary_link")]], fill: COLORS.primaryFill, minzoom: 7, w: [[7, 0.6], [10, 1.2], [12, 2], [14, 3.5], [16, 8.5], [18, 17], [19, 24]] },
+  { id: "highway", filter: ["==", get("kind"), "highway"], fill: COLORS.highwayFill, minzoom: 6, w: [[6, 0.6], [9, 1.2], [12, 2.4], [14, 4], [16, 10], [18, 18], [19, 26]] },
 ];
 
 // Kontur: ab Zoom 14 zwei Pixel, darunter eines; Brücken deutlich breiter und dunkler.
 const casingOf = (stops, extraLow, extraHigh) => stops.map(([lz, px]) => [lz, px + (lz >= 14 ? extraHigh : extraLow)]);
 
-function roadLayers() {
+function roadLayers(C) {
+  const classes = ROAD_CLASSES.map((c) => ({ ...c, fill: C[`${c.id}Fill`] }));
   const out = [];
   const notTunnel = notTrue("is_tunnel");
   const isTrack = ["==", get("kind_detail"), "track"];
@@ -127,7 +142,7 @@ function roadLayers() {
   };
 
   // Tunnel: blass, Kontur gestrichelt, unter allem anderen
-  for (const c of ROAD_CLASSES) {
+  for (const c of classes) {
     out.push({
       id: `tunnel-casing-${c.id}`, type: "line", source: SRC, "source-layer": "roads", minzoom: Z(Math.max(c.minzoom, 13)),
       filter: ["all", c.filter, isTrue("is_tunnel")],
@@ -135,7 +150,7 @@ function roadLayers() {
       paint: { "line-color": C.tunnelCasing, "line-width": width(casingOf(c.w, 1, 2)), "line-dasharray": [2, 1.5] },
     });
   }
-  for (const c of ROAD_CLASSES) {
+  for (const c of classes) {
     out.push({
       id: `tunnel-fill-${c.id}`, type: "line", source: SRC, "source-layer": "roads", minzoom: Z(Math.max(c.minzoom, 13)),
       filter: ["all", c.filter, isTrue("is_tunnel")],
@@ -204,7 +219,7 @@ function roadLayers() {
   // Gleise unter einer Straßenbrücke und Straßen unter einer Eisenbahnbrücke. Je Durchgang erst alle Konturen, dann alle Füllungen.
   for (const [pass, bridge] of [["road", notTrue("is_bridge")], ["bridge", isTrue("is_bridge")]]) {
     const isBridge = pass === "bridge";
-    for (const c of ROAD_CLASSES) {
+    for (const c of classes) {
       // Nebenstraßen erst ab Zoom 14 mit Kontur, sonst wird die Übersicht zu dicht
       const casingMin = ["minor", "service", "pedestrian"].includes(c.id) ? Math.max(c.minzoom, 14) : c.minzoom;
       out.push({
@@ -218,7 +233,7 @@ function roadLayers() {
         },
       });
     }
-    for (const c of ROAD_CLASSES) {
+    for (const c of classes) {
       out.push({
         id: `${pass}-fill-${c.id}`, type: "line", source: SRC, "source-layer": "roads",
         minzoom: Z(isBridge ? Math.max(c.minzoom, 12) : c.minzoom),
@@ -272,7 +287,7 @@ function roadLayers() {
   return out;
 }
 
-function landLayers() {
+function landLayers(C) {
   return [
     { id: "earth", type: "fill", source: SRC, "source-layer": "earth", paint: { "fill-color": C.earth } },
     {
@@ -312,7 +327,7 @@ function landLayers() {
   ];
 }
 
-function waterLayers() {
+function waterLayers(C) {
   const line = (id, kinds, color, minzoom, w, extra = {}) => ({
     id, type: "line", source: SRC, "source-layer": "water", minzoom: Z(minzoom),
     filter: ["all", ["==", ["geometry-type"], "LineString"], kindIn(...kinds)],
@@ -341,7 +356,7 @@ function waterLayers() {
   ];
 }
 
-function buildingLayers() {
+function buildingLayers(C) {
   return [
     {
       id: "buildings", type: "fill", source: SRC, "source-layer": "buildings", minzoom: Z(15),
@@ -355,7 +370,7 @@ function buildingLayers() {
   ];
 }
 
-function boundaryLayers() {
+function boundaryLayers(C) {
   // Gemeindegrenzen zeichnet die App selbst (Pipeline); hier nur Staats- und Landesgrenzen
   return [
     {
@@ -380,7 +395,7 @@ export function poiFilter(p) {
   return plain.length ? ["any", kindIn(...plain), hinted] : hinted;
 }
 
-function labelLayers() {
+function labelLayers(C, night = false) {
   const halo = (w = 1.6) => ({ "text-halo-color": C.halo, "text-halo-width": w });
   const out = [];
 
@@ -451,7 +466,7 @@ function labelLayers() {
         "text-max-width": 9,
         "text-optional": true,
       },
-      paint: { "text-color": p.color, ...halo(1.5) },
+      paint: { "text-color": night ? C.poiLabel : p.color, ...halo(1.5) },
     });
   });
 
@@ -496,9 +511,10 @@ function labelLayers() {
 /**
  * Vollständiger Stil. Ohne Hintergrund-Ebene: außerhalb der Datei bleibt die Ebene durchsichtig und die Fremdkarte
  * darunter sichtbar (siehe map.js). Symbole (Schilder, Einbahnpfeil) liefert basemap-icons.js über map.addImage.
- * @param {{pmtilesUrl: string, glyphsUrl: string}} opts
+ * @param {{pmtilesUrl: string, glyphsUrl: string, night?: boolean}} opts
  */
-export function buildFireStyle({ pmtilesUrl, glyphsUrl }) {
+export function buildFireStyle({ pmtilesUrl, glyphsUrl, night = false }) {
+  const C = night ? NIGHT_COLORS : COLORS;
   return {
     version: 8,
     glyphs: glyphsUrl,
@@ -507,12 +523,12 @@ export function buildFireStyle({ pmtilesUrl, glyphsUrl }) {
       [SRC]: { type: "vector", url: `pmtiles://${pmtilesUrl}`, attribution: "" },
     },
     layers: [
-      ...landLayers(),
-      ...waterLayers(),
-      ...buildingLayers(),
-      ...roadLayers(),
-      ...boundaryLayers(),
-      ...labelLayers(),
+      ...landLayers(C),
+      ...waterLayers(C),
+      ...buildingLayers(C),
+      ...roadLayers(C),
+      ...boundaryLayers(C),
+      ...labelLayers(C, night),
     ],
   };
 }

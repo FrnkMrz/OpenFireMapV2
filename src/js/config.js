@@ -185,6 +185,17 @@ export const Config = {
       textAttr: "© Protomaps",
       maxZoom: 19,
     },
+    ofm_night: {
+      vector: true,
+      night: true,
+      underlay: "dark",
+      underlayAttr: '&copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>',
+      exportLayer: "voyager",
+      attr: OSM_ATTRIBUTION + ' ' +
+        '&copy; <a href="https://protomaps.com" target="_blank" rel="noopener noreferrer">Protomaps</a>',
+      textAttr: "© Protomaps",
+      maxZoom: 19,
+    },
     voyager: {
       url: `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`,
       attr:
@@ -354,6 +365,7 @@ export const Config = {
     rangeCircle: "#f97316", // Orange (100 m Radius-Kreis)
     selection: "#3b82f6", // Blau (Auswahl-Rechteck Export)
     bounds: "#333333", // Dunkelgrau (Standard)
+    boundsNight: "#b8c0bd", // Hellgrau auf der Nachtkarte
     boundsSatellite: "#ffff00", // Gelb (für Satellit)
 
     textMain: "#0f172a", // Dunkelblau (Titel im Export)

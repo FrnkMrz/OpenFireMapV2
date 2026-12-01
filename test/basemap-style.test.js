@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
-import { buildFireStyle, COLORS, ROAD_CLASSES, poiFilter } from '../src/js/basemap-style.js';
+import { buildFireStyle, COLORS, NIGHT_COLORS, ROAD_CLASSES, poiFilter } from '../src/js/basemap-style.js';
 import { POI_ICONS, ONEWAY_ICON, LEVEL_CROSSING_ICON, ICON_IDS, iconSvg } from '../src/js/basemap-icons.js';
 import { Config } from '../src/js/config.js';
 
@@ -196,5 +196,26 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
         expect(f).toContain('Pflege');
         // ohne Namenshinweis bleibt der Filter ein einfacher kind-Vergleich
         expect(poiFilter(POI_ICONS.find((p) => p.id === 'poi-hospital'))).toEqual(['in', ['get', 'kind'], ['literal', ['hospital']]]);
+    });
+});
+
+
+describe('Nachtstil der Grundkarte', () => {
+    const night = buildFireStyle({ pmtilesUrl: 'https://example.org/de.pmtiles', glyphsUrl: 'https://example.org/fonts/{fontstack}/{range}.pbf', night: true });
+    it('ist gültig und behält Geometrie, Filter und Zoomstufen des hellen Stils', () => {
+        expect(Object.keys(NIGHT_COLORS).sort()).toEqual(Object.keys(COLORS).sort());
+        expect(validateStyleMin(night).map((e) => e.message)).toEqual([]);
+        expect(night.layers.map(({ paint, ...layer }) => layer)).toEqual(style.layers.map(({ paint, ...layer }) => layer));
+        expect(night.layers.some((l) => l.type === 'background')).toBe(false);
+        expect(night.layers.find((l) => l.id === 'road-fill-minor').paint['line-color']).toBe(NIGHT_COLORS.minorFill);
+    });
+    it('hält Beschriftungen und Symbole auf dunklem Grund lesbar und reserviert Rot für Feuerwehrsymbole', () => {
+        for (const color of [NIGHT_COLORS.roadLabel, NIGHT_COLORS.houseNumber, NIGHT_COLORS.waterLabel, NIGHT_COLORS.poiLabel, NIGHT_COLORS.subplaceLabel]) {
+            expect(contrast(color, NIGHT_COLORS.halo)).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(contrast(NIGHT_COLORS.houseNumber, NIGHT_COLORS.building)).toBeGreaterThanOrEqual(4.5);
+        expect(Object.values(NIGHT_COLORS).filter(isRedLike)).toEqual([]);
+        expect(iconSvg(ONEWAY_ICON.id, true)).not.toBe(iconSvg(ONEWAY_ICON.id));
+        expect(night.layers.find((l) => l.id === 'poi-hospital').paint['text-color']).toBe(NIGHT_COLORS.poiLabel);
     });
 });

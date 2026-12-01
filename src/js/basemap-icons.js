@@ -50,10 +50,10 @@ function signSvg({ color, text, shape }) {
 }
 
 /** SVG-Text eines Symbols (für Rasterung im Browser und für Tests). */
-export function iconSvg(id) {
+export function iconSvg(id, night = false) {
   const open = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}" width="${S}" height="${S}">`;
   if (id === ONEWAY_ICON.id) {
-    return `${open}<path d="M8 40 H58 V24 L94 50 L58 76 V60 H8 Z" fill="${ONEWAY_ICON.color}" stroke="#ffffff" stroke-width="5" stroke-linejoin="round"/></svg>`;
+    return `${open}<path d="M8 40 H58 V24 L94 50 L58 76 V60 H8 Z" fill="${night ? "#e1e4dc" : ONEWAY_ICON.color}" stroke="${night ? "#202629" : "#ffffff"}" stroke-width="5" stroke-linejoin="round"/></svg>`;
   }
   if (id === LEVEL_CROSSING_ICON.id) {
     // Andreaskreuz auf weißer Scheibe mit dunklem Rand: wirkt wie ein Schild und steht auf Straße wie Gleis
@@ -71,13 +71,13 @@ export const ICON_IDS = [...POI_ICONS.map((p) => p.id), ONEWAY_ICON.id, LEVEL_CR
  * Rastert alle Symbole (nur im Browser). Liefert Map id -> { data: ImageData, pixelRatio } für map.addImage.
  * Der Einbahnpfeil ist flacher (Breite 2:1), damit er in eine Fahrbahn passt.
  */
-export async function rasterizeIcons() {
+export async function rasterizeIcons(night = false) {
   const out = new Map();
   for (const id of ICON_IDS) {
     const w = ICON_CSS_PX * ICON_PIXEL_RATIO;
     const h = id === ONEWAY_ICON.id ? Math.round(w / 2) : w;
     const img = new Image();
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg(id));
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg(id, night));
     await img.decode();
     const canvas = document.createElement("canvas");
     canvas.width = w;

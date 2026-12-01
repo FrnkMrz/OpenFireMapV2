@@ -19,12 +19,13 @@ The “Map layers” menu on a computer.
 | **Night (Dark)** | at night and in the vehicle, less glare |
 | **Satellite (Esri)** | orientation on site: buildings, driveways, vegetation |
 | **Topographic (OSM)** | terrain with contour lines, paths and water outside towns |
+| **OpenFireMap (Test)** / **OpenFireMap · Night (Test)** | Our fire-service basemap in light and dark, currently covering a rectangle around Germany |
 | **OSM (Intl)** | the familiar OpenStreetMap style |
 | **OSM (DE Style)** | OpenStreetMap in the German style |
 | **Bavaria Base** | official map of the Bavarian surveying administration, Bavaria only |
 | **Bavaria Aerial** | official aerial imagery, Bavaria only |
 
-The chosen background is kept when you share a link and is also used for the [export](../export/).
+The chosen background is kept when you share a link. For [export](../export/), both OpenFireMap test layers use the light OpenFireMap style; the standard map (Voyager) is used outside the coverage and as a fallback. Outside the basemap coverage or if it fails to load, the light test layer falls back to Voyager and the night test layer to the dark CARTO map.
 
 :::tip Finding house numbers
 At zoom levels 17 and 18, Standard and OSM show house numbers. That makes it easy to match a hydrant to an address.

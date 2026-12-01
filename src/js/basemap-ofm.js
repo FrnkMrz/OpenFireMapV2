@@ -58,17 +58,17 @@ export function loadBasemapManifest() {
   return manifestPromise;
 }
 
-let iconsPromise = null;
+const iconsPromises = new Map();
 
 /** Schilder und Einbahnpfeil einmal rastern (SVG -> ImageData), danach für jede neue Ebene wiederverwenden. */
-function loadIcons() {
-  if (!iconsPromise) iconsPromise = rasterizeIcons().catch((err) => { iconsPromise = null; throw err; });
-  return iconsPromise;
+function loadIcons(night) {
+  if (!iconsPromises.has(night)) iconsPromises.set(night, rasterizeIcons(night).catch((err) => { iconsPromises.delete(night); throw err; }));
+  return iconsPromises.get(night);
 }
 
 /** Stil der Ebene: Feuerwehr-Stil (basemap-style.js), Schriften von dieser Webseite. */
-export function buildStyle(pmtilesUrl) {
-  return buildFireStyle({ pmtilesUrl, glyphsUrl: `${location.origin}/ortsplan-fonts/{fontstack}/{range}.pbf` });
+export function buildStyle(pmtilesUrl, night = false) {
+  return buildFireStyle({ pmtilesUrl, glyphsUrl: `${location.origin}/ortsplan-fonts/{fontstack}/{range}.pbf`, night });
 }
 
 /** Meldet die Symbole bei der MapLibre-Karte an; fehlt eines trotzdem, liefert styleimagemissing es nach. */
@@ -87,14 +87,14 @@ function registerIcons(glMap, icons) {
  * Erzeugt die Leaflet-Ebene. Liefert null, wenn die Basiskarte nicht veröffentlicht ist.
  * @returns {Promise<{layer: L.Layer, manifest: object, bounds: object|null}|null>}
  */
-export async function createOfmBasemapLayer(options = {}) {
+export async function createOfmBasemapLayer(options = {}, night = false) {
   const manifest = await loadBasemapManifest();
   if (!manifest) return null;
   const url = `${Config.pipeline.url}/${manifest.file}`;
   const bounds = await readBounds(url);
-  const style = buildStyle(url);
+  const style = buildStyle(url, night);
   // Ohne Symbole zeichnet die Karte trotzdem (nur ohne Schilder und Pfeile)
-  const icons = await loadIcons().catch(() => null);
+  const icons = await loadIcons(night).catch(() => null);
   const layer = window.L.maplibreGL({ style, interactive: false, ...options });
   if (icons) layer.once("add", () => registerIcons(layer.getMaplibreMap(), icons));
   return { layer, manifest, bounds };

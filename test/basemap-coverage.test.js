@@ -32,5 +32,6 @@ describe('needsUnderlay (Ebene OpenFireMap)', () => {
     expect(Config.layers[conf.underlay]?.url).toBeTruthy();
     expect(Config.layers[conf.exportLayer]?.url).toBeTruthy();
     expect(conf.underlayAttr).toContain('CARTO');
+    expect(Config.layers.ofm_night).toMatchObject({ vector: true, night: true, underlay: 'dark', exportLayer: 'voyager' });
   });
 });

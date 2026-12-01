@@ -814,7 +814,7 @@ async function setVectorBaseLayer(key, conf) {
             pane.style.zIndex = '250'; // über tilePane (200), unter Grenzen/Markern (overlayPane 400)
             pane.style.pointerEvents = 'none';
         }
-        created = await mod.createOfmBasemapLayer({ pane: 'ofmVector', ofmAttribution: conf.attr });
+        created = await mod.createOfmBasemapLayer({ pane: 'ofmVector', ofmAttribution: conf.attr }, conf.night === true);
     } catch (err) {
         console.warn('[basemap] OpenFireMap-Ebene nicht geladen:', err);
     }
@@ -902,7 +902,7 @@ function finishBaseLayerSwitch(key) {
     // Boundaries aktualisieren (Farbe je nach Hintergrund)
     // Gelb für Satellit, Dunkelgrau für alles andere
     const isSat = (key === 'satellite');
-    const boundsColor = isSat ? Config.colors.boundsSatellite : Config.colors.bounds;
+    const boundsColor = isSat ? Config.colors.boundsSatellite : key === 'ofm_night' ? Config.colors.boundsNight : Config.colors.bounds;
     const boundsWeight = isSat ? 3 : 1;
 
     State.boundaryLayer.eachLayer(layer => {
@@ -1566,7 +1566,7 @@ export function renderBoundaries(elements, zoom) {
     if (!Array.isArray(elements) || elements.length === 0 || zoom < 14) return;
 
     const isSat = (State.activeLayerKey === 'satellite');
-    const bColor = isSat ? Config.colors.boundsSatellite : Config.colors.bounds;
+    const bColor = isSat ? Config.colors.boundsSatellite : State.activeLayerKey === 'ofm_night' ? Config.colors.boundsNight : Config.colors.bounds;
     const bWeight = isSat ? 3 : 1;
 
     for (const el of elements) {
