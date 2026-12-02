@@ -15,10 +15,12 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const imgDir = join(root, 'public', 'help', 'img');
 mkdirSync(imgDir, { recursive: true });
 
-// Fester Ort: Nürnberger Altstadt, Zoom 17 (Symbole sichtbar), Hintergrund Standard (Voyager)
+// Fester Ort: Nürnberger Altstadt, Zoom 17 (Symbole sichtbar), Hintergrund OpenFireMap (Standard in DACHLiLu)
 const BASE = process.env.HELP_SHOTS_URL || 'https://openfiremap.org/';
-const HASH = '#17/49.45280/11.07700/voyager';
-const LANGS = listHelpLanguages(root);
+const BASEMAP = 'ofm';
+const HASH = `#17/49.45280/11.07700/${BASEMAP}`;
+// HELP_SHOTS_LANGS=de,en nimmt nur diese Sprachen auf (zum Probieren; shots.json enthält dann nur sie)
+const LANGS = process.env.HELP_SHOTS_LANGS ? process.env.HELP_SHOTS_LANGS.split(',') : listHelpLanguages(root);
 
 // Ankerpunkt eines Hotspots relativ zum Element: below = unter der Mitte, right = rechts innen, left = links oben
 function anchor(box, where) {
@@ -60,6 +62,12 @@ async function pickMarker(page, viewport) {
 
 async function settle(page) {
   await page.waitForFunction(() => document.querySelectorAll('.leaflet-marker-icon').length > 30, null, { timeout: 60000 });
+  // Vektor-Grundkarte (MapLibre): warten, bis alle Kacheln gezeichnet sind
+  await page.waitForFunction(() => {
+    const layers = Object.values(window.State?.map?._layers || {});
+    const gl = layers.find((l) => l.getMaplibreMap)?.getMaplibreMap();
+    return gl ? gl.loaded() && gl.areTilesLoaded() : layers.some((l) => l._url);
+  }, null, { timeout: 60000, polling: 250 });
   await page.waitForTimeout(3000);
 }
 
@@ -116,7 +124,8 @@ const mobileSpots = {
 };
 
 const result = {};
-const browser = await chromium.launch();
+// Software-WebGL für die Vektor-Grundkarte im Headless-Browser
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
   for (const lang of LANGS) {
     const url = `${BASE}?lang=${lang}${HASH}`;
@@ -164,7 +173,7 @@ try {
     await d.keyboard.press('Escape');
 
     // Hydrant mit Details und 100-m-Kreis (Zoom 18)
-    await d.goto(`${BASE}?lang=${lang}#18/49.45280/11.07700/voyager`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await d.goto(`${BASE}?lang=${lang}#18/49.45280/11.07700/${BASEMAP}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await settle(d);
     const m18 = await pickMarker(d, DESKTOP);
     await m18.click();
