@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { isDeEnOnlyKey } from "./i18n-scope.mjs";
 
 const root = process.cwd();
 const langDir = path.join(root, "src", "js", "lang");
@@ -61,6 +62,9 @@ if (missingInFallback.length) {
   console.log(`✅ Fallback '${FALLBACK}' covers all keys from '${MASTER}'.`);
 }
 
+const deEnOnly = [...masterKeys].filter(isDeEnOnlyKey);
+console.log(`ℹ️  ${deEnOnly.length} keys of the overlay page (/overlay/) are DE/EN only and not checked in other languages.`);
+
 // Check all other languages
 for (const f of files.sort()) {
   const lang = f.replace(".js", "");
@@ -69,7 +73,9 @@ for (const f of files.sort()) {
   const obj = loadLang(path.join(langDir, f));
   const keys = flatten(obj);
 
-  const missing = [...masterKeys].filter(k => !keys.has(k));
+  // Schlüssel der Overlay-Seite (nur DE/EN, siehe i18n-scope.mjs) zählen nicht als fehlend
+  const missing = [...masterKeys].filter(k => !keys.has(k) && !isDeEnOnlyKey(k));
+  if (missing.length) process.exitCode = 1;
   const extra = [...keys].filter(k => !masterKeys.has(k));
 
   console.log(`\nLanguage: ${lang}`);
@@ -91,6 +97,7 @@ for (const f of files.sort()) {
   // unübersetzte Strings. Treffer können legitim sein (z. B. "Source" im Französischen, Markennamen).
   const copies = Object.keys(fallbackObj).filter(k =>
     typeof fallbackObj[k] === "string" &&
+    !isDeEnOnlyKey(k) &&
     obj[k] === fallbackObj[k] &&
     /[A-Za-z]{4,}/.test(fallbackObj[k])
   );

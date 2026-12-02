@@ -74,6 +74,31 @@ describe('i18n.js', () => {
         });
     });
 
+    describe('Seiten mit begrenzten Sprachen (initI18n({ only }))', () => {
+        afterEach(() => {
+            window.history.replaceState(null, '', '/');
+        });
+
+        it('zeigt eine nicht angebotene Sprache auf Englisch und behält die gespeicherte Wahl', async () => {
+            localStorage.setItem('ofm_lang', 'ru');
+            await i18n.initI18n({ only: ['de', 'en'] });
+            expect(i18n.getLang()).toBe('en');
+            expect(localStorage.getItem('ofm_lang')).toBe('ru');
+        });
+
+        it('lässt eine angebotene Sprache unverändert', async () => {
+            window.history.replaceState(null, '', '/?lang=de');
+            await i18n.initI18n({ only: ['de', 'en'] });
+            expect(i18n.getLang()).toBe('de');
+        });
+
+        it('ohne Begrenzung gilt weiter die gespeicherte Sprache', async () => {
+            localStorage.setItem('ofm_lang', 'ru');
+            await i18n.initI18n();
+            expect(i18n.getLang()).toBe('ru');
+        });
+    });
+
     it('wendet einen Sprachwechsel auch bei gesperrtem Speicher an', async () => {
         vi.stubGlobal('localStorage', {
             setItem() { throw new DOMException('Speicher gesperrt', 'SecurityError'); },

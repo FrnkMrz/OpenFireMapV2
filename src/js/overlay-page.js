@@ -327,8 +327,12 @@ $('download-zip').addEventListener('click', async () => {
 });
   $('cancel-download').addEventListener('click', () => downloadController?.abort());
 
+// Die Overlay-Seite richtet sich an Einbinder im DACHLiLu-Raum und gibt es nur auf Deutsch und Englisch
+// (Texte ändern sich mit dem Pilotbetrieb, der Leitfaden ist deutsch). Andere Sprachen sehen Englisch.
+const OVERLAY_LANGUAGES = ['de', 'en'];
+
 async function setupLanguage() {
-  await initI18n();
+  await initI18n({ only: OVERLAY_LANGUAGES });
   updatePageLanguage();
   const select = $('overlay-language');
   select.value = getLang();

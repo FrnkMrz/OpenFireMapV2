@@ -46,7 +46,7 @@ ortsplan/index.html, ortsplan/blatt/index.html  # Ortsplan-Seiten (weitere Vite-
 public/         # Static assets served as-is (sw.js, manifest.json, favicons, vendor assets)
 index.html      # Single page entry point (Vite root)
 scripts/
-  i18n-check.mjs  # i18n completeness checker
+  i18n-check.mjs  # i18n completeness checker (fails on missing keys; /overlay/ keys are DE/EN only, see i18n-scope.mjs)
 docs/           # Build output → deployed to GitHub Pages
 test/           # Vitest unit tests (*.test.js)
 tests/          # Playwright e2e tests (*.spec.js)

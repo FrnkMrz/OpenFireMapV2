@@ -77,13 +77,16 @@ async function loadLangDict(code) {
 
 /**
  * Initialisiert i18n. Muss einmal beim App-Start laufen.
+ * @param {{ only?: string[] }} [options] only: Seite gibt es nur in diesen Sprachen (z. B. /overlay/ nur
+ *   Deutsch und Englisch); jede andere gewählte Sprache zeigt dort Englisch, ohne die Wahl zu überschreiben.
  */
-export async function initI18n() {
+export async function initI18n({ only } = {}) {
   // Fallback immer laden (damit t() immer etwas liefern kann)
   fallbackDict = await loadLangDict(FALLBACK_LANG);
 
   // Zielsprache bestimmen
-  const detected = detectLangCode();
+  let detected = detectLangCode();
+  if (Array.isArray(only) && !only.includes(normalizeLang(detected))) detected = FALLBACK_LANG;
   requestedLang = normalizeLang(detected);
   const detectedDict = await loadLangDict(detected);
 
