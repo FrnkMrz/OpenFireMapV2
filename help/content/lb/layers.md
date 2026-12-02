@@ -12,7 +12,7 @@ De Menü „Kaarteschichten“ um Computer.
 :::
 | Hannergrond | Gutt fir |
 |---|---|
-| OpenFireMap / OpenFireMap · Nuecht | eegen Pompjeeskaart, hell an donkel, Däitschland an Ëmgéigend |
+| OpenFireMap / OpenFireMap · Nuecht | eegen Pompjeeskaart, hell an donkel, Däitschland, Éisträich, Schwäiz, Liechtenstein, Lëtzebuerg an Ëmgéigend |
 | Voyager (CARTO) | Alldag, Hausnummeren ab Zoom 17 |
 | Drock (Light) | Drécken, hell a kloer Symboler |
 | Nuecht (Dark) | Nuets, manner Blendung |

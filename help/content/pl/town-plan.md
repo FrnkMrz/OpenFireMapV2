@@ -12,7 +12,7 @@ Wydrukowany plan działa bez sieci i baterii. Przydaje się w remizie, w pojeźd
 
 ## Wymagania {#voraussetzungen}
 
-Plan jest dostępny na komputerze i obecnie obejmuje Niemcy. Otwórz narzędzie, przesuń i przybliż mapę do miasta, a następnie narysuj ramkę.
+Plan jest dostępny na komputerze i obejmuje Niemcy, Austrię, Szwajcarię, Liechtenstein i Luksemburg. Otwórz narzędzie, przesuń i przybliż mapę do miasta, a następnie narysuj ramkę.
 
 :::note Interfejs po niemiecku
 Asystent jest obecnie dostępny po niemiecku. Poniżej objaśniono niemieckie etykiety. Ustawienia przeglądarka zapamięta na później.

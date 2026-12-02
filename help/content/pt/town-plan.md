@@ -12,7 +12,7 @@ Uma planta impressa funciona sem rede nem bateria. É útil no quartel, em veíc
 
 ## O que precisa {#voraussetzungen}
 
-A planta só está disponível no computador e abrange atualmente a Alemanha. Abra a ferramenta, desloque e aproxime o mapa até à cidade e desenhe a moldura.
+A planta só está disponível no computador e abrange a Alemanha, a Áustria, a Suíça, o Liechtenstein e o Luxemburgo. Abra a ferramenta, desloque e aproxime o mapa até à cidade e desenhe a moldura.
 
 :::note Interface em alemão
 O assistente está atualmente apenas em alemão. As etiquetas alemãs são explicadas abaixo. O navegador guarda as definições.

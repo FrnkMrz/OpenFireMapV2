@@ -74,7 +74,7 @@ Höchstens 10 × 10 Kilometer. Ziehst du ein größeres Rechteck, begrenzt OpenF
 
 ### Was ist der Unterschied zwischen Export und Ortsplan? {#unterschied}
 
-Der [Export](../export/) macht schnell ein Bild oder PDF des Ausschnitts oder eine Punktliste (GPX, CSV). Der [Ortsplan](../town-plan/) ist ein gestaltetes Blatt in A4 bis A1 mit festem Maßstab, Planquadraten, Legende und Straßenverzeichnis, zurzeit für Orte in Deutschland.
+Der [Export](../export/) macht schnell ein Bild oder PDF des Ausschnitts oder eine Punktliste (GPX, CSV). Der [Ortsplan](../town-plan/) ist ein gestaltetes Blatt in A4 bis A1 mit festem Maßstab, Planquadraten, Legende und Straßenverzeichnis, für Orte in Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg.
 
 ### Der gedruckte Plan hat nicht den richtigen Maßstab. {#massstab}
 

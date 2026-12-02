@@ -20,7 +20,7 @@ Berbeza daripada [eksport](../export/), pelan bandar mempunyai skala tetap, peta
 ## Keperluan {#voraussetzungen}
 
 - **Komputer** dengan pelayar terkini. Pelan bandar disekat pada telefon pintar kerana bingkai dan pratonton memerlukan skrin besar.
-- **Kawasan di Jerman.** Peta asas pelan bandar kini meliputi Jerman. Di luar kawasan itu, pembantu melaporkan bahawa bingkai tidak berada dalam kawasan data.
+- **Kawasan di Jerman, Austria, Switzerland, Liechtenstein atau Luxembourg.** Peta asas pelan bandar meliputi lima negara ini. Di luar kawasan itu, pembantu melaporkan bahawa bingkai tidak berada dalam kawasan data.
 
 Mulakan pelan di **[openfiremap.org/ortsplan](/ortsplan/)**. Pembantu belum mempunyai carian tempat: gerakkan dan zum peta ke bandar anda, kemudian lukis bingkai.
 

@@ -20,7 +20,7 @@ I motsetning til [eksporten](../export/) har bykartet fast målestokk, rutenett 
 ## Dette trenger du {#voraussetzungen}
 
 - **En datamaskin** med oppdatert nettleser. Bykartet er sperret på smarttelefon fordi ramme og forhåndsvisning trenger stor skjerm.
-- **Et område i Tyskland.** Grunnkartet for bykartet dekker foreløpig Tyskland. Utenfor dette området sier veiviseren fra at rammen ligger utenfor datadekningen.
+- **Et område i Tyskland, Østerrike, Sveits, Liechtenstein eller Luxembourg.** Grunnkartet for bykartet dekker disse fem landene. Utenfor dette området sier veiviseren fra at rammen ligger utenfor datadekningen.
 
 Start bykartet på **[openfiremap.org/ortsplan](/ortsplan/)**. Veiviseren har ikke stedsøk ennå: flytt og zoom kartet til byen din, og tegn deretter rammen.
 

@@ -1,6 +1,6 @@
-// Eigene Basiskarte "OpenFireMap": Protomaps-Vektorkarte Deutschland (Feuerwehr-Stil, basemap-style.js) aus der Pipeline-Domain, gezeichnet mit MapLibre
+// Eigene Basiskarte "OpenFireMap": Protomaps-Vektorkarte DACHLiLu (Feuerwehr-Stil, basemap-style.js) aus der Pipeline-Domain, gezeichnet mit MapLibre
 // als Leaflet-Ebene. Wird erst beim Wählen der Ebene nachgeladen (MapLibre ist groß, das Hauptbundle bleibt schlank).
-// Die Datei ist ein Rechteck um Deutschland (Bereich steht im PMTiles-Kopf); außerhalb fehlen Kacheln, dort ist die
+// Die Datei ist ein Rechteck um DACHLiLu plus Rand (Bereich steht im PMTiles-Kopf); außerhalb fehlen Kacheln, dort ist die
 // Ebene durchsichtig und eine CARTO-Ebene darunter scheint durch (siehe map.js, needsUnderlay). Datenquelle wie beim Ortsplan: Zeigerdatei Config.ortsplan.basemapManifest.
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";

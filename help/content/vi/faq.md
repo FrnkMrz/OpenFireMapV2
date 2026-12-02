@@ -74,7 +74,7 @@ Tối đa 10 × 10 km. Nếu kéo khung lớn hơn, OpenFireMap giới hạn l�
 
 ### Xuất khác bản đồ thành phố như thế nào? {#unterschied}
 
-[Xuất](../export/) nhanh chóng tạo ảnh, PDF hoặc danh sách điểm (GPX, CSV). [Bản đồ thành phố](../town-plan/) là trang thiết kế khổ A4 đến A1 với tỷ lệ cố định, lưới, chú giải và mục lục đường phố; hiện dành cho địa điểm ở Đức.
+[Xuất](../export/) nhanh chóng tạo ảnh, PDF hoặc danh sách điểm (GPX, CSV). [Bản đồ thành phố](../town-plan/) là trang thiết kế khổ A4 đến A1 với tỷ lệ cố định, lưới, chú giải và mục lục đường phố; dành cho địa điểm ở Đức, Áo, Thụy Sĩ, Liechtenstein và Luxembourg.
 
 ### Bản in sai tỷ lệ. {#massstab}
 

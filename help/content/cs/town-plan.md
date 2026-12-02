@@ -20,7 +20,7 @@ Na rozdíl od [exportu](../export/) má plán města pevné měřítko, mřížk
 ## Co budete potřebovat {#voraussetzungen}
 
 - **Počítač** s aktuálním prohlížečem. Plán města je na smartphonech blokován, protože rámeček i náhled potřebují velkou obrazovku.
-- **Oblast v Německu.** Základní mapa plánu města aktuálně pokrývá Německo. Mimo něj asistent oznámí, že rámeček neleží v oblasti dat.
+- **Oblast v Německu, Rakousku, Švýcarsku, Lichtenštejnsku nebo Lucembursku.** Základní mapa plánu města pokrývá těchto pět zemí. Mimo něj asistent oznámí, že rámeček neleží v oblasti dat.
 
 Začněte na **[openfiremap.org/ortsplan](/ortsplan/)**. Asistent zatím nemá vyhledávání míst: posuňte a přibližte mapu na své město a potom vytáhněte rámeček.
 

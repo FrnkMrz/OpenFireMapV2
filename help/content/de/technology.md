@@ -120,7 +120,7 @@ Die vorbereiteten Kacheln entstehen in einer automatischen Pipeline des Projekts
 |---|---|
 | DACHLiLu | eine gemeinsame Datei |
 | 40 Länder Europas, Japan, Taiwan, Malaysia-Singapur-Brunei | eine Datei je Land, mit Zeitstempel im Namen |
-| Ortsplan-Basiskarte (Deutschland) | eigene Datei, mit [Planetiler](https://github.com/onthegomap/planetiler) gebaut |
+| Basiskarte OpenFireMap und Ortsplan (DACHLiLu) | eigene Datei, mit [Planetiler](https://github.com/onthegomap/planetiler) gebaut |
 
 Wie aktuell die Daten in welchem Gebiet sind, steht unter [Daten & Aktualität](../data/#aktualitaet).
 

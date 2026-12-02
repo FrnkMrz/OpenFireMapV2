@@ -20,7 +20,7 @@ Till skillnad från [exporten](../export/) har stadsplanen fast skala, rutnät m
 ## Vad du behöver {#voraussetzungen}
 
 - **En dator** med aktuell webbläsare. Stadsplanen är blockerad på mobil eftersom ramen och förhandsvisningen behöver stor skärm.
-- **Ett område i Tyskland.** Stadsplanens baskarta täcker för närvarande Tyskland. Utanför området meddelar assistenten att ramen ligger utanför datatäckningen.
+- **Ett område i Tyskland, Österrike, Schweiz, Liechtenstein eller Luxemburg.** Stadsplanens baskarta täcker dessa fem länder. Utanför området meddelar assistenten att ramen ligger utanför datatäckningen.
 
 Starta stadsplanen på **[openfiremap.org/ortsplan](/ortsplan/)**. Assistenten har ännu ingen ortssökning: flytta och zooma kartan till din stad och rita sedan ramen.
 

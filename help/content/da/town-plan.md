@@ -12,7 +12,7 @@ Et trykt bykort kan bruges uden netværk eller batteri. Det er nyttigt til opsla
 
 ## Forudsætninger {#voraussetzungen}
 
-Byplanen kræver en computer og dækker aktuelt steder i Tyskland. Åbn værktøjet, flyt og zoom kortet til byen, og tegn derefter rammen.
+Byplanen kræver en computer og dækker steder i Tyskland, Østrig, Schweiz, Liechtenstein og Luxembourg. Åbn værktøjet, flyt og zoom kortet til byen, og tegn derefter rammen.
 
 ## Trin 1: område og format {#schritt-1}
 

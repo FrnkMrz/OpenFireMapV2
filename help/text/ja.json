@@ -115,7 +115,7 @@
   "plan.s3_title": "配置",
   "plan.s3_text": "タイトル、凡例、索引を配置し、PDFまたはPNGで保存します。",
   "plan.chip_desktop": "パソコンで利用",
-  "plan.chip_germany": "ドイツの基図",
+  "plan.chip_germany": "基図：DE・AT・CH・LI・LU",
   "plan.chip_formats": "PDFとPNG",
   "plan.cta": "市街図を作成",
   "contrib.eyebrow": "参加する",

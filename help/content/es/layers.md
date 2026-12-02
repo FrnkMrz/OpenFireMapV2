@@ -14,7 +14,7 @@ Menú “Map layers” en un ordenador.
 
 | Fondo | Útil para |
 |---|---|
-| **OpenFireMap** / **OpenFireMap · Noche** | mapa propio para bomberos, claro y oscuro, Alemania y alrededores |
+| **OpenFireMap** / **OpenFireMap · Noche** | mapa propio para bomberos, claro y oscuro, Alemania, Austria, Suiza, Liechtenstein, Luxemburgo y alrededores |
 | **Voyager (CARTO)** | uso diario y calles claras |
 | **Impresión (Light)** | imprimir; los símbolos destacan |
 | **Noche (Dark)** | menos deslumbramiento |

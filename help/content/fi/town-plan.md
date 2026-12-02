@@ -20,7 +20,7 @@ Toisin kuin [viennissä](../export/), kaupunkikartassa on vakioitu mittakaava, r
 ## Mitä tarvitset? {#voraussetzungen}
 
 - **Tietokoneen** ja ajantasaisen selaimen. Kaupunkikartta ei toimi puhelimella, koska rajaus ja esikatselu tarvitsevat suuren näytön.
-- **Saksassa sijaitsevan alueen.** Kaupunkikartan pohjakartta kattaa tällä hetkellä Saksan. Sen ulkopuolella avustaja ilmoittaa, ettei rajaus kuulu tietojen kattamaan alueeseen.
+- **Alueen Saksassa, Itävallassa, Sveitsissä, Liechtensteinissa tai Luxemburgissa.** Kaupunkikartan pohjakartta kattaa nämä viisi maata. Sen ulkopuolella avustaja ilmoittaa, ettei rajaus kuulu tietojen kattamaan alueeseen.
 
 Käynnistä kaupunkikartta osoitteessa **[openfiremap.org/ortsplan](/ortsplan/)**. Avustajassa ei vielä ole paikkahakua: siirry kartalla kaupunkisi kohdalle, zoomaa ja piirrä rajaus.
 

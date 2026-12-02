@@ -74,7 +74,7 @@ At most 10 × 10 kilometres. If you drag a larger rectangle, OpenFireMap limits 
 
 ### What is the difference between export and town plan? {#unterschied}
 
-The [export](../export/) quickly creates an image or PDF of the area or a list of points (GPX, CSV). The [town plan](../town-plan/) is a designed sheet from A4 to A1 with a fixed scale, grid squares, legend and street index, currently for places in Germany.
+The [export](../export/) quickly creates an image or PDF of the area or a list of points (GPX, CSV). The [town plan](../town-plan/) is a designed sheet from A4 to A1 with a fixed scale, grid squares, legend and street index, for places in Germany, Austria, Switzerland, Liechtenstein and Luxembourg.
 
 ### The printed plan does not have the right scale. {#massstab}
 

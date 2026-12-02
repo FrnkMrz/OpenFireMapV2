@@ -42,7 +42,7 @@ D'Auswiel brauch groussen Ecran a Späicher; nëmmen um Computer verfügbar.
 ### Wéi grouss däerf den Export sinn? {#export-groesse}
 Maximal 10 × 10 km. Fir e groussen Uertsplang de [Uertsplang-Tool](../town-plan/) benotzen.
 ### Ënnerscheed tëschent Export an Uertsplang? {#unterschied}
-[Export](../export/) mécht séier Bild, PDF oder Lëscht. [Uertsplang](../town-plan/) huet feste Moossstaf, Gitter, Legend an Index; aktuell fir Däitschland.
+[Export](../export/) mécht séier Bild, PDF oder Lëscht. [Uertsplang](../town-plan/) huet feste Moossstaf, Gitter, Legend an Index; fir Däitschland, Éisträich, d’Schwäiz, Liechtenstein a Lëtzebuerg.
 ### Moossstaf beim Drécken falsch? {#massstab}
 PDF mat 100% oder „Tatsächlech Gréisst“ drécken, net „Un d'Säit upassen“.
 ### Fir Pompjeesbrigade drécken? {#drucken}

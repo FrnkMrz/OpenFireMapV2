@@ -12,7 +12,7 @@ order: 3
 :::
 | 背景 | 用途 |
 |---|---|
-| OpenFireMap / OpenFireMap · 夜间 | 我们自己的消防底图，浅色和深色，覆盖德国及周边地区 |
+| OpenFireMap / OpenFireMap · 夜间 | 我们自己的消防底图，浅色和深色，覆盖德国、奥地利、瑞士、列支敦士登、卢森堡及周边地区 |
 | Voyager (CARTO) | 日常使用、门牌号 |
 | 打印（Light） | 适合打印，符号醒目 |
 | 夜间（Dark） | 减少夜间眩光 |

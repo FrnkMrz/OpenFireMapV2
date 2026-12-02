@@ -74,7 +74,7 @@ Högst 10 × 10 kilometer. Om du drar en större rektangel begränsar OpenFireMa
 
 ### Vad är skillnaden mellan export och stadsplan? {#unterschied}
 
-[Exporten](../export/) skapar snabbt en bild eller PDF av området eller en lista med punkter (GPX, CSV). [Stadsplanen](../town-plan/) är ett formgivet ark från A4 till A1 med fast skala, rutor, teckenförklaring och gateregister, för närvarande för platser i Tyskland.
+[Exporten](../export/) skapar snabbt en bild eller PDF av området eller en lista med punkter (GPX, CSV). [Stadsplanen](../town-plan/) är ett formgivet ark från A4 till A1 med fast skala, rutor, teckenförklaring och gateregister, för platser i Tyskland, Österrike, Schweiz, Liechtenstein och Luxemburg.
 
 ### Den utskrivna planen har fel skala. {#massstab}
 

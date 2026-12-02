@@ -14,7 +14,7 @@ Tietokoneen ”Karttatasot”-valikko.
 
 | Tausta | Käyttö |
 |---|---|
-| **OpenFireMap** / **OpenFireMap · Yö** | oma pelastustoimen kartta, vaalea ja tumma, Saksa ja lähialueet |
+| **OpenFireMap** / **OpenFireMap · Yö** | oma pelastustoimen kartta, vaalea ja tumma, Saksa, Itävalta, Sveitsi, Liechtenstein, Luxemburg ja lähialueet |
 | **Voyager (CARTO)** | päivittäiseen käyttöön: selkeät kadut, talonumerot zoomaustasolta 17 |
 | **Tulostus (Light)** | tulostukseen ja vientiin: vaalea tausta korostaa symboleja |
 | **Yö (Dark)** | yöllä ja ajoneuvossa, vähemmän häikäisyä |

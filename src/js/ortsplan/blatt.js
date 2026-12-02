@@ -276,7 +276,7 @@ async function coverageWarning() {
     const inside = b.getWest() >= h.minLon && b.getEast() <= h.maxLon && b.getSouth() >= h.minLat && b.getNorth() <= h.maxLat;
     if (inside) return "";
     const f = (v) => v.toFixed(3).replace(".", ",");
-    return `Achtung: Der Ausschnitt liegt außerhalb der geladenen Kartendaten (${f(h.minLon)}–${f(h.maxLon)} °E, ${f(h.minLat)}–${f(h.maxLat)} °N). ${SRC.dev ? "Daten für diesen Ort holen: node tools/ortsplan-spike/extract-area.mjs (siehe README)." : "Bitte einen Ausschnitt in Deutschland wählen."}`;
+    return `Achtung: Der Ausschnitt liegt außerhalb der geladenen Kartendaten (${f(h.minLon)}–${f(h.maxLon)} °E, ${f(h.minLat)}–${f(h.maxLat)} °N). ${SRC.dev ? "Daten für diesen Ort holen: node tools/ortsplan-spike/extract-area.mjs (siehe README)." : "Bitte einen Ausschnitt in Deutschland, Österreich, der Schweiz, Liechtenstein oder Luxemburg wählen."}`;
   } catch {
     return "";
   }

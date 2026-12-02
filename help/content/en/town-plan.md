@@ -20,7 +20,7 @@ Unlike the [export](../export/), the town plan has a fixed scale, a grid with sq
 ## What you need {#voraussetzungen}
 
 - **A computer** with a current browser. The town plan is blocked on smartphones because the frame and preview need a large screen.
-- **An area in Germany.** The base map of the town plan currently covers Germany. Outside it, the assistant reports that the frame is not within the data area.
+- **An area in Germany, Austria, Switzerland, Liechtenstein or Luxembourg.** The base map of the town plan covers these five countries plus a strip of the neighbouring countries. Outside it, the assistant reports that the frame is not within the data area.
 
 Start the town plan at **[openfiremap.org/ortsplan](/ortsplan/)**. The assistant has no place search yet: pan and zoom the map to your town, then draw the frame.
 

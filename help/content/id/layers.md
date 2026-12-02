@@ -14,7 +14,7 @@ Menu “Map layers” di komputer.
 
 | Peta latar | Cocok untuk |
 |---|---|
-| **OpenFireMap** / **OpenFireMap · Malam** | peta pemadam kebakaran sendiri, terang dan gelap, Jerman dan sekitarnya |
+| **OpenFireMap** / **OpenFireMap · Malam** | peta pemadam kebakaran sendiri, terang dan gelap, Jerman, Austria, Swiss, Liechtenstein, Luksemburg dan sekitarnya |
 | **Voyager (CARTO)** | penggunaan sehari-hari: jalan jelas, nomor rumah mulai zoom 17 |
 | **Print (Light)** | cetak dan ekspor: latar sangat terang, simbol menonjol |
 | **Night (Dark)** | malam hari dan di kendaraan, mengurangi silau |

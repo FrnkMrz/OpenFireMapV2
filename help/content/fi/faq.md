@@ -74,7 +74,7 @@ Enintään 10 × 10 kilometriä. Jos piirrät suuremman suorakulmion, OpenFireMa
 
 ### Mikä ero on viennillä ja kaupunkikartalla? {#unterschied}
 
-[Vienti](../export/) luo nopeasti alueen kuvan tai PDF:n tai pisteiden luettelon (GPX, CSV). [Kaupunkikartta](../town-plan/) on suunniteltu A4–A1-arkki, jossa on vakioitu mittakaava, ruudukko, selite ja katuosoitehakemisto. Se toimii tällä hetkellä Saksan alueilla.
+[Vienti](../export/) luo nopeasti alueen kuvan tai PDF:n tai pisteiden luettelon (GPX, CSV). [Kaupunkikartta](../town-plan/) on suunniteltu A4–A1-arkki, jossa on vakioitu mittakaava, ruudukko, selite ja katuosoitehakemisto. Se toimii Saksan, Itävallan, Sveitsin, Liechtensteinin ja Luxemburgin alueilla.
 
 ### Tulostetun kartan mittakaava on väärä. {#massstab}
 

@@ -74,7 +74,7 @@ Maksimum 10 × 10 kilometer. OpenFireMap mengehadkan segi empat yang lebih besar
 
 ### Apakah perbezaan eksport dan pelan bandar? {#unterschied}
 
-[Eksport](../export/) pantas menghasilkan imej atau PDF kawasan, atau senarai titik (GPX, CSV). [Pelan bandar](../town-plan/) ialah helaian tersusun A4 hingga A1 dengan skala tetap, grid, petunjuk dan indeks jalan; buat masa ini untuk tempat di Jerman.
+[Eksport](../export/) pantas menghasilkan imej atau PDF kawasan, atau senarai titik (GPX, CSV). [Pelan bandar](../town-plan/) ialah helaian tersusun A4 hingga A1 dengan skala tetap, grid, petunjuk dan indeks jalan; untuk tempat di Jerman, Austria, Switzerland, Liechtenstein dan Luxembourg.
 
 ### Skala pelan bercetak tidak betul. {#massstab}
 

@@ -74,7 +74,7 @@ Maksimalt 10 × 10 kilometer. Hvis du drar et større rektangel, begrenser OpenF
 
 ### Hva er forskjellen mellom eksport og bykart? {#unterschied}
 
-[Eksporten](../export/) lager raskt et bilde eller en PDF av området, eller en punktliste (GPX, CSV). [Bykartet](../town-plan/) er et utformet ark fra A4 til A1 med fast målestokk, ruter, tegnforklaring og gateindeks, foreløpig for steder i Tyskland.
+[Eksporten](../export/) lager raskt et bilde eller en PDF av området, eller en punktliste (GPX, CSV). [Bykartet](../town-plan/) er et utformet ark fra A4 til A1 med fast målestokk, ruter, tegnforklaring og gateindeks, for steder i Tyskland, Østerrike, Sveits, Liechtenstein og Luxembourg.
 
 ### Utskriften har feil målestokk. {#massstab}
 

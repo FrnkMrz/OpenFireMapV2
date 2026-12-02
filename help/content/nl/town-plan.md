@@ -12,7 +12,7 @@ Een gedrukt plan werkt zonder netwerk of batterij. Handig in de kazerne, in voer
 
 ## Wat je nodig hebt {#voraussetzungen}
 
-Het plan is alleen beschikbaar op een computer en bestrijkt momenteel Duitsland. Open het hulpmiddel, verschuif en zoom de kaart naar je plaats en teken dan het kader.
+Het plan is alleen beschikbaar op een computer en bestrijkt Duitsland, Oostenrijk, Zwitserland, Liechtenstein en Luxemburg. Open het hulpmiddel, verschuif en zoom de kaart naar je plaats en teken dan het kader.
 
 :::note Interface in het Duits
 De assistent is momenteel alleen in het Duits. De Duitse labels worden hieronder toegelicht. Je browser onthoudt de instellingen.

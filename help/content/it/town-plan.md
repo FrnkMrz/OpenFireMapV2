@@ -12,7 +12,7 @@ Un piano stampato funziona senza rete e batteria. È utile in caserma, sui veico
 
 ## Requisiti {#voraussetzungen}
 
-Il piano è disponibile su computer e al momento copre la Germania. Apri lo strumento, sposta e ingrandisci la mappa fino alla città, poi disegna il riquadro.
+Il piano è disponibile su computer e copre Germania, Austria, Svizzera, Liechtenstein e Lussemburgo. Apri lo strumento, sposta e ingrandisci la mappa fino alla città, poi disegna il riquadro.
 
 :::note Interfaccia in tedesco
 L’assistente è attualmente in tedesco. Le etichette in tedesco sono spiegate qui sotto. Il browser ricorda le impostazioni.
