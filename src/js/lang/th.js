@@ -28,7 +28,7 @@ export const strings = {
         layers_title: "เปลี่ยนชั้นข้อมูลแผนที่",
         export_title: "ส่งออก",
         bg_header: "พื้นหลัง",
-        layer_std: "มาตรฐาน (Voyager)",
+        layer_std: "Voyager (CARTO)",
         layer_print: "พิมพ์ (สว่าง)",
         layer_night: "กลางคืน (มืด)",
         layer_night_short: "กลางคืน",

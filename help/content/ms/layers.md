@@ -14,7 +14,8 @@ Menu “Lapisan peta” pada komputer.
 
 | Latar | Sesuai untuk |
 |---|---|
-| **Standard (Voyager)** | kegunaan harian: jalan jelas, nombor rumah dari tahap zum 17 |
+| **OpenFireMap** / **OpenFireMap · Malam** | lalai: peta bomba kami sendiri, cerah dan gelap, Jerman dan kawasan sekitar |
+| **Voyager (CARTO)** | kegunaan harian: jalan jelas, nombor rumah dari tahap zum 17 |
 | **Cetak (Light)** | cetakan dan eksport: latar cerah menyerlahkan simbol |
 | **Malam (Dark)** | waktu malam dan dalam kenderaan, kurang silau |
 | **Satelit (Esri)** | orientasi di lokasi: bangunan, jalan masuk, tumbuh-tumbuhan |
@@ -27,7 +28,7 @@ Menu “Lapisan peta” pada komputer.
 Latar yang dipilih kekal dalam pautan kongsi dan digunakan untuk [eksport](../export/).
 
 :::tip Cari nombor rumah
-Pada tahap zum 17 dan 18, Standard dan OSM menunjukkan nombor rumah. Ini memudahkan anda memadankan pili bomba dengan alamat.
+Pada tahap zum 17 dan 18, OpenFireMap, Voyager dan OSM menunjukkan nombor rumah. Ini memudahkan anda memadankan pili bomba dengan alamat.
 :::
 
 ## Tahap zum {#zoom}

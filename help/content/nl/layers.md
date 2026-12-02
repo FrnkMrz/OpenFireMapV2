@@ -14,7 +14,8 @@ Het menu “Map layers” op een computer.
 
 | Achtergrond | Geschikt voor |
 |---|---|
-| **Standard (Voyager)** | dagelijks gebruik, duidelijke straten |
+| **OpenFireMap** / **OpenFireMap · Nacht** | standaard: eigen brandweerkaart, licht en donker, Duitsland en omgeving |
+| **Voyager (CARTO)** | dagelijks gebruik, duidelijke straten |
 | **Print (Light)** | afdrukken, symbolen vallen op |
 | **Night (Dark)** | minder schittering in het donker |
 | **Satellite (Esri)** | gebouwen, toegangen en groen |

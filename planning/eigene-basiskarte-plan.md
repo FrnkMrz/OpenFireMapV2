@@ -210,6 +210,10 @@ Beobachtungen:
 - Weg A (direkt aus R2, ohne Edge-Cache) oder B (Kachel-Worker mit Cache): nach den R2-Abrufzahlen.
 - Erfahrungen auf echten Geräten (Android, iPhone, älterer Laptop).
 
+## Standard-Ebene (02.12.2026)
+
+Nach den Feldtests ist „OpenFireMap“ der Standard-Hintergrund (`Config.defaultLayer`), „OpenFireMap · Nacht“ steht direkt darunter, CARTO folgt als Auswahl. Folgen: Jeder Kartenaufruf ohne gewählte Ebene lädt MapLibre und Bereichsanfragen an die Basiskarte (rund 14 je Ansicht, ohne Edge-Cache) statt CARTO-Kacheln; CARTO nur noch außerhalb des Rechtecks oder als Ersatz. Der Export zeichnet standardmäßig die Vektorkarte. Offen bleiben die R2-Abrufzahlen (Weg A/B) und neue Hilfe-Bildschirmfotos.
+
 ## Nacht-Testebene (01.12.2026)
 
 Die zusätzliche Ebene „OpenFireMap · Nacht (Test)“ verwendet denselben Karteninhalt und dieselben Zoomstufen wie der helle Feuerwehr-Stil. Die Farben, Beschriftungen und der Einbahnpfeil sind für dunkle Flächen abgestimmt; Gemeindegrenzen werden heller gezeichnet. Am Rand und bei Fehlern dient CARTO Dark als Unterlage. Beide Testebenen exportieren im hellen OpenFireMap-Stil; Voyager dient außerhalb der Abdeckung und bei Fehlern als Ersatz. Die Ebenenwahl erfolgt manuell und bleibt im Kartenlink erhalten. Vor einer endgültigen Farbentscheidung ist ein Test auf einem gedimmten Tablet im dunklen Fahrzeug nötig.

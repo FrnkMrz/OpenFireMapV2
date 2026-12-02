@@ -26,7 +26,7 @@ import { tileRectToBounds } from "./basemap-export-plan.js";
 // Ebene des Exports = gewählte Ebene. Vektor-Ebenen (z. B. "ofm") zeichnet basemap-ofm.js; ihre Raster-Ebene
 // "exportLayer" dient als Untergrund außerhalb der Datei und als Rückfall, wenn das Zeichnen scheitert.
 function exportLayerKey() {
-  return Config.layers[State.activeLayerKey] ? State.activeLayerKey : "voyager";
+  return Config.layers[State.activeLayerKey] ? State.activeLayerKey : Config.defaultLayer;
 }
 
 const OSM_DATA_ATTRIBUTION = "© OpenStreetMap contributors (ODbL; https://www.openstreetmap.org/copyright)";

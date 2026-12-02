@@ -28,7 +28,7 @@ export const strings = {
         layers_title: "Changer de carte",
         export_title: "Exporter",
         bg_header: "Arrière-plan",
-        layer_std: "Standard (Voyager)",
+        layer_std: "Voyager (CARTO)",
         layer_print: "Impression (Clair)",
         layer_night: "Nuit (Sombre)",
         layer_night_short: "Nuit",

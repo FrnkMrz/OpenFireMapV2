@@ -28,7 +28,7 @@ export const strings = {
         layers_title: "Kaart wisselen",
         export_title: "Export",
         bg_header: "Achtergrond",
-        layer_std: "Standaard (Voyager)",
+        layer_std: "Voyager (CARTO)",
         layer_print: "Print (Licht)",
         layer_night: "Nacht (Donker)",
         layer_night_short: "Nacht",

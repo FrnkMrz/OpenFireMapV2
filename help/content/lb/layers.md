@@ -12,7 +12,8 @@ De Menü „Kaarteschichten“ um Computer.
 :::
 | Hannergrond | Gutt fir |
 |---|---|
-| Standard (Voyager) | Alldag, Hausnummeren ab Zoom 17 |
+| OpenFireMap / OpenFireMap · Nuecht | Standard: eegen Pompjeeskaart, hell an donkel, Däitschland an Ëmgéigend |
+| Voyager (CARTO) | Alldag, Hausnummeren ab Zoom 17 |
 | Drock (Light) | Drécken, hell a kloer Symboler |
 | Nuecht (Dark) | Nuets, manner Blendung |
 | Satellit (Esri) | Gebaier an Zoufluchtsweeër erkennen |
@@ -22,7 +23,7 @@ De Menü „Kaarteschichten“ um Computer.
 | Bavaria Base/Aerial | Offiziell Kaart a Loftbild vu Bayern |
 Déi gewielte Schicht gëtt och gedeelt an exportéiert.
 :::tip Hausnummeren
-Standard an OSM weisen Hausnummeren op Zoom 17 an 18.
+OpenFireMap, Voyager an OSM weisen Hausnummeren op Zoom 17 an 18.
 :::
 ## Zoomstufen {#zoom}
 | Zoom | Wat erschéngt |

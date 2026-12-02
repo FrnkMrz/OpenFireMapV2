@@ -14,7 +14,8 @@ Menyn «Kartlager» på en dator.
 
 | Bakgrund | Passar för |
 |---|---|
-| **Standard (Voyager)** | vardagsbruk: tydliga gator, husnummer från zoomnivå 17 |
+| **OpenFireMap** / **OpenFireMap · Natt** | standard: vår egen räddningstjänstkarta, ljus och mörk, Tyskland och närområden |
+| **Voyager (CARTO)** | vardagsbruk: tydliga gator, husnummer från zoomnivå 17 |
 | **Utskrift (Light)** | utskrift och export: ljus bakgrund framhäver symbolerna |
 | **Natt (Dark)** | på natten och i fordon, mindre bländning |
 | **Satellit (Esri)** | orientering på plats: byggnader, infarter och växtlighet |
@@ -27,7 +28,7 @@ Menyn «Kartlager» på en dator.
 Vald bakgrund sparas när du delar en länk och används även för [exporten](../export/).
 
 :::tip Hitta husnummer
-På zoomnivå 17 och 18 visar Standard och OSM husnummer. Då är det enkelt att koppla en brandpost till en adress.
+På zoomnivå 17 och 18 visar OpenFireMap, Voyager och OSM husnummer. Då är det enkelt att koppla en brandpost till en adress.
 :::
 
 ## Zoomnivåer {#zoom}

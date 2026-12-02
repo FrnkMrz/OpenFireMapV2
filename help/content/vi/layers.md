@@ -14,7 +14,8 @@ Menu “Map layers” trên máy tính.
 
 | Bản đồ nền | Phù hợp cho |
 |---|---|
-| **Standard (Voyager)** | dùng hằng ngày: đường phố rõ, có số nhà từ mức 17 |
+| **OpenFireMap** / **OpenFireMap · Ban đêm** | mặc định: bản đồ cứu hỏa riêng, sáng và tối, Đức và vùng lân cận |
+| **Voyager (CARTO)** | dùng hằng ngày: đường phố rõ, có số nhà từ mức 17 |
 | **Print (Light)** | in và xuất: nền sáng giúp ký hiệu nổi bật |
 | **Night (Dark)** | ban đêm và trong xe, giảm chói |
 | **Satellite (Esri)** | định hướng tại hiện trường: nhà cửa, lối vào, cây cối |
@@ -27,7 +28,7 @@ Menu “Map layers” trên máy tính.
 Bản đồ nền đã chọn được giữ trong liên kết chia sẻ và dùng khi [xuất](../export/).
 
 :::tip Tìm số nhà
-Ở mức 17 và 18, Standard và OSM hiển thị số nhà, giúp đối chiếu trụ nước với địa chỉ.
+Ở mức 17 và 18, OpenFireMap, Voyager và OSM hiển thị số nhà, giúp đối chiếu trụ nước với địa chỉ.
 :::
 
 ## Mức thu phóng {#zoom}

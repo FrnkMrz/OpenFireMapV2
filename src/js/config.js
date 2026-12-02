@@ -40,6 +40,9 @@ export const Config = {
    * Format: [lat, lon]
    */
   defaultCenter: [49.555, 11.35],
+  // Hintergrund beim Start und für unbekannte Ebenen im Link: eigene Feuerwehr-Grundkarte (außerhalb ihres
+  // Rechtecks liegt CARTO Voyager darunter, ohne WebGL oder Basiskarte ersetzt Voyager sie ganz, siehe map.js)
+  defaultLayer: "ofm",
 
   /**
    * Zoomstufen:

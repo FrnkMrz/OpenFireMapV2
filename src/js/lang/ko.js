@@ -28,7 +28,7 @@ export const strings = {
         layers_title: "지도 레이어 전환",
         export_title: "내보내기",
         bg_header: "배경",
-        layer_std: "표준 (Voyager)",
+        layer_std: "Voyager (CARTO)",
         layer_print: "인쇄 (밝음)",
         layer_night: "야간 (어두움)",
         layer_night_short: "야간",

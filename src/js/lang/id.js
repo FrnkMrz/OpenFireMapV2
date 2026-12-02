@@ -28,7 +28,7 @@ export const strings = {
   layers_title: "Ganti peta",
   export_title: "Ekspor",
   bg_header: "Latar belakang",
-  layer_std: "Standar",
+  layer_std: "Voyager (CARTO)",
   layer_print: "Cetak",
   layer_night: "Malam",
   layer_night_short: "Malam",

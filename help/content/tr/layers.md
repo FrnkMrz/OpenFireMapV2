@@ -14,7 +14,8 @@ Bilgisayardaki “Map layers” menüsü.
 
 | Arka plan | Kullanım |
 |---|---|
-| **Standard (Voyager)** | günlük kullanım, okunaklı sokaklar |
+| **OpenFireMap** / **OpenFireMap · Gece** | varsayılan: kendi itfaiye haritamız, açık ve koyu, Almanya ve çevresi |
+| **Voyager (CARTO)** | günlük kullanım, okunaklı sokaklar |
 | **Print (Light)** | yazdırma, belirgin simgeler |
 | **Night (Dark)** | gece daha az parlama |
 | **Satellite (Esri)** | binalar, girişler ve bitki örtüsü |

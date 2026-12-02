@@ -14,7 +14,8 @@ Menu „Map layers” na komputerze.
 
 | Podkład | Zastosowanie |
 |---|---|
-| **Standard (Voyager)** | codzienne użycie, czytelne ulice |
+| **OpenFireMap** / **OpenFireMap · Noc** | domyślny: własna mapa dla straży pożarnej, jasna i ciemna, Niemcy i okolice |
+| **Voyager (CARTO)** | codzienne użycie, czytelne ulice |
 | **Print (Light)** | wydruk, dobrze widoczne symbole |
 | **Night (Dark)** | mniej odblasków nocą |
 | **Satellite (Esri)** | budynki, dojazdy i roślinność |

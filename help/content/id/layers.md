@@ -14,7 +14,8 @@ Menu “Map layers” di komputer.
 
 | Peta latar | Cocok untuk |
 |---|---|
-| **Standard (Voyager)** | penggunaan sehari-hari: jalan jelas, nomor rumah mulai zoom 17 |
+| **OpenFireMap** / **OpenFireMap · Malam** | bawaan: peta pemadam kebakaran sendiri, terang dan gelap, Jerman dan sekitarnya |
+| **Voyager (CARTO)** | penggunaan sehari-hari: jalan jelas, nomor rumah mulai zoom 17 |
 | **Print (Light)** | cetak dan ekspor: latar sangat terang, simbol menonjol |
 | **Night (Dark)** | malam hari dan di kendaraan, mengurangi silau |
 | **Satellite (Esri)** | orientasi di lokasi: bangunan, jalan masuk, vegetasi |
@@ -27,7 +28,7 @@ Menu “Map layers” di komputer.
 Peta latar yang dipilih ikut tersimpan saat Anda membagikan tautan dan digunakan untuk [ekspor](../export/).
 
 :::tip Menemukan nomor rumah
-Pada zoom 17 dan 18, Standard dan OSM menampilkan nomor rumah. Ini memudahkan pencocokan hidran dengan alamat.
+Pada zoom 17 dan 18, OpenFireMap, Voyager, dan OSM menampilkan nomor rumah. Ini memudahkan pencocokan hidran dengan alamat.
 :::
 
 ## Tingkat zoom {#zoom}

@@ -28,7 +28,7 @@ export const strings = {
   layers_title: "Haritayı değiştir",
   export_title: "Dışa aktar",
   bg_header: "Arka plan",
-  layer_std: "Standart",
+  layer_std: "Voyager (CARTO)",
   layer_print: "Yazdırma",
   layer_night: "Gece",
   layer_night_short: "Gece",

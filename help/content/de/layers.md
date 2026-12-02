@@ -14,21 +14,22 @@ Das Menü „Kartenebenen“ am Computer.
 
 | Hintergrund | Gut für |
 |---|---|
-| **Standard (Voyager)** | den Alltag: klare Straßen, Hausnummern ab Zoomstufe 17 |
+| **OpenFireMap** | den Alltag (voreingestellt): eigene Feuerwehr-Grundkarte mit Hausnummern ab Zoomstufe 17, Einbahnstraßen, Brücken und Unterführungen, Gewässern nach Größe; für Deutschland und angrenzende Gebiete |
+| **OpenFireMap · Nacht** | dieselbe Karte dunkel: nachts und im Fahrzeug |
+| **Voyager (CARTO)** | klare Straßen, Hausnummern ab Zoomstufe 17; weltweit |
 | **Druck (Hell)** | Ausdrucke und Export: sehr hell, Symbole stechen hervor |
 | **Nacht (Dunkel)** | nachts und im Fahrzeug, blendet weniger |
 | **Satellit (Esri)** | Orientierung vor Ort: Gebäude, Einfahrten, Bewuchs |
 | **Topographisch (OSM)** | Gelände mit Höhenlinien, Wege und Gewässer außerhalb von Orten |
-| **OpenFireMap (Test)** / **OpenFireMap · Nacht (Test)** | Eigene Feuerwehr-Grundkarte in hell und dunkel, derzeit für ein Rechteck um Deutschland |
 | **OSM (Intl)** | die bekannte OpenStreetMap-Darstellung |
 | **OSM (DE Style)** | OpenStreetMap im deutschen Stil |
 | **BayernAtlas** | amtliche Karte der Bayerischen Vermessungsverwaltung, nur in Bayern |
 | **Bayern Luftbild** | amtliche Luftbilder, nur in Bayern |
 
-Die gewählte Hintergrundkarte bleibt beim Teilen erhalten. Beim [Export](../export/) verwenden beide OpenFireMap-Testebenen den hellen OpenFireMap-Stil; außerhalb der Abdeckung und als Ersatz dient die Standardkarte (Voyager). Außerhalb der eigenen Abdeckung oder bei einem Ladefehler erscheint bei der hellen Testebene Voyager, bei der Nacht-Testebene die dunkle CARTO-Karte.
+Die gewählte Hintergrundkarte bleibt beim Teilen erhalten. Die OpenFireMap-Karte reicht derzeit über ein Rechteck um Deutschland; außerhalb davon und wenn sie nicht geladen werden kann, erscheint bei OpenFireMap die Karte Voyager, bei OpenFireMap · Nacht die Karte Nacht (Dunkel). Beim [Export](../export/) zeichnen beide OpenFireMap-Ebenen den hellen Stil, außerhalb und als Ersatz dient Voyager.
 
 :::tip Hausnummern finden
-Bei Zoomstufe 17 und 18 zeigen Standard und OSM die Hausnummern. So lässt sich ein Hydrant schnell einer Adresse zuordnen.
+Bei Zoomstufe 17 und 18 zeigen OpenFireMap, Voyager und OSM die Hausnummern. So lässt sich ein Hydrant schnell einer Adresse zuordnen.
 :::
 
 ## Zoomstufen {#zoom}

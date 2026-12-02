@@ -86,7 +86,7 @@ function updatePermalink() {
         if (!State.map) return;
         const c = State.map.getCenter();
         const z = Math.round(State.map.getZoom());
-        const layer = State.activeLayerKey || 'voyager';
+        const layer = State.activeLayerKey || Config.defaultLayer;
         const newHash = `#${z}/${c.lat.toFixed(5)}/${c.lng.toFixed(5)}/${layer}`;
         if (window.location.hash !== newHash) {
             window.history.replaceState(null, '', newHash);
@@ -103,7 +103,7 @@ export async function shareMap() {
     // Permalink sofort aktualisieren, damit der geteilte Link aktuell ist
     const c = State.map.getCenter();
     const z = Math.round(State.map.getZoom());
-    const layer = State.activeLayerKey || 'voyager';
+    const layer = State.activeLayerKey || Config.defaultLayer;
     const url = `${window.location.origin}${window.location.pathname}#${z}/${c.lat.toFixed(5)}/${c.lng.toFixed(5)}/${layer}`;
 
     // Web Share API (native Share-Sheet auf Mobile)
@@ -482,7 +482,7 @@ export function initMapLogic() {
             
             // Wenn man Bayern verlässt, aber der Layer noch aktiv ist -> Fallback
             if (State.activeLayerKey === 'bayern' || State.activeLayerKey === 'bayern_dop') {
-                setBaseLayer('voyager');
+                setBaseLayer(Config.defaultLayer);
             }
         }
 
@@ -860,7 +860,7 @@ async function setVectorBaseLayer(key, conf) {
 }
 
 export function setBaseLayer(requestedKey) {
-    const key = Object.hasOwn(Config.layers, requestedKey) ? requestedKey : 'voyager';
+    const key = Object.hasOwn(Config.layers, requestedKey) ? requestedKey : Config.defaultLayer;
     State.activeLayerKey = key;
     hideBasemapUnavailableAlert();
     stopActiveBaseTileMonitor?.();

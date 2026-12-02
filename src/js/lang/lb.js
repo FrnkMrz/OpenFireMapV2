@@ -28,7 +28,7 @@ export const strings = {
         layers_title: "Kaart wiesselen",
         export_title: "Export",
         bg_header: "Hannergrond",
-        layer_std: "Standard (Voyager)",
+        layer_std: "Voyager (CARTO)",
         layer_print: "Drock (Hell)",
         layer_night: "Nuecht (Däischter)",
         layer_night_short: "Nuecht",

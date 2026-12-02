@@ -28,7 +28,7 @@ export const strings = {
         layers_title: "Změnit mapu",
         export_title: "Export",
         bg_header: "Pozadí",
-        layer_std: "Standard (Voyager)",
+        layer_std: "Voyager (CARTO)",
         layer_print: "Tisk (Světlý)",
         layer_night: "Noc (Tmavý)",
         layer_night_short: "Noc",

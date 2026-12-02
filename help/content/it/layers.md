@@ -14,7 +14,8 @@ Menu “Map layers” su computer.
 
 | Sfondo | Uso |
 |---|---|
-| **Standard (Voyager)** | uso quotidiano, strade leggibili |
+| **OpenFireMap** / **OpenFireMap · Notte** | predefinito: mappa propria per i vigili del fuoco, chiara e scura, Germania e dintorni |
+| **Voyager (CARTO)** | uso quotidiano, strade leggibili |
 | **Print (Light)** | stampa, simboli ben visibili |
 | **Night (Dark)** | meno bagliore di notte |
 | **Satellite (Esri)** | edifici, accessi e vegetazione |

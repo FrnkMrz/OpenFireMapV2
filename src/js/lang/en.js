@@ -30,7 +30,7 @@ export const strings = {
     basemap_choose_layer: "Choose background",
     export_title: "Export",
     bg_header: "Background",
-    layer_std: "Standard (Voyager)",
+    layer_std: "Voyager (CARTO)",
     layer_print: "Print (Light)",
     layer_night: "Night (Dark)",
     layer_night_short: "Night",

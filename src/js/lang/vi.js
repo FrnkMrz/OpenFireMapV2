@@ -28,7 +28,7 @@ export const strings = {
   layers_title: "Đổi bản đồ",
   export_title: "Xuất",
   bg_header: "Nền",
-  layer_std: "Tiêu chuẩn",
+  layer_std: "Voyager (CARTO)",
   layer_print: "In ấn",
   layer_night: "Ban đêm",
   layer_night_short: "Ban đêm",
