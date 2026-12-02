@@ -26,7 +26,7 @@ Dans les pays couverts, Overpass ne sert qu’à récupérer les changements dep
 | Zone | Données de base | Nouveaux changements |
 |---|---|---|
 | DACHLiLu | tuiles généralement renouvelées chaque jour | demandés à Overpass |
-| 40 autres pays européens | tuiles généralement renouvelées chaque semaine, certains pays chaque jour | Overpass si les données de base ont moins de 10 jours |
+| 40 autres pays européens | tuiles généralement renouvelées chaque jour | Overpass si les données de base ont moins de 10 jours |
 | Japon, Taïwan, Malaisie, Singapour, Brunei | tuiles généralement renouvelées chaque jour | Overpass si les données de base ont moins de 10 jours |
 | reste du monde | état du serveur Overpass | à chaque requête |
 

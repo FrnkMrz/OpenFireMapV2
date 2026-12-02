@@ -20,7 +20,7 @@ D'[Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) sicht OSM no 
 | Beräich | Basisdaten | Nei/geännert Entréeën |
 |---|---|---|
 | DACHLiLu | meeschtens all Dag nei | iwwer Overpass |
-| Aner 40 europäesch Länner | meeschtens all Woch, verschidde Länner all Dag | bis Basisdaten 10 Deeg al sinn |
+| Aner 40 europäesch Länner | meeschtens all Dag | bis Basisdaten 10 Deeg al sinn |
 | Japan, Taiwan, Malaysia, Singapur, Brunei | meeschtens all Dag | bis Basisdaten 10 Deeg al sinn |
 | De Rescht | Overpass-Stand | bei all Ufro |
 No de Kachelen sicht d'Kaart am Hannergrond no Ännerungen.

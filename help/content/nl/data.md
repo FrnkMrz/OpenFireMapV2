@@ -26,7 +26,7 @@ In gedekte landen wordt Overpass alleen gebruikt voor wijzigingen sinds de datum
 | Gebied | Basisgegevens | Nieuwe en gewijzigde objecten |
 |---|---|---|
 | DACHLiLu | tegels meestal dagelijks vernieuwd | opgevraagd via Overpass |
-| 40 andere Europese landen | meestal wekelijks, sommige landen dagelijks | Overpass zolang basisgegevens maximaal 10 dagen oud zijn |
+| 40 andere Europese landen | meestal dagelijks | Overpass zolang basisgegevens maximaal 10 dagen oud zijn |
 | Japan, Taiwan, Maleisië, Singapore, Brunei | meestal dagelijks | Overpass zolang basisgegevens maximaal 10 dagen oud zijn |
 | rest van de wereld | status Overpass-server | bij elke query |
 

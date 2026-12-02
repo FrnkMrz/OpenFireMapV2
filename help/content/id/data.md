@@ -37,7 +37,7 @@ OpenFireMap mengenal empat server Overpass dan mencobanya dalam urutan acak. Jik
 | Wilayah | Data dasar | Entri baru dan berubah |
 |---|---|---|
 | Jerman, Austria, Swiss, Liechtenstein, Luksemburg | ubin yang biasanya dibuat ulang setiap hari | diminta dari Overpass |
-| 40 negara Eropa lainnya | ubin yang biasanya dibuat ulang setiap minggu, beberapa negara setiap hari | diminta dari Overpass selama data dasar berumur paling lama 10 hari |
+| 40 negara Eropa lainnya | ubin yang biasanya dibuat ulang setiap hari | diminta dari Overpass selama data dasar berumur paling lama 10 hari |
 | Jepang, Taiwan, Malaysia, Singapura, Brunei | ubin yang biasanya dibuat ulang setiap hari | diminta dari Overpass selama data dasar berumur paling lama 10 hari |
 | wilayah dunia lainnya | kondisi server Overpass | pada setiap permintaan |
 

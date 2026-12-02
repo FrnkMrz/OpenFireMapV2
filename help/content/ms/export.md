@@ -28,9 +28,10 @@ Menu eksport.
 2. **Pilih nisbah aspek (1):** **Bebas** untuk sebarang kawasan, **A4 landskap** atau **A4 potret** untuk nisbah kertas A4.
 3. **Tetapkan kawasan:** **Pilih kawasan pada peta (2)** membolehkan anda menyeret segi empat. **Gunakan kawasan yang kelihatan (3)** mengambil paparan semasa (dalam nisbah A4 jika dipilih). Jika tiada pilihan, paparan semasa dieksport.
 4. **Pilih tahap butiran (4):** zum 15 hingga 18. Tahap lebih tinggi memberi lebih butiran dan fail lebih besar. Untuk jalan, 18 sesuai; untuk seluruh bandar, 16 lebih baik.
-5. Untuk PNG/PDF, pilih **PELAN** atau **PETA SAHAJA** (lihat [di bawah](#nur-karte)).
-6. **Klik format:** peta pili bomba sebagai **PNG (5)** atau **PDF**, data pili sebagai **GPX (6)** atau **CSV**.
-7. **Semak tajuk:** OpenFireMap mencadangkan tajuk berdasarkan nama tempat. Ubah jika perlu dan klik **Cipta**.
+5. Untuk PNG/PDF, pilih peta asas **WARNA** atau **H/P** (lihat [di bawah](#farbe)).
+6. Untuk PNG/PDF, pilih **PELAN** atau **PETA SAHAJA** (lihat [di bawah](#nur-karte)).
+7. **Klik format:** peta pili bomba sebagai **PNG (5)** atau **PDF**, data pili sebagai **GPX (6)** atau **CSV**.
+8. **Semak tajuk:** OpenFireMap mencadangkan tajuk berdasarkan nama tempat. Ubah jika perlu dan klik **Cipta**.
 :::
 
 :::figure title frame=plain
@@ -48,6 +49,10 @@ Nama fail mengandungi tarikh, masa, tahap butiran dan tajuk, contohnya `2026-11-
 :::tip Pelan mudah dibaca
 Pilih latar **Cetak (Light)** sebelum mengeksport. Simbol paling menonjol dan penggunaan dakwat berkurang. **Topografi** mencapai tahap butiran 17.
 :::
+
+## Warna atau hitam putih {#farbe}
+
+Di bawah **Peta asas (PNG/PDF)**, **WARNA** melukis peta dalam warna biasa. **H/P** melukis peta asas dalam rona kelabu yang kuat dengan kontras tinggi, untuk pencetak laser dan mesin fotokopi. Simbol bomba dan sempadan perbandaran kekal berwarna. Imej udara hanya ditukar kepada skala kelabu. Tetapan ini tidak disimpan.
 
 ## Peta sahaja {#nur-karte}
 

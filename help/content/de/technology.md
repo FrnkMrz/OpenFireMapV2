@@ -1,6 +1,6 @@
 ---
 title: Technik & Aufbau
-description: Wie OpenFireMap technisch funktioniert: Web-App im Browser, Kartendienste, Datenpipeline mit PMTiles bei Cloudflare, Overpass und Nominatim, Barrierefreiheit, Sicherheit und Datenschutz.
+description: Wie OpenFireMap technisch funktioniert: Web-App im Browser, eigene Grundkarte und Kartendienste, Datenpipeline mit PMTiles bei Cloudflare, Overpass und Nominatim, Barrierefreiheit, Sicherheit und Datenschutz.
 eyebrow: Für Technik-Interessierte
 lead: Ein Blick unter die Haube. Diese Seite beschreibt, aus welchen Bausteinen OpenFireMap besteht, welche Dienste beteiligt sind und was beim Laden eines Kartenausschnitts passiert. Für die Bedienung brauchst du nichts davon.
 order: 11
@@ -9,7 +9,7 @@ languages: de, en
 
 ## Auf einen Blick {#ueberblick}
 
-OpenFireMap ist eine reine Web-App. Es gibt **keinen eigenen Anwendungsserver**, keine Datenbank mit Nutzerdaten und keine Konten. Dein Browser lädt die App von GitHub Pages und holt sich alles Weitere direkt bei den beteiligten Diensten: Kartenbilder bei den Kartenanbietern, Feuerwehr-Objekte als vorbereitete Kacheln von Cloudflare oder live von Overpass, Suchergebnisse von Nominatim.
+OpenFireMap ist eine reine Web-App. Es gibt **keinen eigenen Anwendungsserver**, keine Datenbank mit Nutzerdaten und keine Konten. Dein Browser lädt die App von GitHub Pages und holt sich alles Weitere direkt bei den beteiligten Diensten: die eigene Grundkarte und die Feuerwehr-Objekte als vorbereitete Kacheln von Cloudflare, andere Hintergrundkarten bei den Kartenanbietern, Änderungen und die übrige Welt live von Overpass, Suchergebnisse von Nominatim.
 
 :::diagram architecture
 Aufbau von OpenFireMap: Die Web-App läuft im Browser und spricht Kartenanbieter, Overpass, Nominatim und den Cloudflare-Speicher direkt an. Die Datenpipeline baut aus OpenStreetMap die Kacheln für Cloudflare.
@@ -18,12 +18,13 @@ Aufbau von OpenFireMap: Die Web-App läuft im Browser und spricht Kartenanbieter
 | Baustein | Technik | Aufgabe |
 |---|---|---|
 | Web-App | JavaScript (ES-Module, ohne Framework), [Vite](https://vite.dev/), [Leaflet](https://leafletjs.com/), [Tailwind CSS](https://tailwindcss.com/) | Karte, Symbole, Bedienung, Export |
+| Grundkarte OpenFireMap | [MapLibre GL JS](https://maplibre.org/) in Leaflet, Vektorkacheln als [PMTiles](https://docs.protomaps.com/pmtiles/), eigener Stil | Hintergrundkarte für DACHLiLu, hell und nachts |
 | Hosting | [GitHub Pages](https://pages.github.com/) | liefert HTML, JavaScript und CSS aus |
 | Feuerwehr-Daten | [OpenStreetMap](https://www.openstreetmap.org/), aufbereitet als [PMTiles](https://docs.protomaps.com/pmtiles/) | Hydranten, Wasserstellen, Wachen, Defibrillatoren, Gemeindegrenzen |
-| Datenauslieferung | [Cloudflare R2](https://www.cloudflare.com/developer-platform/products/r2/) mit Edge-Cache | vorbereitete Kacheln für 48 Länder und Gebiete |
+| Datenauslieferung | [Cloudflare R2](https://www.cloudflare.com/developer-platform/products/r2/) mit Edge-Cache | vorbereitete Kacheln für 48 Länder und Gebiete, Grundkarte |
 | Live-Daten | [Overpass API](https://wiki.openstreetmap.org/wiki/DE:Overpass_API) | Änderungen seit dem Datenstand, übrige Welt |
 | Suche | [Nominatim](https://nominatim.org/) | Orte und Adressen finden |
-| Ortsplan | [MapLibre GL JS](https://maplibre.org/), [Protomaps](https://protomaps.com/)-Basiskarte | druckfertiger Plan im Browser |
+| Ortsplan | [MapLibre GL JS](https://maplibre.org/), dieselbe Grundkarte mit Druckstil | druckfertiger Plan im Browser |
 
 Der Quellcode der Web-App liegt öffentlich auf GitHub: [FrnkMrz/OpenFireMapV2](https://github.com/FrnkMrz/OpenFireMapV2), unter MIT-Lizenz. Eine ausführliche Architektur-Beschreibung für Entwickler steht in [docs/ARCHITEKTUR.md](https://github.com/FrnkMrz/OpenFireMapV2/blob/main/docs/ARCHITEKTUR.md).
 
@@ -34,25 +35,39 @@ Die App besteht aus JavaScript-Modulen ohne Framework. [Vite](https://vite.dev/)
 :::steps
 1. **Sprache:** Die Oberfläche lädt ihre Texte (30 Sprachen, Deutsch und Englisch als Rückfall).
 2. **Oberfläche:** Knöpfe, Menüs und Dialoge werden verdrahtet. Am Smartphone legt sich eine eigene Bedienschicht darüber, die die Knöpfe der Desktop-Fassung auslöst, statt Logik doppelt zu haben.
-3. **Karte:** Leaflet startet am Ausschnitt aus der Adresszeile (`#zoom/breite/länge/ebene`) oder am zuletzt gesehenen Ort.
-4. **Export:** Der Export-Teil (PDF, PNG, GPX, CSV) lädt erst nach dem Start nach, damit die Karte schneller erscheint.
+3. **Karte:** Leaflet startet am Ausschnitt aus der Adresszeile (`#zoom/breite/länge/ebene`) oder am zuletzt gesehenen Ort. Steht keine Ebene im Link, wählt die App sie nach dem Startort: in DACHLiLu die OpenFireMap-Karte, sonst Voyager.
+4. **Nachladen:** Der Export-Teil (PDF, PNG, GPX, CSV) lädt erst nach dem Start nach, MapLibre für die Grundkarte erst, wenn eine OpenFireMap-Ebene gewählt ist. So erscheint die Karte schneller.
 :::
 
 Alle festen Werte wie Adressen, Zeitgrenzen und Farben stehen zentral in [`src/js/config.js`](https://github.com/FrnkMrz/OpenFireMapV2/blob/main/src/js/config.js). Der Kartenausschnitt steht immer in der Adresszeile, darum kann man jeden Ausschnitt als Link teilen.
 
 ## Kartenhintergründe {#karten}
 
-Die Hintergrundkarten sind Rasterkacheln (256 × 256 Pixel), die der Browser direkt beim jeweiligen Anbieter abruft. OpenFireMap speichert oder verändert sie nicht.
+OpenFireMap hat eine eigene Grundkarte und bindet daneben fremde Kartendienste ein. Die fremden Karten sind Rasterkacheln (256 × 256 Pixel), die der Browser direkt beim jeweiligen Anbieter abruft. OpenFireMap speichert sie nicht.
 
-| Ebene | Anbieter |
+| Ebene | Herkunft |
 |---|---|
-| Standard, Hell, Dunkel | [CARTO](https://carto.com/attributions) Basemaps auf Basis von OpenStreetMap |
-| OpenStreetMap, OSM Deutsch | [OpenStreetMap](https://www.openstreetmap.org/) und [OpenStreetMap Deutschland](https://www.openstreetmap.de/) |
-| Topografisch | [OpenTopoMap](https://opentopomap.org/) (OSM und SRTM-Höhendaten) |
+| OpenFireMap, OpenFireMap · Nacht | eigene Vektorkarte aus [OpenStreetMap](https://www.openstreetmap.org/), Kachelschema von [Protomaps](https://protomaps.com/), siehe [unten](#grundkarte) |
+| Voyager, Druck (Hell), Nacht (Dunkel) | [CARTO](https://carto.com/attributions) Basemaps auf Basis von OpenStreetMap |
+| OSM (Intl), OSM (DE Style) | [OpenStreetMap](https://www.openstreetmap.org/) und [OpenStreetMap Deutschland](https://www.openstreetmap.de/) |
+| Topographisch | [OpenTopoMap](https://opentopomap.org/) (OSM und SRTM-Höhendaten) |
 | Satellit | [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) |
-| BayernAtlas, Luftbild Bayern | [Bayerische Vermessungsverwaltung](https://geodaten.bayern.de/) (Open Data) |
+| BayernAtlas, Bayern Luftbild | [Bayerische Vermessungsverwaltung](https://geodaten.bayern.de/) (Open Data) |
 
 Die Quellenangaben stehen unten rechts in der Karte und in jedem Export.
+
+### Die eigene Grundkarte {#grundkarte}
+
+Die Ebenen **OpenFireMap** und **OpenFireMap · Nacht** sind keine Bilder, sondern Vektorkacheln: Straßen, Gebäude, Gewässer und Beschriftungen kommen als Geometrie und Merkmale, gezeichnet wird erst im Browser. Was die Farben und Zeichen bedeuten, steht auf der Seite [Die OpenFireMap-Karte](../basemap/).
+
+:::steps
+1. **Bauen:** Die Pipeline baut aus OpenStreetMap-Auszügen mit [Planetiler](https://github.com/onthegomap/planetiler) Vektorkacheln im Schema von [Protomaps](https://protomaps.com/). Das Gebiet ist ein Rechteck um Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg mit etwas Rand. Die Karte wird in Abständen neu gebaut, nicht täglich wie die Feuerwehr-Objekte.
+2. **Ausliefern:** Das Ergebnis ist eine einzige PMTiles-Datei bei Cloudflare. Eine kleine Zeigerdatei nennt die aktuelle Fassung, so wechseln alle Browser gleichzeitig auf einen Neubau. Wie bei den Feuerwehr-Objekten liest der Browser mit HTTP-Range-Anfragen nur die Kacheln des Ausschnitts.
+3. **Zeichnen:** [MapLibre GL JS](https://maplibre.org/) zeichnet die Kacheln mit WebGL als eine Ebene in der Leaflet-Karte. Symbole und Kreise darüber zeichnet weiter Leaflet. MapLibre lädt erst, wenn du eine OpenFireMap-Ebene wählst.
+4. **Stil:** Der Feuerwehr-Stil ist im Projekt selbst geschrieben, ohne Rot, mit kräftigen Straßen, frühen Hausnummern und eckigen Schildern für Kliniken, Schulen und Ähnliches. Die Schilder erzeugt der Browser selbst, die Schrift (Noto Sans) liegt auf openfiremap.org. Die Nachtfassung nutzt dieselben Kacheln mit anderen Farben.
+:::
+
+Ragt der Ausschnitt über das Rechteck hinaus, legt die App eine CARTO-Karte darunter (Voyager, nachts Nacht (Dunkel)), die nur dort durchscheint, wo die eigene Karte keine Kacheln hat. Innerhalb des Rechtecks fragt sie CARTO gar nicht. Ist die Grundkarte nicht erreichbar oder fehlt WebGL, bleibt nur die CARTO-Karte.
 
 ## Die Feuerwehr-Objekte {#objekte}
 
@@ -108,7 +123,7 @@ OpenFireMap kennt vier öffentliche Overpass-Server und probiert sie in zufälli
 Die vorbereiteten Kacheln entstehen in einer automatischen Pipeline des Projekts. Ihr Code liegt in einem eigenen, nicht öffentlichen Repository. Der Ablauf:
 
 :::steps
-1. **Aktualisieren:** Die Länderauszüge von [Geofabrik](https://download.geofabrik.de/) im Format `.osm.pbf`. Für DACHLiLu lädt die Pipeline sie nicht jedes Mal neu (zusammen mehrere Gigabyte), sondern spielt mit [pyosmium](https://osmcode.org/pyosmium/) nur die täglichen Änderungsdateien von Geofabrik ein. Fehlt eine Datei, ist sie beschädigt oder kommen keine Änderungsdateien mehr, lädt sie den Auszug komplett. Die 40 Länder Europas lädt sie weiterhin komplett herunter.
+1. **Aktualisieren:** Die Länderauszüge von [Geofabrik](https://download.geofabrik.de/) im Format `.osm.pbf`. Die Pipeline lädt sie nicht jedes Mal neu (zusammen viele Gigabyte), sondern spielt für alle Gebiete, DACHLiLu wie die übrigen Länder, mit [pyosmium](https://osmcode.org/pyosmium/) nur die täglichen Änderungsdateien von Geofabrik ein. Fehlt eine Datei, ist sie beschädigt oder kommen keine Änderungsdateien mehr, lädt sie den Auszug einmal komplett. So entsteht jeden Tag ein neuer Stand, bei Geofabrik fallen nur wenige Megabyte an.
 2. **Filtern:** [Osmium](https://osmcode.org/osmium-tool/) zieht nur die Feuerwehr-Objekte und Gemeindegrenzen heraus.
 3. **Aufbereiten:** Ein Python-Programm macht daraus je Ebene GeoJSON, mit OSM-Typ und -ID an jedem Objekt (für das Live-Delta) und dem Datenstand aus dem PBF-Kopf.
 4. **Kacheln bauen:** [Tippecanoe](https://github.com/felt/tippecanoe) erzeugt daraus Vektorkacheln bis Zoom 14 und schreibt sie als eine PMTiles-Datei.
@@ -120,7 +135,7 @@ Die vorbereiteten Kacheln entstehen in einer automatischen Pipeline des Projekts
 |---|---|
 | DACHLiLu | eine gemeinsame Datei |
 | 40 Länder Europas, Japan, Taiwan, Malaysia-Singapur-Brunei | eine Datei je Land, mit Zeitstempel im Namen |
-| Basiskarte OpenFireMap und Ortsplan (DACHLiLu) | eigene Datei, mit [Planetiler](https://github.com/onthegomap/planetiler) gebaut |
+| Grundkarte OpenFireMap und Ortsplan (Rechteck um DACHLiLu) | eigene Datei, mit [Planetiler](https://github.com/onthegomap/planetiler) gebaut, in Abständen neu |
 
 Wie aktuell die Daten in welchem Gebiet sind, steht unter [Daten & Aktualität](../data/#aktualitaet).
 
@@ -151,9 +166,16 @@ Die Suche nutzt den öffentlichen Dienst [Nominatim](https://nominatim.org/) der
 
 ## Export und Ortsplan {#export}
 
-Auch der Export läuft vollständig im Browser: [jsPDF](https://github.com/parallax/jsPDF) erzeugt PDF-Dateien, die Karte wird aus den Kacheln in einen Canvas gezeichnet. GPX und CSV schreibt die App selbst. Die Fläche ist auf **10 km je Seite** begrenzt, damit dem Browser nicht der Speicher ausgeht. Unter Zoom 15 lädt der Export die Hydranten selbst nach, weil die Karte sie dort noch nicht geladen hat.
+Auch der Export läuft vollständig im Browser. Die App setzt den Plan in einem Canvas zusammen:
 
-Der [Ortsplan](../town-plan/) nutzt [MapLibre GL JS](https://maplibre.org/) mit einer eigenen Vektor-Basiskarte im Stil von [Protomaps](https://protomaps.com/), ebenfalls als PMTiles bei Cloudflare.
+- **Grundkarte:** Rasterkarten setzt sie aus den Kacheln des Anbieters zusammen. Bei den CARTO- und OSM-Karten hebt sie dabei den Kontrast an (Druckkurve), weil diese hellen Karten auf Papier sonst blass wirken. Bei den OpenFireMap-Ebenen zeichnet eine unsichtbare MapLibre-Karte den hellen Stil in Blöcken von höchstens 2048 Pixeln Kantenlänge, weil Safari größere WebGL-Flächen ablehnt. Scheitert das, nimmt der Export Voyager und meldet den Grund.
+- **Schwarz-Weiß:** Bei **S/W** rechnet eine Tonwertkurve nur die Grundkarte in kräftige Graustufen um, bevor Grenzen und Symbole darüber kommen. Darum bleiben die Symbole farbig.
+- **Gestaltung:** **Plan** legt Rahmen, Kopf und Fußzeile um die Karte, **Nur Karte** schreibt nur Maßstab und Quellenangabe ins Bild.
+- **Dateien:** [jsPDF](https://github.com/parallax/jsPDF) erzeugt die PDF-Datei, GPX und CSV schreibt die App selbst.
+
+Die Fläche ist auf **10 km je Seite** begrenzt. Dazu kommt die Bildgröße, die der Browser verkraftet: sicher sind 4096 × 4096 Pixel (Safari auf iPhone und iPad), am Computer bis 8192 × 8192 Pixel, wenn der Browser ein so großes Bild tatsächlich anlegen kann. Passt der Ausschnitt bei der gewählten Zoomstufe nicht hinein, nimmt der Export die größte Stufe, die passt. Unter Zoom 15 lädt er die Hydranten selbst nach, weil die Karte sie dort noch nicht geladen hat. Was das für die Bedienung heißt, steht unter [Export](../export/).
+
+Der [Ortsplan](../town-plan/) nutzt [MapLibre GL JS](https://maplibre.org/) mit derselben Grundkarte wie die Hauptkarte, aber einem eigenen Druckstil für 300 dpi.
 
 ## Datenstand und Statusseite {#status}
 
@@ -201,7 +223,7 @@ OpenFireMap setzt keine Cookies und nutzt kein Tracking und keine Statistikdiens
 |---|---|---|
 | GitHub Pages | beim Öffnen | Abruf der App |
 | Kartenanbieter | beim Anzeigen | Kachel-Koordinaten der gewählten Ebene |
-| Cloudflare | im Pipeline-Gebiet | Kachel-Bereiche der PMTiles-Dateien |
+| Cloudflare | im Pipeline-Gebiet, mit der OpenFireMap-Karte, im Ortsplan | Kachel-Bereiche der PMTiles-Dateien |
 | Overpass | Live-Delta, übrige Welt, Export | Rechteck des Ausschnitts |
 | Nominatim | beim Suchen, beim Titelvorschlag für Export und Ortsplan | dein Suchbegriff bzw. die Mitte des Ausschnitts |
 

@@ -28,9 +28,10 @@ Menu eksportu.
 2. Wybierz format dowolny lub A4 poziomo/pionowo.
 3. Zaznacz prostokąt albo wybierz **Use visible area**.
 4. Ustaw poziom szczegółów od 15 do 18.
-5. Dla PNG/PDF wybierz **PLAN** lub **TYLKO MAPA** (zob. [niżej](#nur-karte)).
-6. Wybierz PNG, PDF, GPX lub CSV.
-7. Sprawdź tytuł i kliknij **Create**.
+5. Dla PNG/PDF wybierz mapę bazową **KOLOR** lub **C/B** (zob. [niżej](#farbe)).
+6. Dla PNG/PDF wybierz **PLAN** lub **TYLKO MAPA** (zob. [niżej](#nur-karte)).
+7. Wybierz PNG, PDF, GPX lub CSV.
+8. Sprawdź tytuł i kliknij **Create**.
 :::
 
 Okno pokazuje postęp; **Cancel Process** przerywa eksport.
@@ -38,6 +39,10 @@ Okno pokazuje postęp; **Cancel Process** przerywa eksport.
 ## Zawartość planu {#plan}
 
 PNG i PDF zawierają mapę, tytuł, skalę, datę i atrybucję OpenStreetMap.
+
+## Kolor czy czerń i biel {#farbe}
+
+W sekcji **Mapa bazowa (PNG/PDF)** opcja **KOLOR** rysuje mapę w zwykłych barwach. **C/B** rysuje mapę bazową w wyrazistych odcieniach szarości z wysokim kontrastem, z myślą o drukarkach laserowych i kopiarkach. Symbole straży pożarnej i granice gmin pozostają kolorowe. Zdjęcia lotnicze są tylko zamieniane na skalę szarości. Ustawienie nie jest zapisywane.
 
 ## Tylko mapa {#nur-karte}
 

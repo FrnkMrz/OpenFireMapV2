@@ -1,6 +1,6 @@
 ---
 title: Export
-description: Export a hydrant plan as PNG or PDF and hydrants as GPX or CSV – choosing the area, format, detail level and limits.
+description: Export a hydrant plan as PNG or PDF and hydrants as GPX or CSV – area, detail level, colour or black and white, plan or map only, limits.
 eyebrow: Export
 lead: A few clicks turn any map view into a hydrant plan for printing or a list of points for navigation devices and spreadsheets.
 order: 5
@@ -28,9 +28,10 @@ The export menu.
 2. **Choose the aspect ratio (1):** **Free** for any area, **A4 landscape** or **A4 portrait** for the proportions of an A4 sheet.
 3. **Set the area:** **Select Area on Map (2)** lets you drag a rectangle on the map. **Use visible area (3)** takes the current view (in A4 proportions if chosen). If you select nothing, OpenFireMap exports the visible view.
 4. **Choose the detail level (4):** zoom 15 to 18. Higher means more detail and a larger file. Below the buttons you see how large an area the chosen level covers: zoom 18 reaches about 3 × 3 km on a computer and about 1.5 × 1.5 km on phones and tablets. If the area is larger, the export automatically uses the next lower level and tells you beforehand.
-5. **Choose the layout (PNG/PDF only):** **Plan** gives the finished plan with frame and title, **Map only** just the map area (see [below](#nur-karte)).
-6. **Click a format:** hydrant map as **PNG (5)** or **PDF**, hydrants as **GPX (6)** or **CSV**.
-7. **Check the title:** OpenFireMap suggests a title with the place name. Change it if needed and click **Create**. With **Map only**, the title is only used for the file name.
+5. **Choose the base map (PNG/PDF only):** **Colour** draws the map in its normal colours, **B/W** in strong greys for black-and-white printers (see [below](#farbe)).
+6. **Choose the layout (PNG/PDF only):** **Plan** gives the finished plan with frame, header and footer, **Map only** just the map area (see [below](#nur-karte)).
+7. **Click a format:** hydrant map as **PNG (5)** or **PDF**, hydrants as **GPX (6)** or **CSV**.
+8. **Check the title:** OpenFireMap suggests a title with the place name. Change it if needed and click **Create**. With **Map only**, the title is only used for the file name.
 :::
 
 :::figure title frame=plain
@@ -41,20 +42,42 @@ While the plan is being created, a progress window shows what is happening. **Ca
 
 ## What the plan contains {#plan}
 
-PNG and PDF contain the selected area with the current [background map](../layers/), all fire service objects, municipal borders, the title, a scale bar, date and detail level, and the credit “© OpenStreetMap contributors”.
+PNG and PDF contain the selected area with the base map, all fire service objects and municipal borders. The **layout** decides what goes around it:
+
+| | **Plan** | **Map only** |
+|---|---|---|
+| Frame, header with title, footer | yes | no |
+| Scale bar | bottom right in the map | bottom left in the image |
+| Date and detail level | in the header | only in the file name |
+| Credit | in the header below the title | small, bottom right in the image |
+| PDF page | always A4 | A4 landscape/portrait: borderless A4; Free: the size of the image |
+| Good for | notice boards, filing, passing on | your own documents, operations plans, presentations |
 
 The file name contains date, time, detail level and title, for example `2026-11-19_14-30_Z18_Nuremberg.png`.
 
+**Which base map ends up in the export:** The export uses the background map currently selected. With **OpenFireMap** and **OpenFireMap · Night** it always draws the [OpenFireMap map](../basemap/) in the light style, because it prints better. Outside its coverage, and if the browser cannot draw it (for example without WebGL), it uses Voyager instead and tells you after the download. The raster maps Voyager, Print (Light) and the two OSM styles are printed somewhat stronger than on screen, so roads and buildings do not fade on paper.
+
+## Colour or black and white {#farbe}
+
+Under **Base map (PNG/PDF)** you choose how the map under the symbols looks:
+
+- **Colour:** the base map in its normal colours. Right for colour printers and anything viewed on screen.
+- **B/W:** the base map in strong greys with high contrast, meant for laser printers and copiers. Buildings, road edges and water stay distinguishable instead of blurring into pale grey.
+
+Fire service symbols and municipal borders stay in colour either way. If a black-and-white printer prints them grey, you still recognise hydrants, water sources and defibrillators by their shape and letters. Aerial imagery (Satellite, Bavaria Aerial) is only converted to greyscale with **B/W**, without extra contrast. **Night (Dark)** is inverted so you do not get a black sheet.
+
+The setting applies only to PNG and PDF and is not saved. The next time you open the page it is back on **Colour**.
+
 ## Map only {#nur-karte}
 
-With **Layout: Map only** you get just the map area, without frame, title and footer, for example to use it in your own documents or an operations plan. The scale bar is at the bottom left. The credit for OpenStreetMap and the background map is shown small at the bottom right. It must stay visible.
+With **Layout: Map only** you get just the map area, without frame, header and footer, for example to use it in your own documents or an operations plan. The scale bar is at the bottom left. The credit for OpenFireMap, OpenStreetMap and the base map is shown small at the bottom right. It must stay visible.
 
-With **A4 landscape** and **A4 portrait**, the map fills the whole A4 page in the PDF. The scale bar and the credit keep a distance from the edge so the printer does not cut them off. With **Free**, the PDF page is the size of the image.
+With **A4 landscape** and **A4 portrait**, the map fills the whole A4 page in the PDF. The scale bar and the credit keep a distance from the edge so the printer does not cut them off. With **Free**, the PDF page is the size of the image. This setting is not saved either; the next time you open the page it is back on **Plan**.
+
+This does not give you a designed town plan with grid and street index. That is what the [town plan](../town-plan/) is for.
 
 :::tip Readable plans
-Switch to the **Print (Light)** background before exporting. The symbols then stand out best and printing uses less ink. **Topographic** goes up to detail level 17.
-
-If you print in black and white, for example on a laser printer, set **Base map** to **B/W**. The map then comes out in strong greys, buildings and road edges stay visible, and the symbols stay in colour. Aerial imagery is only converted to greyscale.
+In Germany, Austria, Switzerland, Liechtenstein and Luxembourg, **OpenFireMap** is usually the best choice: roads, house numbers and water are strong, and nothing in the map is red. Elsewhere, **Print (Light)** works well, as the symbols stand out best. **Topographic** goes up to detail level 17. If you print in black and white, also select **B/W**.
 :::
 
 ## GPX and CSV {#gpx-csv}

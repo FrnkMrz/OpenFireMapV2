@@ -15,7 +15,7 @@
   <rect class="dg-core" x="320" y="190" width="320" height="180" rx="14"/>
   <text class="dg-title" x="340" y="220">Your browser</text>
   <text x="340" y="246">OpenFireMap app (JavaScript)</text>
-  <text x="340" y="268">Leaflet draws map and symbols</text>
+  <text x="340" y="268">Leaflet + MapLibre: map, symbols</text>
   <text x="340" y="290">PMTiles reader, Overpass queries</text>
   <text x="340" y="312">Local cache (IndexedDB)</text>
   <text x="340" y="334">Service worker (app shell only)</text>
@@ -24,7 +24,7 @@
   <!-- Base maps -->
   <rect class="dg-box" x="16" y="170" width="240" height="220" rx="12"/>
   <text class="dg-title" x="34" y="198">Base maps</text>
-  <text x="34" y="224">CARTO (default, light, dark)</text>
+  <text x="34" y="224">CARTO (Voyager, light, dark)</text>
   <text x="34" y="246">OpenStreetMap, OSM.de</text>
   <text x="34" y="268">OpenTopoMap</text>
   <text x="34" y="290">Esri World Imagery</text>
@@ -48,7 +48,7 @@
   <text class="dg-title" x="722" y="354">Cloudflare</text>
   <text x="722" y="378">R2 storage + edge cache</text>
   <text class="dg-small" x="722" y="398">pipeline.openfiremap.org</text>
-  <text class="dg-small" x="722" y="414">PMTiles, metadata.json</text>
+  <text class="dg-small" x="722" y="414">PMTiles: objects, base map</text>
 
   <!-- Pipeline -->
   <rect class="dg-group" x="16" y="456" width="928" height="128" rx="14"/>
@@ -61,7 +61,8 @@
   <text class="dg-small" x="296" y="542">Country extracts (.osm.pbf)</text>
   <rect class="dg-box" x="526" y="492" width="200" height="74" rx="10"/>
   <text class="dg-title" x="542" y="520">Build</text>
-  <text class="dg-small" x="542" y="542">osmium + tippecanoe</text>
+  <text class="dg-small" x="542" y="542">osmium, tippecanoe,</text>
+  <text class="dg-small" x="542" y="558">Planetiler</text>
 
   <!-- Linien -->
   <path class="dg-line" d="M480 120V186" marker-end="url(#arch-head)"/>

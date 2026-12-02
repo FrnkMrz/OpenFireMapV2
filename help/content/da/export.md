@@ -28,9 +28,10 @@ Eksportmenuen.
 2. Vælg frit format eller A4 liggende/stående.
 3. Tegn et område på kortet, eller vælg **Use visible area**.
 4. Vælg detaljeniveau fra zoom 15 til 18.
-5. Vælg til PNG/PDF **PLAN** eller **KUN KORT** (se [nedenfor](#nur-karte)).
-6. Vælg PNG, PDF, GPX eller CSV.
-7. Kontrollér titlen, og vælg **Create**.
+5. Vælg til PNG/PDF baggrundskortet **FARVE** eller **S/H** (se [nedenfor](#farbe)).
+6. Vælg til PNG/PDF **PLAN** eller **KUN KORT** (se [nedenfor](#nur-karte)).
+7. Vælg PNG, PDF, GPX eller CSV.
+8. Kontrollér titlen, og vælg **Create**.
 :::
 
 Under eksporten vises fremdrift; **Cancel Process** afbryder.
@@ -38,6 +39,10 @@ Under eksporten vises fremdrift; **Cancel Process** afbryder.
 ## Område og indhold {#plan}
 
 PNG og PDF indeholder kort, titel, målestok, dato og OpenStreetMap-kreditering. GPX og CSV indeholder objekterne i det valgte område og deres registrerede data.
+
+## Farve eller sort/hvid {#farbe}
+
+Under **Baggrundskort (PNG/PDF)** tegner **FARVE** kortet i de normale farver. **S/H** tegner baggrundskortet i kraftige gråtoner med høj kontrast, beregnet til laserprintere og kopimaskiner. Brandvæsenets symboler og kommunegrænser forbliver i farver. Luftfotos omdannes kun til gråtoner. Indstillingen gemmes ikke.
 
 ## Kun kort {#nur-karte}
 

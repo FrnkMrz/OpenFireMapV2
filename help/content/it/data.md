@@ -26,7 +26,7 @@ Nei paesi coperti Overpass serve soltanto a recuperare le modifiche dalla data d
 | Area | Dati base | Nuove modifiche |
 |---|---|---|
 | DACHLiLu | tessere di norma aggiornate ogni giorno | richieste tramite Overpass |
-| altri 40 paesi europei | di norma ogni settimana, alcuni paesi ogni giorno | Overpass se i dati base hanno meno di 10 giorni |
+| altri 40 paesi europei | di norma ogni giorno | Overpass se i dati base hanno meno di 10 giorni |
 | Giappone, Taiwan, Malesia, Singapore, Brunei | di norma ogni giorno | Overpass se i dati base hanno meno di 10 giorni |
 | resto del mondo | stato del server Overpass | a ogni richiesta |
 

@@ -28,9 +28,10 @@ Exportmenyn.
 2. **Välj bildförhållande (1):** **Fritt** för valfritt område, **A4 liggande** eller **A4 stående** för A4-arkets proportioner.
 3. **Välj område:** **Välj område på kartan (2)** låter dig dra en rektangel. **Använd synligt område (3)** tar den aktuella vyn (i A4-proportioner om det är valt). Om du inte väljer något exporteras den synliga vyn.
 4. **Välj detaljnivå (4):** zoom 15 till 18. Högre nivå ger mer detaljer och en större fil. För en gata passar 18; för en hel stad är 16 bättre.
-5. Välj för PNG/PDF **PLAN** eller **ENDAST KARTA** (se [nedan](#nur-karte)).
-6. **Välj format:** brandpostkarta som **PNG (5)** eller **PDF**, brandposter som **GPX (6)** eller **CSV**.
-7. **Kontrollera titeln:** OpenFireMap föreslår en titel med ortsnamnet. Ändra vid behov och klicka på **Skapa**.
+5. Välj för PNG/PDF bakgrundskartan **FÄRG** eller **S/V** (se [nedan](#farbe)).
+6. Välj för PNG/PDF **PLAN** eller **ENDAST KARTA** (se [nedan](#nur-karte)).
+7. **Välj format:** brandpostkarta som **PNG (5)** eller **PDF**, brandposter som **GPX (6)** eller **CSV**.
+8. **Kontrollera titeln:** OpenFireMap föreslår en titel med ortsnamnet. Ändra vid behov och klicka på **Skapa**.
 :::
 
 :::figure title frame=plain
@@ -48,6 +49,10 @@ Filnamnet innehåller datum, tid, detaljnivå och titel, till exempel `2026-11-1
 :::tip Läsbara planer
 Byt till bakgrunden **Utskrift (Light)** före export. Symbolerna syns bäst och utskriften använder mindre bläck. **Topografisk** går upp till detaljnivå 17.
 :::
+
+## Färg eller svartvitt {#farbe}
+
+Under **Bakgrundskarta (PNG/PDF)** ritar **FÄRG** kartan i sina vanliga färger. **S/V** ritar bakgrundskartan i kraftiga gråtoner med hög kontrast, avsett för laserskrivare och kopiatorer. Räddningstjänstens symboler och kommungränser förblir i färg. Flygbilder görs bara om till gråskala. Inställningen sparas inte.
 
 ## Endast karta {#nur-karte}
 

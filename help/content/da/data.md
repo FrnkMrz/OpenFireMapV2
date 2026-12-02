@@ -26,7 +26,7 @@ Overpass er en offentlig tjeneste, der søger i OpenStreetMap efter objekter i e
 | Område | Grunddata | Nye og ændrede objekter |
 |---|---|---|
 | DACHLiLu | fliser opdateres normalt dagligt | hentes via Overpass |
-| 40 yderligere europæiske lande | normalt ugentligt, enkelte lande dagligt | Overpass, når grunddata er højst 10 dage gamle |
+| 40 yderligere europæiske lande | normalt dagligt | Overpass, når grunddata er højst 10 dage gamle |
 | Japan, Taiwan, Malaysia, Singapore, Brunei | normalt dagligt | Overpass, når grunddata er højst 10 dage gamle |
 | resten af verden | Overpass-serverens data | ved hver forespørgsel |
 

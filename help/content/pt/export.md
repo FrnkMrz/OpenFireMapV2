@@ -28,9 +28,10 @@ Menu de exportação.
 2. Escolha formato livre ou A4 horizontal/vertical.
 3. Desenhe um retângulo ou escolha **Use visible area**.
 4. Selecione o nível de detalhe de 15 a 18.
-5. Para PNG/PDF, escolha **PLANTA** ou **SÓ MAPA** (ver [abaixo](#nur-karte)).
-6. Escolha PNG, PDF, GPX ou CSV.
-7. Confirme o título e selecione **Create**.
+5. Para PNG/PDF, escolha o mapa base em **COR** ou **P/B** (ver [abaixo](#farbe)).
+6. Para PNG/PDF, escolha **PLANTA** ou **SÓ MAPA** (ver [abaixo](#nur-karte)).
+7. Escolha PNG, PDF, GPX ou CSV.
+8. Confirme o título e selecione **Create**.
 :::
 
 Uma janela mostra o progresso; **Cancel Process** cancela a exportação.
@@ -38,6 +39,10 @@ Uma janela mostra o progresso; **Cancel Process** cancela a exportação.
 ## Conteúdo da planta {#plan}
 
 PNG e PDF incluem mapa, título, escala, data e atribuição OpenStreetMap.
+
+## Cor ou preto e branco {#farbe}
+
+Em **Mapa base (PNG/PDF)**, **COR** desenha o mapa nas cores normais. **P/B** desenha o mapa base em cinzentos fortes com contraste elevado, pensado para impressoras laser e fotocopiadoras. Os símbolos dos bombeiros e os limites municipais continuam a cores. As imagens aéreas são apenas convertidas em tons de cinzento. A definição não é guardada.
 
 ## Só mapa {#nur-karte}
 

@@ -28,9 +28,10 @@ Menu xuất dữ liệu.
 2. **Chọn tỷ lệ khung hình (1):** **Free** cho mọi khu vực, **A4 landscape** hoặc **A4 portrait** theo tỷ lệ giấy A4.
 3. **Đặt khu vực:** **Select Area on Map (2)** cho phép kéo hình chữ nhật trên bản đồ. **Use visible area (3)** lấy màn hình hiện tại (theo tỷ lệ A4 nếu đã chọn). Nếu không chọn, bản đồ đang thấy sẽ được xuất.
 4. **Chọn mức chi tiết (4):** mức 15 đến 18. Mức cao hơn có nhiều chi tiết và tệp lớn hơn. Dùng 18 cho một con phố, 16 cho cả thành phố.
-5. Với PNG/PDF, chọn **BẢN ĐỒ** hoặc **CHỈ BẢN ĐỒ** (xem [bên dưới](#nur-karte)).
-6. **Chọn định dạng:** sơ đồ trụ nước là **PNG (5)** hoặc **PDF**, các điểm là **GPX (6)** hoặc **CSV**.
-7. **Kiểm tra tiêu đề:** OpenFireMap gợi ý tên địa điểm. Sửa nếu cần rồi nhấn **Create**.
+5. Với PNG/PDF, chọn bản đồ nền **MÀU** hoặc **Đ/T** (xem [bên dưới](#farbe)).
+6. Với PNG/PDF, chọn **BẢN ĐỒ** hoặc **CHỈ BẢN ĐỒ** (xem [bên dưới](#nur-karte)).
+7. **Chọn định dạng:** sơ đồ trụ nước là **PNG (5)** hoặc **PDF**, các điểm là **GPX (6)** hoặc **CSV**.
+8. **Kiểm tra tiêu đề:** OpenFireMap gợi ý tên địa điểm. Sửa nếu cần rồi nhấn **Create**.
 :::
 
 :::figure title frame=plain
@@ -44,6 +45,10 @@ Cửa sổ tiến trình cho biết công việc đang diễn ra. Nhấn **Cance
 PNG và PDF chứa khu vực đã chọn với [bản đồ nền](../layers/) hiện tại, tất cả đối tượng cứu hỏa, ranh giới đô thị, tiêu đề, thước tỷ lệ, ngày, mức chi tiết và dòng ghi công “© OpenStreetMap contributors”.
 
 Tên tệp gồm ngày, giờ, mức chi tiết và tiêu đề, ví dụ `2026-11-19_14-30_Z18_Nuremberg.png`.
+
+## Màu hay đen trắng {#farbe}
+
+Trong **Bản đồ nền (PNG/PDF)**, **MÀU** vẽ bản đồ với màu bình thường. **Đ/T** vẽ bản đồ nền bằng các sắc xám đậm, độ tương phản cao, dành cho máy in laser và máy photocopy. Ký hiệu cứu hỏa và ranh giới hành chính vẫn giữ màu. Ảnh hàng không chỉ được chuyển sang thang xám. Thiết lập này không được lưu.
 
 ## Chỉ bản đồ {#nur-karte}
 

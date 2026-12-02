@@ -28,9 +28,10 @@ Vientivalikko.
 2. **Valitse kuvasuhde (1):** **Vapaa** sopii mille tahansa alueelle, **A4 vaaka** tai **A4 pysty** A4-arkin mittasuhteille.
 3. **Valitse alue:** **Valitse alue kartalta (2)** antaa vetää suorakulmion. **Käytä näkyvää aluetta (3)** ottaa nykyisen näkymän (valitussa A4-muodossa A4:n mittasuhteilla). Jos et valitse aluetta, vientiin tulee näkyvä näkymä.
 4. **Valitse tarkkuus (4):** zoomaustasot 15–18. Suurempi taso näyttää enemmän yksityiskohtia ja tekee suuremman tiedoston. Kadulle sopii 18, koko kaupungille 16.
-5. Valitse PNG/PDF:lle **SUUNNITELMA** tai **VAIN KARTTA** (ks. [alla](#nur-karte)).
-6. **Valitse muoto:** palopostikartta **PNG (5)**- tai **PDF**-muodossa, palopostit **GPX (6)**- tai **CSV**-muodossa.
-7. **Tarkista otsikko:** OpenFireMap ehdottaa paikannimeen perustuvaa otsikkoa. Muuta sitä tarvittaessa ja napsauta **Luo**.
+5. Valitse PNG/PDF:n taustakartaksi **VÄRI** tai **M/V** (ks. [alla](#farbe)).
+6. Valitse PNG/PDF:lle **SUUNNITELMA** tai **VAIN KARTTA** (ks. [alla](#nur-karte)).
+7. **Valitse muoto:** palopostikartta **PNG (5)**- tai **PDF**-muodossa, palopostit **GPX (6)**- tai **CSV**-muodossa.
+8. **Tarkista otsikko:** OpenFireMap ehdottaa paikannimeen perustuvaa otsikkoa. Muuta sitä tarvittaessa ja napsauta **Luo**.
 :::
 
 :::figure title frame=plain
@@ -48,6 +49,10 @@ Tiedostonimi sisältää päiväyksen, kellonajan, tarkkuustason ja otsikon, esi
 :::tip Selkeä kartta
 Valitse **Tulostus (Light)** -tausta ennen vientiä. Symbolit erottuvat silloin parhaiten ja tulostamiseen kuluu vähemmän mustetta. **Topografinen** yltää tarkkuustasolle 17.
 :::
+
+## Väri vai mustavalko {#farbe}
+
+Kohdassa **Taustakartta (PNG/PDF)** **VÄRI** piirtää kartan tavallisin värein. **M/V** piirtää taustakartan voimakkain harmaasävyin ja suurella kontrastilla, laser­tulostimia ja kopiokoneita varten. Pelastustoimen symbolit ja kuntarajat pysyvät värillisinä. Ilmakuvat muunnetaan vain harmaasävyiksi. Asetusta ei tallenneta.
 
 ## Vain kartta {#nur-karte}
 

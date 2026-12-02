@@ -28,9 +28,10 @@ Menu d’export.
 2. Choisissez le format libre ou A4 paysage/portrait.
 3. Tracez un rectangle ou choisissez **Use visible area**.
 4. Sélectionnez le niveau de détail de 15 à 18.
-5. Pour PNG/PDF, choisissez **PLAN** ou **CARTE SEULE** (voir [ci-dessous](#nur-karte)).
-6. Choisissez PNG, PDF, GPX ou CSV.
-7. Vérifiez le titre et sélectionnez **Create**.
+5. Pour PNG/PDF, choisissez le fond de carte **COULEUR** ou **N/B** (voir [ci-dessous](#farbe)).
+6. Pour PNG/PDF, choisissez **PLAN** ou **CARTE SEULE** (voir [ci-dessous](#nur-karte)).
+7. Choisissez PNG, PDF, GPX ou CSV.
+8. Vérifiez le titre et sélectionnez **Create**.
 :::
 
 Une fenêtre indique la progression ; **Cancel Process** interrompt l’export.
@@ -38,6 +39,10 @@ Une fenêtre indique la progression ; **Cancel Process** interrompt l’export.
 ## Contenu du plan {#plan}
 
 Le PNG et le PDF contiennent la zone, le fond de carte, les objets, le titre, l’échelle, la date et l’attribution OpenStreetMap.
+
+## Couleur ou noir et blanc {#farbe}
+
+Sous **Fond de carte (PNG/PDF)**, **COULEUR** dessine la carte dans ses couleurs habituelles. **N/B** dessine le fond de carte en gris soutenus avec un fort contraste, pour les imprimantes laser et les photocopieurs. Les symboles des pompiers et les limites communales restent en couleur. Les images aériennes sont seulement converties en niveaux de gris. Le réglage n’est pas enregistré.
 
 ## Carte seule {#nur-karte}
 

@@ -1,6 +1,6 @@
 ---
 title: Export
-description: Hydrantenplan als PNG oder PDF, Hydranten als GPX oder CSV exportieren – Ausschnitt wählen, Format, Detailgrad und Grenzen.
+description: Hydrantenplan als PNG oder PDF, Hydranten als GPX oder CSV exportieren – Ausschnitt, Detailgrad, Farbe oder Schwarz-Weiß, Plan oder nur Karte, Grenzen.
 eyebrow: Export
 lead: Aus jedem Kartenausschnitt wird mit wenigen Klicks ein Hydrantenplan zum Ausdrucken oder eine Punktliste für Navi und Tabelle.
 order: 5
@@ -28,9 +28,10 @@ Das Export-Menü.
 2. **Format-Vorlage wählen (1):** **Frei** für einen beliebigen Ausschnitt, **DIN quer** oder **DIN hoch** für das Seitenverhältnis eines DIN-Blatts.
 3. **Ausschnitt festlegen:** mit **Ausschnitt auf Karte wählen (2)** ziehst du ein Rechteck auf der Karte. **Sichtbaren Ausschnitt übernehmen (3)** nimmt den aktuellen Ausschnitt (bei DIN im passenden Seitenverhältnis). Wählst du nichts, exportiert OpenFireMap den sichtbaren Ausschnitt.
 4. **Detailgrad wählen (4):** Zoomstufe 15 bis 18. Je höher, desto mehr Details und desto größer die Datei. Unter den Knöpfen steht, bis zu welcher Fläche die gewählte Stufe reicht: Zoom 18 am Computer bis etwa 3 × 3 km, auf Smartphone und Tablet bis etwa 1,5 × 1,5 km. Ist der Ausschnitt größer, nimmt der Export automatisch die nächstkleinere Stufe und sagt das vorher an.
-5. **Gestaltung wählen (nur PNG/PDF):** **Plan** liefert den fertigen Plan mit Rahmen und Titel, **Nur Karte** nur den Kartenausschnitt (siehe [unten](#nur-karte)).
-6. **Format anklicken:** Hydrantenplan als **PNG (5)** oder **PDF**, Hydranten als **GPX (6)** oder **CSV**.
-7. **Titel prüfen:** OpenFireMap schlägt einen Titel mit dem Ortsnamen vor. Ändere ihn bei Bedarf und klicke auf **Erstellen**. Bei **Nur Karte** bestimmt der Titel nur den Dateinamen.
+5. **Grundkarte wählen (nur PNG/PDF):** **Farbe** zeichnet die Karte in ihren normalen Farben, **S/W** in kräftigen Grautönen für Schwarz-Weiß-Drucker (siehe [unten](#farbe)).
+6. **Gestaltung wählen (nur PNG/PDF):** **Plan** liefert den fertigen Plan mit Rahmen, Kopf und Fußzeile, **Nur Karte** nur den Kartenausschnitt (siehe [unten](#nur-karte)).
+7. **Format anklicken:** Hydrantenplan als **PNG (5)** oder **PDF**, Hydranten als **GPX (6)** oder **CSV**.
+8. **Titel prüfen:** OpenFireMap schlägt einen Titel mit dem Ortsnamen vor. Ändere ihn bei Bedarf und klicke auf **Erstellen**. Bei **Nur Karte** bestimmt der Titel nur den Dateinamen.
 :::
 
 :::figure title frame=plain
@@ -41,20 +42,42 @@ Während der Plan entsteht, zeigt ein Fortschrittsfenster, was gerade passiert. 
 
 ## Was auf dem Plan steht {#plan}
 
-PNG und PDF enthalten den gewählten Ausschnitt mit der aktuellen [Hintergrundkarte](../layers/), alle Feuerwehr-Objekte, Gemeindegrenzen, den Titel, einen Maßstab, Datum und Detailgrad sowie die Quellenangabe „© OpenStreetMap-Mitwirkende“.
+PNG und PDF enthalten den gewählten Ausschnitt mit der Grundkarte, alle Feuerwehr-Objekte und die Gemeindegrenzen. Wie viel drumherum steht, entscheidet die **Gestaltung**:
+
+| | **Plan** | **Nur Karte** |
+|---|---|---|
+| Rahmen, Kopf mit Titel, Fußzeile | ja | nein |
+| Maßstab | unten rechts in der Karte | unten links im Bild |
+| Datum und Detailgrad | im Kopf | nur im Dateinamen |
+| Quellenangabe | im Kopf unter dem Titel | klein unten rechts im Bild |
+| PDF-Seite | immer A4 | DIN quer/hoch: A4 randlos; Frei: so groß wie das Bild |
+| Gut für | Aushang, Ablage, Weitergabe | eigene Unterlagen, Einsatzpläne, Präsentationen |
 
 Der Dateiname enthält Datum, Uhrzeit, Detailgrad und Titel, zum Beispiel `2026-11-19_14-30_Z18_Nürnberg.png`.
 
+**Welche Grundkarte im Export landet:** Der Export nimmt die Hintergrundkarte, die gerade eingestellt ist. Bei **OpenFireMap** und **OpenFireMap · Nacht** zeichnet er die [OpenFireMap-Karte](../basemap/) immer im hellen Stil, weil er sich besser drucken lässt. Außerhalb ihres Gebiets und wenn der Browser sie nicht zeichnen kann (etwa ohne WebGL), nimmt er Voyager und sagt das nach dem Download an. Die Rasterkarten Voyager, Druck (Hell) und die beiden OSM-Stile druckt er etwas kräftiger als am Bildschirm, damit Straßen und Gebäude auf Papier nicht verblassen.
+
+## Farbe oder Schwarz-Weiß {#farbe}
+
+Unter **Grundkarte (PNG/PDF)** wählst du, wie die Karte unter den Symbolen aussieht:
+
+- **Farbe:** die Grundkarte in ihren normalen Farben. Richtig für Farbdrucker und alles, was am Bildschirm angesehen wird.
+- **S/W:** die Grundkarte in kräftigen Grautönen mit hohem Kontrast, gedacht für Laserdrucker und Kopierer. Gebäude, Straßenränder und Gewässer bleiben unterscheidbar, statt in hellem Grau zu verschwimmen.
+
+Feuerwehr-Symbole und Gemeindegrenzen bleiben in beiden Fällen farbig. Druckt ein Schwarz-Weiß-Drucker sie grau, erkennst du Hydranten, Löschwasserstellen und Defibrillatoren weiter an Form und Buchstaben. Luftbilder (Satellit, Bayern Luftbild) werden bei **S/W** nur in Graustufen umgewandelt, ohne stärkeren Kontrast. **Nacht (Dunkel)** wird dabei umgekehrt, damit kein schwarzes Blatt herauskommt.
+
+Die Einstellung gilt nur für PNG und PDF und wird nicht gespeichert. Beim nächsten Öffnen der Seite steht sie wieder auf **Farbe**.
+
 ## Nur die Karte {#nur-karte}
 
-Mit **Gestaltung: Nur Karte** bekommst du nur den Kartenausschnitt, ohne Rahmen, Titel und Fußzeile, etwa um ihn in eigene Unterlagen oder einen Einsatzplan einzubauen. Der Maßstab steht unten links. Unten rechts steht klein die Quellenangabe mit OpenStreetMap und der Hintergrundkarte. Sie muss sichtbar bleiben.
+Mit **Gestaltung: Nur Karte** bekommst du nur den Kartenausschnitt, ohne Rahmen, Kopf und Fußzeile, etwa um ihn in eigene Unterlagen oder einen Einsatzplan einzubauen. Der Maßstab steht unten links. Unten rechts steht klein die Quellenangabe mit OpenFireMap, OpenStreetMap und der Grundkarte. Sie muss sichtbar bleiben.
 
-Bei **DIN quer** und **DIN hoch** füllt die Karte im PDF die ganze A4-Seite. Maßstab und Quellenangabe halten dabei Abstand zum Blattrand, damit der Drucker sie nicht abschneidet. Bei **Frei** ist die PDF-Seite so groß wie das Bild.
+Bei **DIN quer** und **DIN hoch** füllt die Karte im PDF die ganze A4-Seite. Maßstab und Quellenangabe halten dabei Abstand zum Blattrand, damit der Drucker sie nicht abschneidet. Bei **Frei** ist die PDF-Seite so groß wie das Bild. Auch diese Einstellung wird nicht gespeichert, beim nächsten Öffnen steht sie wieder auf **Plan**.
+
+Einen gestalteten Ortsplan mit Gitter und Straßenverzeichnis ergibt das nicht. Dafür gibt es den [Ortsplan](../town-plan/).
 
 :::tip Gut lesbare Pläne
-Stelle vor dem Export den Hintergrund **Druck (Hell)** ein. Die Symbole heben sich dann am besten ab, und der Ausdruck braucht weniger Farbe. **Topographisch** geht bis Detailgrad 17.
-
-Druckst du schwarz-weiß, zum Beispiel auf einem Laserdrucker, stelle unter **Grundkarte** auf **S/W**. Die Karte kommt dann in kräftigen Grautönen, Gebäude und Straßenränder bleiben erkennbar, und die Symbole bleiben farbig. Luftbilder werden nur in Graustufen umgewandelt.
+In Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg ist **OpenFireMap** meist die beste Wahl: Straßen, Hausnummern und Gewässer sind kräftig, und nichts in der Karte ist rot. Anderswo eignet sich **Druck (Hell)**, dort heben sich die Symbole am besten ab. **Topographisch** geht bis Detailgrad 17. Druckst du schwarz-weiß, stelle zusätzlich **S/W** ein.
 :::
 
 ## GPX und CSV {#gpx-csv}

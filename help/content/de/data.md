@@ -38,7 +38,7 @@ OpenFireMap kennt vier Overpass-Server und probiert sie in zufälliger Reihenfol
 | Gebiet | Basis-Datenstand | Neue und geänderte Einträge |
 |---|---|---|
 | Deutschland, Österreich, Schweiz, Liechtenstein, Luxemburg | vorbereitete Kacheln, in der Regel täglich neu | über Overpass nachgefragt |
-| 40 weitere Länder Europas | vorbereitete Kacheln, in der Regel wöchentlich neu, einzelne Länder täglich | über Overpass nachgefragt, solange der Stand höchstens 10 Tage alt ist |
+| 40 weitere Länder Europas | vorbereitete Kacheln, in der Regel täglich neu | über Overpass nachgefragt, solange der Stand höchstens 10 Tage alt ist |
 | Japan, Taiwan, Malaysia, Singapur, Brunei | vorbereitete Kacheln, in der Regel täglich neu | über Overpass nachgefragt, solange der Stand höchstens 10 Tage alt ist |
 | übrige Welt | Stand des Overpass-Servers | mit jeder Abfrage |
 

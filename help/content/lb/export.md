@@ -23,9 +23,10 @@ Exportmenü.
 2. Fräi, A4 quer oder A4 héich auswielen.
 3. Beräich op der Kaart zéien oder „Sichtbaren Ausschnëtt benotzen“ drécken.
 4. Zoom 15 bis 18 wielen. Méi héich heescht méi Detail a méi grouss Datei.
-5. Fir PNG/PDF **PLAN** oder **NËMMEN KAART** wielen (kuck [ënnen](#nur-karte)).
-6. PNG/PDF-Kaart oder GPX/CSV-Punkten auswielen.
-7. Titel iwwerpréiwen a „Erstellen“ drécken.
+5. Fir PNG/PDF d’Grondkaart **FAARF** oder **S/W** wielen (kuck [ënnen](#farbe)).
+6. Fir PNG/PDF **PLAN** oder **NËMMEN KAART** wielen (kuck [ënnen](#nur-karte)).
+7. PNG/PDF-Kaart oder GPX/CSV-Punkten auswielen.
+8. Titel iwwerpréiwen a „Erstellen“ drécken.
 :::
 :::figure title frame=plain
 Den Titel kann nach ugepasst ginn.
@@ -36,6 +37,10 @@ PNG/PDF enthalen Hannergrond, Pompjeesobjeten, Gemengegrenzen, Titel, Moossstaf,
 :::tip Liesbar drécken
 „Drock (Light)“ léisst d'Symboler erausstiechen a spuert Tënt. Topographesch geet bis Zoom 17.
 :::
+## Faarf oder Schwaarz-Wäiss {#farbe}
+
+Ënner **Grondkaart (PNG/PDF)** zeechent **FAARF** d’Kaart an hiren normale Faarwen. **S/W** zeechent d’Grondkaart a kräftege Grotéin mat héijem Kontrast, geduecht fir Laserdrécker a Kopéiermaschinnen. D’Pompjeeë-Symboler an d’Gemengegrenze bleiwen a Faarf. Loftbiller ginn nëmmen a Grotéin ëmgewandelt. D’Astellung gëtt net gespäichert.
+
 ## Nëmmen Kaart {#nur-karte}
 
 Mat **NËMMEN KAART** kriss du just den Ausschnëtt vun der Kaart, ouni Rumm, Titel a Fousszeil, zum Beispill fir eegen Dokumenter. De Moossstaf steet ënne lénks. D’Quellenugab (OpenStreetMap an Hannergrondkaart) steet kleng ënne riets a muss siichtbar bleiwen. Am PDF fëllen d’A4-Formater déi ganz Säit; bei **Fräi** ass d’Säit esou grouss wéi d’Bild.

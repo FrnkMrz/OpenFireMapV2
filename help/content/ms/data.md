@@ -38,7 +38,7 @@ OpenFireMap mengetahui empat pelayan Overpass dan mencubanya dalam susunan rawak
 | Kawasan | Data asas | Entri baharu dan berubah |
 |---|---|---|
 | Jerman, Austria, Switzerland, Liechtenstein, Luxembourg | jubin sedia, biasanya dibina semula setiap hari | diminta daripada Overpass |
-| 40 negara Eropah lain | jubin sedia, biasanya dibina semula setiap minggu (sesetengah negara setiap hari) | diminta daripada Overpass selagi data asas tidak lebih 10 hari |
+| 40 negara Eropah lain | jubin sedia, biasanya dibina semula setiap hari | diminta daripada Overpass selagi data asas tidak lebih 10 hari |
 | Jepun, Taiwan, Malaysia, Singapura, Brunei | jubin sedia, biasanya dibina semula setiap hari | diminta daripada Overpass selagi data asas tidak lebih 10 hari |
 | seluruh dunia yang lain | keadaan pelayan Overpass | pada setiap pertanyaan |
 

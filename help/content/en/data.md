@@ -38,7 +38,7 @@ OpenFireMap knows four Overpass servers and tries them in random order. If one d
 | Area | Base data | New and changed entries |
 |---|---|---|
 | Germany, Austria, Switzerland, Liechtenstein, Luxembourg | prepared tiles, usually rebuilt daily | requested from Overpass |
-| 40 more European countries | prepared tiles, usually rebuilt weekly, some countries daily | requested from Overpass as long as the base data is at most 10 days old |
+| 40 more European countries | prepared tiles, usually rebuilt daily | requested from Overpass as long as the base data is at most 10 days old |
 | Japan, Taiwan, Malaysia, Singapore, Brunei | prepared tiles, usually rebuilt daily | requested from Overpass as long as the base data is at most 10 days old |
 | rest of the world | state of the Overpass server | with every query |
 

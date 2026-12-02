@@ -49,7 +49,7 @@ Unter Zoomstufe 17 sind die Punkte auf der Karte nicht einzeln erreichbar, sonst
 - **Kontraste:** Texte auf den Bedienfeldern erreichen mindestens das Kontrastverhältnis 4,5:1, große Schrift und Symbole 3:1. Weil die Felder halbtransparent über der Karte liegen, misst OpenFireMap die Kontraste gegen hellen und dunklen Kartenhintergrund.
 - **Vergrößern:** Die Seite lässt sich im Browser bis 400 % vergrößern. Dann schaltet sie auf die schmale Ansicht mit Menü um, und alle Menüs bleiben erreichbar und scrollbar.
 - **Farbe nicht allein:** Hydranten unterscheiden sich nicht nur durch Farbe, sondern auch durch den Buchstaben im Symbol (U, O, Ø …).
-- **Hintergrund:** Für schwache Kontraste oder Blendung helfen die Hintergründe **Druck (Hell)** oder **Nacht (Dunkel)**. Siehe [Ebenen & Kartenzeichen](../layers/).
+- **Hintergrund:** Für schwache Kontraste oder Blendung helfen die Hintergründe **Druck (Hell)** oder **Nacht (Dunkel)**, in DACHLiLu auch **OpenFireMap · Nacht**. Siehe [Ebenen & Kartenzeichen](../layers/).
 
 ## Bewegung {#bewegung}
 

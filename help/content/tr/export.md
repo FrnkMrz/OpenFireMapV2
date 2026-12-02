@@ -28,9 +28,10 @@ Dışa aktarma menüsü.
 2. Serbest biçimi veya yatay/dikey A4’ü seçin.
 3. Haritada bir dikdörtgen çizin ya da **Use visible area** seçin.
 4. 15–18 arasında ayrıntı düzeyini seçin.
-5. PNG/PDF için **PLAN** veya **YALNIZCA HARİTA** seçin (bkz. [aşağıda](#nur-karte)).
-6. PNG, PDF, GPX veya CSV biçimini seçin.
-7. Başlığı kontrol edip **Create**’e basın.
+5. PNG/PDF için altlık haritayı **RENKLİ** veya **S/B** seçin (bkz. [aşağıda](#farbe)).
+6. PNG/PDF için **PLAN** veya **YALNIZCA HARİTA** seçin (bkz. [aşağıda](#nur-karte)).
+7. PNG, PDF, GPX veya CSV biçimini seçin.
+8. Başlığı kontrol edip **Create**’e basın.
 :::
 
 İlerleme penceresi işlemi gösterir; **Cancel Process** durdurur.
@@ -38,6 +39,10 @@ Dışa aktarma menüsü.
 ## Planın içeriği {#plan}
 
 PNG ve PDF harita alanını, başlığı, ölçeği, tarihi ve OpenStreetMap atfını içerir.
+
+## Renkli veya siyah-beyaz {#farbe}
+
+**Altlık harita (PNG/PDF)** altında **RENKLİ** haritayı normal renkleriyle çizer. **S/B** altlık haritayı yüksek kontrastlı koyu gri tonlarla çizer; lazer yazıcılar ve fotokopi makineleri için uygundur. İtfaiye sembolleri ve belediye sınırları renkli kalır. Hava fotoğrafları yalnızca gri tonlamaya çevrilir. Ayar kaydedilmez.
 
 ## Yalnızca harita {#nur-karte}
 
