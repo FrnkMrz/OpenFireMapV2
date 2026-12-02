@@ -28,7 +28,7 @@ export const strings = {
         layers_title: "地図レイヤー切替",
         export_title: "エクスポート",
         bg_header: "背景",
-        layer_std: "標準 (Voyager)",
+        layer_std: "Voyager (CARTO)",
         layer_print: "印刷 (明)",
         layer_night: "夜間 (暗)",
         layer_night_short: "夜間",

@@ -3,7 +3,7 @@
   Datenschutzerklärung für openfiremap.org, Deutsch und Englisch auf einer Seite (Englisch unter #en).
   Statische Seite ohne Skript, lädt nichts von fremden Servern (CSP unten, Stil in src/legal.css).
 
-  Jede Aussage beschreibt den Code mit Stand 01.12.2026. Wer am Datenfluss etwas ändert (neuer Host im Browser, neue
+  Jede Aussage beschreibt den Code mit Stand 02.12.2026. Wer am Datenfluss etwas ändert (neuer Host im Browser, neue
   Kartenebene, neuer Speicherschlüssel, andere Speicherdauer, Standort, Upload), muss diese Seite im selben PR mitändern.
   Quellen im Code:
    - Hosting: .github/workflows/pages.yml (GitHub Pages, public/CNAME openfiremap.org). Der Kartenausschnitt steht im
@@ -15,7 +15,7 @@
      public/sw.js (nur eigene Dateien). Keine Cookies im Code.
    - Standort: ui.js locateUser() (nur auf Knopfdruck, Punkt 25 s, Linie zum nächsten Hydranten, nichts gespeichert).
    - Hosts im Browser: CSP in index.html, overlay/, status/, ortsplan/, ortsplan/blatt/, symbols/, help/layout.html;
-     Kartenebenen Config.layers (Start: voyager = CARTO, state.js; ofm und ofm_night = Vektorkarte aus pipeline.url laut
+     Kartenebenen Config.layers (Start: default-layer.js, im Umriss Config.defaultLayerArea = DACHLiLu ofm, sonst voyager = CARTO; ofm und ofm_night = Vektorkarte aus pipeline.url laut
      Config.ortsplan.basemapManifest, basemap-ofm.js; am Bildschirm Voyager bzw. CARTO Dark außerhalb der Datei und als
      Rückfall; export.js / renderBasemapToCanvas zeichnen beide hell, Voyager als Untergrund und Rückfall), Overpass Config.overpassEndpoints, Nominatim
      api.js geocodeNominatim(), export.js fetchLocationTitle() (Aufruf ui.js beim Titel-Dialog), ortsplan/wizard.js
@@ -106,18 +106,18 @@
           bedingt Ihre IP-Adresse, Browserangaben und der angezeigte Kartenausschnitt übertragen:
         </p>
         <ul>
-          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): Ebenen „Standard (Voyager)“ (beim Start voreingestellt), „Druck (Hell)“ und „Nacht (Dunkel)“, außerdem die Karte der Overlay-Seite;</li>
+          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): Ebenen „Voyager (CARTO)“ (beim Start voreingestellt, wenn die Karte außerhalb von Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg aufgeht), „Druck (Hell)“ und „Nacht (Dunkel)“, außerdem die Karte der Overlay-Seite und die Ergänzung der OpenFireMap-Ebenen außerhalb ihres Gebiets (siehe unten);</li>
           <li><strong>Esri</strong> (Esri Inc., USA; server.arcgisonline.com): Ebene „Satellit (Esri)“;</li>
           <li><strong>OpenTopoMap</strong> (opentopomap.org): Ebene „Topographisch (OSM)“;</li>
           <li><strong>OpenStreetMap Foundation</strong> (Vereinigtes Königreich; tile.openstreetmap.org): Ebene „OSM (Intl)“ und Overlay-Seite;</li>
           <li><strong>FOSSGIS e.V.</strong> (Deutschland; tile.openstreetmap.de): Ebene „OSM (DE Style)“;</li>
           <li><strong>Bayerische Vermessungsverwaltung</strong> (Deutschland; bayernwolke.de): Ebenen „BayernAtlas“ und „Bayern Luftbild“;</li>
-          <li><strong>pipeline.openfiremap.org</strong> (Speicher bei Cloudflare, Inc., USA): Ebenen „OpenFireMap (Test)“ und „OpenFireMap · Nacht (Test)“. Das ist dieselbe Vektorkarte für Deutschland und angrenzende Gebiete in heller beziehungsweise dunkler Darstellung. Ihr Browser zeichnet sie selbst und fragt nur die Teile der Datei ab, die zum Ausschnitt gehören; die Schriften kommen von dieser Webseite. Ragt der Ausschnitt über das Gebiet hinaus, lädt der Browser darunter zusätzlich CARTO: bei der hellen Ebene „Standard (Voyager)“, bei der Nacht-Ebene „Nacht (Dunkel)“. Kann die Vektorkarte nicht gestartet werden, dient die jeweilige CARTO-Karte als Ersatz.</li>
+          <li><strong>pipeline.openfiremap.org</strong> (Speicher bei Cloudflare, Inc., USA): Ebenen „OpenFireMap“ (beim Start voreingestellt, wenn die Karte in Deutschland, Österreich, der Schweiz, Liechtenstein oder Luxemburg aufgeht) und „OpenFireMap · Nacht“. Das ist dieselbe Vektorkarte für Deutschland und angrenzende Gebiete in heller beziehungsweise dunkler Darstellung. Ihr Browser zeichnet sie selbst und fragt nur die Teile der Datei ab, die zum Ausschnitt gehören; die Schriften kommen von dieser Webseite. Ragt der Ausschnitt über das Gebiet hinaus, lädt der Browser darunter zusätzlich CARTO: bei der hellen Ebene „Voyager (CARTO)“, bei der Nacht-Ebene „Nacht (Dunkel)“. Kann die Vektorkarte nicht gestartet werden, dient die jeweilige CARTO-Karte als Ersatz.</li>
         </ul>
         <p>
           Beim Export (PNG, PDF) lädt der Browser die Kartenbilder der gewählten Ebene ebenso direkt vom jeweiligen
-          Server; bei beiden OpenFireMap-Testebenen zeichnet er die Karte im hellen Stil aus derselben Datei von
-          pipeline.openfiremap.org selbst und lädt Kartenbilder von „Standard (Voyager)“ (CARTO) nur für Teile außerhalb
+          Server; bei beiden OpenFireMap-Ebenen zeichnet er die Karte im hellen Stil aus derselben Datei von
+          pipeline.openfiremap.org selbst und lädt Kartenbilder von „Voyager (CARTO)“ nur für Teile außerhalb
           dieser Karte oder, falls das Zeichnen nicht möglich ist, für den ganzen Ausschnitt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer funktionierenden
           Karte). Es gelten zusätzlich die Datenschutzhinweise der Anbieter.
         </p>
@@ -170,7 +170,10 @@
         <h2>9. Übermittlung in Drittländer</h2>
         <p>
           GitHub, Cloudflare, CARTO und Esri sitzen in den USA. Bei ihnen findet eine Übermittlung in die USA statt,
-          bei CARTO schon mit der beim Start voreingestellten Karte, bei Esri nur, wenn Sie die Ebene „Satellit (Esri)“ wählen.
+          bei Cloudflare schon mit der Karte „OpenFireMap“, die beim Start in Deutschland, Österreich, der Schweiz,
+          Liechtenstein und Luxemburg voreingestellt ist, bei CARTO mit der beim Start anderswo voreingestellten Karte,
+          wenn Sie eine CARTO-Ebene wählen oder der Ausschnitt über das Gebiet der OpenFireMap-Karte hinausragt, bei Esri nur, wenn Sie
+          die Ebene „Satellit (Esri)“ wählen.
           GitHub und Cloudflare sind nach dem EU-US Data Privacy Framework zertifiziert. Die OpenStreetMap Foundation
           sitzt im Vereinigten Königreich, für das ein Angemessenheitsbeschluss der EU gilt.
         </p>
@@ -248,18 +251,18 @@
           transmits your IP address, browser details and the visible map area:
         </p>
         <ul>
-          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): layers "Standard (Voyager)" (preselected at start), "Print (Light)" and "Night (Dark)", and the map on the overlay page;</li>
+          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): layers "Voyager (CARTO)" (preselected at start when the map opens outside Germany, Austria, Switzerland, Liechtenstein and Luxembourg), "Print (Light)" and "Night (Dark)", the map on the overlay page, and the map underneath the OpenFireMap layers outside their area (see below);</li>
           <li><strong>Esri</strong> (Esri Inc., USA; server.arcgisonline.com): layer "Satellite (Esri)";</li>
           <li><strong>OpenTopoMap</strong> (opentopomap.org): layer "Topographic (OSM)";</li>
           <li><strong>OpenStreetMap Foundation</strong> (United Kingdom; tile.openstreetmap.org): layer "OSM (Intl)" and overlay page;</li>
           <li><strong>FOSSGIS e.V.</strong> (Germany; tile.openstreetmap.de): layer "OSM (DE Style)";</li>
           <li><strong>Bavarian Surveying Administration</strong> (Germany; bayernwolke.de): layers "Bavaria Base" and "Bavaria Aerial";</li>
-          <li><strong>pipeline.openfiremap.org</strong> (storage at Cloudflare, Inc., USA): layers "OpenFireMap (Test)" and "OpenFireMap · Night (Test)". These use the same vector map of Germany and neighbouring areas in light and dark styles. Your browser draws the map itself and requests only the parts of the file needed for the visible area; fonts come from this website. If the area extends beyond the map, the browser additionally loads a CARTO layer underneath: "Standard (Voyager)" for the light layer and "Night (Dark)" for the night layer. If the vector map cannot be started, the corresponding CARTO map is used as a fallback.</li>
+          <li><strong>pipeline.openfiremap.org</strong> (storage at Cloudflare, Inc., USA): layers "OpenFireMap" (preselected at start when the map opens in Germany, Austria, Switzerland, Liechtenstein or Luxembourg) and "OpenFireMap · Night". These use the same vector map of Germany and neighbouring areas in light and dark styles. Your browser draws the map itself and requests only the parts of the file needed for the visible area; fonts come from this website. If the area extends beyond the map, the browser additionally loads a CARTO layer underneath: "Voyager (CARTO)" for the light layer and "Night (Dark)" for the night layer. If the vector map cannot be started, the corresponding CARTO map is used as a fallback.</li>
         </ul>
         <p>
           For an export (PNG, PDF) your browser likewise loads the map images of the selected layer directly from the
-          respective server; for both OpenFireMap test layers it draws the map in the light style from the same file on
-          pipeline.openfiremap.org and loads map images of "Standard (Voyager)" (CARTO) only for parts outside this map or, if
+          respective server; for both OpenFireMap layers it draws the map in the light style from the same file on
+          pipeline.openfiremap.org and loads map images of "Voyager (CARTO)" only for parts outside this map or, if
           drawing is not possible, for the whole area. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a working map). The privacy policies
           of the providers also apply.
         </p>
@@ -309,8 +312,10 @@
 
         <h2>9. Transfers to third countries</h2>
         <p>
-          GitHub, Cloudflare, CARTO and Esri are based in the USA. Data is transferred to the USA with them: for CARTO
-          already with the map preselected at start, for Esri only if you choose the layer "Satellite (Esri)". GitHub and
+          GitHub, Cloudflare, CARTO and Esri are based in the USA. Data is transferred to the USA with them: for Cloudflare
+          already with the map "OpenFireMap", preselected at start in Germany, Austria, Switzerland, Liechtenstein and
+          Luxembourg, for CARTO with the map preselected at start elsewhere, if you choose a CARTO layer or if the visible
+          area extends beyond the OpenFireMap map, for Esri only if you choose the layer "Satellite (Esri)". GitHub and
           Cloudflare are certified under the EU-US Data Privacy Framework. The OpenStreetMap Foundation is based in the
           United Kingdom, which is covered by an EU adequacy decision.
         </p>

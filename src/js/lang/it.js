@@ -28,7 +28,7 @@ export const strings = {
         layers_title: "Cambia mappa",
         export_title: "Esporta",
         bg_header: "Sfondo",
-        layer_std: "Standard (Voyager)",
+        layer_std: "Voyager (CARTO)",
         layer_print: "Stampa (Chiaro)",
         layer_night: "Notte (Scuro)",
         layer_night_short: "Notte",

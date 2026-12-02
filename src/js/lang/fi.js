@@ -28,7 +28,7 @@ export const strings = {
         layers_title: "Vaihda karttataso",
         export_title: "Vienti",
         bg_header: "Tausta",
-        layer_std: "Vakio (Voyager)",
+        layer_std: "Voyager (CARTO)",
         layer_print: "Tulostus (Vaalea)",
         layer_night: "Yö (Tumma)",
         layer_night_short: "Yö",

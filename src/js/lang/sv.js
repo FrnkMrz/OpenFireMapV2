@@ -28,7 +28,7 @@ export const strings = {
         layers_title: "Byt kartlager",
         export_title: "Export",
         bg_header: "Bakgrund",
-        layer_std: "Standard (Voyager)",
+        layer_std: "Voyager (CARTO)",
         layer_print: "Utskrift (Ljus)",
         layer_night: "Natt (Mörk)",
         layer_night_short: "Natt",

@@ -32,6 +32,9 @@ describe('needsUnderlay (Ebene OpenFireMap)', () => {
     expect(Config.layers[conf.underlay]?.url).toBeTruthy();
     expect(Config.layers[conf.exportLayer]?.url).toBeTruthy();
     expect(conf.underlayAttr).toContain('CARTO');
+    // Standard beim Start ist die eigene Karte; ihr Untergrund und Export-Rückfall sind Rasterebenen
+    expect(Config.defaultLayer).toBe('ofm');
+    expect(Config.layers[Config.defaultLayer].vector).toBe(true);
     expect(Config.layers.ofm_night).toMatchObject({ vector: true, night: true, underlay: 'dark', exportLayer: 'voyager' });
   });
 });

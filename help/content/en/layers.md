@@ -14,21 +14,22 @@ The “Map layers” menu on a computer.
 
 | Background | Good for |
 |---|---|
-| **Standard (Voyager)** | everyday use: clear streets, house numbers from zoom level 17 |
+| **OpenFireMap** | everyday use (default in Germany, Austria, Switzerland, Liechtenstein and Luxembourg): our own fire-service basemap with house numbers from zoom level 17, one-way streets, bridges and underpasses, water bodies by size; Germany and neighbouring areas |
+| **OpenFireMap · Night** | the same map in dark: at night and in the vehicle |
+| **Voyager (CARTO)** | clear streets, house numbers from zoom level 17; worldwide, default outside these countries |
 | **Print (Light)** | printing and export: very light, symbols stand out |
 | **Night (Dark)** | at night and in the vehicle, less glare |
 | **Satellite (Esri)** | orientation on site: buildings, driveways, vegetation |
 | **Topographic (OSM)** | terrain with contour lines, paths and water outside towns |
-| **OpenFireMap (Test)** / **OpenFireMap · Night (Test)** | Our fire-service basemap in light and dark, currently covering a rectangle around Germany |
 | **OSM (Intl)** | the familiar OpenStreetMap style |
 | **OSM (DE Style)** | OpenStreetMap in the German style |
 | **Bavaria Base** | official map of the Bavarian surveying administration, Bavaria only |
 | **Bavaria Aerial** | official aerial imagery, Bavaria only |
 
-The chosen background is kept when you share a link. For [export](../export/), both OpenFireMap test layers use the light OpenFireMap style; the standard map (Voyager) is used outside the coverage and as a fallback. Outside the basemap coverage or if it fails to load, the light test layer falls back to Voyager and the night test layer to the dark CARTO map.
+The chosen background is kept when you share a link, and also when you move the map into another country. The OpenFireMap map currently covers a rectangle around Germany; parts of Austria and Switzerland are still missing; outside it, or if it cannot be loaded, OpenFireMap shows Voyager and OpenFireMap · Night shows Night (Dark). For [export](../export/), both OpenFireMap layers draw the light style, with Voyager outside the coverage and as a fallback.
 
 :::tip Finding house numbers
-At zoom levels 17 and 18, Standard and OSM show house numbers. That makes it easy to match a hydrant to an address.
+At zoom levels 17 and 18, OpenFireMap, Voyager and OSM show house numbers. That makes it easy to match a hydrant to an address.
 :::
 
 ## Zoom levels {#zoom}

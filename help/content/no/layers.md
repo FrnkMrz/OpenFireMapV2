@@ -14,7 +14,8 @@ Menyen «Kartlag» på en datamaskin.
 
 | Bakgrunn | Passer til |
 |---|---|
-| **Standard (Voyager)** | daglig bruk: tydelige gater, husnumre fra zoomnivå 17 |
+| **OpenFireMap** / **OpenFireMap · Natt** | vårt eget brannvesenkart, lyst og mørkt, Tyskland og nabområder |
+| **Voyager (CARTO)** | daglig bruk: tydelige gater, husnumre fra zoomnivå 17 |
 | **Utskrift (Light)** | utskrift og eksport: lys bakgrunn, tydelige symboler |
 | **Natt (Dark)** | om natten og i kjøretøy, mindre blending |
 | **Satellitt (Esri)** | orientering på stedet: bygninger, innkjørsler, vegetasjon |
@@ -27,7 +28,7 @@ Menyen «Kartlag» på en datamaskin.
 Valgt bakgrunn beholdes i delingslenker og brukes også for [eksporten](../export/).
 
 :::tip Finn husnumre
-På zoomnivå 17 og 18 viser Standard og OSM husnumre. Da er det enkelt å knytte en hydrant til en adresse.
+På zoomnivå 17 og 18 viser OpenFireMap, Voyager og OSM husnumre. Da er det enkelt å knytte en hydrant til en adresse.
 :::
 
 ## Zoomnivåer {#zoom}

@@ -30,7 +30,10 @@ test('startet am verlinkten Ort mit gesperrtem Speicher und unbekannter Ebene', 
     });
     await gotoReady(page, '/#11/49.555/11.35/unknown');
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-    await expect(page.locator('#btn-voyager')).toHaveAttribute('aria-pressed', 'true');
+    // unbekannte Ebene -> Standard (Config.defaultLayer)
+    await expect(page.locator('#btn-ofm')).toHaveAttribute('aria-pressed', 'true');
+    // Reihenfolge im Ebenenmenü: eigene Karte hell, dann Nacht, dann CARTO
+    expect(await page.locator('#layer-menu .layer-btn').evaluateAll(b => b.slice(0, 3).map(x => x.id))).toEqual(['btn-ofm', 'btn-ofm_night', 'btn-voyager']);
     const center = await page.evaluate(() => window.State.map.getCenter());
     expect(center.lat).toBeCloseTo(49.555);
     expect(center.lng).toBeCloseTo(11.35);
@@ -307,8 +310,8 @@ test('OpenFireMap Nacht ist wählbar, verlinkbar und fällt dunkel zurück', asy
     await page.route('**/basemap/de.json', route => route.fulfill({ status: 503, body: '' }));
     await gotoReady(page, '/?lang=de#14/49.555/11.35/ofm_night');
     await expect(page.locator('#btn-ofm_night')).toHaveAttribute('aria-pressed', 'true');
-    // Kurztext: nicht „Nacht (Dunkel) (Test)“ wie mit dem Text der CARTO-Ebene
-    await expect(page.locator('#btn-ofm_night')).toHaveText(/^\s*OpenFireMap · Nacht \(Test\)\s*$/);
+    // Kurztext: nicht „Nacht (Dunkel)“ wie mit dem Text der CARTO-Ebene
+    await expect(page.locator('#btn-ofm_night')).toHaveText(/^\s*OpenFireMap · Nacht\s*$/);
     await expect.poll(() => page.evaluate(() => Object.values(window.State.map._layers)
         .some(layer => layer instanceof window.L.TileLayer && layer._url.includes('/dark_all/')))).toBe(true);
     await jsClick(page, '#btn-ofm');
@@ -318,4 +321,16 @@ test('OpenFireMap Nacht ist wählbar, verlinkbar und fällt dunkel zurück', asy
     await expect.poll(() => page.evaluate(() => window.location.hash)).toContain('/ofm_night');
     await expect.poll(() => page.evaluate(() => Object.values(window.State.map._layers)
         .some(layer => layer instanceof window.L.TileLayer && layer._url.includes('/dark_all/')))).toBe(true);
+});
+
+test('Start ohne Ebene: eigene Grundkarte in DACHLiLu, sonst Voyager', async ({ page }) => {
+    await page.route('**/basemap/de.json', route => route.fulfill({ status: 503, body: '' }));
+    await gotoReady(page, '/?lang=de#14/48.8566/2.3522');
+    await expect(page.locator('#btn-voyager')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => page.evaluate(() => window.location.hash)).toContain('/voyager');
+    // nur der Hash ändert sich: neu laden, damit der Start erneut läuft
+    await page.goto('/?lang=de#14/48.2082/16.3738');
+    await page.reload();
+    await page.waitForSelector('.leaflet-container');
+    await expect(page.locator('#btn-ofm')).toHaveAttribute('aria-pressed', 'true');
 });

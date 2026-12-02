@@ -28,7 +28,7 @@ export const strings = {
         layers_title: "Mudar camada",
         export_title: "Exportar",
         bg_header: "Fundo",
-        layer_std: "Padrão (Voyager)",
+        layer_std: "Voyager (CARTO)",
         layer_print: "Impressão (Claro)",
         layer_night: "Noite (Escuro)",
         layer_night_short: "Noite",

@@ -28,7 +28,7 @@ export const strings = {
   layers_title: "मानचित्र बदलें",
   export_title: "निर्यात",
   bg_header: "पृष्ठभूमि",
-  layer_std: "मानक",
+  layer_std: "Voyager (CARTO)",
   layer_print: "प्रिंट",
   layer_night: "रात",
   layer_night_short: "रात",

@@ -28,7 +28,7 @@ export const strings = {
   layers_title: "تغيير الخريطة",
   export_title: "تصدير",
   bg_header: "الخلفية",
-  layer_std: "قياسي",
+  layer_std: "Voyager (CARTO)",
   layer_print: "طباعة",
   layer_night: "ليلي",
   layer_night_short: "ليلي",

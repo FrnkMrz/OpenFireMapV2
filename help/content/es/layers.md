@@ -14,7 +14,8 @@ Menú “Map layers” en un ordenador.
 
 | Fondo | Útil para |
 |---|---|
-| **Estándar (Voyager)** | uso diario y calles claras |
+| **OpenFireMap** / **OpenFireMap · Noche** | mapa propio para bomberos, claro y oscuro, Alemania y alrededores |
+| **Voyager (CARTO)** | uso diario y calles claras |
 | **Impresión (Light)** | imprimir; los símbolos destacan |
 | **Noche (Dark)** | menos deslumbramiento |
 | **Satélite (Esri)** | edificios, accesos y vegetación |

@@ -28,7 +28,7 @@ export const strings = {
         layers_title: "Tukar Lapisan Peta",
         export_title: "Eksport",
         bg_header: "Latar Belakang",
-        layer_std: "Standard (Voyager)",
+        layer_std: "Voyager (CARTO)",
         layer_print: "Cetak (Terang)",
         layer_night: "Malam (Gelap)",
         layer_night_short: "Malam",

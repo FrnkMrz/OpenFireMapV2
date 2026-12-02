@@ -14,7 +14,8 @@ Nabídka „Map layers“ na počítači.
 
 | Podkladová mapa | Vhodné použití |
 |---|---|
-| **Standardní (Voyager)** | každodenní použití: přehledné ulice, čísla domů od úrovně přiblížení 17 |
+| **OpenFireMap** / **OpenFireMap · Noc** | vlastní hasičská mapa, světlá i tmavá, pro Německo a okolí |
+| **Voyager (CARTO)** | každodenní použití: přehledné ulice, čísla domů od úrovně přiblížení 17 |
 | **Tisková (Light)** | tisk a export: velmi světlá, symboly dobře vyniknou |
 | **Noční (Dark)** | v noci a ve vozidle, méně oslňuje |
 | **Satelitní (Esri)** | orientace v terénu: budovy, příjezdy, vegetace |
@@ -27,7 +28,7 @@ Nabídka „Map layers“ na počítači.
 Vybraný podklad zůstane zachován při sdílení odkazu a používá se také pro [export](../export/).
 
 :::tip Hledání čísel domů
-Na úrovních přiblížení 17 a 18 zobrazují standardní mapa a OSM čísla domů. Snadno tak přiřadíte hydrant k adrese.
+Na úrovních přiblížení 17 a 18 zobrazují OpenFireMap, Voyager a OSM čísla domů. Snadno tak přiřadíte hydrant k adrese.
 :::
 
 ## Úrovně přiblížení {#zoom}

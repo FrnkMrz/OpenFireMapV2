@@ -14,7 +14,8 @@ Menu « Map layers » sur ordinateur.
 
 | Fond | Utilisation |
 |---|---|
-| **Standard (Voyager)** | usage quotidien, rues lisibles |
+| **OpenFireMap** / **OpenFireMap · Nuit** | carte pompiers propre, claire et sombre, Allemagne et alentours |
+| **Voyager (CARTO)** | usage quotidien, rues lisibles |
 | **Print (Light)** | impression, symboles bien visibles |
 | **Night (Dark)** | moins d’éblouissement la nuit |
 | **Satellite (Esri)** | bâtiments, accès et végétation |

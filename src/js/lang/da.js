@@ -28,7 +28,7 @@ export const strings = {
         layers_title: "Skift kortlag",
         export_title: "Eksport",
         bg_header: "Baggrund",
-        layer_std: "Standard (Voyager)",
+        layer_std: "Voyager (CARTO)",
         layer_print: "Udskrift (Lys)",
         layer_night: "Nat (Mørk)",
         layer_night_short: "Nat",

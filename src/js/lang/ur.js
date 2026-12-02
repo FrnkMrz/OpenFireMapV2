@@ -28,7 +28,7 @@ export const strings = {
   layers_title: "نقشہ بدلیں",
   export_title: "ایکسپورٹ",
   bg_header: "پس منظر",
-  layer_std: "معیاری",
+  layer_std: "Voyager (CARTO)",
   layer_print: "پرنٹ",
   layer_night: "رات",
   layer_night_short: "رات",

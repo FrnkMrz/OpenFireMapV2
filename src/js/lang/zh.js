@@ -28,7 +28,7 @@ export const strings = {
         layers_title: "切换图层",
         export_title: "导出",
         bg_header: "背景",
-        layer_std: "标准 (Voyager)",
+        layer_std: "Voyager (CARTO)",
         layer_print: "打印 (亮色)",
         layer_night: "夜间 (暗色)",
         layer_night_short: "夜间",

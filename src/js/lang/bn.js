@@ -28,7 +28,7 @@ export const strings = {
   layers_title: "মানচিত্র বদলান",
   export_title: "রপ্তানি",
   bg_header: "পটভূমি",
-  layer_std: "স্ট্যান্ডার্ড",
+  layer_std: "Voyager (CARTO)",
   layer_print: "প্রিন্ট",
   layer_night: "রাত",
   layer_night_short: "রাত",

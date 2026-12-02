@@ -12,7 +12,8 @@ order: 3
 :::
 | 背景 | 用途 |
 |---|---|
-| 标准（Voyager） | 日常使用、门牌号 |
+| OpenFireMap / OpenFireMap · 夜间 | 我们自己的消防底图，浅色和深色，覆盖德国及周边地区 |
+| Voyager (CARTO) | 日常使用、门牌号 |
 | 打印（Light） | 适合打印，符号醒目 |
 | 夜间（Dark） | 减少夜间眩光 |
 | 卫星（Esri） | 查看建筑与入口 |
@@ -22,7 +23,7 @@ order: 3
 | Bavaria Base/Aerial | 巴伐利亚官方地图与航拍图 |
 所选背景用于分享和[导出](../export/)。
 :::tip 门牌号
-标准和 OSM 在缩放17、18时显示门牌号。
+OpenFireMap、Voyager 和 OSM 在缩放17、18时显示门牌号。
 :::
 ## 缩放级别 {#zoom}
 | 缩放 | 内容 |

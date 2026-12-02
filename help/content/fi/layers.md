@@ -14,7 +14,8 @@ Tietokoneen ”Karttatasot”-valikko.
 
 | Tausta | Käyttö |
 |---|---|
-| **Vakio (Voyager)** | päivittäiseen käyttöön: selkeät kadut, talonumerot zoomaustasolta 17 |
+| **OpenFireMap** / **OpenFireMap · Yö** | oma pelastustoimen kartta, vaalea ja tumma, Saksa ja lähialueet |
+| **Voyager (CARTO)** | päivittäiseen käyttöön: selkeät kadut, talonumerot zoomaustasolta 17 |
 | **Tulostus (Light)** | tulostukseen ja vientiin: vaalea tausta korostaa symboleja |
 | **Yö (Dark)** | yöllä ja ajoneuvossa, vähemmän häikäisyä |
 | **Satelliitti (Esri)** | maastossa suunnistamiseen: rakennukset, ajotiet ja kasvillisuus |
@@ -27,7 +28,7 @@ Tietokoneen ”Karttatasot”-valikko.
 Valittu tausta säilyy linkkiä jaettaessa, ja sitä käytetään myös [viennissä](../export/).
 
 :::tip Talonumeroiden löytäminen
-Zoomaustasoilla 17 ja 18 Vakio- ja OSM-kartat näyttävät talonumerot. Näin voit yhdistää palopostin osoitteeseen.
+Zoomaustasoilla 17 ja 18 OpenFireMap-, Voyager- ja OSM-kartat näyttävät talonumerot. Näin voit yhdistää palopostin osoitteeseen.
 :::
 
 ## Zoomaustasot {#zoom}

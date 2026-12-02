@@ -64,8 +64,8 @@ export const State = {
         loadPhase: 'idle'        // 'idle' | 'waiting' | 'loading' | 'standby' | 'ready'
     },
 
-    // Welcher Hintergrund ist gerade an? (Startwert: 'voyager')
-    activeLayerKey: 'voyager',
+    // Welcher Hintergrund ist gerade an? (setBaseLayer setzt ihn beim Start nach Ort, default-layer.js)
+    activeLayerKey: 'ofm',
 
     // --- EXPORT EINSTELLUNGEN ---
     // Hier merken wir uns, was der Nutzer im Export-Menü eingestellt hat.
