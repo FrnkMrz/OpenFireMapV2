@@ -24,6 +24,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
+import { renderLegend } from './help-basemap-legend.mjs';
 
 export const HELP_DEFAULT_LANG = 'de';
 export const HELP_X_DEFAULT_LANG = 'en';
@@ -170,6 +171,7 @@ const escapeAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;
  *   ## Überschrift {#id}          feste Anker-ID (gleich in allen Sprachen), landet im Inhaltsverzeichnis
  *   :::tip|note|warn [Titel]     Hinweiskasten
  *   :::figure bild frame=browser|phone|plain spots=a,b,c [set=name]
+ *   :::figure bild pair=bild2 labels=A,B   zwei Bilder nebeneinander (Unterstrich in Beschriftung = Leerzeichen)
  *   Bildunterschrift
  *   :::                          Bildschirmfoto mit nummerierten Markierungen aus help/shots.json (<sprache>.<bild> bzw. <sprache>.<set>)
  *   :::steps                     die folgende nummerierte Liste als Schrittfolge
@@ -177,6 +179,9 @@ const escapeAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;
  *   Bildunterschrift
  *   :::                          Schaubild help/diagrams/<sprache>/<name>.svg, direkt eingebettet (Texte bleiben Text);
  *                                Farben nur über Klassen aus help.css, weil die CSP keine Inline-Stile erlaubt
+ *   :::legend Standard | Nacht | Bedeutung
+ *   schlüssel | Bedeutung
+ *   :::                          Legende der OpenFireMap-Grundkarte, Muster aus dem Kartenstil (help-basemap-legend.mjs)
  */
 export function renderArticle(md, { lang, shots, root, file, marked }) {
   const toc = [];
@@ -205,6 +210,20 @@ export function renderArticle(md, { lang, shots, root, file, marked }) {
       const frame = opts.frame || 'plain';
       // Alternativtext = Bildunterschrift ohne Markdown-Zeichen; escapeAttr macht ihn als Attribut sicher
       const alt = escapeAttr(inner.trim().replace(/[*_`]/g, ''));
+      if (opts.pair) {
+        // Zwei Bilder nebeneinander (z. B. hell und Nacht), je mit kurzer Beschriftung aus labels=A,B
+        const labels = (opts.labels || '').split(',');
+        if (labels.length !== 2 || labels.some((l) => !l) || ids.length) throw new Error(`${file}: figure pair= braucht labels=A,B und keine spots`);
+        const one = (imgName, label) => {
+          const lang2 = helpImageLanguage(root, lang, imgName);
+          const path2 = `/help/img/${lang2}-${imgName}.jpg`;
+          if (!existsSync(join(root, 'public', path2))) throw new Error(`${file}: Bild ${path2} fehlt`);
+          const size2 = jpegSize(readFileSync(join(root, 'public', path2)));
+          const text = escapeAttr(label.replace(/_/g, ' '));
+          return `<div class="pair-item"><p class="pair-label" aria-hidden="true">${text}</p><div class="plain-shot"><div class="shot-canvas"><img src="${path2}" alt="${text}: ${alt}" width="${size2.width}" height="${size2.height}" loading="lazy"></div></div></div>`;
+        };
+        return hold(`<figure class="fig fig-pair"><div class="pair">${one(name, labels[0])}${one(opts.pair, labels[1])}</div><figcaption>${caption}</figcaption></figure>`);
+      }
       const img = `<div class="shot-canvas"><img src="${imgPath}" alt="${alt}" width="${width}" height="${height}" loading="lazy">${spots}</div>`;
       const framed = frame === 'browser'
         ? `<div class="browser"><div class="browser-bar"><i></i><i></i><i></i><span>openfiremap.org</span></div>${img}</div>`
@@ -226,6 +245,7 @@ export function renderArticle(md, { lang, shots, root, file, marked }) {
       // Breites Bild: am Handy seitlich verschiebbar, darum per Tastatur erreichbar (tabindex) und benannt
       return hold(`<figure class="fig fig-diagram"><div class="diagram" tabindex="0" role="img" aria-label="${label}">${svg.replace('<svg', '<svg aria-hidden="true" focusable="false"')}</div><figcaption>${caption}</figcaption></figure>`);
     }
+    if (kind === 'legend') return hold(renderLegend(args, inner, (t) => marked.parseInline(t), file));
     if (kind === 'steps') return hold(`<div class="md-steps">${marked.parse(inner)}</div>`);
     throw new Error(`${file}: unbekannter Block :::${kind}`);
   });

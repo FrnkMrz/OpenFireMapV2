@@ -1,0 +1,148 @@
+---
+title: The OpenFireMap basemap
+description: What the colours, lines and signs of our own basemap mean, in light and night mode, why they look the way they do and where their limits are.
+eyebrow: Basemap
+lead: In Germany, Austria, Switzerland, Liechtenstein and Luxembourg, the fire service objects sit on our own basemap. It is drawn for emergency use, calm in the background but clear about access, addresses and water.
+order: 3.5
+---
+
+## At a glance {#ueberblick}
+
+:::figure basemap-overview-day pair=basemap-overview-night labels=OpenFireMap,OpenFireMap_·_Night
+Nuremberg at zoom level 14: roads by importance, railway lines, the river Pegnitz, hospitals and schools.
+:::
+
+The map comes in two versions: **OpenFireMap** (light) and **OpenFireMap · Night** (dark). Both show the same content in different colours. You choose them in the [Map layers](../layers/#hintergrund) menu. The [export](../export/) always draws the light style, because it prints better.
+
+The map follows a few fixed rules:
+
+- **No red.** Red belongs to hydrants and fire stations. Nothing on the basemap should be mistaken for them.
+- **Roads wider than usual.** As on a town plan, roads have strong outlines and early labels, so access routes are quick to read.
+- **Addresses early.** House numbers appear from zoom level 17, bold and easy to read.
+- **Clear grade separation.** Bridges and underpasses are easy to spot, including footpaths and farm tracks.
+- **Water by importance.** Rivers, streams and ditches are clearly distinguished.
+- **Few distractions.** Shops, restaurants and the like are left out. Signs only mark places that matter in an emergency.
+
+## Roads and paths {#strassen}
+
+:::legend OpenFireMap | Night | Meaning
+highway | **Motorway** and expressway
+primary | **Federal and main road**
+tertiary | **Regional, district and connecting road**
+minor | **Residential and minor road**
+pedestrian | **Pedestrian zone** and traffic-calmed street
+service | **Access road**, yard and car park lane
+restricted | **Restricted access** (for example private or residents only), dashed on top, from zoom level 16
+track | **Farm and forest track**, from zoom level 13
+path | **Footpath and cycle path**, from zoom level 15
+oneway | **One-way street**, arrow in the direction of travel, from zoom level 17
+rail | **Railway**
+tram | **Tram**
+level-crossing | **Level crossing**, from zoom level 15
+:::
+
+Farm and forest tracks are deliberately stronger than footpaths: in forest and wildland fires they are often the only access. The map does not show whether a track can take a fire engine.
+
+## Bridges and underpasses {#kreuzungen}
+
+:::figure basemap-crossing-day pair=basemap-crossing-night labels=OpenFireMap,OpenFireMap_·_Night
+Zoom level 19: a footpath passes under the main road. The dashed tunnel walls show the passage while the road above stays visible.
+:::
+
+:::legend OpenFireMap | Night | Meaning
+bridge | **Road bridge**: dark, wide outline
+path-bridge | **Footpath or track bridge**, from zoom level 15
+tunnel | **Road tunnel**: pale with a dashed outline
+underpass | **Underpass** of a path below a road or railway, from zoom level 15
+:::
+
+Getting under a road or railway is often the quickest way to the other side. The map does not show whether a vehicle fits through an underpass, though: clearance heights and weight limits are missing.
+
+## Water {#gewaesser}
+
+:::figure basemap-water-day pair=basemap-water-night labels=OpenFireMap,OpenFireMap_·_Night
+Lauf an der Pegnitz at zoom level 15: the Pegnitz as a river, smaller streams narrower, plus signs for schools, nurseries, the town hall and a petrol station.
+:::
+
+:::legend OpenFireMap | Night | Meaning
+river | **River** and canal: strong and wide
+stream | **Stream**: clear but narrower, from zoom level 13
+ditch | **Ditch** and drain: pale and dashed, from zoom level 15
+water | **Water area**: lake, pond, wide river
+pool | **Swimming pool**, from zoom level 16
+:::
+
+The levels follow the classification in OpenStreetMap. A stream there is usually a natural watercourse that often still allows drafting. Ditches and drains are artificial and usually too small, so they step back.
+
+:::warn Not a water supply point
+The map shows where water is, not how much. Whether you can draft from a stream depends on flow, season and access. Checked water supply points are the blue fire service symbols, see [Colours and symbols](../layers/#symbole). Swimming pools are not water supply points either.
+:::
+
+## Buildings, house numbers and areas {#flaechen}
+
+:::figure basemap-town-day pair=basemap-town-night labels=OpenFireMap,OpenFireMap_·_Night
+Nuremberg old town at zoom level 18: buildings with house numbers, a one-way street, footpaths and bridges over the Pegnitz.
+:::
+
+:::legend OpenFireMap | Night | Meaning
+building | **Building**, from zoom level 15
+housenumber | **House number**, from zoom level 17
+residential | **Residential area**
+industrial | **Commercial and industrial area**, railway land
+hospital | **Hospital grounds**, outlined
+school | **School and nursery grounds**, outlined
+forest | **Forest**
+green | **Meadow, park**, sports ground and playground
+farmland | **Farmland**, orchard and vineyard
+cemetery | **Cemetery**
+boundary-state | **State and national border**
+:::
+
+The grey dashed **municipal boundaries** are not part of the basemap. OpenFireMap draws them on top from zoom level 14, the same on every background map.
+
+## Signs {#schilder}
+
+Square signs with letters mark places that matter in an emergency: many people, people who need help, or orientation. They are never red and have a different shape from the round fire service symbols.
+
+:::legend OpenFireMap | Night | Meaning
+poi-hospital | **Hospital**, from zoom level 12 (not doctors' surgeries or medical centres)
+poi-care | **Care home** and facility for people with disabilities, from zoom level 15
+poi-school | **School** and university, from zoom level 14
+poi-kita | **Nursery** (day care centre), from zoom level 15
+poi-station | **Railway station** and halt, from zoom level 13
+poi-townhall | **Town hall**, from zoom level 13
+poi-police | **Police**, from zoom level 15
+poi-fuel | **Petrol station**, from zoom level 15
+poi-church | **Church** and other places of worship, from zoom level 15
+:::
+
+The letters on the signs come from German (H for Krankenhaus, Pf for Pflege, S for Schule, K for Kita, R for Rathaus, Pol for Polizei, T for Tankstelle). Names appear one or two zoom levels after the sign. Where signs are too close together, the map hides some until you zoom in.
+
+## At night {#nacht}
+
+**OpenFireMap · Night** is meant for dark surroundings, for example a tablet in a vehicle. Areas are dark, roads muted, labels light. Red stays reserved for the fire service symbols here too, and municipal boundaries are drawn lighter so they remain visible on the dark background.
+
+:::tip Dim the screen
+At night even a dark map dazzles if the screen is bright. Turn down the device's brightness as well.
+:::
+
+Outside the map area, the night map is replaced by CARTO's **Night (Dark)** map, and the light version by **Voyager**.
+
+## Limits of the map {#grenzen}
+
+- **Area:** The map covers a rectangle around Germany, Austria, Switzerland, Liechtenstein and Luxembourg. At the edges and outside it, a CARTO map lies underneath.
+- **Data:** The basemap is rebuilt from OpenStreetMap from time to time, not continuously like the fire service objects. A new road may therefore be missing for a while.
+- **Not a satnav:** The map does not show clearance heights, weight limits, turn restrictions or road closures.
+- **As good as OpenStreetMap:** If something is missing or wrongly classified, it is usually the data. How to improve it yourself is explained under [Contribute](../contribute/).
+
+## Suggestions welcome {#vorschlaege}
+
+The map is new and grows with experience from the field. What is missing, what gets in the way, what is hard to read? Write to [info@openfiremap.org](mailto:info@openfiremap.org) or open an [issue on GitHub](https://github.com/FrnkMrz/OpenFireMapV2/issues). A map link to the spot and one sentence on what you expected there help most.
+
+Already on the list:
+
+- **Level crossings by protection:** full barrier, half barrier, lights only or unprotected.
+- **Rescue points** in forests.
+- **Helipads** at hospitals.
+- **Hazard sites** such as biogas plants, chemical works and substations.
+- **Clearance heights and weight limits** at bridges and underpasses.

@@ -215,7 +215,8 @@ describe('Hilfe: Anleitungen (Markdown)', () => {
   const marked = new Marked({ gfm: true });
   const read = (lang, slug) => parseFrontmatter(readFileSync(resolve(root, `help/content/${lang}/${slug}.md`), 'utf8'), slug);
   const ids = (body) => [...body.matchAll(/\{#([a-z0-9-]+)\}/g)].map((m) => m[1]);
-  const figures = (body) => [...body.matchAll(/^:::figure ([^\n]+)$/gm)].map((m) => m[1]);
+  // Bilder und Optionen gleich; nur die Beschriftungen eines Bildpaars (labels=) sind übersetzt
+  const figures = (body) => [...body.matchAll(/^:::figure ([^\n]+)$/gm)].map((m) => m[1].replace(/\s+labels=\S+/, ''));
 
   for (const slug of listArticles(root)) {
     it(`${slug}: gleiche Abschnitte, Bilder und Reihenfolge in allen Sprachen`, () => {

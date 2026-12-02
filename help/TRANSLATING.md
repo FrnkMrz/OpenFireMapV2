@@ -23,6 +23,8 @@ Neue Seiten oder Abschnitte müssen in allen aktiven Sprachen dieselben Slugs, A
 
 Eine Seite mit `languages: de` im Frontmatter der deutschen Fassung wird **nicht übersetzt**. Zurzeit gilt das für `fire-brigades.md` („Für Feuerwehren“): Die Anleitung gilt nur für Deutschland (Hinweisschilder nach DIN 4066, Gemeinde und Wasserversorger als Ansprechpartner).
 
+Ähnlich steht `basemap.md` („Die OpenFireMap-Karte“) mit `languages: de, en` nur auf Deutsch und Englisch, weil es die Grundkarte nur in DACHLiLu gibt. Eine weitere Sprache (etwa Französisch oder Italienisch für die Schweiz und Luxemburg) kommt dazu, indem sie in `languages` ergänzt und die Seite übersetzt wird; die Legende braucht dafür nur die Texte rechts vom `|`, die Muster kommen aus dem Kartenstil.
+
 - Keine Datei `help/content/<code>/fire-brigades.md` anlegen. Liegt eine vor, bricht der Build ab.
 - Die Seite zählt in den anderen Sprachen nicht zur Reihenfolge; die übrigen Seiten behalten ihre `order`-Werte aus der deutschen Fassung.
 - Verweise darauf (FAQ-Frage `{#feuerwehr}`, Absatz in `contribute.md`) bleiben in jeder Sprache, zeigen aber absolut auf die deutsche Seite `/help/fire-brigades/` und sagen, dass es sie nur auf Deutsch und für Deutschland gibt (Vorbild: `help/content/en/`).

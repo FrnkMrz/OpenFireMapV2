@@ -1,0 +1,149 @@
+---
+title: Die OpenFireMap-Karte
+description: Was Farben, Linien und Schilder der eigenen Grundkarte bedeuten, hell und bei Nacht, warum sie so aussehen und wo ihre Grenzen liegen.
+eyebrow: Grundkarte
+lead: In Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg liegt unter den Feuerwehr-Objekten eine eigene Grundkarte. Sie ist für den Einsatz gezeichnet, ruhig im Hintergrund, aber deutlich bei Zufahrt, Adresse und Wasser.
+order: 3.5
+languages: de, en
+---
+
+## Auf einen Blick {#ueberblick}
+
+:::figure basemap-overview-day pair=basemap-overview-night labels=OpenFireMap,OpenFireMap_·_Nacht
+Nürnberg bei Zoomstufe 14: Straßen nach Bedeutung, Bahnstrecken, Pegnitz, Kliniken und Schulen.
+:::
+
+Die Karte gibt es in zwei Fassungen: **OpenFireMap** (hell) und **OpenFireMap · Nacht** (dunkel). Beide zeigen denselben Inhalt in anderen Farben. Du wählst sie im Menü [Kartenebenen](../layers/#hintergrund). Beim [Export](../export/) zeichnen beide den hellen Stil, weil er sich besser drucken lässt.
+
+Die Karte folgt ein paar festen Regeln:
+
+- **Kein Rot.** Rot gehört den Hydranten und Feuerwachen. Nichts in der Grundkarte soll mit ihnen verwechselt werden.
+- **Straßen breiter als üblich.** Wie in einem Ortsplan sind Straßen kräftig umrandet und früh beschriftet, damit die Zufahrt schnell zu lesen ist.
+- **Adressen früh.** Hausnummern erscheinen ab Zoomstufe 17, kräftig und gut lesbar.
+- **Kreuzungen in der Höhe deutlich.** Brücken und Unterführungen sind klar zu erkennen, auch bei Fuß- und Feldwegen.
+- **Wasser nach Bedeutung.** Flüsse, Bäche und Gräben sind deutlich unterschieden.
+- **Wenig Ablenkung.** Läden, Gastronomie und Ähnliches fehlen. Schilder gibt es nur für Orte, die im Einsatz zählen.
+
+## Straßen und Wege {#strassen}
+
+:::legend OpenFireMap | Nacht | Bedeutung
+highway | **Autobahn** und Kraftfahrstraße
+primary | **Bundes- und Hauptstraße**
+tertiary | **Landes-, Kreis- und Verbindungsstraße**
+minor | **Wohn- und Nebenstraße**
+pedestrian | **Fußgängerzone** und verkehrsberuhigter Bereich
+service | **Zufahrt**, Hof- und Parkplatzweg
+restricted | **Eingeschränkte Zufahrt** (zum Beispiel privat oder nur für Anlieger), gestrichelt darüber, ab Zoomstufe 16
+track | **Wirtschafts- und Waldweg**, ab Zoomstufe 13
+path | **Fuß- und Radweg**, ab Zoomstufe 15
+oneway | **Einbahnstraße**, Pfeil in Fahrtrichtung, ab Zoomstufe 17
+rail | **Eisenbahn**
+tram | **Straßenbahn**
+level-crossing | **Bahnübergang**, ab Zoomstufe 15
+:::
+
+Wirtschafts- und Waldwege sind bewusst kräftiger als Fußwege: Bei Wald- und Flächenbränden sind sie oft die einzige Zufahrt. Ob ein Weg für ein Löschfahrzeug befahrbar ist, zeigt die Karte nicht.
+
+## Brücken und Unterführungen {#kreuzungen}
+
+:::figure basemap-crossing-day pair=basemap-crossing-night labels=OpenFireMap,OpenFireMap_·_Nacht
+Zoomstufe 19: Ein Fußweg unterquert die Hauptstraße. Die gestrichelten Tunnelwände zeigen den Durchgang, die Straße darüber bleibt sichtbar.
+:::
+
+:::legend OpenFireMap | Nacht | Bedeutung
+bridge | **Straßenbrücke**: dunkler, breiter Rand
+path-bridge | **Weg- oder Feldwegbrücke**, ab Zoomstufe 15
+tunnel | **Straßentunnel**: blass mit gestricheltem Rand
+underpass | **Unterführung** eines Weges unter Straße oder Bahn, ab Zoomstufe 15
+:::
+
+Wer unter einer Straße oder Bahn durchkommt, kommt oft schneller auf die andere Seite. Ob ein Fahrzeug durch eine Unterführung passt, zeigt die Karte aber nicht: Durchfahrtshöhen und Gewichtsgrenzen fehlen.
+
+## Gewässer {#gewaesser}
+
+:::figure basemap-water-day pair=basemap-water-night labels=OpenFireMap,OpenFireMap_·_Nacht
+Lauf an der Pegnitz bei Zoomstufe 15: die Pegnitz als Fluss, kleinere Bäche schmaler, dazu Schilder für Schulen, Kitas, Rathaus und Tankstelle.
+:::
+
+:::legend OpenFireMap | Nacht | Bedeutung
+river | **Fluss** und Kanal: kräftig und breit
+stream | **Bach**: deutlich, aber schmaler, ab Zoomstufe 13
+ditch | **Graben** und Drainage: blass und gestrichelt, ab Zoomstufe 15
+water | **Wasserfläche**: See, Teich, breiter Fluss
+pool | **Schwimmbecken**, ab Zoomstufe 16
+:::
+
+Die Stufen folgen der Einordnung in OpenStreetMap. Ein Bach ist dort meist ein natürliches Gewässer, das oft noch zum Ansaugen taugt. Gräben und Drainagen sind künstlich und meist zu klein, darum treten sie zurück.
+
+:::warn Keine Löschwasserstelle
+Die Karte zeigt, wo Wasser ist, nicht wie viel. Ob du an einem Bach ansaugen kannst, hängt von Wassermenge, Jahreszeit und Zugang ab. Geprüfte Löschwasserstellen erkennst du an den blauen Feuerwehr-Symbolen, siehe [Farben und Symbole](../layers/#symbole). Auch Schwimmbecken sind keine Löschwasserstellen.
+:::
+
+## Gebäude, Hausnummern und Flächen {#flaechen}
+
+:::figure basemap-town-day pair=basemap-town-night labels=OpenFireMap,OpenFireMap_·_Nacht
+Nürnberger Altstadt bei Zoomstufe 18: Gebäude mit Hausnummern, eine Einbahnstraße, Fußwege und Brücken über die Pegnitz.
+:::
+
+:::legend OpenFireMap | Nacht | Bedeutung
+building | **Gebäude**, ab Zoomstufe 15
+housenumber | **Hausnummer**, ab Zoomstufe 17
+residential | **Wohngebiet**
+industrial | **Gewerbe- und Industriegebiet**, Bahngelände
+hospital | **Krankenhausgelände**, umrandet
+school | **Schul- und Kitagelände**, umrandet
+forest | **Wald**
+green | **Wiese, Park**, Sport- und Spielplatz
+farmland | **Acker**, Obst- und Weinbau
+cemetery | **Friedhof**
+boundary-state | **Landes- und Staatsgrenze**
+:::
+
+Die grau gestrichelten **Gemeindegrenzen** gehören nicht zur Grundkarte. OpenFireMap zeichnet sie selbst ab Zoomstufe 14 darüber, auf jeder Hintergrundkarte gleich.
+
+## Schilder {#schilder}
+
+Eckige Schilder mit Buchstaben markieren Orte, die im Einsatz wichtig sind: viele Menschen, Menschen, die Hilfe brauchen, oder Orientierung. Sie sind nie rot und anders geformt als die runden Feuerwehr-Symbole.
+
+:::legend OpenFireMap | Nacht | Bedeutung
+poi-hospital | **Krankenhaus**, ab Zoomstufe 12 (Arztpraxen und Ärztehäuser nicht)
+poi-care | **Pflegeheim** und Einrichtung für Menschen mit Behinderung, ab Zoomstufe 15
+poi-school | **Schule** und Hochschule, ab Zoomstufe 14
+poi-kita | **Kindertagesstätte**, ab Zoomstufe 15
+poi-station | **Bahnhof** und Haltepunkt, ab Zoomstufe 13
+poi-townhall | **Rathaus**, ab Zoomstufe 13
+poi-police | **Polizei**, ab Zoomstufe 15
+poi-fuel | **Tankstelle**, ab Zoomstufe 15
+poi-church | **Kirche** und andere Gotteshäuser, ab Zoomstufe 15
+:::
+
+Die Namen erscheinen ein bis zwei Zoomstufen nach dem Schild. Liegen Schilder zu dicht, blendet die Karte einzelne aus, bis du näher heranzoomst.
+
+## Bei Nacht {#nacht}
+
+**OpenFireMap · Nacht** ist für dunkle Umgebungen gedacht, etwa für ein Tablet im Fahrzeug. Flächen sind dunkel, Straßen gedämpft, Beschriftungen hell. Rot bleibt auch hier den Feuerwehr-Symbolen vorbehalten, und die Gemeindegrenzen werden heller gezeichnet, damit sie auf dem dunklen Grund sichtbar bleiben.
+
+:::tip Bildschirm dimmen
+Nachts blendet auch eine dunkle Karte, wenn der Bildschirm hell eingestellt ist. Stelle die Helligkeit des Geräts zusätzlich herunter.
+:::
+
+Außerhalb des Kartengebiets erscheint statt der Nachtkarte die Karte **Nacht (Dunkel)** von CARTO, bei der hellen Fassung **Voyager**.
+
+## Grenzen der Karte {#grenzen}
+
+- **Gebiet:** Die Karte reicht über ein Rechteck um Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg. Am Rand und außerhalb davon liegt eine Karte von CARTO darunter.
+- **Datenstand:** Die Grundkarte wird in Abständen neu aus OpenStreetMap gebaut, nicht laufend wie die Feuerwehr-Objekte. Eine neue Straße kann darum eine Weile fehlen.
+- **Kein Navigationsgerät:** Durchfahrtshöhen, Gewichtsgrenzen, Abbiegeverbote und Straßensperrungen zeigt die Karte nicht.
+- **So gut wie OpenStreetMap:** Fehlt etwas oder ist es falsch eingeordnet, liegt es meist an den Daten. Wie du das selbst verbesserst, steht unter [Mitmachen](../contribute/).
+
+## Vorschläge willkommen {#vorschlaege}
+
+Die Karte ist neu und wächst mit den Erfahrungen aus der Praxis. Was fehlt dir, was stört, was ist schlecht zu lesen? Schreib an [info@openfiremap.org](mailto:info@openfiremap.org) oder lege ein [Issue auf GitHub](https://github.com/FrnkMrz/OpenFireMapV2/issues) an. Am meisten hilft ein Kartenlink zur Stelle und ein Satz, was du dort erwartet hättest.
+
+Schon vorgemerkt:
+
+- **Bahnübergänge nach Sicherung:** beschrankt, Halbschranke, nur Lichtzeichen oder ungesichert.
+- **Rettungspunkte** im Wald.
+- **Hubschrauberlandeplätze** an Kliniken.
+- **Gefahrenorte** wie Biogasanlagen, Chemiebetriebe und Umspannwerke.
+- **Durchfahrtshöhen und Gewichtsgrenzen** an Brücken und Unterführungen.
