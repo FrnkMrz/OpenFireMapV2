@@ -115,7 +115,7 @@
   "plan.s3_title": "배치",
   "plan.s3_text": "제목, 범례와 색인을 배치한 후 PDF 또는 PNG로 저장합니다.",
   "plan.chip_desktop": "컴퓨터에서",
-  "plan.chip_germany": "독일 기본 지도",
+  "plan.chip_germany": "기본 지도: DE · AT · CH · LI · LU",
   "plan.chip_formats": "PDF 및 PNG",
   "plan.cta": "도시 안내도 만들기",
   "contrib.eyebrow": "기여하기",

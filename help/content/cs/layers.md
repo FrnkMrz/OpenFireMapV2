@@ -14,7 +14,7 @@ Nabídka „Map layers“ na počítači.
 
 | Podkladová mapa | Vhodné použití |
 |---|---|
-| **OpenFireMap** / **OpenFireMap · Noc** | vlastní hasičská mapa, světlá i tmavá, pro Německo a okolí |
+| **OpenFireMap** / **OpenFireMap · Noc** | vlastní hasičská mapa, světlá i tmavá, pro Německo, Rakousko, Švýcarsko, Lichtenštejnsko, Lucembursko a okolí |
 | **Voyager (CARTO)** | každodenní použití: přehledné ulice, čísla domů od úrovně přiblížení 17 |
 | **Tisková (Light)** | tisk a export: velmi světlá, symboly dobře vyniknou |
 | **Noční (Dark)** | v noci a ve vozidle, méně oslňuje |

@@ -12,7 +12,7 @@ Un plan imprimé fonctionne sans réseau ni batterie. Il peut être affiché à 
 
 ## Conditions nécessaires {#voraussetzungen}
 
-Le plan est disponible sur ordinateur et couvre actuellement l’Allemagne. Ouvrez l’outil, déplacez et zoomez la carte jusqu’à votre ville, puis dessinez le cadre.
+Le plan est disponible sur ordinateur et couvre l’Allemagne, l’Autriche, la Suisse, le Liechtenstein et le Luxembourg. Ouvrez l’outil, déplacez et zoomez la carte jusqu’à votre ville, puis dessinez le cadre.
 
 :::note Interface en allemand
 L’assistant est actuellement en allemand. Les libellés allemands ci-dessous sont expliqués en français. Les réglages sont mémorisés par le navigateur.

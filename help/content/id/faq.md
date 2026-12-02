@@ -74,7 +74,7 @@ Maksimal 10 × 10 kilometer. Jika Anda menarik persegi lebih besar, OpenFireMap 
 
 ### Apa perbedaan ekspor dan peta kota? {#unterschied}
 
-[Ekspor](../export/) dengan cepat membuat gambar, PDF, atau daftar titik (GPX, CSV). [Peta kota](../town-plan/) adalah lembar berdesain ukuran A4 sampai A1 dengan skala tetap, kisi, legenda, dan indeks jalan; saat ini untuk lokasi di Jerman.
+[Ekspor](../export/) dengan cepat membuat gambar, PDF, atau daftar titik (GPX, CSV). [Peta kota](../town-plan/) adalah lembar berdesain ukuran A4 sampai A1 dengan skala tetap, kisi, legenda, dan indeks jalan; untuk lokasi di Jerman, Austria, Swiss, Liechtenstein, dan Luksemburg.
 
 ### Skala cetak tidak benar. {#massstab}
 

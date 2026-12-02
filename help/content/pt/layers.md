@@ -14,7 +14,7 @@ Menu “Map layers” num computador.
 
 | Fundo | Adequado para |
 |---|---|
-| **OpenFireMap** / **OpenFireMap · Noite** | mapa próprio para bombeiros, claro e escuro, Alemanha e arredores |
+| **OpenFireMap** / **OpenFireMap · Noite** | mapa próprio para bombeiros, claro e escuro, Alemanha, Áustria, Suíça, Liechtenstein, Luxemburgo e arredores |
 | **Voyager (CARTO)** | uso diário e ruas legíveis |
 | **Print (Light)** | impressão; os símbolos destacam-se |
 | **Night (Dark)** | menos encandeamento à noite |

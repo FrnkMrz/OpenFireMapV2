@@ -8,7 +8,7 @@ order: 6
 
 ## Apa itu peta kota? {#wofuer}
 
-Peta kota adalah lembar siap cetak untuk penggunaan di pos pemadam, latihan, atau kendaraan. Berbeda dengan ekspor biasa, peta ini memiliki skala tetap, kisi, legenda, panah utara, dan indeks jalan. Fitur ini saat ini tersedia untuk lokasi di Jerman.
+Peta kota adalah lembar siap cetak untuk penggunaan di pos pemadam, latihan, atau kendaraan. Berbeda dengan ekspor biasa, peta ini memiliki skala tetap, kisi, legenda, panah utara, dan indeks jalan. Fitur ini tersedia untuk lokasi di Jerman, Austria, Swiss, Liechtenstein, dan Luksemburg.
 
 ## Mulai asisten {#voraussetzungen}
 

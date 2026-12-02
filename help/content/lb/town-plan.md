@@ -10,7 +10,7 @@ order: 6
 E gedréckte Plang brauch kee Netz a keng Batterie. Fir Pompjeeshaus, Auto, Übungen a Virplanung. Am Géigesaz zum [Export](../export/) huet en feste Moossstaf, Gitter a Stroossenindex.
 ## Wat Dir braucht {#voraussetzungen}
 - E Computer mat aktuellem Browser; um Smartphone ass den Ecran ze kleng.
-- E Beräich an Däitschland, wou d'Basiskaart aktuell disponibel ass.
+- E Beräich an Däitschland, Éisträich, der Schwäiz, Liechtenstein oder Lëtzebuerg, wou d'Basiskaart disponibel ass.
 Den [Uertsplang-Assistent](/ortsplan/) opmaachen, Kaart op d'Uertschaft beweegen an de Kader zéien.
 :::note Interface op Däitsch
 Den Assistent ass aktuell nëmmen op Däitsch. Är Astellunge bleiwen am Browser gespäichert.

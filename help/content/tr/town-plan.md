@@ -12,7 +12,7 @@ Basılı plan ağ ve pil olmadan çalışır. İtfaiye istasyonunda, araçlarda,
 
 ## Gereksinimler {#voraussetzungen}
 
-Plan yalnızca bilgisayarda kullanılabilir ve şu anda Almanya’yı kapsar. Aracı açın, haritayı şehre kaydırıp yakınlaştırın ve alan çerçevesini çizin.
+Plan yalnızca bilgisayarda kullanılabilir ve Almanya, Avusturya, İsviçre, Lihtenştayn ve Lüksemburg’u kapsar. Aracı açın, haritayı şehre kaydırıp yakınlaştırın ve alan çerçevesini çizin.
 
 :::note Arayüz Almanca
 Asistan şu anda yalnızca Almancadır. Aşağıda Almanca etiketler açıklanmıştır. Tarayıcı ayarlarınızı hatırlar.

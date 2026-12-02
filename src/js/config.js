@@ -136,7 +136,7 @@ export const Config = {
 
   /**
    * Ortsplan-Seiten (/ortsplan/ und /ortsplan/blatt/): nur per Link, nur am Computer, kein Menüeintrag.
-   * Alle Quellen liegen bei der Pipeline-Domain (pipeline.url): Basiskarte (Deutschland) laut Zeigerdatei, Feuerwehr-Ebenen
+   * Alle Quellen liegen bei der Pipeline-Domain (pipeline.url): Basiskarte (DACHLiLu) laut Zeigerdatei, Feuerwehr-Ebenen
    * (pipeline.pmtilesFile) und metadata.json (Datenstand).
    */
   ortsplan: {
@@ -175,7 +175,7 @@ export const Config = {
    * - maxZoom: Maximaler Zoom der Basemap
    */
   layers: {
-    // Eigene Basiskarte: Protomaps-Vektorkarte im Feuerwehr-Stil, Rechteck um Deutschland, siehe basemap-ofm.js.
+    // Eigene Basiskarte: Protomaps-Vektorkarte im Feuerwehr-Stil, Rechteck um DACHLiLu, siehe basemap-ofm.js.
     // "underlay" liegt darunter (lädt nur, wenn der Ausschnitt über das Rechteck der Datei hinausragt). Der Export
     // zeichnet die Vektorkarte selbst (renderBasemapToCanvas); "exportLayer" ist dort Untergrund außerhalb der Datei
     // und Rückfall, wenn das Zeichnen scheitert (kein WebGL, Basiskarte nicht erreichbar).

@@ -119,7 +119,7 @@ The prepared tiles come from an automatic pipeline of the project. Its code live
 |---|---|
 | DACHLiLu | one shared file |
 | 40 European countries, Japan, Taiwan, Malaysia-Singapore-Brunei | one file per country, with a time stamp in the name |
-| Town plan base map (Germany) | separate file, built with [Planetiler](https://github.com/onthegomap/planetiler) |
+| OpenFireMap and town plan base map (DACHLiLu) | separate file, built with [Planetiler](https://github.com/onthegomap/planetiler) |
 
 How current the data is in each area is explained under [Data & freshness](../data/#aktualitaet).
 

@@ -74,7 +74,7 @@ Maximálně 10 × 10 kilometrů. Pokud vytáhnete větší obdélník, OpenFireM
 
 ### Jaký je rozdíl mezi exportem a plánem města? {#unterschied}
 
-[Export](../export/) rychle vytvoří obrázek nebo PDF oblasti, případně seznam bodů (GPX, CSV). [Plán města](../town-plan/) je navržený list od A4 do A1 s pevným měřítkem, mřížkou, legendou a rejstříkem ulic, aktuálně pro místa v Německu.
+[Export](../export/) rychle vytvoří obrázek nebo PDF oblasti, případně seznam bodů (GPX, CSV). [Plán města](../town-plan/) je navržený list od A4 do A1 s pevným měřítkem, mřížkou, legendou a rejstříkem ulic, pro místa v Německu, Rakousku, Švýcarsku, Lichtenštejnsku a Lucembursku.
 
 ### Vytištěný plán nemá správné měřítko. {#massstab}
 

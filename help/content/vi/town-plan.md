@@ -8,7 +8,7 @@ order: 6
 
 ## Bản đồ thành phố là gì? {#wofuer}
 
-Đây là trang bản đồ sẵn sàng in để dùng tại trạm cứu hỏa, trong huấn luyện hoặc trên xe. Khác với xuất thông thường, trang có tỷ lệ cố định, lưới, chú giải, mũi tên Bắc và mục lục đường phố. Hiện tính năng dành cho địa điểm tại Đức.
+Đây là trang bản đồ sẵn sàng in để dùng tại trạm cứu hỏa, trong huấn luyện hoặc trên xe. Khác với xuất thông thường, trang có tỷ lệ cố định, lưới, chú giải, mũi tên Bắc và mục lục đường phố. Tính năng dành cho địa điểm tại Đức, Áo, Thụy Sĩ, Liechtenstein và Luxembourg.
 
 ## Bắt đầu trình hướng dẫn {#voraussetzungen}
 

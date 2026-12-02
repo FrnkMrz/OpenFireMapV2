@@ -12,7 +12,7 @@ Un plano impreso funciona sin red ni batería. Es útil en el parque de bomberos
 
 ## Requisitos {#voraussetzungen}
 
-Se necesita un ordenador. La cobertura actual del plano incluye Alemania. Desplaza y acerca el mapa hasta tu ciudad y después dibuja el marco.
+Se necesita un ordenador. La cobertura del plano incluye Alemania, Austria, Suiza, Liechtenstein y Luxemburgo. Desplaza y acerca el mapa hasta tu ciudad y después dibuja el marco.
 
 ## Paso 1: área y formato {#schritt-1}
 

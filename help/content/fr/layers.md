@@ -14,7 +14,7 @@ Menu « Map layers » sur ordinateur.
 
 | Fond | Utilisation |
 |---|---|
-| **OpenFireMap** / **OpenFireMap · Nuit** | carte pompiers propre, claire et sombre, Allemagne et alentours |
+| **OpenFireMap** / **OpenFireMap · Nuit** | carte pompiers propre, claire et sombre, Allemagne, Autriche, Suisse, Liechtenstein, Luxembourg et alentours |
 | **Voyager (CARTO)** | usage quotidien, rues lisibles |
 | **Print (Light)** | impression, symboles bien visibles |
 | **Night (Dark)** | moins d’éblouissement la nuit |

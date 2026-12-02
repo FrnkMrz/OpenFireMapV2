@@ -14,7 +14,7 @@ Menu “Map layers” trên máy tính.
 
 | Bản đồ nền | Phù hợp cho |
 |---|---|
-| **OpenFireMap** / **OpenFireMap · Ban đêm** | bản đồ cứu hỏa riêng, sáng và tối, Đức và vùng lân cận |
+| **OpenFireMap** / **OpenFireMap · Ban đêm** | bản đồ cứu hỏa riêng, sáng và tối, Đức, Áo, Thụy Sĩ, Liechtenstein, Luxembourg và vùng lân cận |
 | **Voyager (CARTO)** | dùng hằng ngày: đường phố rõ, có số nhà từ mức 17 |
 | **Print (Light)** | in và xuất: nền sáng giúp ký hiệu nổi bật |
 | **Night (Dark)** | ban đêm và trong xe, giảm chói |

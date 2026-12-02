@@ -20,7 +20,7 @@ Anders als der [Export](../export/) hat der Ortsplan einen festen Maßstab, ein 
 ## Was du brauchst {#voraussetzungen}
 
 - **Einen Computer** mit aktuellem Browser. Am Smartphone ist der Ortsplan gesperrt, weil Rahmen und Vorschau einen großen Bildschirm brauchen.
-- **Ein Gebiet in Deutschland.** Die Grundkarte des Ortsplans gibt es zurzeit für Deutschland. Außerhalb meldet der Assistent, dass der Rahmen nicht im Datengebiet liegt.
+- **Ein Gebiet in Deutschland, Österreich, der Schweiz, Liechtenstein oder Luxemburg.** Die Grundkarte des Ortsplans deckt diese fünf Länder ab, dazu einen Streifen der Nachbarländer. Außerhalb meldet der Assistent, dass der Rahmen nicht im Datengebiet liegt.
 
 Du startest den Ortsplan unter **[openfiremap.org/ortsplan](/ortsplan/)**. Eine Ortssuche hat der Assistent noch nicht: Verschiebe und zoome die Karte zu deinem Ort, dann ziehst du den Rahmen auf.
 

@@ -26,7 +26,7 @@ The “Map layers” menu on a computer.
 | **Bavaria Base** | official map of the Bavarian surveying administration, Bavaria only |
 | **Bavaria Aerial** | official aerial imagery, Bavaria only |
 
-The chosen background is kept when you share a link, and also when you move the map into another country. The OpenFireMap map currently covers a rectangle around Germany; parts of Austria and Switzerland are still missing; outside it, or if it cannot be loaded, OpenFireMap shows Voyager and OpenFireMap · Night shows Night (Dark). For [export](../export/), both OpenFireMap layers draw the light style, with Voyager outside the coverage and as a fallback.
+The chosen background is kept when you share a link, and also when you move the map into another country. The OpenFireMap map covers a rectangle around Germany, Austria, Switzerland, Liechtenstein and Luxembourg; outside it, or if it cannot be loaded, OpenFireMap shows Voyager and OpenFireMap · Night shows Night (Dark). For [export](../export/), both OpenFireMap layers draw the light style, with Voyager outside the coverage and as a fallback.
 
 :::tip Finding house numbers
 At zoom levels 17 and 18, OpenFireMap, Voyager and OSM show house numbers. That makes it easy to match a hydrant to an address.
