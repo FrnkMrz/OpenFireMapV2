@@ -38,7 +38,7 @@ OpenFireMap tuntee neljä Overpass-palvelinta ja kokeilee niitä satunnaisessa j
 | Alue | Perustiedot | Uudet ja muuttuneet kohteet |
 |---|---|---|
 | Saksa, Itävalta, Sveitsi, Liechtenstein, Luxemburg | valmiit tiilet, tavallisesti päivittäin | haetaan Overpassista |
-| 40 muuta Euroopan maata | valmiit tiilet, tavallisesti viikoittain, osa maista päivittäin | haetaan Overpassista, kun perustiedot ovat enintään 10 päivää vanhoja |
+| 40 muuta Euroopan maata | valmiit tiilet, tavallisesti päivittäin | haetaan Overpassista, kun perustiedot ovat enintään 10 päivää vanhoja |
 | Japani, Taiwan, Malesia, Singapore, Brunei | valmiit tiilet, tavallisesti päivittäin | haetaan Overpassista, kun perustiedot ovat enintään 10 päivää vanhoja |
 | muu maailma | Overpass-palvelimen tiedot | jokaisen kyselyn yhteydessä |
 

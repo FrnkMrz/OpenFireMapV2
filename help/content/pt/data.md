@@ -26,7 +26,7 @@ A [Overpass](https://wiki.openstreetmap.org/wiki/Overpass_API) é um serviço p�
 | Área | Dados de base | Objetos novos e alterados |
 |---|---|---|
 | DACHLiLu | blocos geralmente atualizados diariamente | consultados pelo Overpass |
-| mais 40 países europeus | geralmente semanalmente, alguns países diariamente | Overpass se os dados de base tiverem no máximo 10 dias |
+| mais 40 países europeus | geralmente diariamente | Overpass se os dados de base tiverem no máximo 10 dias |
 | Japão, Taiwan, Malásia, Singapura, Brunei | geralmente diariamente | Overpass se os dados de base tiverem no máximo 10 dias |
 | resto do mundo | estado do servidor Overpass | em cada consulta |
 

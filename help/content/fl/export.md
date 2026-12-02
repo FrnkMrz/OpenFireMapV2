@@ -28,9 +28,10 @@ Het exportmenu.
 2. Kies vrije verhouding of A4 liggend/staand.
 3. Teken een rechthoek of kies **Use visible area**.
 4. Kies detailniveau 15 tot 18.
-5. Kies voor PNG/PDF **PLAN** of **ENKEL KAART** (zie [hieronder](#nur-karte)).
-6. Kies PNG, PDF, GPX of CSV.
-7. Controleer de titel en klik op **Create**.
+5. Kies voor PNG/PDF de basiskaart in **KLEUR** of **Z/W** (zie [hieronder](#farbe)).
+6. Kies voor PNG/PDF **PLAN** of **ENKEL KAART** (zie [hieronder](#nur-karte)).
+7. Kies PNG, PDF, GPX of CSV.
+8. Controleer de titel en klik op **Create**.
 :::
 
 Een voortgangsvenster toont de status; **Cancel Process** breekt de export af.
@@ -38,6 +39,10 @@ Een voortgangsvenster toont de status; **Cancel Process** breekt de export af.
 ## Inhoud van het plan {#plan}
 
 PNG en PDF bevatten de kaart, titel, schaal, datum en OpenStreetMap-bronvermelding.
+
+## Kleur of zwart-wit {#farbe}
+
+Onder **Basiskaart (PNG/PDF)** tekent **KLEUR** de kaart in de gewone kleuren. **Z/W** tekent de basiskaart in krachtige grijstinten met veel contrast, bedoeld voor laserprinters en kopieerapparaten. De brandweersymbolen en gemeentegrenzen blijven in kleur. Luchtfoto’s worden enkel naar grijstinten omgezet. De instelling wordt niet bewaard.
 
 ## Enkel kaart {#nur-karte}
 

@@ -49,7 +49,7 @@ Below zoom level 17, the dots on the map cannot be reached one by one, otherwise
 - **Contrast:** text on the panels reaches at least a contrast ratio of 4.5:1, large text and symbols 3:1. Because the panels are semi-transparent over the map, OpenFireMap measures contrast against both light and dark map backgrounds.
 - **Magnifying:** you can zoom the page in your browser up to 400%. It then switches to the narrow view with a menu, and all menus stay reachable and scrollable.
 - **Not colour alone:** hydrants differ not only by colour but also by the letter in the symbol (U, O, Ø …).
-- **Background:** for weak contrast or glare, the **Print (Light)** or **Night (Dark)** backgrounds help. See [Layers & symbols](../layers/).
+- **Background:** for weak contrast or glare, the **Print (Light)** or **Night (Dark)** backgrounds help, in DACHLiLu also **OpenFireMap · Night**. See [Layers & symbols](../layers/).
 
 ## Motion {#bewegung}
 

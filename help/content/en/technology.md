@@ -1,6 +1,6 @@
 ---
 title: Technology
-description: How OpenFireMap works technically: web app in the browser, map services, data pipeline with PMTiles on Cloudflare, Overpass and Nominatim, accessibility, security and privacy.
+description: How OpenFireMap works technically: web app in the browser, own base map and map services, data pipeline with PMTiles on Cloudflare, Overpass and Nominatim, accessibility, security and privacy.
 eyebrow: For the technically curious
 lead: A look under the hood. This page describes the building blocks of OpenFireMap, the services involved and what happens when a map area loads. You need none of this to use the map.
 order: 11
@@ -8,7 +8,7 @@ order: 11
 
 ## At a glance {#ueberblick}
 
-OpenFireMap is a pure web app. There is **no application server of its own**, no database of user data and no accounts. Your browser loads the app from GitHub Pages and fetches everything else directly from the services involved: map images from the map providers, fire service objects as prepared tiles from Cloudflare or live from Overpass, search results from Nominatim.
+OpenFireMap is a pure web app. There is **no application server of its own**, no database of user data and no accounts. Your browser loads the app from GitHub Pages and fetches everything else directly from the services involved: the own base map and the fire service objects as prepared tiles from Cloudflare, other background maps from the map providers, changes and the rest of the world live from Overpass, search results from Nominatim.
 
 :::diagram architecture
 How OpenFireMap is built: the web app runs in the browser and talks directly to map providers, Overpass, Nominatim and the Cloudflare storage. The data pipeline builds the tiles for Cloudflare from OpenStreetMap.
@@ -17,12 +17,13 @@ How OpenFireMap is built: the web app runs in the browser and talks directly to 
 | Building block | Technology | Job |
 |---|---|---|
 | Web app | JavaScript (ES modules, no framework), [Vite](https://vite.dev/), [Leaflet](https://leafletjs.com/), [Tailwind CSS](https://tailwindcss.com/) | map, symbols, controls, export |
+| OpenFireMap base map | [MapLibre GL JS](https://maplibre.org/) inside Leaflet, vector tiles as [PMTiles](https://docs.protomaps.com/pmtiles/), own style | background map for DACHLiLu, day and night |
 | Hosting | [GitHub Pages](https://pages.github.com/) | serves HTML, JavaScript and CSS |
 | Fire service data | [OpenStreetMap](https://www.openstreetmap.org/), prepared as [PMTiles](https://docs.protomaps.com/pmtiles/) | hydrants, water points, stations, defibrillators, municipal boundaries |
-| Data delivery | [Cloudflare R2](https://www.cloudflare.com/developer-platform/products/r2/) with edge cache | prepared tiles for 48 countries and territories |
+| Data delivery | [Cloudflare R2](https://www.cloudflare.com/developer-platform/products/r2/) with edge cache | prepared tiles for 48 countries and territories, base map |
 | Live data | [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API) | changes since the data date, rest of the world |
 | Search | [Nominatim](https://nominatim.org/) | find places and addresses |
-| Town plan | [MapLibre GL JS](https://maplibre.org/), [Protomaps](https://protomaps.com/) base map | print-ready plan in the browser |
+| Town plan | [MapLibre GL JS](https://maplibre.org/), the same base map with a print style | print-ready plan in the browser |
 
 The web app's source code is public on GitHub: [FrnkMrz/OpenFireMapV2](https://github.com/FrnkMrz/OpenFireMapV2), under the MIT licence. A detailed architecture description for developers (in German) is in [docs/ARCHITEKTUR.md](https://github.com/FrnkMrz/OpenFireMapV2/blob/main/docs/ARCHITEKTUR.md).
 
@@ -33,25 +34,39 @@ The app consists of JavaScript modules without a framework. [Vite](https://vite.
 :::steps
 1. **Language:** the interface loads its texts (30 languages, German and English as fallback).
 2. **Interface:** buttons, menus and dialogs are wired up. On phones a separate control layer sits on top and triggers the desktop buttons instead of duplicating logic.
-3. **Map:** Leaflet starts at the area in the address bar (`#zoom/lat/lon/layer`) or at the last place viewed.
-4. **Export:** the export part (PDF, PNG, GPX, CSV) loads after start-up so the map appears sooner.
+3. **Map:** Leaflet starts at the area in the address bar (`#zoom/lat/lon/layer`) or at the last place viewed. If the link names no layer, the app picks one by the starting place: the OpenFireMap map in DACHLiLu, Voyager elsewhere.
+4. **Loading later:** the export part (PDF, PNG, GPX, CSV) loads after start-up, and MapLibre for the base map only once an OpenFireMap layer is selected. This makes the map appear sooner.
 :::
 
 All fixed values such as addresses, time limits and colours live in one place, [`src/js/config.js`](https://github.com/FrnkMrz/OpenFireMapV2/blob/main/src/js/config.js). The map area is always in the address bar, so any view can be shared as a link.
 
 ## Base maps {#karten}
 
-The base maps are raster tiles (256 × 256 pixels) that the browser fetches directly from each provider. OpenFireMap neither stores nor changes them.
+OpenFireMap has its own base map and also uses external map services. The external maps are raster tiles (256 × 256 pixels) that the browser fetches directly from each provider. OpenFireMap does not store them.
 
-| Layer | Provider |
+| Layer | Source |
 |---|---|
-| Default, light, dark | [CARTO](https://carto.com/attributions) basemaps based on OpenStreetMap |
-| OpenStreetMap, OSM German | [OpenStreetMap](https://www.openstreetmap.org/) and [OpenStreetMap Germany](https://www.openstreetmap.de/) |
+| OpenFireMap, OpenFireMap · Night | own vector map from [OpenStreetMap](https://www.openstreetmap.org/), tile schema by [Protomaps](https://protomaps.com/), see [below](#grundkarte) |
+| Voyager, Print (Light), Night (Dark) | [CARTO](https://carto.com/attributions) basemaps based on OpenStreetMap |
+| OSM (Intl), OSM (DE Style) | [OpenStreetMap](https://www.openstreetmap.org/) and [OpenStreetMap Germany](https://www.openstreetmap.de/) |
 | Topographic | [OpenTopoMap](https://opentopomap.org/) (OSM and SRTM elevation data) |
 | Satellite | [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) |
-| BayernAtlas, Bavaria aerial | [Bavarian Surveying Administration](https://geodaten.bayern.de/) (open data) |
+| Bavaria Base, Bavaria Aerial | [Bavarian Surveying Administration](https://geodaten.bayern.de/) (open data) |
 
 Attributions are shown at the bottom right of the map and in every export.
+
+### The own base map {#grundkarte}
+
+The **OpenFireMap** and **OpenFireMap · Night** layers are not images but vector tiles: roads, buildings, water and labels arrive as geometry and attributes and are only drawn in the browser. What the colours and signs mean is explained on the page [The OpenFireMap map](../basemap/).
+
+:::steps
+1. **Build:** the pipeline builds vector tiles in the [Protomaps](https://protomaps.com/) schema from OpenStreetMap extracts with [Planetiler](https://github.com/onthegomap/planetiler). The area is a rectangle around Germany, Austria, Switzerland, Liechtenstein and Luxembourg with some margin. The map is rebuilt at intervals, not daily like the fire service objects.
+2. **Delivery:** the result is a single PMTiles file on Cloudflare. A small pointer file names the current version, so all browsers switch to a new build at the same time. As with the fire service objects, the browser reads only the tiles of the current view with HTTP range requests.
+3. **Drawing:** [MapLibre GL JS](https://maplibre.org/) draws the tiles with WebGL as one layer inside the Leaflet map. Leaflet still draws the symbols and circles on top. MapLibre only loads once you select an OpenFireMap layer.
+4. **Style:** the fire service style is written in the project itself: no red, strong roads, early house numbers and square signs for hospitals, schools and similar places. The browser creates the signs itself, the font (Noto Sans) is served from openfiremap.org. The night version uses the same tiles with different colours.
+:::
+
+If the view extends beyond the rectangle, the app puts a CARTO map underneath (Voyager, at night Night (Dark)) that only shows where the own map has no tiles. Inside the rectangle it does not request CARTO at all. If the base map cannot be reached or WebGL is missing, only the CARTO map remains.
 
 ## The fire service objects {#objekte}
 
@@ -107,7 +122,7 @@ OpenFireMap knows four public Overpass servers and tries them in random order, e
 The prepared tiles come from an automatic pipeline of the project. Its code lives in a separate, non-public repository. The flow:
 
 :::steps
-1. **Update:** the country extracts from [Geofabrik](https://download.geofabrik.de/) in `.osm.pbf` format. For DACHLiLu the pipeline does not download them again each time (several gigabytes in total); it applies only Geofabrik's daily change files with [pyosmium](https://osmcode.org/pyosmium/). If a file is missing or damaged, or no change files arrive any more, it downloads the full extract. The 40 European countries are still downloaded in full.
+1. **Update:** the country extracts from [Geofabrik](https://download.geofabrik.de/) in `.osm.pbf` format. The pipeline does not download them again each time (many gigabytes in total); for every area, DACHLiLu as well as the other countries, it applies only Geofabrik's daily change files with [pyosmium](https://osmcode.org/pyosmium/). If a file is missing or damaged, or no change files arrive any more, it downloads the full extract once. This gives a new data state every day while Geofabrik only serves a few megabytes.
 2. **Filter:** [Osmium](https://osmcode.org/osmium-tool/) extracts only the fire service objects and municipal boundaries.
 3. **Prepare:** a Python program turns them into GeoJSON per layer, with OSM type and ID on every object (for the live delta) and the data date from the PBF header.
 4. **Build tiles:** [Tippecanoe](https://github.com/felt/tippecanoe) creates vector tiles up to zoom 14 and writes them as one PMTiles file.
@@ -119,7 +134,7 @@ The prepared tiles come from an automatic pipeline of the project. Its code live
 |---|---|
 | DACHLiLu | one shared file |
 | 40 European countries, Japan, Taiwan, Malaysia-Singapore-Brunei | one file per country, with a time stamp in the name |
-| OpenFireMap and town plan base map (DACHLiLu) | separate file, built with [Planetiler](https://github.com/onthegomap/planetiler) |
+| OpenFireMap base map and town plan (rectangle around DACHLiLu) | separate file, built with [Planetiler](https://github.com/onthegomap/planetiler), rebuilt at intervals |
 
 How current the data is in each area is explained under [Data & freshness](../data/#aktualitaet).
 
@@ -150,9 +165,16 @@ Search uses the public [Nominatim](https://nominatim.org/) service of the OpenSt
 
 ## Export and town plan {#export}
 
-Export also runs entirely in the browser: [jsPDF](https://github.com/parallax/jsPDF) creates PDF files, and the map is drawn from the tiles onto a canvas. GPX and CSV are written by the app itself. The area is limited to **10 km per side** so the browser does not run out of memory. Below zoom 15 the export loads the hydrants itself, because the map has not loaded them there yet.
+Export also runs entirely in the browser. The app assembles the plan on a canvas:
 
-The [town plan](../town-plan/) uses [MapLibre GL JS](https://maplibre.org/) with its own vector base map in the style of [Protomaps](https://protomaps.com/), also stored as PMTiles on Cloudflare.
+- **Base map:** raster maps are put together from the provider's tiles. For the CARTO and OSM maps the contrast is raised (print curve), because these light maps otherwise look pale on paper. For the OpenFireMap layers, an invisible MapLibre map draws the light style in blocks of at most 2048 pixels per side, because Safari refuses larger WebGL areas. If that fails, the export uses Voyager and reports the reason.
+- **Black and white:** with **B/W**, a tone curve converts only the base map into strong greys before borders and symbols are drawn on top. That is why the symbols stay in colour.
+- **Layout:** **Plan** puts a frame, header and footer around the map, **Map only** writes just the scale bar and credit into the image.
+- **Files:** [jsPDF](https://github.com/parallax/jsPDF) creates the PDF file, GPX and CSV are written by the app itself.
+
+The area is limited to **10 km per side**. On top of that comes the image size the browser can handle: 4096 × 4096 pixels is safe (Safari on iPhone and iPad), on a computer up to 8192 × 8192 pixels if the browser can actually create an image that large. If the area does not fit at the chosen zoom level, the export uses the largest level that fits. Below zoom 15 it loads the hydrants itself, because the map has not loaded them there yet. What this means in practice is described under [Export](../export/).
+
+The [town plan](../town-plan/) uses [MapLibre GL JS](https://maplibre.org/) with the same base map as the main map, but with its own print style for 300 dpi.
 
 ## Data status and status page {#status}
 
@@ -200,7 +222,7 @@ OpenFireMap sets no cookies and uses no tracking or analytics. Because the app r
 |---|---|---|
 | GitHub Pages | on opening | request for the app |
 | Map providers | while displaying | tile coordinates of the chosen layer |
-| Cloudflare | in the pipeline area | byte ranges of the PMTiles files |
+| Cloudflare | in the pipeline area, with the OpenFireMap map, in the town plan | byte ranges of the PMTiles files |
 | Overpass | live delta, rest of world, export | rectangle of the view |
 | Nominatim | when searching, for the suggested export and town plan title | your search term or the centre of the map area |
 

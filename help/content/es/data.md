@@ -26,7 +26,7 @@ En los países cubiertos, Overpass solo recibe solicitudes de cambios posteriore
 | Zona | Datos base | Cambios recientes |
 |---|---|---|
 | DACHLiLu | teselas normalmente diarias | se solicitan a Overpass |
-| otros 40 países europeos | teselas normalmente semanales, algunos países a diario | Overpass si la base tiene como máximo 10 días |
+| otros 40 países europeos | teselas normalmente a diario | Overpass si la base tiene como máximo 10 días |
 | Japón, Taiwán, Malasia, Singapur, Brunéi | teselas normalmente diarias | Overpass si la base tiene como máximo 10 días |
 | resto del mundo | estado de Overpass | en cada consulta |
 

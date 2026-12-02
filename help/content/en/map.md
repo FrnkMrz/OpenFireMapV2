@@ -62,7 +62,7 @@ The page [Layers & symbols](../layers/) explains the symbols and colours.
 
 ## Map layers {#ebenen}
 
-The button with the map icon opens the choice of background maps: standard, print, night, satellite, topographic, two OSM styles and, for Bavaria, BayernAtlas and aerial imagery. The fire service objects always sit on top. [Layers & symbols](../layers/) explains which background suits which task.
+The button with the map icon opens the choice of background maps: our own [OpenFireMap map](../basemap/) for day and night (the default in DACHLiLu), Voyager, print, night, satellite, topographic, two OSM styles and, for Bavaria, BayernAtlas and aerial imagery. The fire service objects always sit on top. [Layers & symbols](../layers/) explains which background suits which task.
 
 ## Sharing and links {#teilen}
 

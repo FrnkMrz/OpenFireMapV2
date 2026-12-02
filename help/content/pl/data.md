@@ -26,7 +26,7 @@ W krajach objętych kafelkami Overpass służy tylko do pobierania zmian od daty
 | Obszar | Dane bazowe | Nowe i zmienione obiekty |
 |---|---|---|
 | DACHLiLu | kafelki zwykle codzienne | pobierane przez Overpass |
-| 40 kolejnych krajów Europy | zwykle cotygodniowe, niektóre kraje codziennie | Overpass, jeśli dane bazowe mają najwyżej 10 dni |
+| 40 kolejnych krajów Europy | zwykle codziennie | Overpass, jeśli dane bazowe mają najwyżej 10 dni |
 | Japonia, Tajwan, Malezja, Singapur, Brunei | zwykle codzienne | Overpass, jeśli dane bazowe mają najwyżej 10 dni |
 | reszta świata | stan serwera Overpass | przy każdym zapytaniu |
 

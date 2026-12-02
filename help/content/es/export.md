@@ -28,9 +28,10 @@ Menú de exportación.
 2. Elige formato libre o A4 horizontal/vertical.
 3. Dibuja un rectángulo o elige **Use visible area**.
 4. Selecciona el nivel de detalle de 15 a 18.
-5. Para PNG/PDF, elige **PLANO** o **SOLO MAPA** (ver [abajo](#nur-karte)).
-6. Elige PNG, PDF, GPX o CSV.
-7. Revisa el título y pulsa **Create**.
+5. Para PNG/PDF, elige el mapa base en **COLOR** o **B/N** (ver [abajo](#farbe)).
+6. Para PNG/PDF, elige **PLANO** o **SOLO MAPA** (ver [abajo](#nur-karte)).
+7. Elige PNG, PDF, GPX o CSV.
+8. Revisa el título y pulsa **Create**.
 :::
 
 Una ventana muestra el progreso. **Cancel Process** detiene la exportación.
@@ -38,6 +39,10 @@ Una ventana muestra el progreso. **Cancel Process** detiene la exportación.
 ## Contenido {#plan}
 
 PNG y PDF incluyen el mapa, título, escala, fecha y atribución de OpenStreetMap. GPX y CSV contienen los objetos del área seleccionada y sus datos registrados.
+
+## Color o blanco y negro {#farbe}
+
+En **Mapa base (PNG/PDF)**, **COLOR** dibuja el mapa con sus colores normales. **B/N** dibuja el mapa base en grises intensos con alto contraste, pensado para impresoras láser y fotocopiadoras. Los símbolos de bomberos y los límites municipales siguen en color. Las imágenes aéreas solo se pasan a escala de grises. El ajuste no se guarda.
 
 ## Solo mapa {#nur-karte}
 

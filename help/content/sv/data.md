@@ -38,7 +38,7 @@ OpenFireMap känner till fyra Overpass-servrar och provar dem i slumpmässig ord
 | Område | Grunddata | Nya och ändrade poster |
 |---|---|---|
 | Tyskland, Österrike, Schweiz, Liechtenstein, Luxemburg | förberedda plattor, vanligtvis byggda dagligen | hämtas från Overpass |
-| 40 andra europeiska länder | förberedda plattor, vanligtvis byggda varje vecka, vissa länder varje dag | hämtas från Overpass så länge grunddatan är högst 10 dagar gammal |
+| 40 andra europeiska länder | förberedda plattor, vanligtvis byggda varje dag | hämtas från Overpass så länge grunddatan är högst 10 dagar gammal |
 | Japan, Taiwan, Malaysia, Singapore, Brunei | förberedda plattor, vanligtvis byggda varje dag | hämtas från Overpass så länge grunddatan är högst 10 dagar gammal |
 | resten av världen | Overpass-serverns data | vid varje fråga |
 

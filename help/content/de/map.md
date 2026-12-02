@@ -62,7 +62,7 @@ Was die Symbole und Farben bedeuten, erklärt die Seite [Ebenen & Kartenzeichen]
 
 ## Kartenebenen {#ebenen}
 
-Der Knopf mit dem Kartensymbol öffnet die Auswahl der Hintergrundkarten: Standard, Druck, Nacht, Satellit, Topographisch, zwei OSM-Stile und für Bayern BayernAtlas und Luftbild. Die Feuerwehr-Objekte liegen immer darüber. Wofür sich welcher Hintergrund eignet, steht auf der Seite [Ebenen & Kartenzeichen](../layers/).
+Der Knopf mit dem Kartensymbol öffnet die Auswahl der Hintergrundkarten: die eigene [OpenFireMap-Karte](../basemap/) hell und nachts (in DACHLiLu voreingestellt), Voyager, Druck, Nacht, Satellit, Topographisch, zwei OSM-Stile und für Bayern BayernAtlas und Luftbild. Die Feuerwehr-Objekte liegen immer darüber. Wofür sich welcher Hintergrund eignet, steht auf der Seite [Ebenen & Kartenzeichen](../layers/).
 
 ## Teilen und Links {#teilen}
 

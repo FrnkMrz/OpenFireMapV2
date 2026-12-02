@@ -38,7 +38,7 @@ OpenFireMap kjenner fire Overpass-servere og prøver dem i tilfeldig rekkefølge
 | Område | Grunndata | Nye og endrede oppføringer |
 |---|---|---|
 | Tyskland, Østerrike, Sveits, Liechtenstein, Luxembourg | forhåndsbygde fliser, vanligvis bygd daglig | hentes fra Overpass |
-| 40 andre europeiske land | forhåndsbygde fliser, vanligvis bygd ukentlig, enkelte land daglig | hentes fra Overpass når grunndataene er høyst 10 dager gamle |
+| 40 andre europeiske land | forhåndsbygde fliser, vanligvis bygd daglig | hentes fra Overpass når grunndataene er høyst 10 dager gamle |
 | Japan, Taiwan, Malaysia, Singapore, Brunei | forhåndsbygde fliser, vanligvis bygd daglig | hentes fra Overpass når grunndataene er høyst 10 dager gamle |
 | resten av verden | Overpass-serverens data | ved hver spørring |
 

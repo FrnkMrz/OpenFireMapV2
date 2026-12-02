@@ -37,7 +37,7 @@ OpenFireMap biết bốn máy chủ Overpass và thử theo thứ tự ngẫu nh
 | Khu vực | Dữ liệu nền | Mục mới và thay đổi |
 |---|---|---|
 | Đức, Áo, Thụy Sĩ, Liechtenstein, Luxembourg | ô chuẩn bị sẵn, thường dựng lại hằng ngày | truy vấn từ Overpass |
-| 40 quốc gia châu Âu khác | ô chuẩn bị sẵn, thường dựng lại hằng tuần, một số quốc gia hằng ngày | truy vấn Overpass khi dữ liệu nền không quá 10 ngày |
+| 40 quốc gia châu Âu khác | ô chuẩn bị sẵn, thường dựng lại hằng ngày | truy vấn Overpass khi dữ liệu nền không quá 10 ngày |
 | Nhật Bản, Đài Loan, Malaysia, Singapore, Brunei | ô chuẩn bị sẵn, thường dựng lại hằng ngày | truy vấn Overpass khi dữ liệu nền không quá 10 ngày |
 | phần còn lại của thế giới | trạng thái máy chủ Overpass | mỗi lần truy vấn |
 

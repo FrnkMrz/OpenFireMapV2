@@ -26,7 +26,7 @@ Kapsanan ülkelerde Overpass yalnızca temel veri tarihinden sonraki değişikli
 | Alan | Temel veri | Yeni ve değişen nesneler |
 |---|---|---|
 | DACHLiLu | döşemeler genellikle her gün yenilenir | Overpass’tan istenir |
-| diğer 40 Avrupa ülkesi | genellikle haftalık, bazı ülkeler günlük | temel veri 10 günden eski değilse Overpass |
+| diğer 40 Avrupa ülkesi | genellikle günlük | temel veri 10 günden eski değilse Overpass |
 | Japonya, Tayvan, Malezya, Singapur, Brunei | genellikle günlük | temel veri 10 günden eski değilse Overpass |
 | dünyanın geri kalanı | Overpass sunucusunun durumu | her sorguda |
 
