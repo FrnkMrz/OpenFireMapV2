@@ -1,6 +1,6 @@
 // Planblatt: Rahmen, Planquadrate, Titel, Legende, Massstabsleiste, Nordpfeil, Strassenverzeichnis.
 // Gezeichnet wird auf ein 2D-Canvas in MILLIMETERN (ctx.scale), das Karten-Canvas wird als Bild eingesetzt.
-import { ROAD_CLASSES } from "./style.js";
+import { ROAD_CLASSES, CSS_PX_PER_MM } from "./style.js";
 import { loadIcons } from "./icons.js";
 import { cellsOfSegment, colLabel, formatCells } from "./grid.js";
 import { makeFitter, planBlock, drawColumns } from "./indexblock.js";
