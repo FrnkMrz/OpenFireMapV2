@@ -14,7 +14,7 @@ Menyn «Kartlager» på en dator.
 
 | Bakgrund | Passar för |
 |---|---|
-| **OpenFireMap** / **OpenFireMap · Natt** | standard: vår egen räddningstjänstkarta, ljus och mörk, Tyskland och närområden |
+| **OpenFireMap** / **OpenFireMap · Natt** | vår egen räddningstjänstkarta, ljus och mörk, Tyskland och närområden |
 | **Voyager (CARTO)** | vardagsbruk: tydliga gator, husnummer från zoomnivå 17 |
 | **Utskrift (Light)** | utskrift och export: ljus bakgrund framhäver symbolerna |
 | **Natt (Dark)** | på natten och i fordon, mindre bländning |

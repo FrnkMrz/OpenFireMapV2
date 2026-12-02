@@ -14,7 +14,7 @@ Menu “Lapisan peta” pada komputer.
 
 | Latar | Sesuai untuk |
 |---|---|
-| **OpenFireMap** / **OpenFireMap · Malam** | lalai: peta bomba kami sendiri, cerah dan gelap, Jerman dan kawasan sekitar |
+| **OpenFireMap** / **OpenFireMap · Malam** | peta bomba kami sendiri, cerah dan gelap, Jerman dan kawasan sekitar |
 | **Voyager (CARTO)** | kegunaan harian: jalan jelas, nombor rumah dari tahap zum 17 |
 | **Cetak (Light)** | cetakan dan eksport: latar cerah menyerlahkan simbol |
 | **Malam (Dark)** | waktu malam dan dalam kenderaan, kurang silau |

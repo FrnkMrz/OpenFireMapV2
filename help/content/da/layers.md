@@ -14,7 +14,7 @@ Menuen “Map layers” på en computer.
 
 | Baggrund | God til |
 |---|---|
-| **OpenFireMap** / **OpenFireMap · Nat** | standard: vores eget brandvæsenskort, lyst og mørkt, Tyskland og nabområder |
+| **OpenFireMap** / **OpenFireMap · Nat** | vores eget brandvæsenskort, lyst og mørkt, Tyskland og nabområder |
 | **Voyager (CARTO)** | daglig brug og tydelige gader |
 | **Print (Light)** | udskrift; symbolerne træder tydeligt frem |
 | **Night (Dark)** | mørke og mindre blænding |

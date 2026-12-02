@@ -64,7 +64,7 @@ export const State = {
         loadPhase: 'idle'        // 'idle' | 'waiting' | 'loading' | 'standby' | 'ready'
     },
 
-    // Welcher Hintergrund ist gerade an? (Startwert = Config.defaultLayer; setBaseLayer setzt ihn beim Start)
+    // Welcher Hintergrund ist gerade an? (setBaseLayer setzt ihn beim Start nach Ort, default-layer.js)
     activeLayerKey: 'ofm',
 
     // --- EXPORT EINSTELLUNGEN ---

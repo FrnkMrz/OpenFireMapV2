@@ -322,3 +322,15 @@ test('OpenFireMap Nacht ist wählbar, verlinkbar und fällt dunkel zurück', asy
     await expect.poll(() => page.evaluate(() => Object.values(window.State.map._layers)
         .some(layer => layer instanceof window.L.TileLayer && layer._url.includes('/dark_all/')))).toBe(true);
 });
+
+test('Start ohne Ebene: eigene Grundkarte in DACHLiLu, sonst Voyager', async ({ page }) => {
+    await page.route('**/basemap/de.json', route => route.fulfill({ status: 503, body: '' }));
+    await gotoReady(page, '/?lang=de#14/48.8566/2.3522');
+    await expect(page.locator('#btn-voyager')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => page.evaluate(() => window.location.hash)).toContain('/voyager');
+    // nur der Hash ändert sich: neu laden, damit der Start erneut läuft
+    await page.goto('/?lang=de#14/48.2082/16.3738');
+    await page.reload();
+    await page.waitForSelector('.leaflet-container');
+    await expect(page.locator('#btn-ofm')).toHaveAttribute('aria-pressed', 'true');
+});

@@ -14,9 +14,9 @@ The “Map layers” menu on a computer.
 
 | Background | Good for |
 |---|---|
-| **OpenFireMap** | everyday use (default): our own fire-service basemap with house numbers from zoom level 17, one-way streets, bridges and underpasses, water bodies by size; Germany and neighbouring areas |
+| **OpenFireMap** | everyday use (default in Germany, Austria, Switzerland, Liechtenstein and Luxembourg): our own fire-service basemap with house numbers from zoom level 17, one-way streets, bridges and underpasses, water bodies by size; Germany and neighbouring areas |
 | **OpenFireMap · Night** | the same map in dark: at night and in the vehicle |
-| **Voyager (CARTO)** | clear streets, house numbers from zoom level 17; worldwide |
+| **Voyager (CARTO)** | clear streets, house numbers from zoom level 17; worldwide, default outside these countries |
 | **Print (Light)** | printing and export: very light, symbols stand out |
 | **Night (Dark)** | at night and in the vehicle, less glare |
 | **Satellite (Esri)** | orientation on site: buildings, driveways, vegetation |
@@ -26,7 +26,7 @@ The “Map layers” menu on a computer.
 | **Bavaria Base** | official map of the Bavarian surveying administration, Bavaria only |
 | **Bavaria Aerial** | official aerial imagery, Bavaria only |
 
-The chosen background is kept when you share a link. The OpenFireMap map currently covers a rectangle around Germany; outside it, or if it cannot be loaded, OpenFireMap shows Voyager and OpenFireMap · Night shows Night (Dark). For [export](../export/), both OpenFireMap layers draw the light style, with Voyager outside the coverage and as a fallback.
+The chosen background is kept when you share a link, and also when you move the map into another country. The OpenFireMap map currently covers a rectangle around Germany; parts of Austria and Switzerland are still missing; outside it, or if it cannot be loaded, OpenFireMap shows Voyager and OpenFireMap · Night shows Night (Dark). For [export](../export/), both OpenFireMap layers draw the light style, with Voyager outside the coverage and as a fallback.
 
 :::tip Finding house numbers
 At zoom levels 17 and 18, OpenFireMap, Voyager and OSM show house numbers. That makes it easy to match a hydrant to an address.

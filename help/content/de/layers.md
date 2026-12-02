@@ -14,9 +14,9 @@ Das Menü „Kartenebenen“ am Computer.
 
 | Hintergrund | Gut für |
 |---|---|
-| **OpenFireMap** | den Alltag (voreingestellt): eigene Feuerwehr-Grundkarte mit Hausnummern ab Zoomstufe 17, Einbahnstraßen, Brücken und Unterführungen, Gewässern nach Größe; für Deutschland und angrenzende Gebiete |
+| **OpenFireMap** | den Alltag (voreingestellt in Deutschland, Österreich, Schweiz, Liechtenstein und Luxemburg): eigene Feuerwehr-Grundkarte mit Hausnummern ab Zoomstufe 17, Einbahnstraßen, Brücken und Unterführungen, Gewässern nach Größe; für Deutschland und angrenzende Gebiete |
 | **OpenFireMap · Nacht** | dieselbe Karte dunkel: nachts und im Fahrzeug |
-| **Voyager (CARTO)** | klare Straßen, Hausnummern ab Zoomstufe 17; weltweit |
+| **Voyager (CARTO)** | klare Straßen, Hausnummern ab Zoomstufe 17; weltweit, außerhalb dieser Länder voreingestellt |
 | **Druck (Hell)** | Ausdrucke und Export: sehr hell, Symbole stechen hervor |
 | **Nacht (Dunkel)** | nachts und im Fahrzeug, blendet weniger |
 | **Satellit (Esri)** | Orientierung vor Ort: Gebäude, Einfahrten, Bewuchs |
@@ -26,7 +26,7 @@ Das Menü „Kartenebenen“ am Computer.
 | **BayernAtlas** | amtliche Karte der Bayerischen Vermessungsverwaltung, nur in Bayern |
 | **Bayern Luftbild** | amtliche Luftbilder, nur in Bayern |
 
-Die gewählte Hintergrundkarte bleibt beim Teilen erhalten. Die OpenFireMap-Karte reicht derzeit über ein Rechteck um Deutschland; außerhalb davon und wenn sie nicht geladen werden kann, erscheint bei OpenFireMap die Karte Voyager, bei OpenFireMap · Nacht die Karte Nacht (Dunkel). Beim [Export](../export/) zeichnen beide OpenFireMap-Ebenen den hellen Stil, außerhalb und als Ersatz dient Voyager.
+Die gewählte Hintergrundkarte bleibt beim Teilen erhalten und auch dann, wenn du die Karte in ein anderes Land schiebst. Die OpenFireMap-Karte reicht derzeit über ein Rechteck um Deutschland, Teile Österreichs und der Schweiz fehlen noch; außerhalb davon und wenn sie nicht geladen werden kann, erscheint bei OpenFireMap die Karte Voyager, bei OpenFireMap · Nacht die Karte Nacht (Dunkel). Beim [Export](../export/) zeichnen beide OpenFireMap-Ebenen den hellen Stil, außerhalb und als Ersatz dient Voyager.
 
 :::tip Hausnummern finden
 Bei Zoomstufe 17 und 18 zeigen OpenFireMap, Voyager und OSM die Hausnummern. So lässt sich ein Hydrant schnell einer Adresse zuordnen.

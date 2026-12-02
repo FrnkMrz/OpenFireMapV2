@@ -212,7 +212,7 @@ Beobachtungen:
 
 ## Standard-Ebene (02.12.2026)
 
-Nach den Feldtests ist „OpenFireMap“ der Standard-Hintergrund (`Config.defaultLayer`), „OpenFireMap · Nacht“ steht direkt darunter, CARTO folgt als Auswahl. Folgen: Jeder Kartenaufruf ohne gewählte Ebene lädt MapLibre und Bereichsanfragen an die Basiskarte (rund 14 je Ansicht, ohne Edge-Cache) statt CARTO-Kacheln; CARTO nur noch außerhalb des Rechtecks oder als Ersatz. Der Export zeichnet standardmäßig die Vektorkarte. Offen bleiben die R2-Abrufzahlen (Weg A/B) und neue Hilfe-Bildschirmfotos.
+Nach den Feldtests ist „OpenFireMap“ der Standard-Hintergrund, wenn die Karte in DACHLiLu aufgeht (`default-layer.js`, sonst Voyager), „OpenFireMap · Nacht“ steht direkt darunter, CARTO folgt als Auswahl. Folgen: Jeder Kartenaufruf ohne gewählte Ebene lädt MapLibre und Bereichsanfragen an die Basiskarte (rund 14 je Ansicht, ohne Edge-Cache) statt CARTO-Kacheln; CARTO nur noch außerhalb des Rechtecks oder als Ersatz. Der Export zeichnet standardmäßig die Vektorkarte. Offen bleiben die R2-Abrufzahlen (Weg A/B), neue Hilfe-Bildschirmfotos und die Erweiterung der Basiskarte auf ganz DACHLiLu (heute Rechteck um Deutschland, Teile von AT/CH fehlen; Arbeit im Pipeline-Repo).
 
 ## Nacht-Testebene (01.12.2026)
 

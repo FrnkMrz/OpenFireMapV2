@@ -14,7 +14,7 @@ Menu “Map layers” su computer.
 
 | Sfondo | Uso |
 |---|---|
-| **OpenFireMap** / **OpenFireMap · Notte** | predefinito: mappa propria per i vigili del fuoco, chiara e scura, Germania e dintorni |
+| **OpenFireMap** / **OpenFireMap · Notte** | mappa propria per i vigili del fuoco, chiara e scura, Germania e dintorni |
 | **Voyager (CARTO)** | uso quotidiano, strade leggibili |
 | **Print (Light)** | stampa, simboli ben visibili |
 | **Night (Dark)** | meno bagliore di notte |

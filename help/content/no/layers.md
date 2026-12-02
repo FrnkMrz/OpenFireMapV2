@@ -14,7 +14,7 @@ Menyen «Kartlag» på en datamaskin.
 
 | Bakgrunn | Passer til |
 |---|---|
-| **OpenFireMap** / **OpenFireMap · Natt** | standard: vårt eget brannvesenkart, lyst og mørkt, Tyskland og nabområder |
+| **OpenFireMap** / **OpenFireMap · Natt** | vårt eget brannvesenkart, lyst og mørkt, Tyskland og nabområder |
 | **Voyager (CARTO)** | daglig bruk: tydelige gater, husnumre fra zoomnivå 17 |
 | **Utskrift (Light)** | utskrift og eksport: lys bakgrunn, tydelige symboler |
 | **Natt (Dark)** | om natten og i kjøretøy, mindre blending |

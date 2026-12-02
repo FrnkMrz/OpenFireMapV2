@@ -40,9 +40,12 @@ export const Config = {
    * Format: [lat, lon]
    */
   defaultCenter: [49.555, 11.35],
-  // Hintergrund beim Start und für unbekannte Ebenen im Link: eigene Feuerwehr-Grundkarte (außerhalb ihres
-  // Rechtecks liegt CARTO Voyager darunter, ohne WebGL oder Basiskarte ersetzt Voyager sie ganz, siehe map.js)
+  // Hintergrund beim Start und für unbekannte Ebenen im Link (default-layer.js): Liegt der Startort in
+  // defaultLayerArea (DACHLiLu), die eigene Feuerwehr-Grundkarte, sonst defaultLayerElsewhere. Ragt der Ausschnitt
+  // über das Rechteck der Grundkarte hinaus, liegt CARTO darunter; ohne WebGL oder Basiskarte ersetzt CARTO sie ganz.
   defaultLayer: "ofm",
+  defaultLayerElsewhere: "voyager",
+  defaultLayerArea: DACHLILU_COVERAGE,
 
   /**
    * Zoomstufen:

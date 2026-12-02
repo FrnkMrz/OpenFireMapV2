@@ -8,6 +8,7 @@
 import { State } from './state.js';
 import { readLocalPreference } from './local-preferences.js';
 import { Config } from './config.js';
+import { defaultLayerFor, resolveLayer } from './default-layer.js';
 import { getElementLatLon } from './geometry.js';
 import { t } from './i18n.js';
 import { fetchBoundaryData, fetchOSMData, retryPoiDelta } from './api.js';
@@ -260,7 +261,7 @@ export function initMapLogic() {
     State.distanceLayerGroup.addTo(State.map);
     State.markerLayer.addTo(State.map);
 
-    setBaseLayer(startLayer);
+    setBaseLayer(resolveLayer(startLayer, startCenter[0], startCenter[1]));
 
     let debounceTimer;
     let isFirstLoad = true; // NEU: Flag für Sofort-Start
@@ -482,7 +483,7 @@ export function initMapLogic() {
             
             // Wenn man Bayern verlässt, aber der Layer noch aktiv ist -> Fallback
             if (State.activeLayerKey === 'bayern' || State.activeLayerKey === 'bayern_dop') {
-                setBaseLayer(Config.defaultLayer);
+                setBaseLayer(defaultLayerFor(center.lat, center.lng));
             }
         }
 
@@ -860,7 +861,8 @@ async function setVectorBaseLayer(key, conf) {
 }
 
 export function setBaseLayer(requestedKey) {
-    const key = Object.hasOwn(Config.layers, requestedKey) ? requestedKey : Config.defaultLayer;
+    const c = State.map.getCenter();
+    const key = resolveLayer(requestedKey, c.lat, c.lng);
     State.activeLayerKey = key;
     hideBasemapUnavailableAlert();
     stopActiveBaseTileMonitor?.();
