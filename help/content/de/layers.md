@@ -28,7 +28,9 @@ Das Menü „Kartenebenen“ am Computer.
 
 Die gewählte Hintergrundkarte bleibt beim Teilen erhalten und auch dann, wenn du die Karte in ein anderes Land schiebst. Die OpenFireMap-Karte reicht über ein Rechteck um Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg; außerhalb davon und wenn sie nicht geladen werden kann, erscheint bei OpenFireMap die Karte Voyager, bei OpenFireMap · Nacht die Karte Nacht (Dunkel). Beim [Export](../export/) zeichnen beide OpenFireMap-Ebenen den hellen Stil, außerhalb und als Ersatz dient Voyager.
 
-Was Farben, Linien und Schilder der OpenFireMap-Karte bedeuten, erklärt die Seite **[Die OpenFireMap-Karte](../basemap/)**.
+:::tip Die OpenFireMap-Karte erklärt
+Was Straßen, Brücken, Unterführungen, Gewässer und Schilder der OpenFireMap-Karte bedeuten, hell und bei Nacht, zeigt die Seite **[Die OpenFireMap-Karte](../basemap/)** mit Legende und Beispielbildern.
+:::
 
 :::tip Hausnummern finden
 Bei Zoomstufe 17 und 18 zeigen OpenFireMap, Voyager und OSM die Hausnummern. So lässt sich ein Hydrant schnell einer Adresse zuordnen.
