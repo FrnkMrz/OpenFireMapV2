@@ -1,0 +1,38 @@
+// Strassenverzeichnis des Planblatts (streetIndex): Pixel -> mm -> Planquadrat.
+// Deckt den Codepfad ab, der live mit „CSS_PX_PER_MM is not defined“ scheiterte (fehlender Import).
+import { test } from "vitest";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { streetIndex } from "../../src/js/ortsplan/sheet.js";
+import { CSS_PX_PER_MM } from "../../src/js/ortsplan/style.js";
+
+// Fake-Karte: Koordinaten sind direkt mm, project() rechnet sie in CSS-Pixel um.
+function fakeMap(features) {
+  return {
+    querySourceFeatures: () => features,
+    project: ([x, y]) => ({ x: x * CSS_PX_PER_MM, y: y * CSS_PX_PER_MM }),
+  };
+}
+const road = (name, kind, coordinates, extra = {}) => ({
+  properties: { name, kind, ...extra },
+  geometry: { type: "LineString", coordinates },
+});
+
+test("streetIndex ordnet benannte Strassen ihren Planquadraten zu", () => {
+  const map = fakeMap([
+    road("Hauptstraße", "major_road", [[5, 10], [95, 10]]),
+    road("Bachweg", "minor_road", [[30, 60], [30, 90]]),
+    road("Tunnelweg", "minor_road", [[5, 5], [95, 5]], { is_tunnel: true }),
+    road("Feldweg", "path", [[5, 5], [95, 5]]),
+  ]);
+  const { entries, cols, rows } = streetIndex(map, { w: 100, h: 100 }, 25);
+  assert.equal(cols, 4);
+  assert.equal(rows, 4);
+  assert.deepEqual(entries.map((e) => e.name), ["Bachweg", "Hauptstraße"]);
+  for (const e of entries) assert.ok(e.cells.length > 0, `${e.name} ohne Planquadrat`);
+});
+
+test("Lint-Skript quotet das Muster, damit auch Unterordner wie src/js/ortsplan geprüft werden", () => {
+  const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+  assert.match(pkg.scripts.lint, /eslint\s+(["'])src\/\*\*\/\*\.js\1/);
+});
