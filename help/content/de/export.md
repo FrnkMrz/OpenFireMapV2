@@ -27,7 +27,7 @@ Das Export-Menü.
 1. **Export-Menü öffnen:** der Knopf mit dem Pfeil nach unten, oben links neben Kartenebenen.
 2. **Format-Vorlage wählen (1):** **Frei** für einen beliebigen Ausschnitt, **DIN quer** oder **DIN hoch** für das Seitenverhältnis eines DIN-Blatts.
 3. **Ausschnitt festlegen:** mit **Ausschnitt auf Karte wählen (2)** ziehst du ein Rechteck auf der Karte. **Sichtbaren Ausschnitt übernehmen (3)** nimmt den aktuellen Ausschnitt (bei DIN im passenden Seitenverhältnis). Wählst du nichts, exportiert OpenFireMap den sichtbaren Ausschnitt.
-4. **Detailgrad wählen (4):** Zoomstufe 15 bis 18. Je höher, desto mehr Details und desto größer die Datei. Unter den Knöpfen steht, bis zu welcher Fläche die gewählte Stufe reicht: Zoom 18 am Computer bis etwa 3 × 3 km, auf Smartphone und Tablet bis etwa 1,5 × 1,5 km. Ist der Ausschnitt größer, nimmt der Export automatisch die nächstkleinere Stufe und sagt das vorher an.
+4. **Detailgrad wählen (4):** Zoomstufe 15 bis 18. Je höher, desto mehr Details und desto größer die Datei. Unter den Knöpfen steht, bis zu welcher Fläche die gewählte Stufe reicht: Zoom 18 reicht bis etwa 3 × 3 km. Kann der Browser so große Bilder nicht anlegen, sind es etwa 1,5 × 1,5 km; die Angabe unter den Knöpfen gilt immer für deinen Browser. Ist der Ausschnitt größer, nimmt der Export automatisch die nächstkleinere Stufe und sagt das vorher an.
 5. **Grundkarte wählen (nur PNG/PDF):** **Farbe** zeichnet die Karte in ihren normalen Farben, **S/W** in kräftigen Grautönen für Schwarz-Weiß-Drucker (siehe [unten](#farbe)).
 6. **Gestaltung wählen (nur PNG/PDF):** **Plan** liefert den fertigen Plan mit Rahmen, Kopf und Fußzeile, **Nur Karte** nur den Kartenausschnitt (siehe [unten](#nur-karte)).
 7. **Format anklicken:** Hydrantenplan als **PNG (5)** oder **PDF**, Hydranten als **GPX (6)** oder **CSV**.
@@ -90,7 +90,7 @@ In Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg ist **Open
 
 - **Höchstens 10 × 10 Kilometer.** Größere Flächen würden den Browser überfordern. Ziehst du ein größeres Rechteck, begrenzt OpenFireMap es und sagt Bescheid.
 - **Unter Zoomstufe 15** zeigt die Karte noch keine Hydranten. Der Export lädt die Daten dann selbst nach, das dauert etwas länger.
-- **Nur am Computer.** Am Smartphone fehlt das Export-Menü.
+- **Nur am Computer.** Auf Geräten mit Touchscreen (Smartphone, Tablet) und in Browserfenstern schmaler als 1370 Pixel zeigt OpenFireMap die [Handy-Ansicht](../phone/), dort fehlt das Export-Menü.
 - Enthält der Ausschnitt keine Objekte, erscheint die Meldung „Keine Objekte im gewählten Bereich!“.
 
 :::note Quellenangabe

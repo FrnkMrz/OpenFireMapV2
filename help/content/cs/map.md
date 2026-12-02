@@ -62,7 +62,7 @@ Stránka [Vrstvy a symboly](../layers/) vysvětluje symboly a barvy.
 
 ## Vrstvy mapy {#ebenen}
 
-Tlačítko s ikonou mapy otevře nabídku podkladových map: standardní, tisková, noční, satelitní, topografická, dva styly OSM a v Bavorsku také BayernAtlas a letecké snímky. Objekty hasičských služeb jsou vždy navrchu. Stránka [Vrstvy a symboly](../layers/) popisuje vhodné podklady pro různé úkoly.
+Tlačítko s ikonou mapy otevře nabídku podkladových map: OpenFireMap (denní a noční, výchozí v DE/AT/CH/LI/LU), Voyager, tisková, noční, satelitní, topografická, dva styly OSM a v Bavorsku také BayernAtlas a letecké snímky. Objekty hasičských služeb jsou vždy navrchu. Stránka [Vrstvy a symboly](../layers/) popisuje vhodné podklady pro různé úkoly.
 
 ## Sdílení a odkazy {#teilen}
 

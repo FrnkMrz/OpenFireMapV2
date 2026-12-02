@@ -62,7 +62,7 @@ Trang [Lớp và ký hiệu](../layers/) giải thích màu sắc và ký hiệu
 
 ## Lớp bản đồ {#ebenen}
 
-Nút hình bản đồ mở lựa chọn bản đồ nền: tiêu chuẩn, in ấn, ban đêm, vệ tinh, địa hình, hai kiểu OSM, cùng BayernAtlas và ảnh hàng không cho Bavaria. Các đối tượng cứu hỏa luôn nằm trên nền. Xem bản đồ nền phù hợp tại [Lớp và ký hiệu](../layers/).
+Nút hình bản đồ mở lựa chọn bản đồ nền: OpenFireMap (ngày và đêm, mặc định ở DE/AT/CH/LI/LU), Voyager, in ấn, ban đêm, vệ tinh, địa hình, hai kiểu OSM, cùng BayernAtlas và ảnh hàng không cho Bavaria. Các đối tượng cứu hỏa luôn nằm trên nền. Xem bản đồ nền phù hợp tại [Lớp và ký hiệu](../layers/).
 
 ## Chia sẻ và liên kết {#teilen}
 

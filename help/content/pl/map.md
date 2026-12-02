@@ -54,7 +54,7 @@ Więcej o kolorach i znakach: [Warstwy i symbole](../layers/).
 
 ## Warstwy mapy {#ebenen}
 
-Przycisk mapy oferuje podkłady: standardowy, do druku, nocny, satelitarny, topograficzny, OSM i BayernAtlas. Obiekty strażackie są zawsze na wierzchu.
+Przycisk mapy oferuje podkłady: OpenFireMap (dzienny i nocny, domyślny w DE/AT/CH/LI/LU), Voyager, do druku, nocny, satelitarny, topograficzny, OSM i BayernAtlas. Obiekty strażackie są zawsze na wierzchu.
 
 ## Udostępnianie i linki {#teilen}
 

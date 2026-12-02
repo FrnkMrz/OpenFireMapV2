@@ -54,7 +54,7 @@ Vedi [Livelli e simboli](../layers/) per colori e simboli.
 
 ## Livelli della mappa {#ebenen}
 
-Il pulsante della mappa offre sfondi standard, stampa, notte, satellite, topografico, OSM e BayernAtlas. Gli oggetti dei vigili del fuoco restano in primo piano.
+Il pulsante della mappa offre sfondi OpenFireMap (giorno e notte, predefinito in DE/AT/CH/LI/LU), Voyager, stampa, notte, satellite, topografico, OSM e BayernAtlas. Gli oggetti dei vigili del fuoco restano in primo piano.
 
 ## Condivisione e link {#teilen}
 

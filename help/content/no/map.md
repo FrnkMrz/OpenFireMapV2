@@ -62,7 +62,7 @@ Siden [Lag og symboler](../layers/) forklarer symbolene og fargene.
 
 ## Kartlag {#ebenen}
 
-Knappen med kartikon åpner bakgrunnskartene: standard, utskrift, natt, satellitt, topografisk, to OSM-stiler og, i Bayern, BayernAtlas og flyfoto. Brannobjektene vises alltid øverst. [Lag og symboler](../layers/) forklarer hvilket bakgrunnskart som passer til hva.
+Knappen med kartikon åpner bakgrunnskartene: OpenFireMap (dag og natt, standard i DE/AT/CH/LI/LU), Voyager, utskrift, natt, satellitt, topografisk, to OSM-stiler og, i Bayern, BayernAtlas og flyfoto. Brannobjektene vises alltid øverst. [Lag og symboler](../layers/) forklarer hvilket bakgrunnskart som passer til hva.
 
 ## Deling og lenker {#teilen}
 

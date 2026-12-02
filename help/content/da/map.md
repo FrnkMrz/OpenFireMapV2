@@ -54,7 +54,7 @@ Se [Lag og symboler](../layers/) for farver og symboler.
 
 ## Kortlag {#ebenen}
 
-Kortknappen åbner baggrundskortene: standard, print, nat, satellit, topografisk, OSM og BayernAtlas. Brandvæsenets objekter vises ovenpå. Se [Lag og symboler](../layers/) for valg af baggrund.
+Kortknappen åbner baggrundskortene: OpenFireMap (dag og nat, standard i DE/AT/CH/LI/LU), Voyager, print, nat, satellit, topografisk, OSM og BayernAtlas. Brandvæsenets objekter vises ovenpå. Se [Lag og symboler](../layers/) for valg af baggrund.
 
 ## Deling og links {#teilen}
 

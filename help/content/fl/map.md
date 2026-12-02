@@ -54,7 +54,7 @@ Bekijk [Lagen en symbolen](../layers/) voor kleuren en symbolen.
 
 ## Kaartlagen {#ebenen}
 
-De kaartknop biedt standaard, print, nacht, satelliet, topografisch, OSM en BayernAtlas. De brandweerobjecten blijven altijd bovenop liggen.
+De kaartknop biedt OpenFireMap (dag en nacht, standaard in DE/AT/CH/LI/LU), Voyager, print, nacht, satelliet, topografisch, OSM en BayernAtlas. De brandweerobjecten blijven altijd bovenop liggen.
 
 ## Delen en links {#teilen}
 

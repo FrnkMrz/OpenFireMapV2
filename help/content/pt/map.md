@@ -54,7 +54,7 @@ Veja [Camadas e símbolos](../layers/) para conhecer cores e símbolos.
 
 ## Camadas do mapa {#ebenen}
 
-O botão do mapa oferece fundos padrão, impressão, noite, satélite, topográfico, OSM e BayernAtlas. Os objetos dos bombeiros aparecem sempre por cima.
+O botão do mapa oferece fundos OpenFireMap (dia e noite, predefinido em DE/AT/CH/LI/LU), Voyager, impressão, noite, satélite, topográfico, OSM e BayernAtlas. Os objetos dos bombeiros aparecem sempre por cima.
 
 ## Partilhar e ligações {#teilen}
 

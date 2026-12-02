@@ -39,7 +39,7 @@ E Klick weist den 100-m-Ëmkrees.
 :::
 Um Computer weisen Symboler ab Zoom 18 Detailer. Mat Tastatur: vun 17 u mat <kbd>Tab</kbd> auswielen, <kbd>Enter</kbd> drécken. D'Detailer kommen aus OpenStreetMap. [Objet derbäisetzen](../contribute/).
 ## Kaarteschichten {#ebenen}
-Wielt Standard, Drock, Nuecht, Satellit, topographesch oder OSM. A Bayern gëtt et och BayernAtlas. D'Pompjeesobjete bleiwen ëmmer uewen. [Schichten a Symboler](../layers/).
+Wielt OpenFireMap (Dag an Nuecht, Standard an DE/AT/CH/LI/LU), Voyager, Drock, Nuecht, Satellit, topographesch oder OSM. A Bayern gëtt et och BayernAtlas. D'Pompjeesobjete bleiwen ëmmer uewen. [Schichten a Symboler](../layers/).
 ## Deelen a Linken {#teilen}
 Deelen kopéiert e Link mat Plaz, Zoom an Hannergrond. D'Adress ännert sech beim Verréckele vun der Kaart a kann als Lieszeeche gespäichert ginn.
 ## Status an Datenstand {#status}
