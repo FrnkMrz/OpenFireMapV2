@@ -348,6 +348,16 @@ a.topic:hover { color: var(--ink); border-color: var(--ink); transform: translat
 .plain-shot img, .fig .browser img { display: block; width: 100%; height: auto; }
 .fig-phone .phone-big { max-width: 320px; }
 .fig-phone { justify-items: start; }
+/* Bildpaar (z. B. Grundkarte hell und Nacht), am Handy untereinander */
+.fig-pair .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.fig-pair .pair-label { font-family: var(--f-display); font-weight: 600; font-size: .9rem; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 6px; }
+.fig-pair .plain-shot { justify-self: stretch; }
+@media (max-width: 640px) { .fig-pair .pair { grid-template-columns: minmax(0, 1fr); } }
+/* Legende der Grundkarte: Muster kommen als SVG aus dem Kartenstil (scripts/help-basemap-legend.mjs) */
+.prose .legend-table td { vertical-align: middle; }
+.prose .legend-table td.legend-cell { padding-right: 10px; width: 1%; }
+.legend-swatch { display: block; border-radius: 4px; border: 1px solid var(--line); }
+.legend-night .legend-swatch { border-color: #3b4448; }
 
 /* Code-Blöcke (Technik-Seite) */
 .prose pre { background: var(--mist); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; overflow-x: auto; font-size: .85rem; line-height: 1.5; }
