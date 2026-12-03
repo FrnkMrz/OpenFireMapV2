@@ -62,7 +62,7 @@ Sivulla [Tasot ja symbolit](../layers/) selitetään symbolit ja värit.
 
 ## Karttatasot {#ebenen}
 
-Karttakuvakkeella avaat taustakarttojen valinnan: vakio, tulostus, yö, satelliitti, topografinen, kaksi OSM-tyyliä sekä Baijerissa BayernAtlas ja ilmakuvat. Pelastustoimen kohteet näkyvät aina päällimmäisinä. [Tasot ja symbolit](../layers/) kertoo, mikä tausta sopii mihinkin käyttöön.
+Karttakuvakkeella avaat taustakarttojen valinnan: OpenFireMap (päivä ja yö, oletus maissa DE/AT/CH/LI/LU), Voyager, tulostus, yö, satelliitti, topografinen, kaksi OSM-tyyliä sekä Baijerissa BayernAtlas ja ilmakuvat. Pelastustoimen kohteet näkyvät aina päällimmäisinä. [Tasot ja symbolit](../layers/) kertoo, mikä tausta sopii mihinkin käyttöön.
 
 ## Jakaminen ja linkit {#teilen}
 

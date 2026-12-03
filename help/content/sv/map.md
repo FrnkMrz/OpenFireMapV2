@@ -62,7 +62,7 @@ Sidan [Lager och symboler](../layers/) förklarar symbolerna och färgerna.
 
 ## Kartlager {#ebenen}
 
-Knappen med kartikonen öppnar bakgrundskartorna: standard, utskrift, natt, satellit, topografisk, två OSM-stilar och i Bayern BayernAtlas och flygbilder. Räddningstjänstobjekten ligger alltid överst. [Lager och symboler](../layers/) förklarar vilken bakgrund som passar till vad.
+Knappen med kartikonen öppnar bakgrundskartorna: OpenFireMap (dag och natt, förval i DE/AT/CH/LI/LU), Voyager, utskrift, natt, satellit, topografisk, två OSM-stilar och i Bayern BayernAtlas och flygbilder. Räddningstjänstobjekten ligger alltid överst. [Lager och symboler](../layers/) förklarar vilken bakgrund som passar till vad.
 
 ## Delning och länkar {#teilen}
 

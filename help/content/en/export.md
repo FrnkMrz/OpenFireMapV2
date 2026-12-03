@@ -27,7 +27,7 @@ The export menu.
 1. **Open the export menu:** the button with the down arrow, at the top left next to map layers.
 2. **Choose the aspect ratio (1):** **Free** for any area, **A4 landscape** or **A4 portrait** for the proportions of an A4 sheet.
 3. **Set the area:** **Select Area on Map (2)** lets you drag a rectangle on the map. **Use visible area (3)** takes the current view (in A4 proportions if chosen). If you select nothing, OpenFireMap exports the visible view.
-4. **Choose the detail level (4):** zoom 15 to 18. Higher means more detail and a larger file. Below the buttons you see how large an area the chosen level covers: zoom 18 reaches about 3 × 3 km on a computer and about 1.5 × 1.5 km on phones and tablets. If the area is larger, the export automatically uses the next lower level and tells you beforehand.
+4. **Choose the detail level (4):** zoom 15 to 18. Higher means more detail and a larger file. Below the buttons you see how large an area the chosen level covers: zoom 18 reaches about 3 × 3 km. If the browser cannot create images that large, it is about 1.5 × 1.5 km; the note below the buttons always applies to your browser. If the area is larger, the export automatically uses the next lower level and tells you beforehand.
 5. **Choose the base map (PNG/PDF only):** **Colour** draws the map in its normal colours, **B/W** in strong greys for black-and-white printers (see [below](#farbe)).
 6. **Choose the layout (PNG/PDF only):** **Plan** gives the finished plan with frame, header and footer, **Map only** just the map area (see [below](#nur-karte)).
 7. **Click a format:** hydrant map as **PNG (5)** or **PDF**, hydrants as **GPX (6)** or **CSV**.
@@ -90,7 +90,7 @@ In Germany, Austria, Switzerland, Liechtenstein and Luxembourg, **OpenFireMap** 
 
 - **At most 10 × 10 kilometres.** Larger areas would overload the browser. If you drag a larger rectangle, OpenFireMap limits it and tells you.
 - **Below zoom level 15** the map does not show hydrants yet. The export then loads the data itself, which takes a little longer.
-- **Computer only.** The export menu is not available on smartphones.
+- **Computer only.** On touchscreen devices (phones, tablets) and in browser windows narrower than 1370 pixels, OpenFireMap shows the [phone view](../phone/), which has no export menu.
 - If the area contains no objects, you see the message “No objects in selected area!”.
 
 :::note Credit

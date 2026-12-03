@@ -32,7 +32,7 @@ order: 1
 :::
 缩放18起悬停可查看详情。键盘用户在缩放17起按<kbd>Tab</kbd>选中、<kbd>Enter</kbd>打开。当前位置也可显示到消防栓的距离。详情来自 OSM；缺失信息尚未录入。[添加方法](../contribute/)。
 ## 地图图层 {#ebenen}
-可选择标准、打印、夜间、卫星、地形、OSM；巴伐利亚还提供 BayernAtlas。[图层与符号](../layers/)。
+可选择OpenFireMap（日间与夜间，DE/AT/CH/LI/LU 默认）、Voyager、打印、夜间、卫星、地形、OSM；巴伐利亚还提供 BayernAtlas。[图层与符号](../layers/)。
 ## 分享与链接 {#teilen}
 分享按钮复制包含地点、缩放和背景的链接。移动地图时地址栏同步更新。
 ## 状态与日期 {#status}

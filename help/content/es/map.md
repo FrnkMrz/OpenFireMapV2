@@ -54,7 +54,7 @@ Consulta [Capas y símbolos](../layers/) para conocer los símbolos y colores.
 
 ## Capas del mapa {#ebenen}
 
-El botón del mapa permite elegir entre estándar, impresión, noche, satélite, topográfico, estilos OSM y BayernAtlas. Los objetos de bomberos siempre aparecen encima. Más información en [Capas y símbolos](../layers/).
+El botón del mapa permite elegir entre OpenFireMap (día y noche, predeterminado en DE/AT/CH/LI/LU), Voyager, impresión, noche, satélite, topográfico, estilos OSM y BayernAtlas. Los objetos de bomberos siempre aparecen encima. Más información en [Capas y símbolos](../layers/).
 
 ## Compartir y enlaces {#teilen}
 

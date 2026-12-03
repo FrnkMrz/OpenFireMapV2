@@ -62,7 +62,7 @@ Halaman [Lapisan & simbol](../layers/) menjelaskan simbol dan warna.
 
 ## Lapisan peta {#ebenen}
 
-Tombol ikon peta membuka pilihan peta latar: standar, cetak, malam, satelit, topografi, dua gaya OSM, serta BayernAtlas dan citra udara untuk Bavaria. Objek pemadam selalu berada di atas peta latar. [Lapisan & simbol](../layers/) menjelaskan latar yang sesuai untuk setiap kebutuhan.
+Tombol ikon peta membuka pilihan peta latar: OpenFireMap (siang dan malam, bawaan di DE/AT/CH/LI/LU), Voyager, cetak, malam, satelit, topografi, dua gaya OSM, serta BayernAtlas dan citra udara untuk Bavaria. Objek pemadam selalu berada di atas peta latar. [Lapisan & simbol](../layers/) menjelaskan latar yang sesuai untuk setiap kebutuhan.
 
 ## Berbagi dan tautan {#teilen}
 

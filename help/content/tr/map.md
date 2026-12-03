@@ -54,7 +54,7 @@ Renk ve simgeler için [Katmanlar ve simgeler](../layers/) sayfasına bakın.
 
 ## Harita katmanları {#ebenen}
 
-Harita düğmesinde standart, yazdırma, gece, uydu, topoğrafik, OSM ve BayernAtlas arka planları bulunur. İtfaiye nesneleri her zaman üstte gösterilir.
+Harita düğmesinde OpenFireMap (gündüz ve gece, DE/AT/CH/LI/LU'de varsayılan), Voyager, yazdırma, gece, uydu, topoğrafik, OSM ve BayernAtlas arka planları bulunur. İtfaiye nesneleri her zaman üstte gösterilir.
 
 ## Paylaşım ve bağlantılar {#teilen}
 

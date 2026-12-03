@@ -62,7 +62,7 @@ Halaman [Lapisan & simbol](../layers/) menerangkan simbol dan warna.
 
 ## Lapisan peta {#ebenen}
 
-Butang ikon peta membuka pilihan latar: standard, cetak, malam, satelit, topografi, dua gaya OSM, serta BayernAtlas dan imej udara di Bavaria. Objek bomba sentiasa berada di atas. [Lapisan & simbol](../layers/) menerangkan latar yang sesuai untuk setiap tugasan.
+Butang ikon peta membuka pilihan latar: OpenFireMap (siang dan malam, lalai di DE/AT/CH/LI/LU), Voyager, cetak, malam, satelit, topografi, dua gaya OSM, serta BayernAtlas dan imej udara di Bavaria. Objek bomba sentiasa berada di atas. [Lapisan & simbol](../layers/) menerangkan latar yang sesuai untuk setiap tugasan.
 
 ## Perkongsian dan pautan {#teilen}
 

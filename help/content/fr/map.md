@@ -54,7 +54,7 @@ Consultez [Fonds et symboles](../layers/) pour les couleurs et symboles.
 
 ## Fonds de carte {#ebenen}
 
-Le bouton de carte propose les fonds standard, impression, nuit, satellite, topographique, OSM et BayernAtlas. Les objets de secours restent au premier plan. Plus d’explications dans [Fonds et symboles](../layers/).
+Le bouton de carte propose les fonds OpenFireMap (jour et nuit, par défaut en DE/AT/CH/LI/LU), Voyager, impression, nuit, satellite, topographique, OSM et BayernAtlas. Les objets de secours restent au premier plan. Plus d’explications dans [Fonds et symboles](../layers/).
 
 ## Partager et liens {#teilen}
 
