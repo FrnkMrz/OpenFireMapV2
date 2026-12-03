@@ -3,18 +3,18 @@
   Datenschutzerklärung für openfiremap.org, Deutsch und Englisch auf einer Seite (Englisch unter #en).
   Statische Seite ohne Skript, lädt nichts von fremden Servern (CSP unten, Stil in src/legal.css).
 
-  Jede Aussage beschreibt den Code mit Stand 02.12.2026. Wer am Datenfluss etwas ändert (neuer Host im Browser, neue
+  Jede Aussage beschreibt den Code mit Stand 03.12.2026. Wer am Datenfluss etwas ändert (neuer Host im Browser, neue
   Kartenebene, neuer Speicherschlüssel, andere Speicherdauer, Standort, Upload), muss diese Seite im selben PR mitändern.
   Quellen im Code:
    - Hosting: .github/workflows/pages.yml (GitHub Pages, public/CNAME openfiremap.org). Der Kartenausschnitt steht im
      Adressteil nach "#" (map.js, Permalink) und geht nicht an den Server; der Ortsplan nutzt ?-Parameter
      (src/js/ortsplan/wizard.js, blatt.js), die GitHub Pages beim Aufruf erhält.
-   - Browser-Speicher: localStorage ofm_lang (i18n.js), ofm_status_lang (status/status.js), ofm_cache_hours (ui.js,
+   - Browser-Speicher: localStorage ofm_lang (i18n.js), ofm_status_lang (status/status.js, statistik/statistik.js), ofm_cache_hours (ui.js,
      cache.js), ofm_ep_health_v1 (api.js, Config.performance.endpointDemoteMs = 2 min), ofm_ortsplan_wizard (ortsplan/
      wizard.js, ohne Ort und Texte); IndexedDB OFM_DB (cache.js, getCachePolicy: Dauern je Datenart); Service Worker
      public/sw.js (nur eigene Dateien). Keine Cookies im Code.
    - Standort: ui.js locateUser() (nur auf Knopfdruck, Punkt 25 s, Linie zum nächsten Hydranten, nichts gespeichert).
-   - Hosts im Browser: CSP in index.html, overlay/, status/, ortsplan/, ortsplan/blatt/, symbols/, help/layout.html;
+   - Hosts im Browser: CSP in index.html, overlay/, status/, statistik/, ortsplan/, ortsplan/blatt/, symbols/, help/layout.html;
      Kartenebenen Config.layers (Start: default-layer.js, im Umriss Config.defaultLayerArea = DACHLiLu ofm, sonst voyager = CARTO; ofm und ofm_night = Vektorkarte aus pipeline.url laut
      Config.ortsplan.basemapManifest, basemap-ofm.js; am Bildschirm Voyager bzw. CARTO Dark außerhalb der Datei und als
      Rückfall; export.js / renderBasemapToCanvas zeichnen beide hell, Voyager als Untergrund und Rückfall), Overpass Config.overpassEndpoints, Nominatim
@@ -58,7 +58,7 @@
 
         <h2>1. Aufruf der Webseite und Hosting</h2>
         <p>
-          Alle Seiten von openfiremap.org (Karte, Hilfe, Kartenzeichen, Overlay, Statusseite, Ortsplan, diese Seite)
+          Alle Seiten von openfiremap.org (Karte, Hilfe, Kartenzeichen, Overlay, Statusseite, Statistik, Ortsplan, diese Seite)
           liegen bei GitHub Pages (GitHub, Inc., USA). Beim Aufruf verarbeitet GitHub technisch bedingt Ihre
           IP-Adresse, Browserangaben, die aufgerufene Adresse und die Uhrzeit, um die Seite auszuliefern und vor
           Angriffen zu schützen. Einen eigenen Server mit Nutzerdaten gibt es für diese Webseite nicht.
@@ -77,7 +77,7 @@
         <h2>2. Speicherung auf Ihrem Gerät</h2>
         <p>Die Webseite setzt keine Cookies. Im Browser speichert sie:</p>
         <ul>
-          <li>im localStorage die Sprache der Karte (<code>ofm_lang</code>) und der Statusseite (<code>ofm_status_lang</code>) sowie die gewählte Cache-Dauer (<code>ofm_cache_hours</code>), bis Sie sie ändern oder löschen. Bei gesperrtem localStorage wird die Cache-Wahl nur für die geöffnete Seite im Arbeitsspeicher gehalten;</li>
+          <li>im localStorage die Sprache der Karte (<code>ofm_lang</code>) und der Status- und Statistikseite (<code>ofm_status_lang</code>) sowie die gewählte Cache-Dauer (<code>ofm_cache_hours</code>), bis Sie sie ändern oder löschen. Bei gesperrtem localStorage wird die Cache-Wahl nur für die geöffnete Seite im Arbeitsspeicher gehalten;</li>
           <li>im localStorage, welche Overpass-Server zuletzt nicht geantwortet haben (<code>ofm_ep_health_v1</code>, nur Serveradresse und Zeitpunkt), damit sie nach einem Neuladen nicht zuerst gefragt werden; die Angabe wird nach 2 Minuten nicht mehr beachtet;</li>
           <li>im localStorage die zuletzt gewählten Ortsplan-Einstellungen (<code>ofm_ortsplan_wizard</code>: Papier, Maßstab, Anordnung u. a., ohne Ort und ohne Texte);</li>
           <li>in der IndexedDB (<code>OFM_DB</code>) bereits geladene Kartendaten aus OpenStreetMap für die Gegenden, die Sie angesehen haben, damit die Karte schneller lädt und öffentliche Server geschont werden. Wie lange sie verwendet werden, legt die Einstellung „Lokaler Cache“ fest (Aus, 1 Stunde bis 30 Tage). Ohne eigene Einstellung sind es je nach Datenart 2 bis 30 Tage, als Ersatz bei fehlender Verbindung länger (Gemeindegrenzen bis 120 Tage). Beim Speichern räumt die Webseite regelmäßig abgelaufene Einträge auf und begrenzt den Bestand auf die 500 jüngsten gültigen Einträge. Sie können den Bestand über die Browser-Einstellungen löschen. Mit „Aus“ wird nichts mehr gelesen oder geschrieben;</li>
@@ -129,7 +129,7 @@
           übertragen:
         </p>
         <ul>
-          <li><strong>pipeline.openfiremap.org</strong> (Speicher bei Cloudflare, Inc., USA): vorberechnete Daten für die Karte, Datenstand für die Statusseite, Hintergrundkarte und Daten des Ortsplans. Der Browser fragt dort nur die Teile der Dateien ab, die zum Ausschnitt gehören;</li>
+          <li><strong>pipeline.openfiremap.org</strong> (Speicher bei Cloudflare, Inc., USA): vorberechnete Daten für die Karte, Datenstand für die Statusseite, Zahlen für die Statistik, Hintergrundkarte und Daten des Ortsplans. Der Browser fragt dort nur die Teile der Dateien ab, die zum Ausschnitt gehören;</li>
           <li><strong>raster-pilot.openfiremap.org</strong> (Speicher bei Cloudflare, Inc., USA): Feuerwehr-Kacheln für die Overlay-Seite und für den Export als Raster-ZIP;</li>
           <li><strong>Overpass API</strong> (overpass-api.de, betrieben vom FOSSGIS e.V., Deutschland; Ausweichserver overpass.kumi.systems, Kumi Systems, Österreich): Abruf der Daten, wenn keine vorberechneten Daten verfügbar sind, und Abgleich der vorberechneten Daten mit den neuesten Änderungen im angezeigten Ausschnitt.</li>
         </ul>
@@ -208,7 +208,7 @@
 
         <h2>1. Using the website and hosting</h2>
         <p>
-          All pages of openfiremap.org (map, help, map symbols, overlay, status page, town plan, this page) are hosted
+          All pages of openfiremap.org (map, help, map symbols, overlay, status page, statistics, town plan, this page) are hosted
           on GitHub Pages (GitHub, Inc., USA). When you open a page, GitHub processes your IP address, browser details,
           the requested address and the time, as technically required to deliver the page and protect it against
           attacks. There is no own server holding user data for this website.
@@ -224,7 +224,7 @@
         <h2>2. Storage on your device</h2>
         <p>The website sets no cookies. In your browser it stores:</p>
         <ul>
-          <li>in localStorage the language of the map (<code>ofm_lang</code>) and of the status page (<code>ofm_status_lang</code>) and the chosen cache duration (<code>ofm_cache_hours</code>), until you change or delete them. If localStorage is blocked, the cache choice is held in memory for the current page only;</li>
+          <li>in localStorage the language of the map (<code>ofm_lang</code>) and of the status and statistics pages (<code>ofm_status_lang</code>) and the chosen cache duration (<code>ofm_cache_hours</code>), until you change or delete them. If localStorage is blocked, the cache choice is held in memory for the current page only;</li>
           <li>in localStorage which Overpass servers recently did not respond (<code>ofm_ep_health_v1</code>, only server address and time), so that they are not asked first after a reload; the entry is ignored after 2 minutes;</li>
           <li>in localStorage the town plan settings you chose last (<code>ofm_ortsplan_wizard</code>: paper, scale, layout etc., without place and without texts);</li>
           <li>in IndexedDB (<code>OFM_DB</code>) map data from OpenStreetMap already loaded for the areas you viewed, so the map loads faster and public servers are spared. How long it is used depends on the "Local cache" setting (off, 1 hour to 30 days). Without your own setting it is 2 to 30 days depending on the kind of data, and longer as a fallback without a connection (municipal boundaries up to 120 days). When saving data, the website periodically removes expired entries and keeps up to the 500 newest valid entries. You can clear them in your browser settings. With "off" nothing is read or written any more;</li>
@@ -273,7 +273,7 @@
           services. This technically transmits your IP address, browser details and the requested map area:
         </p>
         <ul>
-          <li><strong>pipeline.openfiremap.org</strong> (storage at Cloudflare, Inc., USA): pre-computed data for the map, data status for the status page, base map and data of the town plan. The browser requests only the parts of the files that belong to the map area;</li>
+          <li><strong>pipeline.openfiremap.org</strong> (storage at Cloudflare, Inc., USA): pre-computed data for the map, data status for the status page, figures for the statistics page, base map and data of the town plan. The browser requests only the parts of the files that belong to the map area;</li>
           <li><strong>raster-pilot.openfiremap.org</strong> (storage at Cloudflare, Inc., USA): fire service tiles for the overlay page and for the raster ZIP export;</li>
           <li><strong>Overpass API</strong> (overpass-api.de, operated by FOSSGIS e.V., Germany; fallback server overpass.kumi.systems, Kumi Systems, Austria): data when no pre-computed data is available, and matching the pre-computed data against the latest changes in the visible area.</li>
         </ul>
