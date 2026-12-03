@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Config } from '../src/js/config.js';
 import {
@@ -112,6 +112,20 @@ describe('Statistik: Modell', () => {
     expect(l.since).toBe('2025-02');
   });
 
+  it('latest: Bestand heute ist die Taginfo-Zählung, der Zuwachs kommt aus der Chronologie', () => {
+    const doc = makeDoc();
+    doc.series.station.li = { ...doc.series.station.li, added: doc.series.station.li.added.map(() => 0), total: 0, stats_total: 12 };
+    doc.series.hydrant.fr.stats_total += 700;
+    const m = buildModel(doc);
+    const li = latest(m.series.station.li);
+    expect(li).toMatchObject({ total: 12, chronologyTotal: 0, change12: 0 });
+    const fr = latest(m.series.hydrant.fr);
+    expect(fr.total - fr.chronologyTotal).toBe(700);
+    // Die Summe DACHLiLu nimmt die Zählungen der fünf Länder
+    expect(latest(m.series.station[DACHLILU_ID]).total).toBe(DACHLILU.reduce((a, id) => a + m.series.station[id].statsTotal, 0));
+    expect(shareOfWorld(m, 'hydrant', 'fr')).toBeCloseTo((100 * fr.total) / latest(m.series.hydrant.world).total);
+  });
+
   it('shareOfWorld', () => {
     const m = buildModel(makeDoc());
     expect(shareOfWorld(m, 'hydrant', 'world')).toBe(100);
@@ -170,6 +184,18 @@ describe('Statistik: Diagramm-Achsen', () => {
     expect(niceTicks(-2500, 10000, 4)).toEqual([-5000, 0, 5000, 10000]);
     expect(Object.is(niceTicks(-1, 4, 4)[1], 0)).toBe(true);
     expect(logTicks(85, 2587292)).toEqual([10, 100, 1000, 10000, 100000, 1000000]);
+  });
+});
+
+describe('Statistik: keine Betriebsdetails der Pipeline im öffentlichen Repo (AGENTS.md)', () => {
+  it('nennt weder Jobnamen noch Uhrzeit des Laufs', () => {
+    const dir = resolve(__dirname, '../src/js/statistik');
+    const files = [...readdirSync(dir).map((f) => resolve(dir, f)), resolve(__dirname, '../statistik/index.html'), resolve(__dirname, '../CLAUDE.md')];
+    for (const f of files) {
+      const text = readFileSync(f, 'utf8');
+      expect(text, f).not.toMatch(/update-stats/);
+    }
+    for (const lang of LANGS) for (const [k, v] of Object.entries(TEXTS[lang])) expect(v, `${lang}:${k}`).not.toMatch(/\d{1,2}:\d{2}\s*UTC/);
   });
 });
 
