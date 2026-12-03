@@ -1,8 +1,7 @@
 /**
  * ==========================================================================================
  * DATEI: statistik/load.js
- * ZWECK: Lädt stats/chronology.json von der Pipeline-Domain (täglich gegen 04:30 UTC von update-stats.sh
- *        im Pipeline-Repo neu geschrieben, Cache-Control 1 h, CORS für openfiremap.org) und prüft sie.
+ * ZWECK: Lädt stats/chronology.json von der Pipeline-Domain (täglich neu, CORS für openfiremap.org) und prüft sie.
  * ==========================================================================================
  */
 

@@ -2,7 +2,7 @@
  * ==========================================================================================
  * DATEI: statistik/model.js
  * ZWECK: Rechnungen der Statistikseite (/statistik/), ohne DOM: prüft stats/chronology.json der Pipeline
- *        (Taginfo-Chronologie, gebaut von update-stats.sh im Pipeline-Repo) und leitet daraus Bestand je Monat,
+ *        (Taginfo-Chronologie, von der Pipeline täglich neu gebaut) und leitet daraus Bestand je Monat,
  *        Zuwachs, Jahresendstände, die Summe DACHLiLu und Abweichungen zur aktuellen Taginfo-Zählung ab.
  *
  * Aufbau der Datei (schema 1): start_month "JJJJ-MM", tags [{id,key,value}], regions [{id,name_de,name_en,group,
@@ -136,16 +136,19 @@ function makeSeries(startMonth, added, total, statsTotal, dataUntil) {
 }
 
 /**
- * Bestand und Zuwachs der letzten zwölf Monatswerte (der letzte kann ein laufender Monat sein).
- * Ab dem Monatsende vor diesen zwölf Werten gerechnet: `since` ist der erste der zwölf Monate.
+ * Bestand heute und Zuwachs der letzten zwölf Monatswerte (der letzte kann ein laufender Monat sein).
+ * `total` ist die aktuelle Taginfo-Zählung (stats_total): sie passt zu Taginfo selbst und liegt näher an der Statusseite
+ * als das Ende der Chronologie (die zählt nur Änderungen am Tag und liegt meist um wenige Promille darunter).
+ * Der Zuwachs kommt aus der Chronologie, ab dem Monatsende vor den zwölf Werten: `since` ist der erste der zwölf Monate.
  */
 export function latest(s) {
   const n = s.totals.length;
-  const total = s.totals[n - 1];
+  const chronologyTotal = s.totals[n - 1];
   const before = n > 12 ? s.totals[n - 13] : 0;
-  const change12 = total - before;
+  const change12 = chronologyTotal - before;
   return {
-    total,
+    total: Number.isInteger(s.statsTotal) ? s.statsTotal : chronologyTotal,
+    chronologyTotal,
     change12,
     change12Pct: before > 0 ? (100 * change12) / before : null,
     since: monthAdd(s.startMonth, Math.max(0, n - 12))
@@ -155,8 +158,9 @@ export function latest(s) {
 /** Anteil am weltweiten Bestand in Prozent (null ohne Weltwert). */
 export function shareOfWorld(model, tagId, regionId) {
   const world = model.series[tagId].world;
-  if (!world || !world.total) return null;
-  return (100 * model.series[tagId][regionId].total) / world.total;
+  const worldTotal = world ? latest(world).total : 0;
+  if (!worldTotal) return null;
+  return (100 * latest(model.series[tagId][regionId]).total) / worldTotal;
 }
 
 /** Ab welchem Index die Reihe zum ersten Mal etwas enthält (für die Zeitachse). */
