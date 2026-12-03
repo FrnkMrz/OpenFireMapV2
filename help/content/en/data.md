@@ -76,6 +76,8 @@ The status box shows the same in short form, for example “As of: 1d ago +Sync�
 
 The [status page](/status/) shows for every country how old the OpenStreetMap data is, when the map was last updated and how many hydrants, fire stations and defibrillators there are per inhabitant. It is available in German and English.
 
+How many hydrants, fire stations and defibrillators have been added to OpenStreetMap since 2007, worldwide and per country, is shown on the [statistics page](/statistik/).
+
 ## Local cache {#cache}
 
 To show areas you have visited faster, OpenFireMap stores loaded data in your browser. Set how long under **Local Cache** in “Info & Legal” (in the menu on a smartphone): off, 1 hour, 1 day, 3 days, 7 days (default) or 30 days.

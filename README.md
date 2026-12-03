@@ -28,6 +28,7 @@ OpenFireMapV2 ist aktuell **v0.11.0**. Die Hauptkarte ist weltweit nutzbar: Auß
 - mehr als 30 Sprachen, IndexedDB-Cache sowie responsive Nutzung auf Desktop und Mobilgeräten
 - Barrierefreiheit nach WCAG 2.2 (A/AA): Bedienung per Tastatur mit Skip-Link, sichtbarem Fokus und Marker-Details auf Enter, Screenreader-Beschriftungen, geprüfte Farbkontraste und Rücksicht auf „Bewegung reduzieren“ (siehe [Erste Schritte](docs/ERSTE_SCHRITTE.md#bedienung-per-tastatur-und-screenreader))
 - eine öffentliche [Pipeline-Statusseite](https://openfiremap.org/status/) mit Datenstand, Upload und Objektdichte je Land
+- eine [Statistik](https://openfiremap.org/statistik/) der Hydranten, Feuerwachen und Defibrillatoren in OpenStreetMap im Zeitverlauf seit 2007
 - eine offene Grundlage, auf der OSM-Mitwirkende Daten verbessern und Feuerwehren regionale Informationen prüfen können
 
 ### Architektur in einem Satz
@@ -47,6 +48,7 @@ Der Browser lädt bei PMTiles nur die für den sichtbaren Kartenausschnitt benö
 - [FAQ](docs/FAQ.md) – häufige Fragen zu Ladezeiten, Aktualität, Offline-Nutzung und Barrierefreiheit
 - [Kartenzeichen](https://openfiremap.org/symbols/) – Symbole und ihre Bedeutung in allen unterstützten Sprachen
 - [Pipeline-Statusseite](https://openfiremap.org/status/) – Datenstand und Upload je Land (Deutsch und Englisch)
+- [Statistik](https://openfiremap.org/statistik/) – Feuerwehr-Objekte in OpenStreetMap im Zeitverlauf (Deutsch und Englisch)
 - [Ortsplan erstellen](https://openfiremap.org/ortsplan/) – druckfertige Pläne für unterstützte Gebiete in Deutschland (am Computer oder Tablet)
 - [OpenFireMap-Overlay](https://openfiremap.org/overlay/) – Demo, DACHLiLu-Archiv, Ausschnitt-Download und Einbindungsbeispiele
 - [Geschichte von OpenFireMap](docs/GESCHICHTE.md) – belegbare Meilensteine seit 2010

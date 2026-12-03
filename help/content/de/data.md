@@ -76,6 +76,8 @@ In der Status-Box steht dasselbe in Kurzform, zum Beispiel „Stand: vor 1 T. +S
 
 Die [Statusseite](/status/) zeigt für jedes Land, wie alt der OpenStreetMap-Stand ist, wann die Karte zuletzt aktualisiert wurde und wie viele Hydranten, Feuerwachen und Defibrillatoren es je Einwohner gibt. Sie gibt es auf Deutsch und Englisch.
 
+Wie viele Hydranten, Feuerwachen und Defibrillatoren seit 2007 in OpenStreetMap dazugekommen sind, weltweit und je Land, zeigt die [Statistik](/statistik/).
+
 ## Lokaler Cache {#cache}
 
 Damit bereits besuchte Gebiete schneller erscheinen, speichert OpenFireMap geladene Daten im Browser. Wie lange, stellst du in „Info & Recht“ (am Smartphone im Menü) unter **Lokaler Cache** ein: Aus, 1 Stunde, 1 Tag, 3 Tage, 7 Tage (Standard) oder 30 Tage.

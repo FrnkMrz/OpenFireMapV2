@@ -1,0 +1,71 @@
+/* ==========================================================================
+   DATEI: statistik.css
+   ZWECK: Ergänzungen der Statistikseite (/statistik/) zu status.css (Grundlayout, Karten,
+          Tabellen, Farbschema). Nur was die Statusseite nicht hat: Linienfarben, Regionen-
+          Schalter, Säulen, Einleitungstext.
+   ========================================================================== */
+
+:root {
+    /* Linienfarben, je mindestens 3:1 gegen die Fläche (WCAG 1.4.11) */
+    --c1: #2563eb; --c2: #dc2626; --c3: #047857; --c4: #b45309;
+    --c5: #7c3aed; --c6: #be185d; --c7: #0e7490; --c8: #475569;
+    --bar: var(--series);
+    --bar-neg: #b91c1c;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --c1: #60a5fa; --c2: #f87171; --c3: #34d399; --c4: #fbbf24;
+        --c5: #a78bfa; --c6: #f472b6; --c7: #22d3ee; --c8: #cbd5e1;
+        --bar-neg: #fca5a5;
+    }
+}
+
+.sx-sub { max-width: 60rem; }
+.sx-obj { justify-self: start; }
+.sx-lede { margin: 0; font-size: 1.05rem; max-width: 60rem; }
+.sx-lede b { font-weight: 600; }
+
+.sx-ctrl { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; }
+.sx-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.sx-chip {
+    font: inherit;
+    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 1.9rem;
+    padding: 0.2rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+.sx-chip[aria-pressed="true"] { color: var(--fg); border-color: var(--fg); font-weight: 600; }
+.sx-chip .sw { width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 2px solid var(--line); }
+.sx-chip[aria-pressed="true"] .sw { border-color: transparent; }
+
+.sx-select { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--muted); }
+.sx-select select {
+    font: inherit;
+    color: var(--fg);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 0.3rem 0.6rem;
+}
+
+.sx-baseline { stroke: var(--muted); stroke-width: 1; }
+.sx-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.sx-bar { fill: var(--bar); }
+.sx-bar.neg { fill: var(--bar-neg); }
+.sx-bar.partial { opacity: 0.4; }
+.sx-tip-sw { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.4rem; vertical-align: baseline; }
+
+.sx-pos { color: var(--fg); }
+td.sx-dach, th.sx-dach { font-weight: 600; }
+
+/* Fünf Kennzahlen in einer Reihe (breit), zwei je Reihe auf dem Telefon */
+#sx-kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+#sx-gap:empty { display: none; }

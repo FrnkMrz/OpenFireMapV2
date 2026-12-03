@@ -103,13 +103,15 @@ export default defineConfig({
     target: ['chrome107', 'edge107', 'firefox104', 'safari16', 'ios16'],
     outDir: 'docs',
     emptyOutDir: true,
-    // Kartenstart, Symbol-Legende, Overlay-Seite und Pipeline-Statusseite
+    // Kartenstart, Symbol-Legende, Overlay-Seite, Pipeline-Statusseite und Statistik
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         symbols: fileURLToPath(new URL('./symbols/index.html', import.meta.url)),
         overlay: fileURLToPath(new URL('./overlay/index.html', import.meta.url)),
         status: fileURLToPath(new URL('./status/index.html', import.meta.url)),
+        // Statistik: Feuerwehr-Objekte in OSM im Zeitverlauf (stats/chronology.json der Pipeline)
+        statistik: fileURLToPath(new URL('./statistik/index.html', import.meta.url)),
         // Impressum und Datenschutz: statische Seiten ohne Skript (Stil src/legal.css)
         impressum: fileURLToPath(new URL('./impressum/index.html', import.meta.url)),
         datenschutz: fileURLToPath(new URL('./datenschutz/index.html', import.meta.url)),
