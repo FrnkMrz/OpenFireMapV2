@@ -83,7 +83,7 @@
 
       <section id="result-panel" class="result-panel" hidden>
         <div class="export-bar" aria-label="Export und Teilen">
-          <button type="button" class="btn-export" id="export-png-btn">Als DIN-A4-Bild (PNG) für WhatsApp</button>
+          <button type="button" class="btn-export" id="export-png-btn">DIN-A4-Blatt teilen / speichern</button>
           <button type="button" class="btn-export secondary" id="export-pdf-btn">DIN-A4 / PDF drucken</button>
         </div>
 
@@ -110,6 +110,10 @@
     <main class="map-wrap">
       <div id="map" aria-label="Interaktive Karte für Schlauchleitungsplanung"></div>
     </main>
+  </div>
+
+  <div id="print-sheet" class="print-sheet" aria-hidden="true">
+    <img id="print-sheet-img" alt="DIN-A4 Schlauchleitungsplan">
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>

@@ -36,6 +36,7 @@ const aiSummaryText = document.getElementById('ai-summary-text');
 const disclaimerText = document.getElementById('disclaimer-text');
 const exportPngBtn = document.getElementById('export-png-btn');
 const exportPdfBtn = document.getElementById('export-pdf-btn');
+const printSheetImg = document.getElementById('print-sheet-img');
 
 let selectedFrom = null;
 let selectedTo = null;
@@ -463,9 +464,27 @@ resetBtn.addEventListener('click', () => {
   setStatus('Zurückgesetzt. Wähle ein Beispiel oder klicke Start & Ziel auf der Karte.');
 });
 
-exportPdfBtn.addEventListener('click', () => {
+exportPdfBtn.addEventListener('click', async () => {
   if (!lastPlan) return;
-  window.print();
+  exportPdfBtn.disabled = true;
+  const origText = exportPdfBtn.textContent;
+  exportPdfBtn.textContent = 'Bereite Druckblatt vor …';
+  try {
+    const blob = await renderPlanToA4PngBlob(lastPlan, { map });
+    const url = URL.createObjectURL(blob);
+    await new Promise((resolve, reject) => {
+      printSheetImg.onload = resolve;
+      printSheetImg.onerror = reject;
+      printSheetImg.src = url;
+    });
+    window.print();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch (err) {
+    setStatus(`Druckvorbereitung fehlgeschlagen: ${err.message || err}`, true);
+  } finally {
+    exportPdfBtn.disabled = false;
+    exportPdfBtn.textContent = origText;
+  }
 });
 
 exportPngBtn.addEventListener('click', async () => {

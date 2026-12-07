@@ -302,33 +302,38 @@ html, body {
   color: var(--accent-dark);
 }
 
+.print-sheet {
+  display: none;
+}
+
 @page {
   size: A4 portrait;
-  margin: 10mm;
+  margin: 0;
 }
 
 @media print {
-  html, body { height: auto; background: #fff; }
-  .layout {
-    display: block;
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #fff;
     height: auto;
   }
-  .map-wrap {
-    height: 110mm;
-    margin-bottom: 6mm;
-    border: 1px solid #cbd5e1;
-    break-inside: avoid;
-  }
-  .sidebar {
-    border: 0;
-    padding: 0;
-    overflow: visible;
-  }
-  .presets, .form, .export-bar, .ai-preview, .status, .leaflet-control-container {
+  .layout {
     display: none !important;
   }
-  .result-panel { display: block !important; }
-  .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+  .print-sheet {
+    display: block !important;
+    width: 210mm;
+    height: 297mm;
+    margin: 0;
+    padding: 0;
+  }
+  .print-sheet img {
+    display: block;
+    width: 210mm;
+    height: 297mm;
+    object-fit: contain;
+  }
 }
 
 .map-wrap, #map {
