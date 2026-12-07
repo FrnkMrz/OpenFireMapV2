@@ -228,13 +228,14 @@ const DOWNLOAD_KIND = {
   downloaded_dated: 'downloaded',
   cached_head_ok: 'cached',
   cached_head_failed: 'fallback',
-  fallback_after_error: 'fallback'
+  fallback_after_error: 'fallback',
+  local_source: 'local'
 };
 
 /**
  * Was der letzte Lauf je Geofabrik-Auszug getan hat: `downloaded` (neu geladen), `cached` (Geofabrik unverändert,
  * Auszug aus dem Cache) oder `fallback` (Geofabrik nicht erreichbar, älterer Auszug weiterverwendet); alles andere
- * (fehlender oder unbekannter Status) ist `unknown`. Reihenfolge: DACHLiLu-Länder, dann der Rest wie in metadata.json.
+ * `local_source` stammt aus einem vorgeschalteten Tagesdiff-Schritt. Fehlende oder unbekannte Statuswerte sind `unknown`. Reihenfolge: DACHLiLu-Länder, dann der Rest wie in metadata.json.
  * @returns {{id: string, nameDe: string, sizeMb: number|null, kind: string}[]}
  */
 export function runDownloads(metadata) {
