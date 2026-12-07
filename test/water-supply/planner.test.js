@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPlanSummary, planWaterSupply, WATER_SUPPLY_TOOL_SCHEMA } from '../../src/js/water-supply/index.js';
+import { formatPlanSummary, planWaterSupply, reverseGeocodePlace, WATER_SUPPLY_TOOL_SCHEMA } from '../../src/js/water-supply/index.js';
 
 describe('planner & tool-schema', () => {
   it('orchestriert Routing, Höhenprofil, Hydraulik und Doppel-B-Vergleich sauber offline', async () => {
@@ -137,5 +137,47 @@ describe('planner & tool-schema', () => {
     expect(WATER_SUPPLY_TOOL_SCHEMA.name).toBe('plan_water_supply');
     expect(WATER_SUPPLY_TOOL_SCHEMA.parameters.required).toEqual(['from', 'to']);
     expect(WATER_SUPPLY_TOOL_SCHEMA.parameters.properties.from.properties.type.enum).toContain('user_location');
+  });
+
+  it('reverseGeocodePlace übernimmt Straßennamen nur innerhalb 50 m, sonst GPS-Koordinate (mit „bei Ort“)', async () => {
+    // Treffer ~15 m entfernt → Straßenname + Ort
+    const nearFetch = async () => ({
+      ok: true,
+      json: async () => ({
+        features: [
+          {
+            geometry: { coordinates: [11.3606, 49.5421] },
+            properties: { street: 'Alter Hof', district: 'Kersbach' }
+          }
+        ]
+      })
+    });
+    const nearLabel = await reverseGeocodePlace(49.5421, 11.3605, { fetchImpl: nearFetch });
+    expect(nearLabel).toBe('Alter Hof, Kersbach');
+
+    // Treffer ~350 m entfernt (z. B. Waldgebiet) → GPS-Koordinate primär + "(bei Kersbach)"
+    const farFetch = async () => ({
+      ok: true,
+      json: async () => ({
+        features: [
+          {
+            geometry: { coordinates: [11.365, 49.5421] },
+            properties: { street: 'Dorfstraße', district: 'Kersbach' }
+          }
+        ]
+      })
+    });
+    const farLabel = await reverseGeocodePlace(49.5421, 11.3605, { fetchImpl: farFetch });
+    expect(farLabel).toBe('49.54210, 11.36050 (bei Kersbach)');
+
+    // Treffer > 50 m ohne Ort → reine GPS-Koordinate
+    const bareFetch = async () => ({
+      ok: true,
+      json: async () => ({
+        features: [{ geometry: { coordinates: [11.365, 49.5421] }, properties: { street: 'Waldweg' } }]
+      })
+    });
+    const bareLabel = await reverseGeocodePlace(49.5421, 11.3605, { fetchImpl: bareFetch });
+    expect(bareLabel).toBe('49.54210, 11.36050');
   });
 });
