@@ -422,10 +422,10 @@ export async function renderPlanToA4PngBlob(plan, { map } = {}) {
   ctx.fill();
   ctx.fillStyle = '#1e293b';
   ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
-  const cols = { p: M + 12, dist: M + 80, hose: M + 178, elev: M + 360, pres: M + 485, note: M + 665 };
+  const cols = { p: M + 12, dist: M + 78, hose: M + 168, elev: M + 382, pres: M + 495, note: M + 668 };
   ctx.fillText('Punkt', cols.p, cursorY + 20);
   ctx.fillText('Strecke', cols.dist, cursorY + 20);
-  ctx.fillText('B-Schläuche (Abschn. / ges.)', cols.hose, cursorY + 20);
+  ctx.fillText('B-Schläuche (Abschn./ges.)', cols.hose, cursorY + 20);
   ctx.fillText('Höhe ü. NN', cols.elev, cursorY + 20);
   ctx.fillText('Druck (Ein → Aus)', cols.pres, cursorY + 20);
   ctx.fillText('Funktion / Hinweis', cols.note, cursorY + 20);

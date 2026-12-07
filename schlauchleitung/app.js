@@ -10,8 +10,8 @@ const GLYPHS_URL = 'https://openfiremap.org/ortsplan-fonts/{fontstack}/{range}.p
 /** Beispielstrecke zum schnellen Testen. */
 const PRESETS = {
   'kersbach-weissenbach': {
-    from: { lat: 49.542098, lon: 11.360499, label: 'Alter Hof, Kersbach' },
-    to: { lat: 49.540172, lon: 11.371784, label: 'Jurastraße 14, Weißenbach' }
+    from: { lat: 49.54226, lon: 11.35965, label: 'Dorfstraße, Kersbach' },
+    to: { lat: 49.53979, lon: 11.37184, label: 'Jurastraße 6, Weißenbach' }
   }
 };
 
