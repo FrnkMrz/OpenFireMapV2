@@ -306,7 +306,39 @@ describe('cadence', () => {
     const noDach = cadence(rows.filter((r) => !r.shared), null);
     expect(noDach.dach.lastMs).toBeNull();
     expect(noDach.eu.regions).toBe(8);
-    expect(cadence([], null)).toEqual({ dach: { lastMs: null }, eu: { regions: 0, lastMs: null, oldestMs: null } });
+    expect(cadence([], null)).toEqual({
+      dach: { lastMs: null },
+      eu: { regions: 0, lastMs: null, oldestMs: null },
+      basemap: { builtMs: null, osmMs: null, sizeGb: null, file: null },
+      overlay: { publishedMs: null, sizeGb: null, file: null }
+    });
+  });
+
+  it('wertet Grundkarte (PMTiles) und Overlay-Kacheln getrennt aus', () => {
+    const out = cadence([], null, {
+      basemap: {
+        file: 'basemap/de-20261202-8f03a66d.pmtiles',
+        built_at: '2026-12-02T11:20:40Z',
+        osm_data_until: '2026-12-02T04:00:00Z',
+        size_bytes: 10_557_820_429
+      },
+      overlay: {
+        file: 'dachlilu-abc.pmtiles',
+        published_at: '2026-11-30T23:19:21Z',
+        size_bytes: 5_344_524_083
+      }
+    });
+    expect(out.basemap).toEqual({
+      builtMs: Date.parse('2026-12-02T11:20:40Z'),
+      osmMs: Date.parse('2026-12-02T04:00:00Z'),
+      sizeGb: 10.6,
+      file: 'basemap/de-20261202-8f03a66d.pmtiles'
+    });
+    expect(out.overlay).toEqual({
+      publishedMs: Date.parse('2026-11-30T23:19:21Z'),
+      sizeGb: 5.3,
+      file: 'dachlilu-abc.pmtiles'
+    });
   });
 });
 

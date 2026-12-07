@@ -251,6 +251,10 @@ td.bar { background: linear-gradient(to right, color-mix(in srgb, var(--fg) 14%,
     font-size: 0.8rem;
     font-weight: 600;
 }
+.st-pill-manual {
+    border-color: var(--muted);
+    color: var(--muted);
+}
 .st-stats { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; margin: 0; font-size: 0.9rem; }
 .st-stats dt { color: var(--muted); }
 .st-stats dd { margin: 0; text-align: right; }

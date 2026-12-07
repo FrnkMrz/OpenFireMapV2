@@ -12,7 +12,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://openfiremap.org/status/">
 
-    <!-- SECURITY: Content Security Policy (CSP). Nur die Pipeline wird geladen (Manifest und metadata.json). -->
+    <!-- SECURITY: Content Security Policy (CSP). Nur Pipeline (Manifest, metadata.json, basemap/de.json) und Raster-Pilot (Overlay-Manifest). -->
     <meta http-equiv="Content-Security-Policy" content="
         default-src 'self';
         base-uri 'self';
@@ -20,10 +20,11 @@
         script-src 'self';
         style-src 'self' 'unsafe-inline';
         img-src 'self' data:;
-        connect-src 'self' https://pipeline.openfiremap.org http://localhost:* ws://localhost:*;
+        connect-src 'self' https://pipeline.openfiremap.org https://raster-pilot.openfiremap.org http://localhost:* ws://localhost:*;
     ">
 
     <link rel="preconnect" href="https://pipeline.openfiremap.org" crossorigin>
+    <link rel="preconnect" href="https://raster-pilot.openfiremap.org" crossorigin>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/favicons/apple-icon-180x180.png">
     <link rel="stylesheet" href="/src/status.css">

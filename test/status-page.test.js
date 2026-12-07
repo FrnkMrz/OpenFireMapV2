@@ -2,7 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Config } from '../src/js/config.js';
-import { isValidMetadata, loadPipelineData, PIPELINE_URL, MANIFEST_PATH, METADATA_PATH } from '../src/js/status/load.js';
+import {
+  isValidBasemapManifest, isValidMetadata, isValidRasterManifest, loadPipelineData,
+  PIPELINE_URL, MANIFEST_PATH, METADATA_PATH, BASEMAP_MANIFEST_PATH, RASTER_MANIFEST_URL
+} from '../src/js/status/load.js';
 import { COUNTRY_EN, LANGS, TEXTS, countryName, createFormatters, detectLang } from '../src/js/status/texts.js';
 import population from '../src/data/status-population.json';
 import snapshot from '../src/data/status-dach-snapshot.json';
@@ -21,9 +24,11 @@ describe('Statusseite: HTML und CSP', () => {
     expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>\s*\S/);
   });
 
-  it('erlaubt die Pipeline als einzige Fremdquelle für Daten', () => {
+  it('erlaubt nur Pipeline und Raster-Pilot als Fremdquellen für Daten', () => {
+    const rasterOrigin = new URL(Config.rasterExport.manifestUrl).origin;
     expect(csp['connect-src']).toContain(Config.pipeline.url);
-    expect(csp['connect-src'].filter((s) => s.startsWith('https://'))).toEqual([Config.pipeline.url]);
+    expect(csp['connect-src']).toContain(rasterOrigin);
+    expect(csp['connect-src'].filter((s) => s.startsWith('https://')).sort()).toEqual([Config.pipeline.url, rasterOrigin].sort());
   });
 
   it('nutzt für jeden data-i18n-Schlüssel einen Text in beiden Sprachen', () => {
@@ -115,17 +120,50 @@ describe('Statusseite: Laden', () => {
   });
   const manifest = { version: 1, regions: { malta: entry('malta') } };
 
-  it('nutzt dieselbe Pipeline-Adresse wie die Karte', () => {
+  it('nutzt dieselben Pipeline- und Raster-Adressen wie die Karte', () => {
     expect(PIPELINE_URL).toBe(Config.pipeline.url);
     expect(MANIFEST_PATH).toBe(Config.pipeline.europe.manifestPath);
+    expect(BASEMAP_MANIFEST_PATH).toBe(Config.ortsplan.basemapManifest);
+    expect(RASTER_MANIFEST_URL).toBe(Config.rasterExport.manifestUrl);
   });
 
-  it('holt Manifest und metadata.json', async () => {
+  it('holt Manifest, metadata.json, Grundkarten- und Overlay-Manifest', async () => {
     const urls = [];
-    const fetcher = async (url) => { urls.push(url); return url.endsWith(METADATA_PATH) ? { generated_at: '2026-10-19T05:59:26Z', extracts: {} } : manifest; };
+    const basemap = { file: 'basemap/de.pmtiles', built_at: '2026-12-02T11:20:40Z', osm_data_until: '2026-12-02T04:00:00Z', size_bytes: 10e9 };
+    const overlay = { file: 'dachlilu.pmtiles', published_at: '2026-11-30T23:19:21Z', size_bytes: 5e9 };
+    const fetcher = async (url) => {
+      urls.push(url);
+      if (url.endsWith(METADATA_PATH)) return { generated_at: '2026-10-19T05:59:26Z', extracts: {} };
+      if (url.endsWith(BASEMAP_MANIFEST_PATH)) return basemap;
+      if (url === RASTER_MANIFEST_URL) return overlay;
+      return manifest;
+    };
     const out = await loadPipelineData(fetcher);
-    expect(urls.sort()).toEqual([`${PIPELINE_URL}/${METADATA_PATH}`, `${PIPELINE_URL}/${MANIFEST_PATH}`].sort());
-    expect(out).toMatchObject({ manifest, rejected: [], metadataFailed: false });
+    expect(urls.sort()).toEqual([
+      `${PIPELINE_URL}/${METADATA_PATH}`,
+      `${PIPELINE_URL}/${MANIFEST_PATH}`,
+      `${PIPELINE_URL}/${BASEMAP_MANIFEST_PATH}`,
+      RASTER_MANIFEST_URL
+    ].sort());
+    expect(out).toMatchObject({ manifest, rejected: [], metadataFailed: false, basemap, overlay });
+  });
+
+  it('prüft Grundkarten- und Overlay-Manifeste und läuft bei deren Ausfall weiter', async () => {
+    expect(isValidBasemapManifest({ built_at: '2026-12-02T11:20:40Z' })).toBe(true);
+    expect(isValidBasemapManifest({ built_at: 'ungueltig' })).toBe(false);
+    expect(isValidBasemapManifest(null)).toBe(false);
+    expect(isValidRasterManifest({ published_at: '2026-11-30T23:19:21Z' })).toBe(true);
+    expect(isValidRasterManifest({ published_at: 'ungueltig' })).toBe(false);
+    expect(isValidRasterManifest([])).toBe(false);
+
+    const out = await loadPipelineData(async (url) => {
+      if (url.endsWith(BASEMAP_MANIFEST_PATH) || url === RASTER_MANIFEST_URL) throw new Error('HTTP 503');
+      if (url.endsWith(METADATA_PATH)) return { generated_at: '2026-10-19T05:59:26Z', extracts: {} };
+      return manifest;
+    });
+    expect(out.basemap).toBeNull();
+    expect(out.overlay).toBeNull();
+    expect(out.metadataFailed).toBe(false);
   });
 
   it('übernimmt nur Einträge, die auch die Karte laden würde (gleiche Prüfung wie parseManifest)', async () => {
