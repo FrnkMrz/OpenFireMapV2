@@ -1,0 +1,716 @@
+import { formatPlanSummary, geocodePlace, planWaterSupply, reverseGeocodePlace } from '../src/js/water-supply/index.js';
+import { buildFireStyle } from '../src/js/basemap-style.js';
+import { rasterizeIcons } from '../src/js/basemap-icons.js';
+import { renderMapImageDataUrl, renderPlanToA4PngBlob } from './export-a4.js';
+
+const ROLLHOFEN_CENTER = { lat: 49.542, lon: 11.365 };
+const PIPELINE_URL = 'https://pipeline.openfiremap.org';
+const GLYPHS_URL = 'https://openfiremap.org/ortsplan-fonts/{fontstack}/{range}.pbf';
+
+/** Beispielstrecke zum schnellen Testen. */
+const PRESETS = {
+  'kersbach-weissenbach': {
+    from: { lat: 49.54226, lon: 11.35965, label: 'Dorfstraße, Kersbach' },
+    to: { lat: 49.53979, lon: 11.37184, label: 'Jurastraße 6, Weißenbach' }
+  }
+};
+
+// DOM-Elemente
+const form = document.getElementById('plan-form');
+const fromInput = document.getElementById('from-input');
+const toInput = document.getElementById('to-input');
+const flowSelect = document.getElementById('flow-select');
+const linesSelect = document.getElementById('lines-select');
+const modeSelect = document.getElementById('mode-select');
+const pressureSelect = document.getElementById('pressure-select');
+const calcBtn = document.getElementById('calc-btn');
+const resetBtn = document.getElementById('reset-btn');
+const statusEl = document.getElementById('status');
+const resultPanel = document.getElementById('result-panel');
+const kpiGrid = document.getElementById('kpi-grid');
+const doubleBTip = document.getElementById('double-b-tip');
+const warningsList = document.getElementById('warnings-list');
+const pumpsList = document.getElementById('pumps-list');
+const elevationChart = document.getElementById('elevation-chart');
+const aiSummaryText = document.getElementById('ai-summary-text');
+const disclaimerText = document.getElementById('disclaimer-text');
+const exportPngBtn = document.getElementById('export-png-btn');
+const exportPdfBtn = document.getElementById('export-pdf-btn');
+const printSheet = document.getElementById('print-sheet');
+
+let selectedFrom = null;
+let selectedTo = null;
+let lastPlan = null;
+let planGeneration = 0;
+let activeMarkers = [];
+let map = null;
+let mapReady = false;
+
+function setStatus(msg, isError = false) {
+  statusEl.textContent = msg;
+  statusEl.className = isError ? 'status error' : 'status';
+}
+
+function makeBadgeElement(text, cls = '') {
+  const el = document.createElement('div');
+  el.className = `pump-badge ${cls}`.trim();
+  el.style.width = '28px';
+  el.style.height = '28px';
+  el.textContent = text;
+  return el;
+}
+
+function clearMapOverlays() {
+  for (const m of activeMarkers) m.remove();
+  activeMarkers = [];
+  if (map && mapReady && map.getSource('hose-route')) {
+    map.getSource('hose-route').setData({ type: 'FeatureCollection', features: [] });
+  }
+}
+
+function addMarker(pt, label, cls, popupText, draggableKind = null) {
+  const marker = new maplibregl.Marker({
+    element: makeBadgeElement(label, cls),
+    draggable: Boolean(draggableKind)
+  })
+    .setLngLat([pt.lon, pt.lat])
+    .setPopup(new maplibregl.Popup({ offset: 18 }).setText(popupText))
+    .addTo(map);
+
+  if (draggableKind) {
+    marker.on('dragend', async () => {
+      const gen = ++planGeneration;
+      const { lat, lng } = marker.getLngLat();
+      const label = await reverseGeocodePlace(lat, lng);
+      if (gen !== planGeneration) return;
+      if (draggableKind === 'from') {
+        selectedFrom = { lat, lon: lng, label };
+        fromInput.value = label;
+      } else {
+        selectedTo = { lat, lon: lng, label };
+        toInput.value = label;
+      }
+      if (selectedFrom && selectedTo) runPlan();
+      else drawSelectionMarkers();
+    });
+  }
+  activeMarkers.push(marker);
+}
+
+function drawSelectionMarkers() {
+  clearMapOverlays();
+  if (selectedFrom) addMarker(selectedFrom, 'P1', 'source', `${selectedFrom.label} (ziehbar)`, 'from');
+  if (selectedTo) addMarker(selectedTo, 'Z', 'target', `${selectedTo.label} (ziehbar)`, 'to');
+}
+
+function ensureRouteLayers() {
+  if (!map || map.getSource('hose-route')) return;
+  map.addSource('hose-route', {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: [] }
+  });
+  map.addLayer({
+    id: 'hose-route-casing',
+    type: 'line',
+    source: 'hose-route',
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': '#ffffff', 'line-width': 9, 'line-opacity': 0.9 }
+  });
+  map.addLayer({
+    id: 'hose-route-line',
+    type: 'line',
+    source: 'hose-route',
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': '#dc2626', 'line-width': 5 }
+  });
+}
+
+async function initMap() {
+  const protocol = new pmtiles.Protocol();
+  maplibregl.addProtocol('pmtiles', protocol.tile);
+
+  let style;
+  try {
+    const res = await fetch(`${PIPELINE_URL}/basemap/de.json`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const manifest = await res.json();
+    const pmtilesUrl = `${PIPELINE_URL}/${manifest.file}`;
+    style = buildFireStyle({ pmtilesUrl, glyphsUrl: GLYPHS_URL, night: false });
+    // Hintergrundfarbe der Erde ergänzen, damit die Karte auch beim Laden ruhig aussieht
+    style.layers.unshift({ id: 'bg', type: 'background', paint: { 'background-color': '#f3f0ea' } });
+  } catch (err) {
+    // Fallback auf Bayern Webkarte, falls nicht über localhost:5173 aufgerufen
+    setStatus(`OpenFireMap-Vektorkarte nicht erreichbar (${err.message}) – Fallback aktiv. Bitte über http://localhost:5173/demo/ öffnen.`, true);
+    style = {
+      version: 8,
+      sources: {
+        bayern: {
+          type: 'raster',
+          tiles: ['https://wmtsod1.bayernwolke.de/wmts/by_webkarte/smerc/{z}/{x}/{y}'],
+          tileSize: 256,
+          attribution: '© Bayerische Vermessungsverwaltung (OpenData)'
+        }
+      },
+      layers: [{ id: 'bayern', type: 'raster', source: 'bayern' }]
+    };
+  }
+
+  map = new maplibregl.Map({
+    container: 'map',
+    style,
+    center: [ROLLHOFEN_CENTER.lon, ROLLHOFEN_CENTER.lat],
+    zoom: 13.5,
+    preserveDrawingBuffer: true
+  });
+
+  map.addControl(new maplibregl.NavigationControl(), 'top-right');
+  map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+
+  map.on('load', () => {
+    mapReady = true;
+    try {
+      const icons = rasterizeIcons();
+      for (const [id, img] of Object.entries(icons)) {
+        if (!map.hasImage(id)) map.addImage(id, img, { pixelRatio: 2 });
+      }
+    } catch {
+      // Icons optional
+    }
+    ensureRouteLayers();
+  });
+
+  map.on('click', async (e) => {
+    const gen = ++planGeneration;
+    const { lat, lng } = e.lngLat;
+    const tempLabel = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    if (!selectedFrom || (selectedFrom && selectedTo)) {
+      selectedFrom = { lat, lon: lng, label: tempLabel };
+      selectedTo = null;
+      lastPlan = null;
+      fromInput.value = tempLabel;
+      toInput.value = '';
+      resultPanel.hidden = true;
+      drawSelectionMarkers();
+      setStatus('Start gesetzt. Jetzt Ziel auf der Karte anklicken oder Adresse eingeben.');
+      const resolved = await reverseGeocodePlace(lat, lng);
+      if (gen !== planGeneration) return;
+      selectedFrom.label = resolved;
+      fromInput.value = resolved;
+      drawSelectionMarkers();
+    } else {
+      const resolved = await reverseGeocodePlace(lat, lng);
+      if (gen !== planGeneration) return;
+      selectedTo = { lat, lon: lng, label: resolved };
+      toInput.value = resolved;
+      drawSelectionMarkers();
+      runPlan();
+    }
+  });
+}
+
+async function resolvePoint(inputValue, cachedPoint, fallbackLabel) {
+  const trimmed = inputValue.trim();
+  if (cachedPoint && trimmed === cachedPoint.label) return cachedPoint;
+  if (!trimmed) return null;
+
+  const coordMatch = trimmed.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+  if (coordMatch) {
+    const lat = Number(coordMatch[1]);
+    const lon = Number(coordMatch[2]);
+    return { lat, lon, label: `${fallbackLabel} (${lat.toFixed(5)}, ${lon.toFixed(5)})` };
+  }
+
+  const hits = await geocodePlace(trimmed, { bias: ROLLHOFEN_CENTER, limit: 1 });
+  if (!hits.length) throw new Error(`Ort nicht gefunden: „${trimmed}“`);
+  return hits[0];
+}
+
+function renderElevationSvg(plan) {
+  const profile = plan.profile;
+  const w = 360;
+  const h = 130;
+  const padL = 36;
+  const padR = 12;
+  const padT = 16;
+  const padB = 22;
+  const maxD = Math.max(1, plan.stats.totalDistanceM);
+  const minE = Math.floor(plan.stats.minElevationM - 5);
+  const maxE = Math.ceil(plan.stats.maxElevationM + 5);
+  const spanE = Math.max(10, maxE - minE);
+
+  const xOf = (d) => padL + (d / maxD) * (w - padL - padR);
+  const yOf = (e) => padT + (1 - (e - minE) / spanE) * (h - padT - padB);
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+  const pathPts = profile.map((p) => `${xOf(p.distanceM).toFixed(1)},${yOf(p.elevationM).toFixed(1)}`).join(' ');
+  const area = document.createElementNS(ns, 'polygon');
+  area.setAttribute(
+    'points',
+    `${xOf(0).toFixed(1)},${(h - padB).toFixed(1)} ${pathPts} ${xOf(maxD).toFixed(1)},${(h - padB).toFixed(1)}`
+  );
+  area.setAttribute('fill', '#dbeafe');
+  svg.appendChild(area);
+
+  const line = document.createElementNS(ns, 'polyline');
+  line.setAttribute('points', pathPts);
+  line.setAttribute('fill', 'none');
+  line.setAttribute('stroke', '#2563eb');
+  line.setAttribute('stroke-width', '2');
+  svg.appendChild(line);
+
+  for (const pump of plan.pumps) {
+    const px = xOf(pump.distanceM);
+    const py = yOf(pump.elevationM);
+    const vline = document.createElementNS(ns, 'line');
+    vline.setAttribute('x1', px.toFixed(1));
+    vline.setAttribute('x2', px.toFixed(1));
+    vline.setAttribute('y1', String(padT));
+    vline.setAttribute('y2', String(h - padB));
+    vline.setAttribute('stroke', pump.role === 'source' ? '#2563eb' : '#dc2626');
+    vline.setAttribute('stroke-dasharray', '3 2');
+    svg.appendChild(vline);
+
+    const dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('cx', px.toFixed(1));
+    dot.setAttribute('cy', py.toFixed(1));
+    dot.setAttribute('r', '4');
+    dot.setAttribute('fill', pump.role === 'source' ? '#2563eb' : '#dc2626');
+    svg.appendChild(dot);
+
+    const lbl = document.createElementNS(ns, 'text');
+    lbl.setAttribute('x', px.toFixed(1));
+    lbl.setAttribute('y', '12');
+    lbl.setAttribute('text-anchor', 'middle');
+    lbl.setAttribute('font-size', '9');
+    lbl.setAttribute('font-weight', '700');
+    lbl.setAttribute('fill', '#0f172a');
+    lbl.textContent = pump.label;
+    svg.appendChild(lbl);
+  }
+
+  const labels = [
+    { x: 4, y: padT + 6, text: `${maxE} m` },
+    { x: 4, y: h - padB, text: `${minE} m` },
+    { x: padL, y: h - 5, text: '0 m' },
+    { x: w - padR, y: h - 5, text: `${plan.stats.totalDistanceM} m`, anchor: 'end' }
+  ];
+  for (const l of labels) {
+    const t = document.createElementNS(ns, 'text');
+    t.setAttribute('x', String(l.x));
+    t.setAttribute('y', String(l.y));
+    t.setAttribute('font-size', '9');
+    t.setAttribute('fill', '#475569');
+    if (l.anchor) t.setAttribute('text-anchor', l.anchor);
+    t.textContent = l.text;
+    svg.appendChild(t);
+  }
+
+  elevationChart.replaceChildren(svg);
+}
+
+function renderResult(plan) {
+  clearMapOverlays();
+  ensureRouteLayers();
+
+  const coords = plan.route.points.map((p) => [p.lon, p.lat]);
+  map.getSource('hose-route').setData({
+    type: 'Feature',
+    geometry: { type: 'LineString', coordinates: coords }
+  });
+
+  // Pumpen-Marker (P1 ziehbar)
+  for (const p of plan.pumps) {
+    const isSource = p.role === 'source';
+    const popup = isSource
+      ? `${p.label}: ${plan.from.label} (${p.elevationM} m ü. NN, ${p.outletBar} bar) – zum Verschieben ziehen`
+      : `${p.label} bei ${p.distanceM} m (${p.hosesFromStart} B-Schläuche · ${p.elevationM} m ü. NN · Eingang ${p.inletBar} bar)`;
+    addMarker(p, p.label, isSource ? 'source' : '', popup, isSource ? 'from' : null);
+  }
+
+  // Ziel-Marker (ziehbar)
+  addMarker(
+    plan.to,
+    'Z',
+    'target',
+    `Ziel: ${plan.to.label} (${plan.stats.endElevationM} m ü. NN · Zieldruck ca. ${plan.stats.endPressureBar} bar) – zum Verschieben ziehen`,
+    'to'
+  );
+
+  // Ausschnitt sauber einpassen
+  const bounds = coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
+  map.fitBounds(bounds, { padding: 60, duration: 400 });
+
+  // KPI-Karten
+  const s = plan.stats;
+  const sign = s.netElevationChangeM > 0 ? '+' : '';
+  const routeLabel =
+    plan.route.mode === 'direct' ? 'Luftlinie' : plan.route.mode === 'sw' ? 'Schlauchwagen' : 'Feld- & Waldwege';
+  const kpis = [
+    { label: 'Strecke', value: `${s.totalDistanceM} m`, sub: `${routeLabel} · ${plan.direction.compassDe}` },
+    { label: 'Höhenprofil', value: `${sign}${s.netElevationChangeM} Hm`, sub: `Anstieg ${s.totalAscentM} m · max. ${s.maxElevationM} m` },
+    { label: 'B-Schläuche (20 m)', value: `${s.hosesWithReserve} Stk.`, sub: `exakt ${s.hosesExact} (+10 % Reserve)` },
+    { label: 'Pumpen', value: `${s.pumpCount} gesamt`, sub: `1× Entnahme + ${s.boosterCount}× Verstärker · Ziel ${s.endPressureBar} bar` }
+  ];
+
+  kpiGrid.replaceChildren(
+    ...kpis.map((k) => {
+      const box = document.createElement('div');
+      box.className = 'kpi';
+      const lbl = document.createElement('div');
+      lbl.className = 'kpi-label';
+      lbl.textContent = k.label;
+      const val = document.createElement('div');
+      val.className = 'kpi-value';
+      val.textContent = k.value;
+      const sub = document.createElement('div');
+      sub.className = 'kpi-sub';
+      sub.textContent = k.sub;
+      box.append(lbl, val, sub);
+      return box;
+    })
+  );
+
+  // Doppel-B-Tipp
+  if (plan.alternativeDoubleB) {
+    const alt = plan.alternativeDoubleB;
+    doubleBTip.hidden = false;
+    const text = document.createElement('span');
+    text.textContent = `Tipp Doppel-B: Spart ${alt.pumpsSaved} Verstärkerpumpe(n) (${alt.pumpCount} statt ${s.pumpCount} Pumpen, ${alt.hosesWithReserve} B-Schläuche inkl. Reserve).`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Auf Doppel-B umschalten';
+    btn.addEventListener('click', () => {
+      linesSelect.value = '2';
+      runPlan();
+    });
+    doubleBTip.replaceChildren(text, btn);
+  } else {
+    doubleBTip.hidden = true;
+    doubleBTip.replaceChildren();
+  }
+
+  // Warnungen
+  if (plan.warnings.length) {
+    warningsList.hidden = false;
+    warningsList.replaceChildren(
+      ...plan.warnings.map((w) => {
+        const li = document.createElement('li');
+        li.textContent = w.message;
+        return li;
+      })
+    );
+  } else {
+    warningsList.hidden = true;
+    warningsList.replaceChildren();
+  }
+
+  // Pumpenliste
+  pumpsList.replaceChildren(
+    ...plan.pumps.map((p) => {
+      const li = document.createElement('li');
+      const strong = document.createElement('strong');
+      strong.textContent = `${p.label} `;
+      const rest = document.createTextNode(
+        p.role === 'source'
+          ? `Start (0 m · ${p.elevationM} m ü. NN): ${plan.from.label}`
+          : `bei ${p.distanceM} m (${p.hosesFromStart} B-Schläuche · ${p.elevationM} m ü. NN · Eingang ${p.inletBar} bar)`
+      );
+      li.append(strong, rest);
+      return li;
+    })
+  );
+
+  renderElevationSvg(plan);
+  aiSummaryText.textContent = formatPlanSummary(plan);
+  disclaimerText.textContent = plan.disclaimer;
+  resultPanel.hidden = false;
+}
+
+async function runPlan() {
+  const gen = ++planGeneration;
+  calcBtn.disabled = true;
+  setStatus('Berechne Route, Höhenprofil und Hydraulik …');
+  try {
+    const fromPt = await resolvePoint(fromInput.value, selectedFrom, 'Start');
+    if (gen !== planGeneration) return;
+    const toPt = await resolvePoint(toInput.value, selectedTo, 'Ziel');
+    if (gen !== planGeneration) return;
+    if (!fromPt || !toPt) {
+      throw new Error('Bitte Start und Ziel eingeben oder zwei Punkte auf der Karte anklicken.');
+    }
+    selectedFrom = fromPt;
+    selectedTo = toPt;
+    fromInput.value = selectedFrom.label;
+    toInput.value = selectedTo.label;
+
+    const plan = await planWaterSupply({
+      from: selectedFrom,
+      to: selectedTo,
+      flowLpm: Number(flowSelect.value),
+      lines: Number(linesSelect.value),
+      routeMode: modeSelect.value,
+      pumpOutBar: Number(pressureSelect.value)
+    });
+    if (gen !== planGeneration) return;
+
+    lastPlan = plan;
+    renderResult(plan);
+    setStatus(`Fertig (${plan.route.source} · ${plan.elevation.source}, ${plan.elevation.tilesLoaded} Kachel(n)).`);
+  } catch (err) {
+    if (gen !== planGeneration) return;
+    setStatus(err.message || String(err), true);
+  } finally {
+    if (gen === planGeneration) calcBtn.disabled = false;
+  }
+}
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  runPlan();
+});
+
+resetBtn.addEventListener('click', () => {
+  planGeneration++;
+  selectedFrom = null;
+  selectedTo = null;
+  lastPlan = null;
+  calcBtn.disabled = false;
+  fromInput.value = '';
+  toInput.value = '';
+  resultPanel.hidden = true;
+  clearMapOverlays();
+  setStatus('Zurückgesetzt. Wähle ein Beispiel oder klicke Start & Ziel auf der Karte.');
+});
+
+function buildPrintableHtmlSheet(plan, mapDataUrl) {
+  const s = plan.stats;
+  const a = plan.assumptions;
+  const lineLabel = s.lines === 1 ? 'Einfach-B (75 mm)' : s.lines === 2 ? 'Doppel-B (2× 75 mm)' : `${s.lines}× B`;
+  const routeLabel =
+    plan.route.mode === 'direct' ? 'Luftlinie' : plan.route.mode === 'sw' ? 'Schlauchwagen-Wege' : 'Feld- & Waldwege';
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const timeStr = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const sign = s.netElevationChangeM > 0 ? '+' : '';
+
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+  const ofmLink = (lat, lon) => {
+    const link = document.createElement('a');
+    link.href = `https://openfiremap.org/#18/${lat.toFixed(5)}/${lon.toFixed(5)}`;
+    link.textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+    return link;
+  };
+
+  // Kopfzeile
+  const head = el('div', 'ps-head');
+  const toprow = el('div', 'ps-toprow');
+  toprow.append(
+    el('span', '', 'OPENFIREMAP.ORG · WASSERFÖRDERUNG ÜBER LANGE WEGSTRECKE'),
+    el('span', 'ps-date', `Erstellt: ${dateStr}, ${timeStr} Uhr`)
+  );
+  head.append(
+    toprow,
+    el('div', 'ps-title', `${plan.from.label} → ${plan.to.label}`),
+    el('div', 'ps-meta', `Leitung: ${lineLabel} | Förderstrom: ${s.flowLpm} l/min (${s.flowPerLineLpm} l/min je Leitung) | Pumpen: ${a.pumpOutBar} bar | Route: ${routeLabel}`)
+  );
+
+  // Karte
+  const img = el('img', 'ps-map');
+  img.src = mapDataUrl;
+  img.alt = 'OpenFireMap Kartenausschnitt der Schlauchleitung';
+
+  // KPIs
+  const kpisWrap = el('div', 'ps-kpis');
+  for (const [l, v, sub] of [
+    ['Streckenlänge', `${s.totalDistanceM} m`, `Richtung ${plan.direction.compassDe} (${plan.direction.bearingDeg}°)`],
+    ['Höhendifferenz', `${sign}${s.netElevationChangeM} Hm`, `Anstieg ${s.totalAscentM} m · Gipfel ${s.maxElevationM} m`],
+    ['B-Schläuche (20 m)', `${s.hosesWithReserve} Stk.`, `exakt ${s.hosesExact} (+${Math.round(a.reserveFactor * 100)} % Res.)`],
+    ['Pumpenbedarf', `${s.pumpCount} Pumpen`, `1× Entn. + ${s.boosterCount}× Verst. · Ziel ${s.endPressureBar} bar`]
+  ]) {
+    const box = el('div', 'ps-kpi');
+    box.append(el('div', 'ps-kpi-l', l), el('div', 'ps-kpi-v', v), el('div', 'ps-kpi-s', sub));
+    kpisWrap.append(box);
+  }
+
+  // Höhenprofil (SVG aus UI klonen)
+  const chartBox = el('div', 'ps-chart');
+  const svgClone = elevationChart.querySelector('svg')?.cloneNode(true);
+  if (svgClone) chartBox.append(svgClone);
+
+  // Pumpen-Tabelle mit klickbaren OpenFireMap-GPS-Links
+  const table = el('table', 'ps-table');
+  const thead = document.createElement('thead');
+  const htr = document.createElement('tr');
+  for (const h of ['Punkt', 'Strecke', 'B-Schläuche (Abschn. / ges.)', 'Höhe', 'Druck', 'GPS (OpenFireMap-Link)', 'Funktion']) {
+    htr.append(el('th', '', h));
+  }
+  thead.append(htr);
+  table.append(thead);
+
+  const tbody = document.createElement('tbody');
+  for (const p of plan.pumps) {
+    const tr = document.createElement('tr');
+    const tdP = el('td', '', p.label);
+    tdP.style.fontWeight = '700';
+    tdP.style.color = p.role === 'source' ? '#1d4ed8' : '#b91c1c';
+    const tdGps = document.createElement('td');
+    tdGps.append(ofmLink(p.lat, p.lon));
+    tr.append(
+      tdP,
+      el('td', '', `${p.distanceM} m`),
+      el('td', '', p.role === 'source' ? '–' : `${p.hosesFromPrevious} Stk. (${p.hosesFromStart} ges.)`),
+      el('td', '', `${p.elevationM} m`),
+      el('td', '', p.role === 'source' ? `– → ${p.outletBar} bar` : `${p.inletBar} → ${p.outletBar} bar`),
+      tdGps,
+      el('td', '', p.role === 'source' ? 'Wasserentnahme' : p.reason)
+    );
+    tbody.append(tr);
+  }
+
+  // Ziel-Zeile
+  const lastPump = plan.pumps[plan.pumps.length - 1];
+  const lastSegHoses = Math.ceil(Math.max(0, s.totalDistanceM - lastPump.distanceM) / a.hoseLengthM) * s.lines;
+  const zTr = document.createElement('tr');
+  const zTd = el('td', '', 'Z');
+  zTd.style.fontWeight = '700';
+  zTd.style.color = '#15803d';
+  const zGps = document.createElement('td');
+  zGps.append(ofmLink(plan.to.lat, plan.to.lon));
+  zTr.append(
+    zTd,
+    el('td', '', `${s.totalDistanceM} m`),
+    el('td', '', `${lastSegHoses} Stk. (${s.hosesExact} ges.)`),
+    el('td', '', `${s.endElevationM} m`),
+    el('td', '', `≈ ${s.endPressureBar} bar`),
+    zGps,
+    el('td', '', 'Ziel / Verteiler')
+  );
+  tbody.append(zTr);
+  table.append(tbody);
+
+  // Rechengrundlage
+  const formula = el('div', 'ps-formula');
+  formula.append(
+    el('strong', '', 'Rechengrundlage (Feuerwehr-Hydraulik / FwDV-Richtwerte):'),
+    el('code', '', `• Reibungsverlust B-75: Δp_R = 0,01875 · (Q/100)² bar/100 m → aktuell ${s.frictionPer100mBar} bar/100 m bei ${s.flowPerLineLpm} l/min`),
+    el('code', '', '• Geodätische Höhe (alle 20 m): Δp_geo = 0,1 bar/m · Δh (1 bar je 10 m Steigung/Gefälle, inkl. Kuppen & Täler)'),
+    el('code', '', `• Betriebsgrenzen: Ausgang ${a.pumpOutBar} bar | Mindesteingang ${a.minInletBar} bar | Zieldruck ≥ ${a.targetEndBar} bar | Warnung > ${a.maxPressureBar} bar`)
+  );
+
+  // Fußzeile (Lizenzen + Disclaimer, kein doppelter Zeitstempel)
+  const foot = el('div', 'ps-foot');
+  foot.append(
+    el('div', '', `Daten & Lizenzen: Kartendaten © OpenStreetMap-Mitwirkende (ODbL 1.0) · Routing: ${plan.route.source} · Höhen: ${plan.elevation.source} (Open Data)`),
+    el('div', '', plan.disclaimer)
+  );
+
+  printSheet.replaceChildren(
+    head,
+    img,
+    kpisWrap,
+    el('div', 'ps-h2', 'Höhenprofil & Pumpenpunkte'),
+    chartBox,
+    el('div', 'ps-h2', `Pumpenstandorte & GPS-Links (Zieldruck ca. ${s.endPressureBar} bar)`),
+    table,
+    formula,
+    foot
+  );
+}
+
+window.addEventListener('beforeprint', () => {
+  if (!lastPlan || printSheet.childElementCount > 0) return;
+  try {
+    const srcCanvas = map?.getCanvas?.();
+    const fallbackUrl = srcCanvas ? srcCanvas.toDataURL('image/png') : '';
+    buildPrintableHtmlSheet(lastPlan, fallbackUrl);
+  } catch {
+    // Fallback ignoriert
+  }
+});
+
+exportPdfBtn.addEventListener('click', async () => {
+  if (!lastPlan) return;
+  exportPdfBtn.disabled = true;
+  const origText = exportPdfBtn.textContent;
+  exportPdfBtn.textContent = 'Bereite Druckblatt vor …';
+  try {
+    const mapDataUrl = await renderMapImageDataUrl(lastPlan, { map });
+    buildPrintableHtmlSheet(lastPlan, mapDataUrl);
+    await new Promise((r) => setTimeout(r, 80));
+    window.print();
+  } catch (err) {
+    setStatus(`Druckvorbereitung fehlgeschlagen: ${err.message || err}`, true);
+  } finally {
+    exportPdfBtn.disabled = false;
+    exportPdfBtn.textContent = origText;
+  }
+});
+
+exportPngBtn.addEventListener('click', async () => {
+  if (!lastPlan) return;
+  exportPngBtn.disabled = true;
+  const origText = exportPngBtn.textContent;
+  exportPngBtn.textContent = 'Erzeuge DIN-A4-Bild …';
+  try {
+    // Live-Screenshot der echten OpenFireMap-Vektorkarte inkl. Projektionsfunktion übergeben
+    const blob = await renderPlanToA4PngBlob(lastPlan, { map });
+    const slug = `${lastPlan.from.label}-${lastPlan.to.label}`
+      .toLowerCase()
+      .replace(/[^a-z0-9äöüß]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 60);
+    const filename = `schlauchleitung-${slug || 'plan'}.png`;
+    const file = new File([blob], filename, { type: 'image/png' });
+
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({
+        title: `Schlauchleitungsplan: ${lastPlan.from.label} → ${lastPlan.to.label}`,
+        files: [file]
+      });
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+    setStatus(`DIN-A4-Bild erstellt (${filename}).`);
+  } catch (err) {
+    if (err?.name !== 'AbortError') {
+      setStatus(`Export fehlgeschlagen: ${err.message || err}`, true);
+    }
+  } finally {
+    exportPngBtn.disabled = false;
+    exportPngBtn.textContent = origText;
+  }
+});
+
+for (const btn of document.querySelectorAll('[data-preset]')) {
+  btn.addEventListener('click', () => {
+    const preset = PRESETS[btn.dataset.preset];
+    if (!preset) return;
+    selectedFrom = { ...preset.from };
+    selectedTo = { ...preset.to };
+    fromInput.value = selectedFrom.label;
+    toInput.value = selectedTo.label;
+    runPlan();
+  });
+}
+
+setStatus('Lade OpenFireMap-Grundkarte …');
+initMap().then(() => {
+  if (!statusEl.classList.contains('error')) {
+    setStatus('Bereit (OpenFireMap-Grundkarte) – wähle „Kersbach → Weißenbach“ oder klicke zwei Punkte auf der Karte.');
+  }
+});

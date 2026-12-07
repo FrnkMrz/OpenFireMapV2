@@ -118,6 +118,8 @@ export default defineConfig({
         // Ortsplan (nur per Link, nur am Computer): Assistent und Blatt
         ortsplan: fileURLToPath(new URL('./ortsplan/index.html', import.meta.url)),
         ortsplanBlatt: fileURLToPath(new URL('./ortsplan/blatt/index.html', import.meta.url)),
+        // Relay (/relay/, nur per Link): Schlauchleitungsrechner (Wasserförderung über lange Wegstrecken)
+        relay: fileURLToPath(new URL('./relay/index.html', import.meta.url)),
         // Hilfe (/help/, /help/en/): aus help/ erzeugt, siehe scripts/build-help.mjs
         ...helpInputs
       }

@@ -1,0 +1,134 @@
+/**
+ * End-to-End-Orchestrierung für die Berechnung einer langen Schlauchleitung.
+ *
+ * Verbindet:
+ * 1. Routing (`routeHoseLine`)
+ * 2. 20-m-Resampling (`resamplePolyline`)
+ * 3. Höhenprofil (`sampleElevationProfile`)
+ * 4. Hydraulik-Simulation (`calculateWaterSupply`)
+ * 5. Automatischen Doppel-B-Vergleich (wenn sinnvoll)
+ */
+
+import { bearingDeg, compassLabelDe, resamplePolyline } from './geo.js';
+import { calculateWaterSupply, DEFAULT_HYDRAULICS } from './hydraulics.js';
+import { sampleElevationProfile } from './elevation.js';
+import { routeHoseLine } from './routing.js';
+
+/**
+ * Plant eine Wasserförderung über lange Wegstrecken zwischen `from` und `to`.
+ *
+ * @param {{
+ *   from: { lat: number, lon: number, label?: string },
+ *   to: { lat: number, lon: number, label?: string },
+ *   flowLpm?: number,
+ *   lines?: number,
+ *   routeMode?: 'road' | 'direct',
+ *   pumpOutBar?: number,
+ *   minInletBar?: number,
+ *   targetEndBar?: number,
+ *   maxPressureBar?: number,
+ *   reserveFactor?: number,
+ *   hoseLengthM?: number,
+ *   routeProvider?: typeof routeHoseLine,
+ *   elevationProvider?: typeof sampleElevationProfile,
+ *   tileProvider?: Function,
+ *   fetchImpl?: typeof fetch
+ * }} params
+ */
+export async function planWaterSupply(params) {
+  if (!params?.from || !params?.to) {
+    throw new Error('planWaterSupply benötigt sowohl `from` als auch `to` mit { lat, lon }.');
+  }
+
+  const routeFn = params.routeProvider ?? routeHoseLine;
+  const elevationFn = params.elevationProvider ?? sampleElevationProfile;
+  const hoseLengthM = params.hoseLengthM ?? DEFAULT_HYDRAULICS.hoseLengthM;
+
+  // 1. Strecke bestimmen
+  const route = await routeFn(params.from, params.to, {
+    mode: params.routeMode ?? 'tracks',
+    fetchImpl: params.fetchImpl
+  });
+
+  // 2. Auf exakte Schlauchlängen-Schritte (Standard 20 m) resamplen
+  const resampled = resamplePolyline(route.points, hoseLengthM);
+
+  // 3. Höhenprofil entlang der Strecke laden
+  const elevation = await elevationFn(resampled, {
+    tileProvider: params.tileProvider,
+    fetchImpl: params.fetchImpl
+  });
+
+  // 4. Deterministische Hydraulik-Berechnung
+  const hydraulicsOptions = {
+    flowLpm: params.flowLpm ?? DEFAULT_HYDRAULICS.flowLpm,
+    lines: params.lines ?? DEFAULT_HYDRAULICS.lines,
+    hoseLengthM,
+    pumpOutBar: params.pumpOutBar ?? DEFAULT_HYDRAULICS.pumpOutBar,
+    minInletBar: params.minInletBar ?? DEFAULT_HYDRAULICS.minInletBar,
+    targetEndBar: params.targetEndBar ?? DEFAULT_HYDRAULICS.targetEndBar,
+    maxPressureBar: params.maxPressureBar ?? DEFAULT_HYDRAULICS.maxPressureBar,
+    reserveFactor: params.reserveFactor ?? DEFAULT_HYDRAULICS.reserveFactor
+  };
+
+  const result = calculateWaterSupply(elevation.samples, hydraulicsOptions);
+
+  const warnings = [...result.warnings];
+  if (route.fallbackNotice) {
+    warnings.unshift({ type: 'route_fallback', message: route.fallbackNotice });
+  }
+
+  // 5. Automatischer Vergleich mit Doppel-B-Leitung, wenn Einfach-B >= 2 Pumpen braucht
+  let alternativeDoubleB = null;
+  if (hydraulicsOptions.lines === 1 && result.stats.pumpCount >= 2) {
+    const doubleResult = calculateWaterSupply(elevation.samples, { ...hydraulicsOptions, lines: 2 });
+    const pumpsSaved = result.stats.pumpCount - doubleResult.stats.pumpCount;
+    if (pumpsSaved > 0) {
+      alternativeDoubleB = {
+        pumpCount: doubleResult.stats.pumpCount,
+        boosterCount: doubleResult.stats.boosterCount,
+        pumpsSaved,
+        hosesExact: doubleResult.stats.hosesExact,
+        hosesWithReserve: doubleResult.stats.hosesWithReserve,
+        frictionPer100mBar: doubleResult.stats.frictionPer100mBar,
+        endPressureBar: doubleResult.stats.endPressureBar
+      };
+    }
+  }
+
+  const deg = bearingDeg(params.from, params.to);
+
+  return {
+    from: {
+      lat: params.from.lat,
+      lon: params.from.lon,
+      label: params.from.label || 'Wasserentnahmestelle'
+    },
+    to: {
+      lat: params.to.lat,
+      lon: params.to.lon,
+      label: params.to.label || 'Einsatzstelle'
+    },
+    direction: {
+      bearingDeg: Math.round(deg),
+      compassDe: compassLabelDe(deg)
+    },
+    route: {
+      mode: route.mode,
+      source: route.source,
+      points: route.points
+    },
+    elevation: {
+      source: elevation.source,
+      tilesLoaded: elevation.tilesLoaded
+    },
+    assumptions: result.assumptions,
+    stats: result.stats,
+    pumps: result.pumps,
+    warnings,
+    profile: result.profile,
+    alternativeDoubleB,
+    disclaimer:
+      'Rechnerische Abschätzung für Planung und Übung (Richtwerte nach FwDV). Im Einsatz zählen tatsächlicher Manometerdruck, Schlauchzustand, Armaturen und Gelände.'
+  };
+}

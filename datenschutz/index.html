@@ -27,6 +27,9 @@
      Abrufe ohne Cookies und Referrer, nur Manifest (Verzeichnisse ohne Gebiet bzw. mit Gebiet „überall“ unabhängig
      vom Ausschnitt), Zellindex (feste ~100-m-Zelle), Bilder erst im Dialog.
    - Teilen: map.js (Web Share API bzw. Zwischenablage).
+   - Schlauchleitungsrechner (/relay/, Prototyp, nur per Link): relay/app.js, src/js/water-supply/routing.js, elevation.js;
+     Routing über brouter.de (Ausweichserver router.project-osrm.org), Ortssuche/Reverse-Geocoding über photon.komoot.io,
+     Höhenkacheln über s3.amazonaws.com (Mapzen Terrarium Open Data), Kartenbibliothek von unpkg.com; DIN-A4-Export lokal im Browser.
    - Kachelserver tiles.openfiremap.org: Worker im privaten Pipeline-Repo (Statistik über Cloudflare Analytics Engine,
      Felder wie im Abschnitt beschrieben, Client-Schlüssel = gekürzter SHA-256 aus IP, UTC-Tag und geheimem Salz).
 -->
@@ -64,7 +67,7 @@
 
         <h2>1. Aufruf der Webseite und Hosting</h2>
         <p>
-          Alle Seiten von openfiremap.org (Karte, Hilfe, Kartenzeichen, Overlay, Statusseite, Statistik, Ortsplan, diese Seite)
+          Alle Seiten von openfiremap.org (Karte, Hilfe, Kartenzeichen, Overlay, Statusseite, Statistik, Ortsplan, Schlauchleitungsrechner /relay/, diese Seite)
           liegen bei GitHub Pages (GitHub, Inc., USA). Beim Aufruf verarbeitet GitHub technisch bedingt Ihre
           IP-Adresse, Browserangaben, die aufgerufene Adresse und die Uhrzeit, um die Seite auszuliefern und vor
           Angriffen zu schützen. Einen eigenen Server mit Nutzerdaten gibt es für diese Webseite nicht.
@@ -167,12 +170,23 @@
           <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener noreferrer">Datenschutzerklärung</a>.
         </p>
 
-        <h2>7. Export, Ortsplan und Teilen</h2>
+        <h2>7. Export, Ortsplan, Schlauchleitungsrechner und Teilen</h2>
         <p>
           PNG, PDF, GPX, CSV, Raster-ZIP und der Ortsplan entstehen vollständig in Ihrem Browser; es wird nichts
           hochgeladen. Die Daten dafür kommen von den Diensten in Abschnitt 4 bis 6, die Schriften des Ortsplans von
           dieser Webseite. Der Knopf „Kartenansicht teilen“ gibt einen Link mit dem Kartenausschnitt an den Teilen-Dialog Ihres
           Geräts oder in die Zwischenablage; wohin er geht, entscheiden Sie.
+        </p>
+        <p>
+          <strong>Schlauchleitungsrechner (<code>/relay/</code>, Prototyp, nur per Link):</strong> Die Hydraulik-Berechnung
+          und der DIN-A4-Export (PNG/PDF) laufen vollständig in Ihrem Browser. Für Wege-Routing, Ortsnamen und Höhenprofil
+          ruft Ihr Browser auf dieser Seite direkt folgende Dienste auf (dabei werden Ihre IP-Adresse, Browserangaben sowie
+          die jeweiligen Start-/Zielkoordinaten, Suchbegriffe oder Kachelnummern übertragen):
+          <strong>BRouter</strong> (brouter.de; Ausweichserver <strong>OSRM</strong>, router.project-osrm.org) für das
+          Wege-Routing, <strong>Photon</strong> (photon.komoot.io, komoot GmbH, Deutschland) für Ortssuche und
+          Ortsnamen-Auflösung, <strong>Amazon S3</strong> (s3.amazonaws.com, Amazon Web Services, Inc., USA) für offene
+          Terrarium-Höhenkacheln sowie <strong>unpkg</strong> (unpkg.com) zum Laden der Kartenbibliothek (MapLibre GL, PMTiles).
+          Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der gewünschten Planungsfunktion).
         </p>
 
         <h2>8. Kachelserver für Einbindungen (tiles.openfiremap.org)</h2>
@@ -191,12 +205,12 @@
 
         <h2>9. Übermittlung in Drittländer</h2>
         <p>
-          GitHub, Cloudflare, CARTO und Esri sitzen in den USA. Bei ihnen findet eine Übermittlung in die USA statt,
+          GitHub, Cloudflare, CARTO, Esri und (auf <code>/relay/</code>) Amazon Web Services sitzen in den USA. Bei ihnen findet eine Übermittlung in die USA statt,
           bei Cloudflare schon mit der Karte „OpenFireMap“, die beim Start in Deutschland, Österreich, der Schweiz,
           Liechtenstein und Luxemburg voreingestellt ist, bei CARTO mit der beim Start anderswo voreingestellten Karte,
           wenn Sie eine CARTO-Ebene wählen oder der Ausschnitt über das Gebiet der OpenFireMap-Karte hinausragt, bei Esri nur, wenn Sie
-          die Ebene „Satellit (Esri)“ wählen.
-          GitHub und Cloudflare sind nach dem EU-US Data Privacy Framework zertifiziert. Die OpenStreetMap Foundation
+          die Ebene „Satellit (Esri)“ wählen, und bei Amazon Web Services nur, wenn Sie die Seite <code>/relay/</code> nutzen.
+          GitHub, Cloudflare und Amazon Web Services sind nach dem EU-US Data Privacy Framework zertifiziert. Die OpenStreetMap Foundation
           sitzt im Vereinigten Königreich, für das ein Angemessenheitsbeschluss der EU gilt.
         </p>
 
@@ -230,7 +244,7 @@
 
         <h2>1. Using the website and hosting</h2>
         <p>
-          All pages of openfiremap.org (map, help, map symbols, overlay, status page, statistics, town plan, this page) are hosted
+          All pages of openfiremap.org (map, help, map symbols, overlay, status page, statistics, town plan, hose relay calculator /relay/, this page) are hosted
           on GitHub Pages (GitHub, Inc., USA). When you open a page, GitHub processes your IP address, browser details,
           the requested address and the time, as technically required to deliver the page and protect it against
           attacks. There is no own server holding user data for this website.
@@ -326,12 +340,23 @@
           also applies.
         </p>
 
-        <h2>7. Export, town plan and sharing</h2>
+        <h2>7. Export, town plan, hose relay calculator and sharing</h2>
         <p>
           PNG, PDF, GPX, CSV, raster ZIP and the town plan are created entirely in your browser; nothing is uploaded.
           The data for them comes from the services in sections 4 to 6, the town plan fonts from this website. The
           "Share Map View" button passes a link with the map area to your device's share dialog or to the clipboard; you decide
           where it goes.
+        </p>
+        <p>
+          <strong>Hose relay calculator (<code>/relay/</code>, prototype, link only):</strong> The hydraulic calculation and
+          DIN A4 export (PNG/PDF) run entirely in your browser. For path routing, place names and the elevation profile,
+          your browser contacts the following services directly on this page (transmitting your IP address, browser details
+          and the requested start/end coordinates, search terms or tile indices):
+          <strong>BRouter</strong> (brouter.de; fallback <strong>OSRM</strong>, router.project-osrm.org) for path routing,
+          <strong>Photon</strong> (photon.komoot.io, komoot GmbH, Germany) for place search and reverse geocoding,
+          <strong>Amazon S3</strong> (s3.amazonaws.com, Amazon Web Services, Inc., USA) for open Terrarium elevation tiles,
+          and <strong>unpkg</strong> (unpkg.com) to load the map library (MapLibre GL, PMTiles).
+          Legal basis: Art. 6(1)(f) GDPR (legitimate interest in providing the requested planning feature).
         </p>
 
         <h2>8. Tile server for embedding (tiles.openfiremap.org)</h2>
@@ -349,11 +374,11 @@
 
         <h2>9. Transfers to third countries</h2>
         <p>
-          GitHub, Cloudflare, CARTO and Esri are based in the USA. Data is transferred to the USA with them: for Cloudflare
+          GitHub, Cloudflare, CARTO, Esri and (on <code>/relay/</code>) Amazon Web Services are based in the USA. Data is transferred to the USA with them: for Cloudflare
           already with the map "OpenFireMap", preselected at start in Germany, Austria, Switzerland, Liechtenstein and
           Luxembourg, for CARTO with the map preselected at start elsewhere, if you choose a CARTO layer or if the visible
-          area extends beyond the OpenFireMap map, for Esri only if you choose the layer "Satellite (Esri)". GitHub and
-          Cloudflare are certified under the EU-US Data Privacy Framework. The OpenStreetMap Foundation is based in the
+          area extends beyond the OpenFireMap map, for Esri only if you choose the layer "Satellite (Esri)", and for Amazon Web Services only when you use <code>/relay/</code>. GitHub,
+          Cloudflare and Amazon Web Services are certified under the EU-US Data Privacy Framework. The OpenStreetMap Foundation is based in the
           United Kingdom, which is covered by an EU adequacy decision.
         </p>
 

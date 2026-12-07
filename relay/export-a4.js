@@ -1,0 +1,609 @@
+/**
+ * Technisches DIN-A4-Datenblatt (Feuerwehr-Stil) für berechnete Schlauchleitungen.
+ *
+ * Wird sowohl für den PNG-Export (WhatsApp / Teilen / Download) als auch für den
+ * DIN-A4-/PDF-Ausdruck (`window.print()`) genutzt, damit die OpenFireMap-Vektorkarte
+ * im Ausdruck zuverlässig und scharf mitgedruckt wird.
+ *
+ * Format: 1240 × 1754 px (DIN A4 Hochformat @ 150 DPI).
+ */
+
+const A4_W = 1240;
+const A4_H = 1754;
+const TILE_SIZE = 256;
+const BAYERN_TILE_URL = 'https://wmtsod1.bayernwolke.de/wmts/by_webkarte/smerc/{z}/{x}/{y}';
+
+function lonToWorldX(lon, zoom) {
+  return ((lon + 180) / 360) * 2 ** zoom * TILE_SIZE;
+}
+
+function latToWorldY(lat, zoom) {
+  const rad = (Math.max(-85.0511, Math.min(85.0511, lat)) * Math.PI) / 180;
+  return ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * 2 ** zoom * TILE_SIZE;
+}
+
+function chooseZoom(points, boxW, boxH) {
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+  let minLon = Infinity;
+  let maxLon = -Infinity;
+  for (const p of points) {
+    if (p.lat < minLat) minLat = p.lat;
+    if (p.lat > maxLat) maxLat = p.lat;
+    if (p.lon < minLon) minLon = p.lon;
+    if (p.lon > maxLon) maxLon = p.lon;
+  }
+  const padW = boxW * 0.82;
+  const padH = boxH * 0.82;
+  for (let z = 16; z >= 10; z--) {
+    const dx = Math.abs(lonToWorldX(maxLon, z) - lonToWorldX(minLon, z));
+    const dy = Math.abs(latToWorldY(minLat, z) - latToWorldY(maxLat, z));
+    if (dx <= padW && dy <= padH) {
+      return { zoom: z, centerLat: (minLat + maxLat) / 2, centerLon: (minLon + maxLon) / 2 };
+    }
+  }
+  return { zoom: 12, centerLat: (minLat + maxLat) / 2, centerLon: (minLon + maxLon) / 2 };
+}
+
+function loadTileImage(url) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.closePath();
+}
+
+function drawBadge(ctx, x, y, text, fill) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, 17, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y + 0.5);
+  ctx.restore();
+}
+
+async function drawMapSection(ctx, plan, x, y, w, h, mapInstance) {
+  ctx.save();
+  roundRect(ctx, x, y, w, h, 10);
+  ctx.fillStyle = '#f3f0ea';
+  ctx.fill();
+  ctx.clip();
+
+  if (mapInstance && typeof mapInstance.getCanvas === 'function') {
+    const srcCanvas = mapInstance.getCanvas();
+    const cssW = srcCanvas.clientWidth || srcCanvas.width;
+    const cssH = srcCanvas.clientHeight || srcCanvas.height;
+    const dprX = srcCanvas.width / cssW;
+    const dprY = srcCanvas.height / cssH;
+
+    // Bounding-Box der gesamten Route inkl. Start/Ziel/Pumpen im Live-Canvas bestimmen,
+    // damit auch bei hohen Nord-Süd-Routen kein Endpunkt oder Pumpen-Marker abgeschnitten wird.
+    const allPts = [...plan.route.points, ...plan.pumps, plan.to];
+    let minPx = Infinity;
+    let maxPx = -Infinity;
+    let minPy = Infinity;
+    let maxPy = -Infinity;
+    for (const pt of allPts) {
+      const pr = mapInstance.project([pt.lon, pt.lat]);
+      if (pr.x < minPx) minPx = pr.x;
+      if (pr.x > maxPx) maxPx = pr.x;
+      if (pr.y < minPy) minPy = pr.y;
+      if (pr.y > maxPy) maxPy = pr.y;
+    }
+
+    const pad = 42;
+    const reqX1 = Math.max(0, minPx - pad);
+    const reqY1 = Math.max(0, minPy - pad);
+    const reqX2 = Math.min(cssW, maxPx + pad);
+    const reqY2 = Math.min(cssH, maxPy + pad);
+    const reqW = Math.max(1, reqX2 - reqX1);
+    const reqH = Math.max(1, reqY2 - reqY1);
+
+    const targetRatio = w / h;
+    let cropW = reqW;
+    let cropH = reqH;
+    if (cropW / cropH < targetRatio) cropW = cropH * targetRatio;
+    else cropH = cropW / targetRatio;
+
+    let offsetCssX;
+    let offsetCssY;
+    let drawX = x;
+    let drawY = y;
+    let drawW = w;
+    let drawH = h;
+
+    if (cropW <= cssW && cropH <= cssH) {
+      // Vollständige Route passt sauber im Ziel-Seitenverhältnis in den sichtbaren Canvas
+      const cx = (reqX1 + reqX2) / 2;
+      const cy = (reqY1 + reqY2) / 2;
+      offsetCssX = Math.max(0, Math.min(cssW - cropW, cx - cropW / 2));
+      offsetCssY = Math.max(0, Math.min(cssH - cropH, cy - cropH / 2));
+    } else {
+      // Route ist höher/breiter als ein Crop erlaubt → gesamten Canvas vollständig (contain) einpassen
+      offsetCssX = 0;
+      offsetCssY = 0;
+      cropW = cssW;
+      cropH = cssH;
+      const scale = Math.min(w / cssW, h / cssH);
+      drawW = cssW * scale;
+      drawH = cssH * scale;
+      drawX = x + (w - drawW) / 2;
+      drawY = y + (h - drawH) / 2;
+    }
+
+    ctx.drawImage(
+      srcCanvas,
+      offsetCssX * dprX,
+      offsetCssY * dprY,
+      cropW * dprX,
+      cropH * dprY,
+      drawX,
+      drawY,
+      drawW,
+      drawH
+    );
+
+    const scaleX = drawW / cropW;
+    const scaleY = drawH / cropH;
+    const projectPt = (pt) => {
+      const p = mapInstance.project([pt.lon, pt.lat]);
+      return { cx: drawX + (p.x - offsetCssX) * scaleX, cy: drawY + (p.y - offsetCssY) * scaleY };
+    };
+
+    for (const p of plan.pumps) {
+      const { cx, cy } = projectPt(p);
+      drawBadge(ctx, cx, cy, p.label, p.role === 'source' ? '#2563eb' : '#dc2626');
+    }
+    const endPt = projectPt(plan.to);
+    drawBadge(ctx, endPt.cx, endPt.cy, 'Z', '#16a34a');
+
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.fillRect(x + w - 260, y + h - 24, 260, 24);
+    ctx.fillStyle = '#334155';
+    ctx.font = '11px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Karte: openfiremap.org / © OpenStreetMap', x + w - 10, y + h - 12);
+
+    ctx.restore();
+    ctx.save();
+    roundRect(ctx, x, y, w, h, 10);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  // Fallback über Bayern Webkarte, falls kein MapLibre-Canvas übergeben wurde
+  const { zoom, centerLat, centerLon } = chooseZoom(plan.route.points, w, h);
+  const centerX = lonToWorldX(centerLon, zoom);
+  const centerY = latToWorldY(centerLat, zoom);
+  const originX = centerX - w / 2;
+  const originY = centerY - h / 2;
+
+  const minTileX = Math.floor(originX / TILE_SIZE);
+  const maxTileX = Math.floor((originX + w) / TILE_SIZE);
+  const minTileY = Math.floor(originY / TILE_SIZE);
+  const maxTileY = Math.floor((originY + h) / TILE_SIZE);
+
+  const jobs = [];
+  for (let tx = minTileX; tx <= maxTileX; tx++) {
+    for (let ty = minTileY; ty <= maxTileY; ty++) {
+      const url = BAYERN_TILE_URL.replace('{z}', String(zoom)).replace('{x}', String(tx)).replace('{y}', String(ty));
+      jobs.push(
+        loadTileImage(url).then((img) => {
+          if (img) ctx.drawImage(img, x + tx * TILE_SIZE - originX, y + ty * TILE_SIZE - originY, TILE_SIZE, TILE_SIZE);
+        })
+      );
+    }
+  }
+  await Promise.all(jobs);
+
+  const toCanvas = (pt) => ({
+    cx: x + lonToWorldX(pt.lon, zoom) - originX,
+    cy: y + latToWorldY(pt.lat, zoom) - originY
+  });
+
+  ctx.beginPath();
+  plan.route.points.forEach((pt, idx) => {
+    const { cx, cy } = toCanvas(pt);
+    if (idx === 0) ctx.moveTo(cx, cy);
+    else ctx.lineTo(cx, cy);
+  });
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+  ctx.strokeStyle = '#dc2626';
+  ctx.lineWidth = 6;
+  ctx.stroke();
+
+  for (const p of plan.pumps) {
+    const { cx, cy } = toCanvas(p);
+    drawBadge(ctx, cx, cy, p.label, p.role === 'source' ? '#2563eb' : '#dc2626');
+  }
+  const endPt = toCanvas(plan.to);
+  drawBadge(ctx, endPt.cx, endPt.cy, 'Z', '#16a34a');
+
+  ctx.restore();
+  ctx.save();
+  roundRect(ctx, x, y, w, h, 10);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawElevationSection(ctx, plan, x, y, w, h) {
+  ctx.save();
+  roundRect(ctx, x, y, w, h, 8);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fill();
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+
+  const padL = 68;
+  const padR = 24;
+  const padT = 28;
+  const padB = 30;
+  const maxD = Math.max(1, plan.stats.totalDistanceM);
+  const minE = Math.floor(plan.stats.minElevationM - 5);
+  const maxE = Math.ceil(plan.stats.maxElevationM + 5);
+  const spanE = Math.max(10, maxE - minE);
+
+  const xOf = (d) => x + padL + (d / maxD) * (w - padL - padR);
+  const yOf = (e) => y + padT + (1 - (e - minE) / spanE) * (h - padT - padB);
+
+  // Dezente horizontale Hilfslinien
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1;
+  for (let frac of [0.25, 0.5, 0.75]) {
+    const gy = y + padT + frac * (h - padT - padB);
+    ctx.beginPath();
+    ctx.moveTo(x + padL, gy);
+    ctx.lineTo(x + w - padR, gy);
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(xOf(0), y + h - padB);
+  for (const p of plan.profile) ctx.lineTo(xOf(p.distanceM), yOf(p.elevationM));
+  ctx.lineTo(xOf(maxD), y + h - padB);
+  ctx.closePath();
+  ctx.fillStyle = '#dbeafe';
+  ctx.fill();
+
+  ctx.beginPath();
+  plan.profile.forEach((p, i) => {
+    if (i === 0) ctx.moveTo(xOf(p.distanceM), yOf(p.elevationM));
+    else ctx.lineTo(xOf(p.distanceM), yOf(p.elevationM));
+  });
+  ctx.strokeStyle = '#1d4ed8';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  for (const p of plan.pumps) {
+    const px = xOf(p.distanceM);
+    const py = yOf(p.elevationM);
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = p.role === 'source' ? '#2563eb' : '#dc2626';
+    ctx.lineWidth = 1.75;
+    ctx.beginPath();
+    ctx.moveTo(px, y + padT);
+    ctx.lineTo(px, y + h - padB);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = p.role === 'source' ? '#2563eb' : '#dc2626';
+    ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.label, px, y + 18);
+  }
+
+  ctx.fillStyle = '#475569';
+  ctx.font = '12px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(`${maxE} m`, x + padL - 10, y + padT + 5);
+  ctx.fillText(`${minE} m`, x + padL - 10, y + h - padB);
+  ctx.textAlign = 'left';
+  ctx.fillText('0 m', x + padL, y + h - 9);
+  ctx.textAlign = 'right';
+  ctx.fillText(`${plan.stats.totalDistanceM} m`, x + w - padR, y + h - 9);
+
+  ctx.restore();
+}
+
+/**
+ * Erzeugt das technische Feuerwehr-DIN-A4-Datenblatt als PNG-Blob.
+ *
+ * @param {Awaited<ReturnType<import('../src/planner.js').planWaterSupply>>} plan
+ * @param {{ map?: any }} [options]
+ * @returns {Promise<Blob>}
+ */
+export async function renderPlanToA4PngBlob(plan, { map } = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = A4_W;
+  canvas.height = A4_H;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, A4_W, A4_H);
+
+  // Feuerwehr-Kopfzeilenbalken
+  ctx.fillStyle = '#b91c1c';
+  ctx.fillRect(0, 0, A4_W, 14);
+
+  const M = 52;
+  const W = A4_W - 2 * M;
+  const s = plan.stats;
+  const a = plan.assumptions;
+  const lineLabel = s.lines === 1 ? 'Einfach-B (75 mm)' : s.lines === 2 ? 'Doppel-B (2× 75 mm)' : `${s.lines}× B`;
+  const routeLabel =
+    plan.route.mode === 'direct' ? 'Luftlinie' : plan.route.mode === 'sw' ? 'Schlauchwagen-Wege' : 'Feld- & Waldwege';
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const timeStr = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+
+  // Kopfblock (technisch, Feuerwehr-Datenblatt)
+  ctx.fillStyle = '#b91c1c';
+  ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('OPENFIREMAP.ORG  ·  WASSERFÖRDERUNG ÜBER LANGE WEGSTRECKE', M, 44);
+
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 14px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(`Erstellt: ${dateStr}, ${timeStr} Uhr`, A4_W - M, 44);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
+  ctx.fillText(`${plan.from.label}  →  ${plan.to.label}`, M, 82);
+
+  ctx.fillStyle = '#334155';
+  ctx.font = '14px system-ui, -apple-system, sans-serif';
+  ctx.fillText(
+    `Leitung: ${lineLabel}  |  Förderstrom: ${s.flowLpm} l/min (${s.flowPerLineLpm} l/min je Leitung)  |  Pumpen: ${a.pumpOutBar} bar  |  Route: ${routeLabel}`,
+    M,
+    104
+  );
+  ctx.fillStyle = '#64748b';
+  ctx.font = '12.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillText(
+    `GPS: Start ${plan.from.lat.toFixed(5)}, ${plan.from.lon.toFixed(5)}  ·  Ziel ${plan.to.lat.toFixed(5)}, ${plan.to.lon.toFixed(5)}`,
+    M,
+    122
+  );
+
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(M, 132);
+  ctx.lineTo(A4_W - M, 132);
+  ctx.stroke();
+
+  // 1. Kartenausschnitt
+  await drawMapSection(ctx, plan, M, 142, W, 554, map);
+
+  // 2. KPI-Leiste (4 technische Kennzahlen)
+  const kpiY = 716;
+  const kpiH = 92;
+  const gap = 14;
+  const kpiW = (W - 3 * gap) / 4;
+  const sign = s.netElevationChangeM > 0 ? '+' : '';
+  const kpis = [
+    { label: 'STRECKENLÄNGE', val: `${s.totalDistanceM} m`, sub: `Richtung ${plan.direction.compassDe} (${plan.direction.bearingDeg}°)` },
+    { label: 'HÖHENDIFFERENZ', val: `${sign}${s.netElevationChangeM} Hm`, sub: `Anstieg ${s.totalAscentM} m · Gipfel ${s.maxElevationM} m` },
+    { label: 'B-SCHLÄUCHE (20 m)', val: `${s.hosesWithReserve} Stk.`, sub: `exakt ${s.hosesExact} (+${Math.round(a.reserveFactor * 100)} % Reserve)` },
+    { label: 'PUMPENBEDARF', val: `${s.pumpCount} Pumpen`, sub: `1× Entn. + ${s.boosterCount}× Verst. · Ziel ${s.endPressureBar} bar` }
+  ];
+
+  kpis.forEach((k, i) => {
+    const bx = M + i * (kpiW + gap);
+    roundRect(ctx, bx, kpiY, kpiW, kpiH, 8);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fill();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 12px system-ui, -apple-system, sans-serif';
+    ctx.fillText(k.label, bx + 14, kpiY + 22);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 26px system-ui, -apple-system, sans-serif';
+    ctx.fillText(k.val, bx + 14, kpiY + 54);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '13px system-ui, -apple-system, sans-serif';
+    ctx.fillText(k.sub, bx + 14, kpiY + 77);
+  });
+
+  // 3. Höhenprofil
+  let cursorY = 834;
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 17px system-ui, -apple-system, sans-serif';
+  ctx.fillText('HÖHENPROFIL & PUMPENPUNKTE', M, cursorY);
+  cursorY += 12;
+  drawElevationSection(ctx, plan, M, cursorY, W, 175);
+  cursorY += 202;
+
+  // 4. Technische Pumpen-Tabelle
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 17px system-ui, -apple-system, sans-serif';
+  ctx.fillText(`PUMPENSTANDORTE (ÜBERGABEDRUCK AM ZIEL: CA. ${s.endPressureBar} BAR)`, M, cursorY);
+  cursorY += 14;
+
+  // Tabellenkopf
+  roundRect(ctx, M, cursorY, W, 30, 5);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fill();
+  ctx.fillStyle = '#1e293b';
+  ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+  const cols = { p: M + 12, dist: M + 78, hose: M + 168, elev: M + 382, pres: M + 495, note: M + 668 };
+  ctx.fillText('Punkt', cols.p, cursorY + 20);
+  ctx.fillText('Strecke', cols.dist, cursorY + 20);
+  ctx.fillText('B-Schläuche (Abschn./ges.)', cols.hose, cursorY + 20);
+  ctx.fillText('Höhe ü. NN', cols.elev, cursorY + 20);
+  ctx.fillText('Druck (Ein → Aus)', cols.pres, cursorY + 20);
+  ctx.fillText('Funktion / Hinweis', cols.note, cursorY + 20);
+  cursorY += 32;
+
+  ctx.font = '14px system-ui, -apple-system, sans-serif';
+  const shownPumps = plan.pumps.slice(0, 8);
+  for (const [idx, p] of shownPumps.entries()) {
+    if (idx % 2 === 1) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(M, cursorY, W, 26);
+    }
+    ctx.fillStyle = p.role === 'source' ? '#1d4ed8' : '#b91c1c';
+    ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+    ctx.fillText(p.label, cols.p, cursorY + 18);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '14px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`${p.distanceM} m`, cols.dist, cursorY + 18);
+    ctx.fillText(
+      p.role === 'source' ? '–' : `${p.hosesFromPrevious} Stk. (${p.hosesFromStart} ges.)`,
+      cols.hose,
+      cursorY + 18
+    );
+    ctx.fillText(`${p.elevationM} m`, cols.elev, cursorY + 18);
+    ctx.fillText(p.role === 'source' ? `– → ${p.outletBar} bar` : `${p.inletBar} bar → ${p.outletBar} bar`, cols.pres, cursorY + 18);
+    ctx.fillStyle = '#475569';
+    ctx.fillText(p.role === 'source' ? 'Wasserentnahmestelle' : p.reason, cols.note, cursorY + 18);
+    cursorY += 26;
+  }
+
+  // Ziel-Zeile (letzter Abschnitt bis Einsatzstelle / Verteiler)
+  const lastPump = plan.pumps[plan.pumps.length - 1];
+  const lastSegDist = Math.max(0, s.totalDistanceM - lastPump.distanceM);
+  const lastSegHoses = Math.ceil(lastSegDist / a.hoseLengthM) * s.lines;
+  if (shownPumps.length % 2 === 1) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(M, cursorY, W, 26);
+  }
+  ctx.fillStyle = '#15803d';
+  ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+  ctx.fillText('Z', cols.p, cursorY + 18);
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '14px system-ui, -apple-system, sans-serif';
+  ctx.fillText(`${s.totalDistanceM} m`, cols.dist, cursorY + 18);
+  ctx.fillText(`${lastSegHoses} Stk. (${s.hosesExact} ges.)`, cols.hose, cursorY + 18);
+  ctx.fillText(`${s.endElevationM} m`, cols.elev, cursorY + 18);
+  ctx.fillText(`≈ ${s.endPressureBar} bar`, cols.pres, cursorY + 18);
+  ctx.fillStyle = '#475569';
+  ctx.fillText('Ziel / Verteiler', cols.note, cursorY + 18);
+  cursorY += 28;
+
+  // Warnungen (falls vorhanden)
+  if (plan.warnings.length) {
+    cursorY += 10;
+    for (const w of plan.warnings.slice(0, 2)) {
+      roundRect(ctx, M, cursorY, W, 34, 6);
+      ctx.fillStyle = '#fef3c7';
+      ctx.fill();
+      ctx.fillStyle = '#92400e';
+      ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`⚠ ${w.message}`, M + 12, cursorY + 21);
+      cursorY += 40;
+    }
+  }
+
+  // 5. Kompakter Technik- & Formel-Kasten (FwDV-Richtwerte, fest über der Fußzeile positioniert)
+  const formulaY = A4_H - 228;
+  roundRect(ctx, M, formulaY, W, 118, 8);
+  ctx.fillStyle = '#f1f5f9';
+  ctx.fill();
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+  ctx.fillText('RECHENGRUNDLAGE (FEUERWEHR-HYDRAULIK / FwDV-RICHTWERTE)', M + 16, formulaY + 24);
+
+  ctx.fillStyle = '#334155';
+  ctx.font = '13px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillText(
+    `• Reibungsverlust B-Schlauch (75 mm):  Δp_R = 0,01875 · (Q/100)² bar/100 m  →  aktuell ${s.frictionPer100mBar} bar/100 m bei ${s.flowPerLineLpm} l/min`,
+    M + 16,
+    formulaY + 50
+  );
+  ctx.fillText(
+    `• Geodätische Höhe (alle 20 m):        Δp_geo = 0,1 bar/m · Δh  (1 bar je 10 m Steigung / Gefälle, inkl. Kuppen & Täler)`,
+    M + 16,
+    formulaY + 72
+  );
+  ctx.fillText(
+    `• Betriebsgrenzen:                     Ausgang ${a.pumpOutBar} bar | Mindesteingang ${a.minInletBar} bar | Zieldruck ≥ ${a.targetEndBar} bar | Warnung > ${a.maxPressureBar} bar`,
+    M + 16,
+    formulaY + 94
+  );
+
+  // 6. Fußzeile: Lizenzinformationen & Haftungshinweis
+  const footY = A4_H - 76;
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(M, footY);
+  ctx.lineTo(A4_W - M, footY);
+  ctx.stroke();
+
+  ctx.fillStyle = '#475569';
+  ctx.font = '11.5px system-ui, -apple-system, sans-serif';
+  ctx.fillText(
+    `Daten & Lizenzen: Kartendaten © OpenStreetMap-Mitwirkende (ODbL 1.0) · Routing: ${plan.route.source} · Höhen: ${plan.elevation.source} (Open Data)`,
+    M,
+    footY + 22
+  );
+  ctx.fillText(plan.disclaimer, M, footY + 42);
+
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('DIN-A4-Export fehlgeschlagen.'))), 'image/png');
+  });
+}
+
+/**
+ * Rendert nur den Kartenausschnitt (inkl. Route und Pumpen-Markern) als PNG-Data-URL
+ * für das echte HTML-/PDF-Druckblatt mit klickbaren GPS-Links.
+ *
+ * @param {Awaited<ReturnType<import('../src/planner.js').planWaterSupply>>} plan
+ * @param {{ map?: any, width?: number, height?: number }} [options]
+ * @returns {Promise<string>}
+ */
+export async function renderMapImageDataUrl(plan, { map, width = 1136, height = 520 } = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  await drawMapSection(ctx, plan, 0, 0, width, height, map);
+  return canvas.toDataURL('image/png');
+}
