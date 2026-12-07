@@ -233,6 +233,7 @@ export const strings = {
     photos_report_subject: "Zdjęcie",
     photos_map_hint: "Strzałka na mapie pokazuje miejsce i kierunek wykonania zdjęcia.",
     photos_bearing: "Kierunek zdjęcia {deg}° (0° = północ)",
+    photos_you: "ty {m} m",
     photos_map_hint_position: "Punkt na mapie pokazuje miejsce wykonania zdjęcia.",
     photos_keyboard_hint: "Dostępne zdjęcia w pobliżu: naciśnij F, aby je otworzyć.",
     photos_beta_label: "Beta: zdjęcia obiektów są jeszcze testowane. Otwórz pomoc (nowa karta)",

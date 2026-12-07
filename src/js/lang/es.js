@@ -233,6 +233,7 @@ export const strings = {
     photos_report_subject: "Foto",
     photos_map_hint: "La flecha en el mapa muestra el lugar y la dirección de la toma.",
     photos_bearing: "Dirección de la toma {deg}° (0° = norte)",
+    photos_you: "tú {m} m",
     photos_map_hint_position: "El punto en el mapa muestra el lugar de la toma.",
     photos_keyboard_hint: "Fotos cercanas disponibles: pulse F para abrirlas.",
     photos_beta_label: "Beta: las fotos de objetos aún están en pruebas. Abrir ayuda (nueva pestaña)",

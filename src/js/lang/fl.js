@@ -233,6 +233,7 @@ export const strings = {
     photos_report_subject: "Foto",
     photos_map_hint: "De pijl op de kaart toont opnameplaats en kijkrichting.",
     photos_bearing: "Kijkrichting {deg}° (0° = noorden)",
+    photos_you: "jij {m} m",
     photos_map_hint_position: "De punt op de kaart toont de opnameplaats.",
     photos_keyboard_hint: "Foto’s in de buurt beschikbaar: druk op F om ze te openen.",
     photos_beta_label: "Bèta: objectfoto’s worden nog getest. Help openen (nieuw tabblad)",

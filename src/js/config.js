@@ -160,6 +160,10 @@ export const Config = {
     // Foto-Link (?photo=…): so lange höchstens auf die Marker warten, damit der Dialog am Objekt hängt (20 × 500 ms)
     linkMarkerWaitSteps: 20,
     linkMarkerWaitMs: 500,
+    // Roter Punkt „du“ im Foto-Kompass: Ring = compassRangeM, weiter weg sitzt der Punkt am Ring (nur Richtung).
+    // Live per watchPosition, solange ein Foto groß offen ist, nur wenn die Person sich in der Sitzung geortet hat.
+    compassRangeM: 50,
+    compassWatchMaxAgeMs: 5000,
   },
 
   /**

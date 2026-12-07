@@ -15,6 +15,9 @@ export const State = {
     map: null,
     userMarker: null, // HIER NEU: Speichert den pulsierenden Punkt
     userLocationTimer: null,
+    // Letzte eigene Position aus der Ortung ({ lat, lon, at }), nur im Speicher dieser Sitzung.
+    // Gesetzt = die Person hat sich in dieser Sitzung geortet; dann läuft der rote Punkt im Foto-Kompass live mit.
+    lastUserPosition: null,
 
     // --- LAYER GRUPPEN (Folien) ---
     // Leaflet organisiert Dinge in "Layers". Wir nutzen Gruppen, um z.B. alle

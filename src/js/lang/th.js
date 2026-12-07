@@ -233,6 +233,7 @@ export const strings = {
     photos_report_subject: "ภาพ",
     photos_map_hint: "ลูกศรบนแผนที่แสดงจุดและทิศทางที่ถ่าย",
     photos_bearing: "ทิศทางที่ถ่าย {deg}° (0° = ทิศเหนือ)",
+    photos_you: "คุณ {m} ม.",
     photos_map_hint_position: "จุดบนแผนที่แสดงจุดที่ถ่าย",
     photos_keyboard_hint: "มีภาพใกล้เคียง: กด F เพื่อเปิด",
     photos_beta_label: "เบต้า: รูปภาพวัตถุยังอยู่ระหว่างการทดสอบ เปิดความช่วยเหลือ (แท็บใหม่)",
