@@ -63,6 +63,18 @@ describe('hydraulics', () => {
     expect(res.warnings.some((w) => w.type === 'overpressure')).toBe(true);
   });
 
+  it('setzt bei knapp verfehltem Zieldruck keine zwei Verstärkerpumpen nur 20 m auseinander (Rebalancing)', () => {
+    // 1900 m mit +122 Hm konstanter Steigung @ 800 l/min (wie Kersbach -> steiles Ziel)
+    const profile = makeProfile(1900, (d) => 363 + (d / 1900) * 122);
+    const res = calculateWaterSupply(profile, { flowLpm: 800, lines: 1 });
+
+    expect(res.stats.endPressureBar).toBeGreaterThanOrEqual(5.0);
+    for (let i = 1; i < res.pumps.length; i++) {
+      const gapM = res.pumps[i].distanceM - res.pumps[i - 1].distanceM;
+      expect(gapM).toBeGreaterThanOrEqual(100);
+    }
+  });
+
   it('Doppel-B spart bei 1.200 l/min über 1.000 m deutlich Pumpen ein und warnt bei Einfach-B', () => {
     const profile = makeProfile(1000, () => 380);
     const single = calculateWaterSupply(profile, { flowLpm: 1200, lines: 1 });

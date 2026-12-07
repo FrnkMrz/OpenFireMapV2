@@ -150,6 +150,8 @@ export function calculateWaterSupply(samples, options = {}) {
 
   // Pass 2: Zieldruck-Prüfung – falls am Ziel < targetEndBar anliegt, eine abschließende Verstärkerpumpe
   // am frühestmöglichen Punkt nach der letzten Pumpe einplanen, von dem das Ziel mit >= targetEndBar erreicht wird.
+  // Liegt diese neue Pumpe zu dicht an der vorherigen Verstärkerpumpe (< 100 m), balancieren wir den letzten
+  // Abschnitt zwischen der vorletzten Pumpe und dem neuen End-Booster gleichmäßig aus.
   if (pressure < cfg.targetEndBar) {
     let bestEndBooster = null;
     for (let candidate = lastPumpIdx + 1; candidate < samples.length - 1; candidate++) {
@@ -159,6 +161,40 @@ export function calculateWaterSupply(samples, options = {}) {
       }
     }
     if (bestEndBooster !== null) {
+      const distGapM = samples[bestEndBooster].distanceM - samples[lastPumpIdx].distanceM;
+      const minSpacingM = Math.max(100, cfg.hoseLengthM * 5);
+      if (lastPumpIdx > 0 && distGapM < minSpacingM) {
+        const sortedPrev = [...boosterIndices].sort((a, b) => a - b);
+        const prevAnchorIdx = sortedPrev.length >= 2 ? sortedPrev[sortedPrev.length - 2] : 0;
+        const midIdx = Math.floor((prevAnchorIdx + bestEndBooster) / 2);
+
+        // Prüfen, ob das Aufteilen auf prevAnchor → midIdx → bestEndBooster überall >= minInletBar bleibt
+        const okFirstHalf = (() => {
+          let p = cfg.pumpOutBar;
+          for (let k = prevAnchorIdx + 1; k <= midIdx; k++) {
+            const ds = samples[k].distanceM - samples[k - 1].distanceM;
+            const dh = samples[k].elevationM - samples[k - 1].elevationM;
+            p = p - frictionPer100m * (ds / 100) - cfg.barPerMeterElevation * dh;
+            if (p < cfg.minInletBar) return false;
+          }
+          return true;
+        })();
+        const okSecondHalf = (() => {
+          let p = cfg.pumpOutBar;
+          for (let k = midIdx + 1; k <= bestEndBooster; k++) {
+            const ds = samples[k].distanceM - samples[k - 1].distanceM;
+            const dh = samples[k].elevationM - samples[k - 1].elevationM;
+            p = p - frictionPer100m * (ds / 100) - cfg.barPerMeterElevation * dh;
+            if (p < cfg.minInletBar) return false;
+          }
+          return true;
+        })();
+
+        if (midIdx > prevAnchorIdx && midIdx < bestEndBooster && okFirstHalf && okSecondHalf) {
+          boosterIndices.delete(lastPumpIdx);
+          boosterIndices.add(midIdx);
+        }
+      }
       boosterIndices.add(bestEndBooster);
     } else {
       warnings.push({
