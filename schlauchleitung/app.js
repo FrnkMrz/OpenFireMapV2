@@ -1,7 +1,7 @@
 import { formatPlanSummary, geocodePlace, planWaterSupply, reverseGeocodePlace } from '../src/js/water-supply/index.js';
 import { buildFireStyle } from '../src/js/basemap-style.js';
 import { rasterizeIcons } from '../src/js/basemap-icons.js';
-import { renderPlanToA4PngBlob } from './export-a4.js';
+import { renderMapImageDataUrl, renderPlanToA4PngBlob } from './export-a4.js';
 
 const ROLLHOFEN_CENTER = { lat: 49.542, lon: 11.365 };
 const PIPELINE_URL = 'https://pipeline.openfiremap.org';
@@ -10,8 +10,8 @@ const GLYPHS_URL = 'https://openfiremap.org/ortsplan-fonts/{fontstack}/{range}.p
 /** Beispielstrecke zum schnellen Testen. */
 const PRESETS = {
   'kersbach-weissenbach': {
-    from: { lat: 49.542098, lon: 11.360499, label: 'Kersbach (Kersbachbrücke / Kriegerdenkmal)' },
-    to: { lat: 49.540172, lon: 11.371784, label: 'Weißenbach (Berggasthof Zum Glatzenstein)' }
+    from: { lat: 49.542098, lon: 11.360499, label: 'Alter Hof, Kersbach' },
+    to: { lat: 49.540172, lon: 11.371784, label: 'Jurastraße 14, Weißenbach' }
   }
 };
 
@@ -36,7 +36,7 @@ const aiSummaryText = document.getElementById('ai-summary-text');
 const disclaimerText = document.getElementById('disclaimer-text');
 const exportPngBtn = document.getElementById('export-png-btn');
 const exportPdfBtn = document.getElementById('export-pdf-btn');
-const printSheetImg = document.getElementById('print-sheet-img');
+const printSheet = document.getElementById('print-sheet');
 
 let selectedFrom = null;
 let selectedTo = null;
@@ -471,21 +471,156 @@ resetBtn.addEventListener('click', () => {
   setStatus('Zurückgesetzt. Wähle ein Beispiel oder klicke Start & Ziel auf der Karte.');
 });
 
+function buildPrintableHtmlSheet(plan, mapDataUrl) {
+  const s = plan.stats;
+  const a = plan.assumptions;
+  const lineLabel = s.lines === 1 ? 'Einfach-B (75 mm)' : s.lines === 2 ? 'Doppel-B (2× 75 mm)' : `${s.lines}× B`;
+  const routeLabel =
+    plan.route.mode === 'direct' ? 'Luftlinie' : plan.route.mode === 'sw' ? 'Schlauchwagen-Wege' : 'Feld- & Waldwege';
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const timeStr = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const sign = s.netElevationChangeM > 0 ? '+' : '';
+
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+  const ofmLink = (lat, lon) => {
+    const link = document.createElement('a');
+    link.href = `https://openfiremap.org/#18/${lat.toFixed(5)}/${lon.toFixed(5)}`;
+    link.textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+    return link;
+  };
+
+  // Kopfzeile
+  const head = el('div', 'ps-head');
+  const toprow = el('div', 'ps-toprow');
+  toprow.append(
+    el('span', '', 'OPENFIREMAP.ORG · WASSERFÖRDERUNG ÜBER LANGE WEGSTRECKE'),
+    el('span', 'ps-date', `Erstellt: ${dateStr}, ${timeStr} Uhr`)
+  );
+  head.append(
+    toprow,
+    el('div', 'ps-title', `${plan.from.label} → ${plan.to.label}`),
+    el('div', 'ps-meta', `Leitung: ${lineLabel} | Förderstrom: ${s.flowLpm} l/min (${s.flowPerLineLpm} l/min je Leitung) | Pumpen: ${a.pumpOutBar} bar | Route: ${routeLabel}`)
+  );
+
+  // Karte
+  const img = el('img', 'ps-map');
+  img.src = mapDataUrl;
+  img.alt = 'OpenFireMap Kartenausschnitt der Schlauchleitung';
+
+  // KPIs
+  const kpisWrap = el('div', 'ps-kpis');
+  for (const [l, v, sub] of [
+    ['Streckenlänge', `${s.totalDistanceM} m`, `Richtung ${plan.direction.compassDe} (${plan.direction.bearingDeg}°)`],
+    ['Höhendifferenz', `${sign}${s.netElevationChangeM} Hm`, `Anstieg ${s.totalAscentM} m · Gipfel ${s.maxElevationM} m`],
+    ['B-Schläuche (20 m)', `${s.hosesWithReserve} Stk.`, `exakt ${s.hosesExact} (+${Math.round(a.reserveFactor * 100)} % Res.)`],
+    ['Pumpenbedarf', `${s.pumpCount} Pumpen`, `1× Entn. + ${s.boosterCount}× Verst. · Ziel ${s.endPressureBar} bar`]
+  ]) {
+    const box = el('div', 'ps-kpi');
+    box.append(el('div', 'ps-kpi-l', l), el('div', 'ps-kpi-v', v), el('div', 'ps-kpi-s', sub));
+    kpisWrap.append(box);
+  }
+
+  // Höhenprofil (SVG aus UI klonen)
+  const chartBox = el('div', 'ps-chart');
+  const svgClone = elevationChart.querySelector('svg')?.cloneNode(true);
+  if (svgClone) chartBox.append(svgClone);
+
+  // Pumpen-Tabelle mit klickbaren OpenFireMap-GPS-Links
+  const table = el('table', 'ps-table');
+  const thead = document.createElement('thead');
+  const htr = document.createElement('tr');
+  for (const h of ['Punkt', 'Strecke', 'B-Schläuche (Abschn. / ges.)', 'Höhe', 'Druck', 'GPS (OpenFireMap-Link)', 'Funktion']) {
+    htr.append(el('th', '', h));
+  }
+  thead.append(htr);
+  table.append(thead);
+
+  const tbody = document.createElement('tbody');
+  for (const p of plan.pumps) {
+    const tr = document.createElement('tr');
+    const tdP = el('td', '', p.label);
+    tdP.style.fontWeight = '700';
+    tdP.style.color = p.role === 'source' ? '#1d4ed8' : '#b91c1c';
+    const tdGps = document.createElement('td');
+    tdGps.append(ofmLink(p.lat, p.lon));
+    tr.append(
+      tdP,
+      el('td', '', `${p.distanceM} m`),
+      el('td', '', p.role === 'source' ? '–' : `${p.hosesFromPrevious} Stk. (${p.hosesFromStart} ges.)`),
+      el('td', '', `${p.elevationM} m`),
+      el('td', '', p.role === 'source' ? `– → ${p.outletBar} bar` : `${p.inletBar} → ${p.outletBar} bar`),
+      tdGps,
+      el('td', '', p.role === 'source' ? 'Wasserentnahme' : p.reason)
+    );
+    tbody.append(tr);
+  }
+
+  // Ziel-Zeile
+  const lastPump = plan.pumps[plan.pumps.length - 1];
+  const lastSegHoses = Math.ceil(Math.max(0, s.totalDistanceM - lastPump.distanceM) / a.hoseLengthM) * s.lines;
+  const zTr = document.createElement('tr');
+  const zTd = el('td', '', 'Z');
+  zTd.style.fontWeight = '700';
+  zTd.style.color = '#15803d';
+  const zGps = document.createElement('td');
+  zGps.append(ofmLink(plan.to.lat, plan.to.lon));
+  zTr.append(
+    zTd,
+    el('td', '', `${s.totalDistanceM} m`),
+    el('td', '', `${lastSegHoses} Stk. (${s.hosesExact} ges.)`),
+    el('td', '', `${s.endElevationM} m`),
+    el('td', '', `≈ ${s.endPressureBar} bar`),
+    zGps,
+    el('td', '', 'Ziel / Verteiler')
+  );
+  tbody.append(zTr);
+  table.append(tbody);
+
+  // Rechengrundlage
+  const formula = el('div', 'ps-formula');
+  formula.append(
+    el('strong', '', 'Rechengrundlage (Feuerwehr-Hydraulik / FwDV-Richtwerte):'),
+    el('code', '', `• Reibungsverlust B-75: Δp_R = 0,01875 · (Q/100)² bar/100 m → aktuell ${s.frictionPer100mBar} bar/100 m bei ${s.flowPerLineLpm} l/min`),
+    el('code', '', '• Geodätische Höhe (alle 20 m): Δp_geo = 0,1 bar/m · Δh (1 bar je 10 m Steigung/Gefälle, inkl. Kuppen & Täler)'),
+    el('code', '', `• Betriebsgrenzen: Ausgang ${a.pumpOutBar} bar | Mindesteingang ${a.minInletBar} bar | Zieldruck ≥ ${a.targetEndBar} bar | Warnung > ${a.maxPressureBar} bar`)
+  );
+
+  // Fußzeile (Lizenzen + Disclaimer, kein doppelter Zeitstempel)
+  const foot = el('div', 'ps-foot');
+  foot.append(
+    el('div', '', `Daten & Lizenzen: Kartendaten © OpenStreetMap-Mitwirkende (ODbL 1.0) · Routing: ${plan.route.source} · Höhen: ${plan.elevation.source} (Open Data)`),
+    el('div', '', plan.disclaimer)
+  );
+
+  printSheet.replaceChildren(
+    head,
+    img,
+    kpisWrap,
+    el('div', 'ps-h2', 'Höhenprofil & Pumpenpunkte'),
+    chartBox,
+    el('div', 'ps-h2', `Pumpenstandorte & GPS-Links (Zieldruck ca. ${s.endPressureBar} bar)`),
+    table,
+    formula,
+    foot
+  );
+}
+
 exportPdfBtn.addEventListener('click', async () => {
   if (!lastPlan) return;
   exportPdfBtn.disabled = true;
   const origText = exportPdfBtn.textContent;
   exportPdfBtn.textContent = 'Bereite Druckblatt vor …';
   try {
-    const blob = await renderPlanToA4PngBlob(lastPlan, { map });
-    const url = URL.createObjectURL(blob);
-    await new Promise((resolve, reject) => {
-      printSheetImg.onload = resolve;
-      printSheetImg.onerror = reject;
-      printSheetImg.src = url;
-    });
+    const mapDataUrl = await renderMapImageDataUrl(lastPlan, { map });
+    buildPrintableHtmlSheet(lastPlan, mapDataUrl);
+    await new Promise((r) => setTimeout(r, 80));
     window.print();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
   } catch (err) {
     setStatus(`Druckvorbereitung fehlgeschlagen: ${err.message || err}`, true);
   } finally {

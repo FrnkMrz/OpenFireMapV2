@@ -197,7 +197,9 @@ function formatPhotonFeature(f, fallback) {
   const p = f?.properties ?? {};
   const streetPart = [p.street, p.housenumber].filter(Boolean).join(' ');
   const locality = p.district || p.village || p.town || p.city || p.locality;
-  const parts = [p.name, streetPart, locality].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
+  // Knapp halten: bevorzugt "Straße [Nr.], Ort"; Name nur wenn keine Straße vorhanden ist
+  const primary = streetPart || p.name;
+  const parts = [primary, locality].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
   return parts.join(', ') || fallback;
 }
 

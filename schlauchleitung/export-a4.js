@@ -342,22 +342,29 @@ export async function renderPlanToA4PngBlob(plan, { map } = {}) {
   ctx.fillText(`${plan.from.label}  →  ${plan.to.label}`, M, 82);
 
   ctx.fillStyle = '#334155';
-  ctx.font = '15px system-ui, -apple-system, sans-serif';
+  ctx.font = '14px system-ui, -apple-system, sans-serif';
   ctx.fillText(
     `Leitung: ${lineLabel}  |  Förderstrom: ${s.flowLpm} l/min (${s.flowPerLineLpm} l/min je Leitung)  |  Pumpen: ${a.pumpOutBar} bar  |  Route: ${routeLabel}`,
     M,
-    108
+    104
+  );
+  ctx.fillStyle = '#64748b';
+  ctx.font = '12.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillText(
+    `GPS: Start ${plan.from.lat.toFixed(5)}, ${plan.from.lon.toFixed(5)}  ·  Ziel ${plan.to.lat.toFixed(5)}, ${plan.to.lon.toFixed(5)}`,
+    M,
+    122
   );
 
   ctx.strokeStyle = '#cbd5e1';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(M, 122);
-  ctx.lineTo(A4_W - M, 122);
+  ctx.moveTo(M, 132);
+  ctx.lineTo(A4_W - M, 132);
   ctx.stroke();
 
   // 1. Kartenausschnitt
-  await drawMapSection(ctx, plan, M, 136, W, 560, map);
+  await drawMapSection(ctx, plan, M, 142, W, 554, map);
 
   // 2. KPI-Leiste (4 technische Kennzahlen)
   const kpiY = 716;
@@ -537,4 +544,21 @@ export async function renderPlanToA4PngBlob(plan, { map } = {}) {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('DIN-A4-Export fehlgeschlagen.'))), 'image/png');
   });
+}
+
+/**
+ * Rendert nur den Kartenausschnitt (inkl. Route und Pumpen-Markern) als PNG-Data-URL
+ * für das echte HTML-/PDF-Druckblatt mit klickbaren GPS-Links.
+ *
+ * @param {Awaited<ReturnType<import('../src/planner.js').planWaterSupply>>} plan
+ * @param {{ map?: any, width?: number, height?: number }} [options]
+ * @returns {Promise<string>}
+ */
+export async function renderMapImageDataUrl(plan, { map, width = 1136, height = 520 } = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  await drawMapSection(ctx, plan, 0, 0, width, height, map);
+  return canvas.toDataURL('image/png');
 }
