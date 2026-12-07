@@ -611,6 +611,17 @@ function buildPrintableHtmlSheet(plan, mapDataUrl) {
   );
 }
 
+window.addEventListener('beforeprint', () => {
+  if (!lastPlan || printSheet.childElementCount > 0) return;
+  try {
+    const srcCanvas = map?.getCanvas?.();
+    const fallbackUrl = srcCanvas ? srcCanvas.toDataURL('image/png') : '';
+    buildPrintableHtmlSheet(lastPlan, fallbackUrl);
+  } catch {
+    // Fallback ignoriert
+  }
+});
+
 exportPdfBtn.addEventListener('click', async () => {
   if (!lastPlan) return;
   exportPdfBtn.disabled = true;
