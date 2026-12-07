@@ -24,6 +24,7 @@ import { readLocalPreference, writeLocalPreference } from '../local-preferences.
 import { showNotification, announceStatus, registerDialog } from '../ui.js';
 
 let reader = null;
+let readerCreatedAt = 0;
 let registryFailedAt = 0;
 let manifestAbort = null;
 let photoLayer = null;
@@ -40,9 +41,34 @@ export function isPhotosOn() {
     return isPhotosAvailable() && readLocalPreference(Config.photos.storageKey) === '1';
 }
 
+/**
+ * Abruf der Verzeichnisse (Registry, Manifeste, Zellindizes) immer mit Rückfrage beim Server: GitHub Pages erlaubt
+ * 10 min Zwischenspeichern, nach einem neuen Veröffentlichen zeigten Manifest und Zellindex sonst noch alte Fotos,
+ * deren Dateien es nicht mehr gibt. Unverändert antwortet GitHub mit 304 (ohne Inhalt). Bilder heißen nach ihrer
+ * Prüfsumme und dürfen weiter zwischengespeichert werden.
+ */
+const revalidatingFetch = (url, init = {}) => fetch(url, { ...init, cache: 'no-cache' });
+
+/**
+ * Leser der Fotoverzeichnisse. Er merkt sich Manifeste und Zellindizes; nach refreshMs (oder nach einem fehlenden
+ * Bild, dropReader) wird er neu angelegt, damit eine lange offene Karte neue und geänderte Fotos sieht.
+ */
 function getReader() {
-    if (!reader) reader = new PhotoReader({ registryUrl: Config.photos.registryUrl });
+    if (reader && Date.now() - readerCreatedAt > Config.photos.refreshMs) reader = null;
+    if (!reader) {
+        reader = new PhotoReader({ registryUrl: Config.photos.registryUrl, fetch: revalidatingFetch });
+        readerCreatedAt = Date.now();
+    }
     return reader;
+}
+
+/** Verzeichnisstand verwerfen (z. B. Bild nicht mehr vorhanden: neu veröffentlicht) und für den Ausschnitt neu laden. */
+function dropReader() {
+    // Fehlen mehrere Bilder auf einmal, nur einmal neu laden (ein frischer Stand ist höchstens ein paar Sekunden alt)
+    if (!reader || Date.now() - readerCreatedAt < 10 * 1000) return;
+    reader = null;
+    manifestAbort?.abort();
+    loadPhotosForView();
 }
 
 /**
@@ -64,6 +90,11 @@ function radiusFor(kind) {
 /** Ohne Netzabruf: Meldet ein geladenes Manifest Fotos dieser Art in der Nähe? */
 export function hasPhotosNear(ctx) {
     if (!ctx?.kind || !reader || !isPhotosOn()) return false;
+    // Abgelaufener Stand: neu laden lassen (der Knopf erscheint dann über decorateMarkerTooltip nachträglich)
+    if (Date.now() - readerCreatedAt > Config.photos.refreshMs) {
+        loadPhotosForView();
+        if (!reader) return false;
+    }
     return reader.hasPhotosNear({ lat: ctx.lat, lon: ctx.lon, kind: ctx.kind, radiusM: radiusFor(ctx.kind) });
 }
 
@@ -282,6 +313,7 @@ function renderList() {
         btn.setAttribute('aria-label', fill(t('photos_show_photo'), { n: i + 1, total: dialogPhotos.length, m: Math.round(p.distanceM) }));
         const img = el('img', 'w-full h-full object-cover');
         img.src = p.thumbUrl;
+        img.addEventListener('error', dropReader, { once: true }); // Datei weg: Verzeichnis wurde neu veröffentlicht
         img.alt = '';
         img.loading = 'lazy';
         img.decoding = 'async';
@@ -310,6 +342,7 @@ function renderDetail(i) {
 
     const img = el('img', 'w-full h-auto rounded-xl bg-slate-800');
     img.src = p.imageUrl;
+    img.addEventListener('error', dropReader, { once: true });
     img.alt = fill(t('photos_photo_alt'), { title: dialogCtx?.title ?? '', m: Math.round(p.distanceM) });
     img.width = p.width;
     img.height = p.height;
@@ -456,13 +489,18 @@ export function initPhotos() {
 export const _testing = {
     reset() {
         reader = null;
+        readerCreatedAt = 0;
         registryFailedAt = 0;
         manifestAbort = null;
         dialogPhotos = [];
         dialogCtx = null;
         photoLayer = null;
     },
-    setReader(r) {
+    setReader(r, createdAt = Date.now()) {
         reader = r;
-    }
+        readerCreatedAt = createdAt;
+    },
+    getReader,
+    dropReader,
+    revalidatingFetch
 };

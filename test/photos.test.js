@@ -162,6 +162,37 @@ describe('hasPhotosNear / decorateMarkerTooltip', () => {
     });
 });
 
+describe('Frischer Verzeichnisstand', () => {
+    it('fragt bei jedem Verzeichnisabruf beim Server nach (kein 10-min-Zwischenspeicher von GitHub Pages)', async () => {
+        const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
+        try {
+            await _testing.revalidatingFetch('https://x.github.io/manifest.json', { credentials: 'omit', mode: 'cors' });
+            expect(spy).toHaveBeenCalledWith('https://x.github.io/manifest.json', { credentials: 'omit', mode: 'cors', cache: 'no-cache' });
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it('legt den Leser nach refreshMs neu an, vorher nicht', () => {
+        const first = _testing.getReader();
+        expect(_testing.getReader()).toBe(first);
+        _testing.setReader(first, Date.now() - Config.photos.refreshMs - 1);
+        const second = _testing.getReader();
+        expect(second).not.toBe(first);
+        expect(_testing.getReader()).toBe(second);
+    });
+
+    it('verwirft einen älteren Stand, wenn ein Bild fehlt, aber nicht gleich wieder', () => {
+        const old = _testing.getReader();
+        _testing.setReader(old, Date.now() - 60 * 1000);
+        _testing.dropReader();
+        expect(_testing.getReader()).not.toBe(old);
+        const fresh = _testing.getReader();
+        _testing.dropReader(); // gerade erst geladen: kein zweites Neuladen
+        expect(_testing.getReader()).toBe(fresh);
+    });
+});
+
 describe('CSP', () => {
     it('erlaubt GitHub Pages für Bilder und Abrufe (Verzeichnisse und Registry)', async () => {
         const { readFileSync } = await import('node:fs');

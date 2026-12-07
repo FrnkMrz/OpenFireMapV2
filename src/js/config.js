@@ -143,6 +143,7 @@ export const Config = {
    * - radiusM: Suchradius je Art um den Marker (Wachen sind groß, der Marker sitzt in der Mitte)
    * - fetchRadiusM: Zellen in diesem Umkreis werden beim Öffnen des Dialogs geladen
    * - registryRetryMs: nach einem Fehler beim Laden der Liste frühestens so spät erneut versuchen
+   * - refreshMs: Verzeichnisstand höchstens so lange behalten (neu veröffentlichte Fotos ändern Dateinamen)
    * - positionColor: Farbe von Aufnahmeort-Pfeil und Linie im Foto-Dialog
    * - helpPath: Hilfeseite hinter dem BETA-Zeichen am Schalter (Deutsch, sonst Englisch)
    */
@@ -154,6 +155,7 @@ export const Config = {
     radiusM: { fire_hydrant: 30, suction_point: 30, defibrillator: 30, fire_station: 60 },
     fetchRadiusM: 100,
     registryRetryMs: 60 * 1000,
+    refreshMs: 5 * 60 * 1000, // Verzeichnisstand (Manifeste, Zellindizes) höchstens so lange behalten, dann neu laden
     positionColor: '#2563eb', // Aufnahmeort und Linie zum Objekt auf der Karte
     panPaddingPx: 40, // Abstand des Aufnahmeorts zum Kartenrand bzw. zum Dialog, wenn die Karte nachrückt
     helpPath: { de: '/help/object-photos/', en: '/help/en/object-photos/' },
