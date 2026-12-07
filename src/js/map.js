@@ -1748,6 +1748,12 @@ function createAndAddMarker(id, lat, lon, type, tags, mode, zoom, isStation, isD
                 clearTimeout(closeTimer);
                 closeTimer = null;
             }
+            // Schon offen (auch Mausereignisse aus dem Tooltip landen hier): nicht neu öffnen. Leaflet schriebe den
+            // Inhalt neu; iOS wertet eine Änderung beim mouseover als „Darüberfahren“ und löst den Klick nicht aus.
+            if (this.isTooltipOpen()) {
+                State.openTooltipMarker = this;
+                return;
+            }
             closeOtherOpenTooltip(this);
             this.openTooltip();
             State.openTooltipMarker = this;
