@@ -1,4 +1,4 @@
-import { formatPlanSummary, geocodePlace, planWaterSupply } from '../src/js/water-supply/index.js';
+import { formatPlanSummary, geocodePlace, planWaterSupply, reverseGeocodePlace } from '../src/js/water-supply/index.js';
 import { buildFireStyle } from '../src/js/basemap-style.js';
 import { rasterizeIcons } from '../src/js/basemap-icons.js';
 import { renderPlanToA4PngBlob } from './export-a4.js';
@@ -77,15 +77,15 @@ function addMarker(pt, label, cls, popupText, draggableKind = null) {
     .addTo(map);
 
   if (draggableKind) {
-    marker.on('dragend', () => {
+    marker.on('dragend', async () => {
       const { lat, lng } = marker.getLngLat();
-      const coordStr = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      const label = await reverseGeocodePlace(lat, lng);
       if (draggableKind === 'from') {
-        selectedFrom = { lat, lon: lng, label: `Start (${coordStr})` };
-        fromInput.value = selectedFrom.label;
+        selectedFrom = { lat, lon: lng, label };
+        fromInput.value = label;
       } else {
-        selectedTo = { lat, lon: lng, label: `Ziel (${coordStr})` };
-        toInput.value = selectedTo.label;
+        selectedTo = { lat, lon: lng, label };
+        toInput.value = label;
       }
       if (selectedFrom && selectedTo) runPlan();
       else drawSelectionMarkers();
@@ -176,20 +176,27 @@ async function initMap() {
     ensureRouteLayers();
   });
 
-  map.on('click', (e) => {
+  map.on('click', async (e) => {
     const { lat, lng } = e.lngLat;
-    const label = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    const tempLabel = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
     if (!selectedFrom || (selectedFrom && selectedTo)) {
-      selectedFrom = { lat, lon: lng, label: `Start (${label})` };
+      selectedFrom = { lat, lon: lng, label: tempLabel };
       selectedTo = null;
-      fromInput.value = selectedFrom.label;
+      fromInput.value = tempLabel;
       toInput.value = '';
       resultPanel.hidden = true;
       drawSelectionMarkers();
       setStatus('Start gesetzt. Jetzt Ziel auf der Karte anklicken oder Adresse eingeben.');
+      const resolved = await reverseGeocodePlace(lat, lng);
+      if (selectedFrom && selectedFrom.lat === lat && selectedFrom.lon === lng) {
+        selectedFrom.label = resolved;
+        fromInput.value = resolved;
+        drawSelectionMarkers();
+      }
     } else {
-      selectedTo = { lat, lon: lng, label: `Ziel (${label})` };
-      toInput.value = selectedTo.label;
+      const resolved = await reverseGeocodePlace(lat, lng);
+      selectedTo = { lat, lon: lng, label: resolved };
+      toInput.value = resolved;
       drawSelectionMarkers();
       runPlan();
     }

@@ -15,6 +15,7 @@
 export const DEFAULT_BROUTER_URL = 'https://brouter.de/brouter';
 export const DEFAULT_OSRM_BASE_URL = 'https://router.project-osrm.org/route/v1/foot';
 export const DEFAULT_PHOTON_URL = 'https://photon.komoot.io/api/';
+export const DEFAULT_PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse';
 
 /** Eigenes BRouter-Profil: Lange Wegstrecke über Feld-/Waldwege & Pfade (zu Fuß verlegbar). */
 export const BROUTER_PROFILE_TRACKS = `---context:global
@@ -192,6 +193,14 @@ export async function routeHoseLine(from, to, options = {}) {
   }
 }
 
+function formatPhotonFeature(f, fallback) {
+  const p = f?.properties ?? {};
+  const streetPart = [p.street, p.housenumber].filter(Boolean).join(' ');
+  const locality = p.district || p.village || p.town || p.city || p.locality;
+  const parts = [p.name, streetPart, locality].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
+  return parts.join(', ') || fallback;
+}
+
 /**
  * Sucht eine Adresse oder einen Ortsnamen über Photon (OSM-Geocoder).
  *
@@ -224,14 +233,35 @@ export async function geocodePlace(query, options = {}) {
     .filter((f) => Array.isArray(f?.geometry?.coordinates) && f.geometry.coordinates.length >= 2)
     .map((f) => {
       const [lon, lat] = f.geometry.coordinates;
-      const p = f.properties ?? {};
-      const streetPart = [p.street, p.housenumber].filter(Boolean).join(' ');
-      const placePart = [p.postcode, p.city || p.town || p.village || p.locality].filter(Boolean).join(' ');
-      const parts = [p.name, streetPart, placePart].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
-      return {
-        lat,
-        lon,
-        label: parts.join(', ') || trimmed
-      };
+      return { lat, lon, label: formatPhotonFeature(f, trimmed) };
     });
+}
+
+/**
+ * Löst eine GPS-Position (lat, lon) über Photon Reverse-Geocoding in einen lesbaren
+ * Straßen-/Ortsnamen auf. Fällt bei Fehler sanft auf die Koordinaten zurück.
+ *
+ * @param {number} lat
+ * @param {number} lon
+ * @param {{ lang?: string, reverseUrl?: string, fetchImpl?: typeof fetch }} [options]
+ * @returns {Promise<string>}
+ */
+export async function reverseGeocodePlace(lat, lon, options = {}) {
+  const fallback = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+  try {
+    const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+    const params = new URLSearchParams({
+      lat: String(lat),
+      lon: String(lon),
+      lang: options.lang ?? 'de'
+    });
+    const base = options.reverseUrl ?? DEFAULT_PHOTON_REVERSE_URL;
+    const res = await fetchImpl(`${base}?${params.toString()}`);
+    if (!res.ok) return fallback;
+    const data = await res.json();
+    const first = data?.features?.[0];
+    return first ? formatPhotonFeature(first, fallback) : fallback;
+  } catch {
+    return fallback;
+  }
 }
