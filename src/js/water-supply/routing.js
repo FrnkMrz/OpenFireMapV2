@@ -265,17 +265,22 @@ export async function geocodePlace(query, options = {}) {
     });
 }
 
+export const DEFAULT_REVERSE_MAX_DISTANCE_M = 50;
+
 /**
  * Löst eine GPS-Position (lat, lon) über Photon Reverse-Geocoding in einen lesbaren
- * Straßen-/Ortsnamen auf. Fällt bei Fehler sanft auf die Koordinaten zurück.
+ * Straßen-/Ortsnamen auf – jedoch nur, wenn der nächste Treffer höchstens `maxDistanceM` (Standard: 50 m)
+ * entfernt liegt. Bei größerem Abstand (z. B. im Wald oder auf dem Feld) bleibt die GPS-Koordinate
+ * die maßgebliche Angabe (optional mit „(bei <Ort>)“ zur groben Orientierung).
  *
  * @param {number} lat
  * @param {number} lon
- * @param {{ lang?: string, reverseUrl?: string, fetchImpl?: typeof fetch }} [options]
+ * @param {{ lang?: string, maxDistanceM?: number, reverseUrl?: string, fetchImpl?: typeof fetch }} [options]
  * @returns {Promise<string>}
  */
 export async function reverseGeocodePlace(lat, lon, options = {}) {
   const fallback = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+  const maxDistanceM = options.maxDistanceM ?? DEFAULT_REVERSE_MAX_DISTANCE_M;
   try {
     const fetchImpl = options.fetchImpl ?? globalThis.fetch;
     const params = new URLSearchParams({
@@ -288,7 +293,23 @@ export async function reverseGeocodePlace(lat, lon, options = {}) {
     if (!res.ok) return fallback;
     const data = await res.json();
     const first = data?.features?.[0];
-    return first ? formatPhotonFeature(first, fallback) : fallback;
+    if (!first) return fallback;
+
+    const coords = first.geometry?.coordinates;
+    const featLon = Array.isArray(coords) ? coords[0] : NaN;
+    const featLat = Array.isArray(coords) ? coords[1] : NaN;
+    const distM =
+      Number.isFinite(featLat) && Number.isFinite(featLon)
+        ? haversineDistanceM({ lat, lon }, { lat: featLat, lon: featLon })
+        : Infinity;
+
+    if (distM <= maxDistanceM) {
+      return formatPhotonFeature(first, fallback);
+    }
+
+    const p = first.properties ?? {};
+    const locality = p.district || p.village || p.town || p.city || p.locality;
+    return locality ? `${fallback} (bei ${locality})` : fallback;
   } catch {
     return fallback;
   }
