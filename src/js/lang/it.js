@@ -234,5 +234,6 @@ export const strings = {
     photos_map_hint: "La freccia sulla mappa mostra il punto di scatto e la direzione.",
     photos_map_hint_position: "Il punto sulla mappa mostra il luogo dello scatto.",
     photos_keyboard_hint: "Foto nelle vicinanze disponibili: premi F per aprirle.",
+    photos_beta_label: "Beta: le foto degli oggetti sono ancora in prova. Apri la guida (nuova scheda)",
 };
 export default strings;

@@ -232,5 +232,6 @@ export const strings = {
     photos_map_hint: "Стрелка на карте показывает место и направление съёмки.",
     photos_map_hint_position: "Точка на карте показывает место съёмки.",
     photos_keyboard_hint: "Есть фото рядом: нажмите F, чтобы открыть.",
+    photos_beta_label: "Бета: фотографии объектов ещё тестируются. Открыть справку (новая вкладка)",
 };
 export default strings;

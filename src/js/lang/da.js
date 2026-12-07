@@ -234,5 +234,6 @@ export const strings = {
     photos_map_hint: "Pilen på kortet viser optagelsessted og blikretning.",
     photos_map_hint_position: "Punktet på kortet viser optagelsesstedet.",
     photos_keyboard_hint: "Fotos i nærheden: tryk på F for at åbne dem.",
+    photos_beta_label: "Beta: objektfotos testes stadig. Åbn hjælp (ny fane)",
 };
 export default strings;

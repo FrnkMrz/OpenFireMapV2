@@ -234,5 +234,6 @@ export const strings = {
     photos_map_hint: "Anak panah pada peta menunjukkan lokasi dan arah foto.",
     photos_map_hint_position: "Titik pada peta menunjukkan lokasi foto.",
     photos_keyboard_hint: "Ada foto berdekatan: tekan F untuk membukanya.",
+    photos_beta_label: "Beta: foto objek masih diuji. Buka bantuan (tab baharu)",
 };
 export default strings;

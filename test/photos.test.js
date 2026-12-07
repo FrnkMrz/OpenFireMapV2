@@ -61,11 +61,12 @@ beforeEach(() => {
 });
 
 describe('photoKindFor', () => {
-    it('ordnet Wache, Defibrillator und Hydrant zu, sonst null', () => {
+    it('ordnet Wache, Defibrillator, Hydrant und Ansaugpunkt zu, sonst null', () => {
         expect(photoKindFor({ isStation: true, tags: {} })).toBe('fire_station');
         expect(photoKindFor({ isDefib: true, tags: {} })).toBe('defibrillator');
         expect(photoKindFor({ tags: { emergency: 'fire_hydrant' } })).toBe('fire_hydrant');
-        expect(photoKindFor({ tags: { emergency: 'suction_point' } })).toBeNull();
+        expect(photoKindFor({ tags: { emergency: 'suction_point' } })).toBe('suction_point');
+        expect(photoKindFor({ tags: { emergency: 'water_tank' } })).toBeNull();
     });
 });
 

@@ -53,6 +53,7 @@ export function photoKindFor({ isStation, isDefib, tags }) {
     if (isStation) return 'fire_station';
     if (isDefib) return 'defibrillator';
     if (tags?.emergency === 'fire_hydrant') return 'fire_hydrant';
+    if (tags?.emergency === 'suction_point') return 'suction_point';
     return null;
 }
 
@@ -406,6 +407,12 @@ export function closePhotoDialog() {
 
 // --- Einstellung ------------------------------------------------------------------------------
 
+/** BETA-Zeichen am Schalter: Hilfeseite in Deutsch, sonst Englisch (die Seite gibt es nur in diesen beiden Sprachen). */
+function syncBetaLink() {
+    const link = document.getElementById('photos-beta');
+    if (link) link.href = getLang() === 'de' ? Config.photos.helpPath.de : Config.photos.helpPath.en;
+}
+
 function syncToggle() {
     const btn = document.getElementById('btn-photos');
     if (!btn) return;
@@ -434,6 +441,8 @@ export function initPhotos() {
     const setting = document.getElementById('photos-setting');
     if (setting) setting.hidden = false;
     syncToggle();
+    syncBetaLink();
+    window.addEventListener('ofm:langchange', syncBetaLink);
     document.getElementById('btn-photos')?.addEventListener('click', () => setPhotosOn(!isPhotosOn()));
     document.getElementById('photo-close-btn')?.addEventListener('click', closePhotoDialog);
     registerDialog('#photo-modal', {

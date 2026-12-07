@@ -234,5 +234,6 @@ export const strings = {
     photos_map_hint: "ลูกศรบนแผนที่แสดงจุดและทิศทางที่ถ่าย",
     photos_map_hint_position: "จุดบนแผนที่แสดงจุดที่ถ่าย",
     photos_keyboard_hint: "มีภาพใกล้เคียง: กด F เพื่อเปิด",
+    photos_beta_label: "เบต้า: รูปภาพวัตถุยังอยู่ระหว่างการทดสอบ เปิดความช่วยเหลือ (แท็บใหม่)",
 };
 export default strings;

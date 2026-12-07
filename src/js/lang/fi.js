@@ -234,5 +234,6 @@ export const strings = {
     photos_map_hint: "Kartan nuoli näyttää kuvauspaikan ja -suunnan.",
     photos_map_hint_position: "Kartan piste näyttää kuvauspaikan.",
     photos_keyboard_hint: "Kuvia lähellä: avaa ne painamalla F.",
+    photos_beta_label: "Beta: kohdekuvia testataan vielä. Avaa ohje (uusi välilehti)",
 };
 export default strings;

@@ -234,5 +234,6 @@ export const strings = {
     photos_map_hint: "地圖上嘅箭咀顯示影相位置同方向。",
     photos_map_hint_position: "地圖上嘅點顯示影相位置。",
     photos_keyboard_hint: "附近有相片：撳 F 打開。",
+    photos_beta_label: "測試版：設施相片仲喺測試緊。打開說明（新分頁）",
 };
 export default strings;
