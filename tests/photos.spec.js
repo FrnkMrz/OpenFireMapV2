@@ -117,6 +117,12 @@ test.describe('Objektfotos mit Touch', () => {
         await page.locator('.leaflet-marker-icon[aria-label="Hydrant: Testhydrant"]').tap();
         const button = page.locator('.leaflet-tooltip [data-ofm-photos]');
         await expect(button).toBeVisible();
+        // iOS schickt vor dem Klick ein mouseover; ändert sich dabei der Inhalt, löst Safari den Klick nicht aus
+        const stays = await button.evaluate((b) => {
+            b.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+            return b.isConnected;
+        });
+        expect(stays).toBe(true);
         await button.tap();
         await expect(page.locator('#photo-modal')).toBeVisible();
     });
