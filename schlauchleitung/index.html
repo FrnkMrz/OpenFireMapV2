@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenFireMap – Schlauchleitungsrechner (Demo)</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Steuerung und Berechnungsergebnis">
+      <header class="brand">
+        <h1>Schlauchleitungsrechner</h1>
+        <p class="subtitle">Wasserförderung über lange Wegstrecken · Prototyp für OpenFireMap</p>
+      </header>
+
+      <section class="presets" aria-label="Beispielstrecke">
+        <span class="label-small">Beispiel:</span>
+        <div class="chip-row">
+          <button type="button" class="chip" data-preset="kersbach-weissenbach">Kersbach → Weißenbach</button>
+        </div>
+      </section>
+
+      <form id="plan-form" class="form" novalidate>
+        <div class="field">
+          <label for="from-input">Start (Wasserentnahme)</label>
+          <input id="from-input" name="from" type="text" placeholder="Adresse oder Klick auf Karte" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label for="to-input">Ziel (Einsatzstelle / Verteiler)</label>
+          <input id="to-input" name="to" type="text" placeholder="Adresse oder 2. Klick auf Karte" autocomplete="off">
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="flow-select">Förderstrom</label>
+            <select id="flow-select" name="flowLpm">
+              <option value="400">400 l/min</option>
+              <option value="600">600 l/min</option>
+              <option value="800" selected>800 l/min (Standard)</option>
+              <option value="1000">1.000 l/min</option>
+              <option value="1200">1.200 l/min</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="lines-select">Leitung</label>
+            <select id="lines-select" name="lines">
+              <option value="1" selected>Einfach-B (75 mm)</option>
+              <option value="2">Doppel-B (2× 75 mm)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="mode-select">Strecke</label>
+            <select id="mode-select" name="routeMode">
+              <option value="road" selected>Wege (OSRM)</option>
+              <option value="direct">Luftlinie / Querfeldein</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pressure-select">Ausgangsdruck</label>
+            <select id="pressure-select" name="pumpOutBar">
+              <option value="8" selected>8 bar (Standard)</option>
+              <option value="10">10 bar</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn-primary" id="calc-btn">Schlauchleitung berechnen</button>
+          <button type="button" class="btn-secondary" id="reset-btn">Zurücksetzen</button>
+        </div>
+
+        <p class="hint">Tipp: Zwei Klicks auf die Karte setzen Start &amp; Ziel. <strong>P1</strong> (Start) und <strong>Z</strong> (Ziel) kannst du danach jederzeit direkt auf der Karte verschieben.</p>
+      </form>
+
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+
+      <section id="result-panel" class="result-panel" hidden>
+        <div class="export-bar" aria-label="Export und Teilen">
+          <button type="button" class="btn-export" id="export-png-btn">Als DIN-A4-Bild (PNG) für WhatsApp</button>
+          <button type="button" class="btn-export secondary" id="export-pdf-btn">DIN-A4 / PDF drucken</button>
+        </div>
+
+        <div class="kpi-grid" id="kpi-grid"></div>
+
+        <div id="double-b-tip" class="tip-box" hidden></div>
+        <ul id="warnings-list" class="warnings-list" hidden></ul>
+
+        <h2>Pumpenstandorte</h2>
+        <ol id="pumps-list" class="pumps-list"></ol>
+
+        <h2>Höhenprofil &amp; Pumpen</h2>
+        <div id="elevation-chart" class="elevation-chart" aria-label="Höhenprofil der Schlauchleitung"></div>
+
+        <details class="ai-preview">
+          <summary>KI-Antworttext (deterministisch, für OpenFireMap-Assistent)</summary>
+          <pre id="ai-summary-text"></pre>
+        </details>
+
+        <p class="disclaimer" id="disclaimer-text"></p>
+      </section>
+    </aside>
+
+    <main class="map-wrap">
+      <div id="map" aria-label="Interaktive Karte für Schlauchleitungsplanung"></div>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
+  <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js" crossorigin=""></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

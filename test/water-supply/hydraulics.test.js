@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { calculateWaterSupply, frictionLossPer100mBar } from '../../src/js/water-supply/hydraulics.js';
+
+/** Erzeugt ein synthetisches 20-m-Höhenprofil anhand einer Funktion elevationFn(distanceM). */
+function makeProfile(totalM, elevationFn, stepM = 20) {
+  const out = [];
+  for (let d = 0; d <= totalM; d += stepM) {
+    out.push({
+      lat: 49.54 + d * 0.000009,
+      lon: 11.337,
+      distanceM: d,
+      elevationM: elevationFn(d)
+    });
+  }
+  return out;
+}
+
+describe('hydraulics', () => {
+  it('trifft Feuerwehr-Richtwerte für B-Schlauch-Reibungsverlust', () => {
+    expect(frictionLossPer100mBar(400)).toBeCloseTo(0.3, 2);
+    expect(frictionLossPer100mBar(600)).toBeCloseTo(0.675, 3);
+    expect(frictionLossPer100mBar(800)).toBeCloseTo(1.2, 2);
+    expect(frictionLossPer100mBar(1200)).toBeCloseTo(2.7, 2);
+  });
+
+  it('Ebene 200 m @ 800 l/min: 1 Pumpe (kein Verstärker), 10 B-Schläuche, ~5,6 bar Zieldruck', () => {
+    const res = calculateWaterSupply(makeProfile(200, () => 380), { flowLpm: 800, lines: 1 });
+    expect(res.stats.pumpCount).toBe(1);
+    expect(res.stats.boosterCount).toBe(0);
+    expect(res.stats.hosesExact).toBe(10);
+    expect(res.stats.hosesWithReserve).toBe(11);
+    expect(res.stats.endPressureBar).toBeCloseTo(5.6, 1);
+    expect(res.warnings).toHaveLength(0);
+  });
+
+  it('Ebene 500 m @ 800 l/min: plant 1 Verstärkerpumpe für >= 5 bar Zieldruck', () => {
+    const res = calculateWaterSupply(makeProfile(500, () => 380), { flowLpm: 800, lines: 1 });
+    expect(res.stats.pumpCount).toBe(2);
+    expect(res.stats.boosterCount).toBe(1);
+    expect(res.stats.endPressureBar).toBeGreaterThanOrEqual(5.0);
+    expect(res.pumps[1].inletBar).toBeGreaterThanOrEqual(1.5);
+  });
+
+  it('erkennt eine Zwischenkuppe (+60 Hm in der Mitte bei gleicher Start-/Zielhöhe) und setzt Verstärkerpumpe', () => {
+    // Start 350 m, Kuppe 410 m bei 300 m, Ziel wieder 350 m bei 600 m
+    const profile = makeProfile(600, (d) => (d <= 300 ? 350 + (d / 300) * 60 : 410 - ((d - 300) / 300) * 60));
+    const res = calculateWaterSupply(profile, { flowLpm: 800, lines: 1 });
+
+    expect(res.stats.netElevationChangeM).toBe(0);
+    expect(res.stats.maxElevationM).toBe(410);
+    expect(res.stats.maxElevationAtM).toBe(300);
+    // Auf 300 m + 60 Hm fallen 3.6 + 6.0 = 9.6 bar an → ohne Verstärkerpumpe vor der Kuppe nicht machbar
+    expect(res.stats.boosterCount).toBeGreaterThanOrEqual(1);
+    expect(res.pumps[1].distanceM).toBeLessThan(300);
+  });
+
+  it('warnt bei starkem Gefälle vor Überdruck (> 12 bar)', () => {
+    // 400 m mit -60 Hm Gefälle bei 400 l/min → Druck steigt von 8 bar um ~4,8 bar auf ~12,8 bar
+    const profile = makeProfile(400, (d) => 450 - (d / 400) * 60);
+    const res = calculateWaterSupply(profile, { flowLpm: 400, lines: 1 });
+
+    expect(res.stats.maxPressureBar).toBeGreaterThan(12);
+    expect(res.warnings.some((w) => w.type === 'overpressure')).toBe(true);
+  });
+
+  it('Doppel-B spart bei 1.200 l/min über 1.000 m deutlich Pumpen ein und warnt bei Einfach-B', () => {
+    const profile = makeProfile(1000, () => 380);
+    const single = calculateWaterSupply(profile, { flowLpm: 1200, lines: 1 });
+    const doubleB = calculateWaterSupply(profile, { flowLpm: 1200, lines: 2 });
+
+    expect(single.warnings.some((w) => w.type === 'double_b_recommended')).toBe(true);
+    expect(doubleB.stats.pumpCount).toBeLessThan(single.stats.pumpCount);
+    expect(doubleB.stats.hosesExact).toBe(single.stats.hosesExact * 2);
+    expect(doubleB.stats.endPressureBar).toBeGreaterThanOrEqual(5.0);
+  });
+});
