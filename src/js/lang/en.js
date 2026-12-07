@@ -303,6 +303,7 @@ export const strings = {
     photos_report: "Report a problem",
     photos_report_subject: "Photo",
     photos_map_hint: "The arrow on the map shows where the photo was taken and the viewing direction.",
+    photos_bearing: "Viewing direction {deg}° (0° = north)",
     photos_map_hint_position: "The dot on the map shows where the photo was taken.",
     photos_keyboard_hint: "Photos nearby available: press F to open them.",
     photos_beta_label: "Beta: object photos are still being tested. Open help (new tab)",

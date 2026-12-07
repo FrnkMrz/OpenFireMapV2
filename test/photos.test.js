@@ -11,6 +11,8 @@ import {
     isPhotosOn,
     decorateMarkerTooltip,
     parsePhotoLink,
+    normalizeBearing,
+    bearingCompassSvg,
     _testing
 } from '../src/js/photos/photos.js';
 import { PhotoReader } from '../src/js/photos/vendor/reader/index.js';
@@ -182,5 +184,19 @@ describe('parsePhotoLink', () => {
         for (const bad of ['', '?photo=', '?photo=auto.0123456789abcdef', '?photo=fire_hydrant.0123', '?photo=fire_hydrant.0123456789ABCDEF', '?photo=fire_hydrant.0123456789abcdef0', null]) {
             expect(parsePhotoLink(bad)).toBeNull();
         }
+    });
+});
+
+describe('Kompass', () => {
+    it('normalisiert die Blickrichtung auf 0–359 Grad', () => {
+        expect(normalizeBearing(248.9)).toBe(249);
+        expect(normalizeBearing(359.6)).toBe(0);
+        expect(normalizeBearing(-90)).toBe(270);
+        for (const bad of [null, undefined, NaN, '90']) expect(normalizeBearing(bad)).toBeNull();
+    });
+    it('dreht den Blickkegel per SVG-Attribut und lässt nur Hex-Farben zu', () => {
+        expect(bearingCompassSvg(249)).toContain('rotate(249 24 24)');
+        expect(bearingCompassSvg(90, 'red" onload="x')).not.toContain('onload');
+        expect(bearingCompassSvg(90)).not.toContain('style=');
     });
 });

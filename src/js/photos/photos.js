@@ -207,6 +207,29 @@ export async function openPhotoDialogFor(marker) {
 
 // --- Formatierung (rein, getestet) ---------------------------------------------------------
 
+/** Blickrichtung auf ganze Grad 0–359, sonst null. */
+export function normalizeBearing(deg) {
+    if (typeof deg !== 'number' || !Number.isFinite(deg)) return null;
+    return ((Math.round(deg) % 360) + 360) % 360;
+}
+
+/**
+ * Kleiner Kompass als SVG: Ring mit N oben, Blickkegel in Blickrichtung (0° = Norden, im Uhrzeigersinn).
+ * Nur Zahlen und eine geprüfte Farbe gehen ein (kein Nutzertext), gedreht per SVG-Attribut (kein style, CSP).
+ */
+export function bearingCompassSvg(deg, color = '#2563eb') {
+    const d = normalizeBearing(deg) ?? 0;
+    const c = /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#2563eb';
+    return `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">`
+        + `<circle cx="24" cy="24" r="21" fill="none" stroke="#fff" stroke-opacity="0.85" stroke-width="1.5"/>`
+        + `<path d="M24 3v4M45 24h-4M24 45v-4M3 24h4" stroke="#fff" stroke-opacity="0.6" stroke-width="1.5"/>`
+        + `<text x="24" y="15" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">N</text>`
+        + `<g transform="rotate(${d} 24 24)">`
+        + `<path d="M24 24 L16 6 A20 20 0 0 1 32 6 Z" fill="${c}" fill-opacity="0.55"/>`
+        + `<path d="M24 24 L24 5" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>`
+        + `</g><circle cx="24" cy="24" r="2.5" fill="#fff"/></svg>`;
+}
+
 export function escapeHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -318,6 +341,21 @@ function renderDetail(i) {
     img.decoding = 'async';
     img.referrerPolicy = 'no-referrer';
 
+    // Bild mit Kompass (Blickrichtung) unten rechts, wenn das Foto eine Richtung kennt
+    const frame = el('div', 'relative');
+    frame.append(img);
+    const deg = normalizeBearing(p.photoBearingDeg);
+    if (deg !== null) {
+        const compass = el('div', 'absolute bottom-2 right-2 flex flex-col items-center rounded-xl bg-slate-900/80 px-1.5 pt-1.5 pb-1 text-white pointer-events-none');
+        const label = fill(t('photos_bearing'), { deg });
+        compass.setAttribute('role', 'img');
+        compass.setAttribute('aria-label', label);
+        compass.title = label;
+        compass.innerHTML = bearingCompassSvg(deg, Config.photos.positionColor);
+        compass.append(el('span', 'text-[11px] font-bold leading-tight tabular-nums', `${deg}°`));
+        frame.append(compass);
+    }
+
     const links = el('div', 'mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs');
     const orig = el('a', 'text-blue-300 hover:text-white underline', t('photos_open_original'));
     orig.href = p.imageUrl;
@@ -338,7 +376,7 @@ function renderDetail(i) {
     const hint = el('p', 'mt-2 text-xs text-slate-400', t(p.photoBearingDeg === null ? 'photos_map_hint_position' : 'photos_map_hint'));
     const meta = metaLines(p, lang);
     meta.classList.add('mt-2');
-    body.append(back, img, meta, links, hint);
+    body.append(back, frame, meta, links, hint);
     back.focus();
     showPhotoPosition(p);
 }

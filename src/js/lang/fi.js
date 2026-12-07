@@ -232,6 +232,7 @@ export const strings = {
     photos_report: "Ilmoita ongelmasta",
     photos_report_subject: "Kuva",
     photos_map_hint: "Kartan nuoli näyttää kuvauspaikan ja -suunnan.",
+    photos_bearing: "Kuvaussuunta {deg}° (0° = pohjoinen)",
     photos_map_hint_position: "Kartan piste näyttää kuvauspaikan.",
     photos_keyboard_hint: "Kuvia lähellä: avaa ne painamalla F.",
     photos_beta_label: "Beta: kohdekuvia testataan vielä. Avaa ohje (uusi välilehti)",

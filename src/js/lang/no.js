@@ -232,6 +232,7 @@ export const strings = {
     photos_report: "Meld fra om et problem",
     photos_report_subject: "Bilde",
     photos_map_hint: "Pilen på kartet viser fotostedet og retningen.",
+    photos_bearing: "Retning {deg}° (0° = nord)",
     photos_map_hint_position: "Punktet på kartet viser fotostedet.",
     photos_keyboard_hint: "Bilder i nærheten finnes: trykk F for å åpne dem.",
     photos_beta_label: "Beta: objektbilder testes fortsatt. Åpne hjelp (ny fane)",
