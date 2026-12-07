@@ -1,0 +1,459 @@
+/**
+ * ==========================================================================================
+ * DATEI: photos/photos.js
+ * ZWECK: Objektfotos (open-object-photos) an Hydranten, Defibrillatoren und Wachen anzeigen
+ * ==========================================================================================
+ * Ablauf:
+ *  1. Nutzereinstellung „Objektfotos“ im Ebenenmenü (Standard aus, Config.photos.storageKey).
+ *  2. Ist sie an, lädt die Karte ab Config.photos.minZoom die Liste der Verzeichnisse (Registry) und die
+ *     Manifeste der Verzeichnisse, deren Gebiet den Ausschnitt berührt. Die Manifeste nennen nur Zellen
+ *     (~100 m) mit Fotos, keine Bilder.
+ *  3. Öffnet der Tooltip eines Markers und meldet ein Manifest dort Fotos, lädt photos.js den Zellindex
+ *     (kleine JSON-Datei) und zeigt erst dann den Knopf „Fotos in der Nähe“, wenn wirklich ein Foto im
+ *     Umkreis liegt.
+ *  4. Erst der Knopf öffnet den Dialog; erst dann lädt der Browser Vorschaubilder, das große Bild erst
+ *     nach einem weiteren Tipp.
+ * Die Position des Markers verlässt nie den Browser: abgerufen werden nur feste Dateien der Verzeichnisse
+ * (ohne Cookies, ohne Referrer, siehe vendor/reader).
+ */
+import { PhotoReader } from './vendor/reader/index.js';
+import { Config } from '../config.js';
+import { State } from '../state.js';
+import { t, getLang } from '../i18n.js';
+import { readLocalPreference, writeLocalPreference } from '../local-preferences.js';
+import { showNotification, announceStatus, registerDialog } from '../ui.js';
+
+let reader = null;
+let registryFailedAt = 0;
+let manifestAbort = null;
+let photoLayer = null;
+let dialogPhotos = [];
+let dialogCtx = null;
+
+/** Notbremse: Ist die Funktion überhaupt eingeschaltet? */
+export function isPhotosAvailable() {
+    return Config.photos?.enabled === true;
+}
+
+/** Hat die Person Objektfotos eingeschaltet? */
+export function isPhotosOn() {
+    return isPhotosAvailable() && readLocalPreference(Config.photos.storageKey) === '1';
+}
+
+function getReader() {
+    if (!reader) reader = new PhotoReader({ registryUrl: Config.photos.registryUrl });
+    return reader;
+}
+
+/**
+ * Art des Objekts im Sinne von open-object-photos (null = keine Fotos für dieses Objekt).
+ * @param {{isStation?:boolean, isDefib?:boolean, tags?:object}} o
+ */
+export function photoKindFor({ isStation, isDefib, tags }) {
+    if (isStation) return 'fire_station';
+    if (isDefib) return 'defibrillator';
+    if (tags?.emergency === 'fire_hydrant') return 'fire_hydrant';
+    return null;
+}
+
+function radiusFor(kind) {
+    return Config.photos.radiusM?.[kind] ?? 30;
+}
+
+/** Ohne Netzabruf: Meldet ein geladenes Manifest Fotos dieser Art in der Nähe? */
+export function hasPhotosNear(ctx) {
+    if (!ctx?.kind || !reader || !isPhotosOn()) return false;
+    return reader.hasPhotosNear({ lat: ctx.lat, lon: ctx.lon, kind: ctx.kind, radiusM: radiusFor(ctx.kind) });
+}
+
+/** Fotos im Umkreis (lädt die Zellindizes, keine Bilder). */
+export function findPhotos(ctx, signal) {
+    return getReader().photosNear({
+        lat: ctx.lat,
+        lon: ctx.lon,
+        kind: ctx.kind,
+        radiusM: radiusFor(ctx.kind),
+        fetchRadiusM: Config.photos.fetchRadiusM,
+        signal
+    });
+}
+
+/**
+ * Lädt die Manifeste für den aktuellen Kartenausschnitt (ab minZoom, nur wenn eingeschaltet).
+ * Nach einem Fehler beim Laden der Registry frühestens nach registryRetryMs erneut.
+ */
+export async function loadPhotosForView() {
+    if (!isPhotosOn() || !State.map) return;
+    if (State.map.getZoom() < Config.photos.minZoom) return;
+    if (registryFailedAt && Date.now() - registryFailedAt < Config.photos.registryRetryMs) return;
+    manifestAbort?.abort();
+    const ctrl = new AbortController();
+    manifestAbort = ctrl;
+    const b = State.map.getBounds();
+    try {
+        await getReader().loadManifestsFor([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], ctrl.signal);
+        registryFailedAt = 0;
+    } catch (err) {
+        if (err?.name === 'AbortError') return;
+        registryFailedAt = Date.now();
+        console.warn('[Objektfotos] Verzeichnisliste nicht geladen:', err?.message ?? err);
+        return;
+    } finally {
+        if (manifestAbort === ctrl) manifestAbort = null;
+    }
+    // Ein schon offener Tooltip bekommt den Knopf nachträglich
+    if (State.openTooltipMarker) decorateMarkerTooltip(State.openTooltipMarker);
+}
+
+/** HTML des Knopfs im Tooltip (Klick per Delegation am Tooltip-Container). */
+export function photoButtonHtml(count) {
+    return `<div class="ofm-photo-row px-2 pb-2"><button type="button" data-ofm-photos="1"`
+        + ` class="w-full flex items-center justify-center gap-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-2 py-1.5 focus:outline-hidden focus:ring-2 focus:ring-blue-300">`
+        + `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.66-.9l.82-1.2A2 2 0 0110.07 4h3.86a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>`
+        + `<span>${escapeHtml(t('photos_near_button'))} (${Number(count) || 0})</span></button></div>`;
+}
+
+/**
+ * Ergänzt den offenen Tooltip eines Markers um den Knopf „Fotos in der Nähe“ (oder entfernt ihn).
+ * Der Marker trägt seinen Kontext in marker.__ofmPhotoCtx ({ lat, lon, kind, title, baseHtml }).
+ */
+export function decorateMarkerTooltip(marker) {
+    const ctx = marker?.__ofmPhotoCtx;
+    const tooltip = marker?.getTooltip?.();
+    if (!ctx || !tooltip) return;
+    const reset = () => {
+        ctx.photos = null;
+        if (tooltip.getContent() !== ctx.baseHtml) marker.setTooltipContent(ctx.baseHtml);
+    };
+    const token = {};
+    ctx.photoToken = token;
+    if (!hasPhotosNear(ctx)) {
+        reset();
+        return;
+    }
+    findPhotos(ctx)
+        .then((list) => {
+            if (ctx.photoToken !== token || !marker.isTooltipOpen?.()) return;
+            if (!list.length) {
+                reset();
+                return;
+            }
+            ctx.photos = list;
+            const html = ctx.baseHtml + photoButtonHtml(list.length);
+            // Gleichen Inhalt nicht neu setzen: das ersetzte den Knopf, ein laufender Klick ginge ins Leere
+            if (tooltip.getContent() !== html) marker.setTooltipContent(html);
+            bindTooltipButton(marker);
+            if (State.keyboardTooltipMarker === marker) announceStatus(t('photos_keyboard_hint'));
+        })
+        .catch((err) => console.warn('[Objektfotos] Zellindex nicht geladen:', err?.message ?? err));
+}
+
+function bindTooltipButton(marker) {
+    const node = marker.getTooltip()?.getElement?.();
+    if (!node || node.__ofmPhotoBound) return;
+    node.__ofmPhotoBound = true;
+    // Leaflet schließt den Tooltip, wenn der Marker den Fokus verliert (per Tastatur oder Tipp geöffnet), und
+    // setzt beim Drücken auf die Karte den Fokus auf die Karte. Beides nähme dem Marker den Fokus, der Knopf
+    // verschwände vor dem Klick: Drücken am Knopf nicht an die Karte weitergeben und keinen Fokuswechsel zulassen.
+    for (const type of ['pointerdown', 'mousedown', 'touchstart']) {
+        node.addEventListener(type, (e) => {
+            if (!e.target?.closest?.('[data-ofm-photos]')) return;
+            e.stopPropagation();
+            if (type === 'mousedown') e.preventDefault();
+        }, { passive: type !== 'mousedown' });
+    }
+    node.addEventListener('click', (e) => {
+        const btn = e.target?.closest?.('[data-ofm-photos]');
+        if (!btn) return;
+        // Nicht an die Karte weitergeben (Klick auf die Karte räumt Linie und Radius ab)
+        e.stopPropagation();
+        e.preventDefault();
+        openPhotoDialogFor(marker);
+    });
+}
+
+/**
+ * Hinweis für die Ansage der Marker-Details per Tastatur ('' ohne Fotos). Leaflet öffnet den Tooltip schon beim
+ * Fokussieren, der Knopf steht dann meist schon da; sonst sagt decorateMarkerTooltip() den Hinweis selbst an.
+ */
+export function photoKeyboardHint(marker) {
+    return isPhotosOn() && marker?.__ofmPhotoCtx?.photos?.length ? t('photos_keyboard_hint') : '';
+}
+
+/** Öffnet den Dialog für einen Marker (Knopf im Tooltip oder Taste F am Marker). */
+export async function openPhotoDialogFor(marker) {
+    const ctx = marker?.__ofmPhotoCtx;
+    if (!ctx?.kind || !isPhotosOn()) return false;
+    let list = ctx.photos;
+    if (!list) {
+        if (!hasPhotosNear(ctx)) return false;
+        try {
+            list = await findPhotos(ctx);
+        } catch {
+            list = [];
+        }
+        if (!list.length) return false;
+    }
+    // Fokus auf den Marker, dann Tooltip zu: registerDialog merkt sich den Marker als Auslöser (der Knopf im
+    // Tooltip verschwindet), und der Tooltip verdeckt den Aufnahmeort auf der Karte nicht
+    marker.getElement?.()?.focus?.({ preventScroll: true });
+    marker.closeTooltip?.();
+    openPhotoDialog(ctx, list);
+    return true;
+}
+
+// --- Formatierung (rein, getestet) ---------------------------------------------------------
+
+export function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/** "2026-12-06" → lokales Datum; anderes bleibt wie es ist, fehlend = ''. */
+export function formatPhotoDate(date, lang = 'de') {
+    if (typeof date !== 'string' || !date) return '';
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+    if (!m) return date;
+    try {
+        return new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])));
+    } catch {
+        return date;
+    }
+}
+
+/** Kontakt aus dem Manifest → sicherer Link (mailto oder https), sonst null. */
+export function contactHref(contact, photoId) {
+    if (typeof contact !== 'string') return null;
+    const c = contact.trim();
+    if (/^https:\/\/[^\s"'<>]+$/.test(c)) return c;
+    if (/^[^\s@"'<>?]+@[^\s@"'<>?]+\.[a-z]{2,}$/i.test(c)) {
+        return `mailto:${c}?subject=${encodeURIComponent(`${t('photos_report_subject')} ${photoId}`)}`;
+    }
+    return null;
+}
+
+function fill(text, vars) {
+    return Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), text);
+}
+
+// --- Dialog ---------------------------------------------------------------------------------
+
+function el(tag, className, text) {
+    const n = document.createElement(tag);
+    if (className) n.className = className;
+    if (text !== undefined) n.textContent = text;
+    return n;
+}
+
+function metaLines(p, lang) {
+    const box = el('div', 'text-xs text-slate-300 space-y-0.5');
+    const parts = [fill(t('photos_distance'), { m: Math.round(p.distanceM) })];
+    const date = formatPhotoDate(p.date, lang);
+    if (date) parts.push(fill(t('photos_date'), { date }));
+    box.append(el('div', '', parts.join(' · ')));
+
+    const credit = el('div', 'text-slate-400');
+    credit.append(document.createTextNode(`${p.publisher} · `));
+    if (p.licenseUrl) {
+        const a = el('a', 'underline hover:text-white', p.license);
+        a.href = p.licenseUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        credit.append(a);
+    } else {
+        credit.append(document.createTextNode(p.license));
+    }
+    box.append(credit);
+    return box;
+}
+
+function renderList() {
+    const body = document.getElementById('photo-body');
+    if (!body) return;
+    clearPhotoPosition();
+    body.replaceChildren();
+    const lang = getLang();
+    const grid = el('ul', 'grid grid-cols-2 gap-3');
+    dialogPhotos.forEach((p, i) => {
+        const li = el('li', 'flex flex-col gap-1');
+        const btn = el('button', 'block w-full aspect-4/3 overflow-hidden rounded-xl bg-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500');
+        btn.type = 'button';
+        btn.dataset.photoIndex = String(i);
+        btn.setAttribute('aria-label', fill(t('photos_show_photo'), { n: i + 1, total: dialogPhotos.length, m: Math.round(p.distanceM) }));
+        const img = el('img', 'w-full h-full object-cover');
+        img.src = p.thumbUrl;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.referrerPolicy = 'no-referrer';
+        btn.append(img);
+        btn.addEventListener('click', () => renderDetail(i));
+        li.append(btn, metaLines(p, lang));
+        grid.append(li);
+    });
+    body.append(grid);
+}
+
+function renderDetail(i) {
+    const p = dialogPhotos[i];
+    const body = document.getElementById('photo-body');
+    if (!p || !body) return;
+    const lang = getLang();
+    body.replaceChildren();
+
+    const back = el('button', 'mb-3 text-sm text-blue-300 hover:text-white underline focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-sm', t('photos_back'));
+    back.type = 'button';
+    back.addEventListener('click', () => {
+        renderList();
+        body.querySelector(`[data-photo-index="${i}"]`)?.focus();
+    });
+
+    const img = el('img', 'w-full h-auto rounded-xl bg-slate-800');
+    img.src = p.imageUrl;
+    img.alt = fill(t('photos_photo_alt'), { title: dialogCtx?.title ?? '', m: Math.round(p.distanceM) });
+    img.width = p.width;
+    img.height = p.height;
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+
+    const links = el('div', 'mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs');
+    const orig = el('a', 'text-blue-300 hover:text-white underline', t('photos_open_original'));
+    orig.href = p.imageUrl;
+    orig.target = '_blank';
+    orig.rel = 'noopener noreferrer';
+    links.append(orig);
+    const href = contactHref(p.contact, p.id);
+    if (href) {
+        const report = el('a', 'text-blue-300 hover:text-white underline', t('photos_report'));
+        report.href = href;
+        if (href.startsWith('https://')) {
+            report.target = '_blank';
+            report.rel = 'noopener noreferrer';
+        }
+        links.append(report);
+    }
+
+    const hint = el('p', 'mt-2 text-xs text-slate-400', t(p.photoBearingDeg === null ? 'photos_map_hint_position' : 'photos_map_hint'));
+    const meta = metaLines(p, lang);
+    meta.classList.add('mt-2');
+    body.append(back, img, meta, links, hint);
+    back.focus();
+    showPhotoPosition(p);
+}
+
+/** Aufnahmeort auf der Karte: Punkt, bei bekannter Blickrichtung ein Pfeil, gestrichelte Linie zum Objekt. */
+function showPhotoPosition(p) {
+    clearPhotoPosition();
+    if (!State.map || !window.L || !dialogCtx) return;
+    const L = window.L;
+    photoLayer = L.layerGroup().addTo(State.map);
+    L.polyline([[dialogCtx.lat, dialogCtx.lon], [p.lat, p.lon]], {
+        color: Config.photos.positionColor, weight: 2, dashArray: '4 4', interactive: false
+    }).addTo(photoLayer);
+    const fillColor = escapeHtml(Config.photos.positionColor);
+    const arrow = p.photoBearingDeg === null
+        ? `<circle cx="14" cy="14" r="6" fill="${fillColor}" stroke="#fff" stroke-width="2"/>`
+        : `<g transform="rotate(${Number(p.photoBearingDeg)} 14 14)"><path d="M14 2 L21 20 L14 16 L7 20 Z" fill="${fillColor}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g>`;
+    L.marker([p.lat, p.lon], {
+        icon: L.divIcon({ className: 'ofm-photo-position', html: `<svg aria-hidden="true" width="36" height="36" viewBox="0 0 28 28">${arrow}</svg>`, iconSize: [36, 36], iconAnchor: [18, 18] }),
+        interactive: false,
+        keyboard: false
+    }).addTo(photoLayer);
+    keepVisibleBesideDialog([p.lat, p.lon]);
+}
+
+/** Verschiebt die Karte so, dass der Punkt sichtbar ist und nicht hinter dem Dialog (unten links) liegt. */
+function keepVisibleBesideDialog(latlng) {
+    const pad = Config.photos.panPaddingPx;
+    const mapRect = State.map.getContainer().getBoundingClientRect();
+    const dialogRect = document.getElementById('photo-modal')?.getBoundingClientRect();
+    let bottom = pad;
+    if (dialogRect && dialogRect.height) {
+        const below = mapRect.bottom - dialogRect.top + pad;
+        // Nur wenn über dem Dialog noch Platz bleibt (hoher Dialog auf kleinen Bildschirmen: dann nur den Rand)
+        if (mapRect.height - below > 3 * pad) bottom = below;
+    }
+    State.map.panInside(latlng, { paddingTopLeft: [pad, pad], paddingBottomRight: [pad, bottom] });
+}
+
+function clearPhotoPosition() {
+    if (photoLayer) {
+        photoLayer.remove();
+        photoLayer = null;
+    }
+}
+
+export function openPhotoDialog(ctx, list) {
+    const modal = document.getElementById('photo-modal');
+    if (!modal) return;
+    dialogCtx = ctx;
+    dialogPhotos = list;
+    const sub = document.getElementById('photo-subtitle');
+    if (sub) sub.textContent = `${ctx.title ?? ''} · ${fill(t('photos_count'), { n: list.length })}`;
+    renderList();
+    modal.classList.remove('hidden');
+}
+
+export function closePhotoDialog() {
+    const modal = document.getElementById('photo-modal');
+    clearPhotoPosition();
+    if (modal && !modal.classList.contains('hidden')) {
+        modal.classList.add('hidden');
+        document.getElementById('photo-body')?.replaceChildren();
+    }
+    dialogPhotos = [];
+    dialogCtx = null;
+}
+
+// --- Einstellung ------------------------------------------------------------------------------
+
+function syncToggle() {
+    const btn = document.getElementById('btn-photos');
+    if (!btn) return;
+    const on = isPhotosOn();
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.classList.toggle('active', on);
+}
+
+function setPhotosOn(on) {
+    writeLocalPreference(Config.photos.storageKey, on ? '1' : '0');
+    syncToggle();
+    if (on) {
+        showNotification(fill(t('photos_enabled_notice'), { z: Config.photos.minZoom }), 6000, 'info');
+        loadPhotosForView();
+    } else {
+        manifestAbort?.abort();
+        closePhotoDialog();
+        showNotification(t('photos_disabled_notice'), 2500, 'info');
+    }
+    if (State.openTooltipMarker) decorateMarkerTooltip(State.openTooltipMarker);
+}
+
+/** Startet die Objektfotos (nach initMapLogic). Bei Config.photos.enabled = false bleibt alles aus. */
+export function initPhotos() {
+    if (!isPhotosAvailable() || !State.map) return;
+    const setting = document.getElementById('photos-setting');
+    if (setting) setting.hidden = false;
+    syncToggle();
+    document.getElementById('btn-photos')?.addEventListener('click', () => setPhotosOn(!isPhotosOn()));
+    document.getElementById('photo-close-btn')?.addEventListener('click', closePhotoDialog);
+    registerDialog('#photo-modal', {
+        keepActive: ['#map'], // Karte bleibt bedienbar: Aufnahmeort ansehen
+        close: closePhotoDialog
+    });
+    State.map.on('moveend', loadPhotosForView);
+    loadPhotosForView();
+}
+
+export const _testing = {
+    reset() {
+        reader = null;
+        registryFailedAt = 0;
+        manifestAbort = null;
+        dialogPhotos = [];
+        dialogCtx = null;
+        photoLayer = null;
+    },
+    setReader(r) {
+        reader = r;
+    }
+};

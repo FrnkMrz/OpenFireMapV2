@@ -21,9 +21,9 @@
         object-src 'none';
         script-src 'self';
         style-src 'self' 'unsafe-inline';
-        img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de;
+        img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de https://*.github.io;
         worker-src 'self';
-        connect-src 'self' https://pipeline.openfiremap.org https://raster-pilot.openfiremap.org http://localhost:* ws://localhost:* https://*.overpass-api.de https://overpass-api.de https://overpass.kumi.systems https://nominatim.openstreetmap.org;
+        connect-src 'self' https://pipeline.openfiremap.org https://raster-pilot.openfiremap.org http://localhost:* ws://localhost:* https://*.overpass-api.de https://overpass-api.de https://overpass.kumi.systems https://nominatim.openstreetmap.org https://*.github.io;
     ">
 
     <!-- Preconnect für Cloudflare R2 Pipeline (DNS- & TLS-Handshake vorziehen) -->
@@ -410,6 +410,17 @@
                     <span data-i18n="layer_bayern_dop">Bayern Luftbild</span>
                 </button>
             </div>
+            <!-- Objektfotos (open-object-photos): Nutzereinstellung, Standard aus; photos.js blendet den Bereich ein (Config.photos.enabled) -->
+            <div id="photos-setting" hidden class="border-t border-white/10 mt-3 pt-3">
+                <button id="btn-photos" type="button" aria-pressed="false"
+                    class="photos-toggle w-full text-left px-3 py-2 rounded-xl text-sm transition-all hover:bg-white/5 flex items-center gap-2">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.66-.9l.82-1.2A2 2 0 0110.07 4h3.86a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span data-i18n="photos_toggle">Objektfotos</span>
+                </button>
+            </div>
         </div>
 
         <div id="export-menu" role="dialog" aria-labelledby="export-title" aria-modal="true" tabindex="-1"
@@ -566,6 +577,22 @@
                     Erstellen
                 </button>
             </div>
+        </div>
+
+        <!-- Objektfotos in der Nähe eines Markers (photos.js füllt den Inhalt) -->
+        <div id="photo-modal" role="dialog" aria-modal="true" aria-labelledby="photo-title" tabindex="-1"
+            class="hidden absolute bottom-20 left-5 z-2000 w-[22rem] max-w-[calc(100vw-2.5rem)] glass-panel rounded-3xl p-5 text-slate-300 shadow-2xl border border-white/10 max-h-[75vh] flex flex-col">
+            <div class="flex justify-between items-center mb-3 border-b border-white/10 pb-3 shrink-0">
+                <h2 id="photo-title" class="text-lg font-bold text-white" data-i18n="photos_title">Fotos in der Nähe</h2>
+                <button id="photo-close-btn" type="button" data-i18n-aria-label="menu_close" aria-label="Schließen"
+                    class="text-slate-400 hover:text-white transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:text-white rounded-lg p-1">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <p id="photo-subtitle" class="text-xs text-slate-400 mb-3 shrink-0"></p>
+            <div id="photo-body" class="overflow-y-auto min-h-0 pr-1"></div>
         </div>
 
         <div id="legal-modal" role="dialog" aria-modal="true" aria-labelledby="legal-title" tabindex="-1"
