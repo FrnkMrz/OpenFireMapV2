@@ -12,8 +12,9 @@ export const CELL_ZOOM = 18;
 /**
  * Erlaubte Arten. Der Ordnername im Quellverzeichnis entspricht der Art.
  * suction_point (Ansaugpunkt, OSM emergency=suction_point) seit 07.12.2026; ältere Reader übergehen unbekannte Arten.
+ * water_tank (Zisterne bzw. Löschwasserbehälter, OSM emergency=water_tank) seit 07.12.2026.
  */
-export const KINDS = Object.freeze(['fire_hydrant', 'suction_point', 'defibrillator', 'fire_station']);
+export const KINDS = Object.freeze(['fire_hydrant', 'suction_point', 'water_tank', 'defibrillator', 'fire_station']);
 
 /** Standard-Suchradius für Treffer (Meter). */
 export const DEFAULT_MATCH_RADIUS_M = 30;
@@ -41,4 +42,4 @@ export const THUMB_LONG_EDGE_PX = 480;
  */
 export const MAX_PHOTOS_SHOWN = 6;
 
-export const MAX_PHOTOS_PER_OBJECT = Object.freeze({ fire_hydrant: 3, suction_point: 3, defibrillator: 3, fire_station: 5 });
+export const MAX_PHOTOS_PER_OBJECT = Object.freeze({ fire_hydrant: 3, suction_point: 3, water_tank: 3, defibrillator: 3, fire_station: 5 });

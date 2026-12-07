@@ -1,6 +1,6 @@
 ---
 title: Object photos (beta)
-description: Object photos in OpenFireMap: photos of hydrants, suction points, defibrillators and fire stations published by a fire brigade. Still being tested, so far only in Rollhofen.
+description: Object photos in OpenFireMap: photos of hydrants, suction points, water tanks, defibrillators and fire stations published by a fire brigade. Still being tested, so far only in Rollhofen.
 eyebrow: Beta
 lead: A photo shows where the hydrant is, even when snow, leaves or a parked car hide it. The feature is new, still buggy and not finished.
 order: 12
@@ -12,7 +12,7 @@ Object photos are a beta feature. It is still quite buggy and not finished. So f
 
 ## What you see {#was}
 
-With the switch on, hydrants, suction points, defibrillators and fire stations show the button **“Photos nearby”** in their info window where photos exist. Clicking or tapping it opens the photos with date and fire brigade, **newest first, at most 6**. If several fire brigades photographed the same object, their photos appear together in the list; each names its fire brigade and its contact (“Report a problem”).
+With the switch on, hydrants, suction points, water tanks (cisterns), defibrillators and fire stations show the button **“Photos nearby”** in their info window where photos exist. Clicking or tapping it opens the photos with date and fire brigade, **newest first, at most 6**. If several fire brigades photographed the same object, their photos appear together in the list; each names its fire brigade and its contact (“Report a problem”).
 
 Tapping a photo shows it large. A blue arrow on the map then shows where the photo was taken and which way the camera was pointing. A line connects that spot with the object.
 

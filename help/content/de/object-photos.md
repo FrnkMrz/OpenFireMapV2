@@ -1,6 +1,6 @@
 ---
 title: Objektfotos (Beta)
-description: Objektfotos in OpenFireMap: Fotos von Hydranten, Ansaugpunkten, Defibrillatoren und Feuerwachen, die eine Feuerwehr veröffentlicht. Noch im Test, bisher nur in Rollhofen.
+description: Objektfotos in OpenFireMap: Fotos von Hydranten, Ansaugpunkten, Zisternen, Defibrillatoren und Feuerwachen, die eine Feuerwehr veröffentlicht. Noch im Test, bisher nur in Rollhofen.
 eyebrow: Beta
 lead: Ein Foto zeigt, wo der Hydrant steht, auch wenn Schnee, Laub oder ein parkendes Auto ihn verdecken. Die Funktion ist neu, noch fehlerhaft und nicht fertig.
 order: 12
@@ -13,7 +13,7 @@ Objektfotos sind eine Beta-Funktion. Sie ist noch ziemlich fehlerhaft und nicht 
 
 ## Was du siehst {#was}
 
-Ist der Schalter an, zeigen Hydranten, Ansaugpunkte, Defibrillatoren und Feuerwachen in ihrem Infofenster den Knopf **„Fotos in der Nähe“**, wenn es dort Fotos gibt. Ein Klick oder Tipp darauf öffnet die Fotos mit Aufnahmedatum und Feuerwehr, **die neuesten zuerst, höchstens 6**. Haben mehrere Feuerwehren dasselbe Objekt fotografiert, stehen ihre Fotos zusammen in der Liste; jedes nennt seine Feuerwehr und deren Kontakt („Problem melden“).
+Ist der Schalter an, zeigen Hydranten, Ansaugpunkte, Zisternen (Löschwasserbehälter), Defibrillatoren und Feuerwachen in ihrem Infofenster den Knopf **„Fotos in der Nähe“**, wenn es dort Fotos gibt. Ein Klick oder Tipp darauf öffnet die Fotos mit Aufnahmedatum und Feuerwehr, **die neuesten zuerst, höchstens 6**. Haben mehrere Feuerwehren dasselbe Objekt fotografiert, stehen ihre Fotos zusammen in der Liste; jedes nennt seine Feuerwehr und deren Kontakt („Problem melden“).
 
 Ein Tipp auf ein Foto zeigt es groß. Dann zeigt ein blauer Pfeil auf der Karte, wo das Foto aufgenommen wurde und in welche Richtung die Kamera zeigte. Eine Linie verbindet den Aufnahmeort mit dem Objekt.
 

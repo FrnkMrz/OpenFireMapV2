@@ -66,12 +66,15 @@ beforeEach(() => {
 });
 
 describe('photoKindFor', () => {
-    it('ordnet Wache, Defibrillator, Hydrant und Ansaugpunkt zu, sonst null', () => {
+    it('ordnet Wache, Defibrillator, Hydrant, Ansaugpunkt und Zisterne zu, sonst null', () => {
         expect(photoKindFor({ isStation: true, tags: {} })).toBe('fire_station');
         expect(photoKindFor({ isDefib: true, tags: {} })).toBe('defibrillator');
         expect(photoKindFor({ tags: { emergency: 'fire_hydrant' } })).toBe('fire_hydrant');
         expect(photoKindFor({ tags: { emergency: 'suction_point' } })).toBe('suction_point');
-        expect(photoKindFor({ tags: { emergency: 'water_tank' } })).toBeNull();
+        expect(photoKindFor({ tags: { emergency: 'water_tank' } })).toBe('water_tank');
+        expect(photoKindFor({ tags: { emergency: 'water_tank', man_made: 'storage_tank' } })).toBe('water_tank');
+        expect(photoKindFor({ tags: { emergency: 'fire_water_pond' } })).toBeNull();
+        expect(photoKindFor({ tags: { emergency: 'cistern' } })).toBeNull();
     });
 });
 
@@ -214,6 +217,7 @@ describe('parsePhotoLink', () => {
     it('liest Art und Foto-Kennung aus ?photo=, sonst null', () => {
         expect(parsePhotoLink('?photo=fire_hydrant.0123456789abcdef')).toEqual({ kind: 'fire_hydrant', id: '0123456789abcdef' });
         expect(parsePhotoLink('?x=1&photo=suction_point.aaaaaaaaaaaaaaaa')).toEqual({ kind: 'suction_point', id: 'aaaaaaaaaaaaaaaa' });
+        expect(parsePhotoLink('?photo=water_tank.bbbbbbbbbbbbbbbb')).toEqual({ kind: 'water_tank', id: 'bbbbbbbbbbbbbbbb' });
         for (const bad of ['', '?photo=', '?photo=auto.0123456789abcdef', '?photo=fire_hydrant.0123', '?photo=fire_hydrant.0123456789ABCDEF', '?photo=fire_hydrant.0123456789abcdef0', null]) {
             expect(parsePhotoLink(bad)).toBeNull();
         }

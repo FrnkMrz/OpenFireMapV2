@@ -287,7 +287,7 @@ export const strings = {
     overlay_contact_intro: 'Diese Seite zeigt eine Demo von OpenFireMap. Wenn Sie OpenFireMap nutzen möchten und Zugang oder Unterstützung benötigen, schreiben Sie mir gern:',
     overlay_contact_offer: 'Bei Bedarf kann ich OpenFireMap auch mit besonderen Vorgaben bereitstellen. Ich freue mich auf den Kontakt.',
     photos_toggle: "Objektfotos",
-    photos_enabled_notice: "Objektfotos an (Beta, bisher nur in Rollhofen): Ab Zoom {z} zeigen Hydranten, Ansaugpunkte, Defibrillatoren und Wachen „Fotos in der Nähe“, wenn eine Feuerwehr dort Fotos veröffentlicht hat. Die Fotos kommen von deren Verzeichnissen (GitHub Pages).",
+    photos_enabled_notice: "Objektfotos an (Beta, bisher nur in Rollhofen): Ab Zoom {z} zeigen Hydranten, Ansaugpunkte, Zisternen, Defibrillatoren und Wachen „Fotos in der Nähe“, wenn eine Feuerwehr dort Fotos veröffentlicht hat. Die Fotos kommen von deren Verzeichnissen (GitHub Pages).",
     photos_disabled_notice: "Objektfotos aus",
     photos_near_button: "Fotos in der Nähe",
     photos_title: "Fotos in der Nähe",

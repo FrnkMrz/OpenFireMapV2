@@ -135,7 +135,7 @@ export const Config = {
   },
 
   /**
-   * Objektfotos (open-object-photos, Beta): Fotos von Hydranten, Ansaugpunkten, Defibrillatoren und Wachen aus den Verzeichnissen der Wehren.
+   * Objektfotos (open-object-photos, Beta): Fotos von Hydranten, Ansaugpunkten, Zisternen, Defibrillatoren und Wachen aus den Verzeichnissen der Wehren.
    * - enabled: Notbremse (false = Schalter ausgeblendet, nichts wird geladen)
    * - registryUrl: Liste der Verzeichnisse; jedes Verzeichnis liegt auf GitHub Pages (CSP: https://*.github.io)
    * - storageKey: Nutzereinstellung „Objektfotos“ (Standard aus, '1' = an)
@@ -152,7 +152,7 @@ export const Config = {
     registryUrl: 'https://frnkmrz.github.io/open-object-photos/registry/publishers.json',
     storageKey: 'ofm_photos',
     minZoom: 15,
-    radiusM: { fire_hydrant: 30, suction_point: 30, defibrillator: 30, fire_station: 60 },
+    radiusM: { fire_hydrant: 30, suction_point: 30, water_tank: 30, defibrillator: 30, fire_station: 60 },
     fetchRadiusM: 100,
     registryRetryMs: 60 * 1000,
     refreshMs: 5 * 60 * 1000, // Verzeichnisstand (Manifeste, Zellindizes) höchstens so lange behalten, dann neu laden
