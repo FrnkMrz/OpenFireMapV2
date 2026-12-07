@@ -152,6 +152,7 @@ export function calculateWaterSupply(samples, options = {}) {
   // am frühestmöglichen Punkt nach der letzten Pumpe einplanen, von dem das Ziel mit >= targetEndBar erreicht wird.
   // Liegt diese neue Pumpe zu dicht an der vorherigen Verstärkerpumpe (< 100 m), balancieren wir den letzten
   // Abschnitt zwischen der vorletzten Pumpe und dem neuen End-Booster gleichmäßig aus.
+  let endPressureBoosterIdx = null;
   if (pressure < cfg.targetEndBar) {
     let bestEndBooster = null;
     for (let candidate = lastPumpIdx + 1; candidate < samples.length - 1; candidate++) {
@@ -161,6 +162,7 @@ export function calculateWaterSupply(samples, options = {}) {
       }
     }
     if (bestEndBooster !== null) {
+      endPressureBoosterIdx = bestEndBooster;
       const distGapM = samples[bestEndBooster].distanceM - samples[lastPumpIdx].distanceM;
       const minSpacingM = Math.max(100, cfg.hoseLengthM * 5);
       if (lastPumpIdx > 0 && distGapM < minSpacingM) {
@@ -296,7 +298,7 @@ export function calculateWaterSupply(samples, options = {}) {
         elevationM: round(curr.elevationM, 1),
         inletBar: round(inletBar, 1),
         outletBar: round(cfg.pumpOutBar, 1),
-        reason: inletBar < cfg.minInletBar + 1.0 ? 'Druckverlust ausgleichen' : 'Zieldruck am Ende sicherstellen'
+        reason: i === endPressureBoosterIdx ? 'Zieldruck am Ende sicherstellen' : 'Verstärkerpumpe (Druckverlust ausgleichen)'
       });
       prevPumpDistM = curr.distanceM;
       currentPressure = cfg.pumpOutBar;

@@ -415,35 +415,61 @@ export async function renderPlanToA4PngBlob(plan, { map } = {}) {
   ctx.fill();
   ctx.fillStyle = '#1e293b';
   ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
-  const cols = { p: M + 12, dist: M + 84, hose: M + 190, elev: M + 325, pres: M + 455, note: M + 650 };
-  ctx.fillText('Pumpe', cols.p, cursorY + 20);
+  const cols = { p: M + 12, dist: M + 80, hose: M + 178, elev: M + 360, pres: M + 485, note: M + 665 };
+  ctx.fillText('Punkt', cols.p, cursorY + 20);
   ctx.fillText('Strecke', cols.dist, cursorY + 20);
-  ctx.fillText('B-Schläuche', cols.hose, cursorY + 20);
+  ctx.fillText('B-Schläuche (Abschn. / ges.)', cols.hose, cursorY + 20);
   ctx.fillText('Höhe ü. NN', cols.elev, cursorY + 20);
   ctx.fillText('Druck (Ein → Aus)', cols.pres, cursorY + 20);
   ctx.fillText('Funktion / Hinweis', cols.note, cursorY + 20);
   cursorY += 32;
 
   ctx.font = '14px system-ui, -apple-system, sans-serif';
-  for (const [idx, p] of plan.pumps.slice(0, 9).entries()) {
+  const shownPumps = plan.pumps.slice(0, 8);
+  for (const [idx, p] of shownPumps.entries()) {
     if (idx % 2 === 1) {
       ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(M, cursorY, W, 27);
+      ctx.fillRect(M, cursorY, W, 26);
     }
     ctx.fillStyle = p.role === 'source' ? '#1d4ed8' : '#b91c1c';
     ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
-    ctx.fillText(p.label, cols.p, cursorY + 19);
+    ctx.fillText(p.label, cols.p, cursorY + 18);
 
     ctx.fillStyle = '#0f172a';
     ctx.font = '14px system-ui, -apple-system, sans-serif';
-    ctx.fillText(`${p.distanceM} m`, cols.dist, cursorY + 19);
-    ctx.fillText(p.role === 'source' ? '0 Stk.' : `${p.hosesFromStart} Stk. (+${p.hosesFromPrevious})`, cols.hose, cursorY + 19);
-    ctx.fillText(`${p.elevationM} m`, cols.elev, cursorY + 19);
-    ctx.fillText(p.role === 'source' ? `– → ${p.outletBar} bar` : `${p.inletBar} bar → ${p.outletBar} bar`, cols.pres, cursorY + 19);
+    ctx.fillText(`${p.distanceM} m`, cols.dist, cursorY + 18);
+    ctx.fillText(
+      p.role === 'source' ? '–' : `${p.hosesFromPrevious} Stk. (${p.hosesFromStart} ges.)`,
+      cols.hose,
+      cursorY + 18
+    );
+    ctx.fillText(`${p.elevationM} m`, cols.elev, cursorY + 18);
+    ctx.fillText(p.role === 'source' ? `– → ${p.outletBar} bar` : `${p.inletBar} bar → ${p.outletBar} bar`, cols.pres, cursorY + 18);
     ctx.fillStyle = '#475569';
-    ctx.fillText(p.role === 'source' ? 'Wasserentnahmestelle' : p.reason, cols.note, cursorY + 19);
-    cursorY += 27;
+    ctx.fillText(p.role === 'source' ? 'Wasserentnahmestelle' : p.reason, cols.note, cursorY + 18);
+    cursorY += 26;
   }
+
+  // Ziel-Zeile (letzter Abschnitt bis Einsatzstelle / Verteiler)
+  const lastPump = plan.pumps[plan.pumps.length - 1];
+  const lastSegDist = Math.max(0, s.totalDistanceM - lastPump.distanceM);
+  const lastSegHoses = Math.ceil(lastSegDist / a.hoseLengthM) * s.lines;
+  if (shownPumps.length % 2 === 1) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(M, cursorY, W, 26);
+  }
+  ctx.fillStyle = '#15803d';
+  ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+  ctx.fillText('Z', cols.p, cursorY + 18);
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '14px system-ui, -apple-system, sans-serif';
+  ctx.fillText(`${s.totalDistanceM} m`, cols.dist, cursorY + 18);
+  ctx.fillText(`${lastSegHoses} Stk. (${s.hosesExact} ges.)`, cols.hose, cursorY + 18);
+  ctx.fillText(`${s.endElevationM} m`, cols.elev, cursorY + 18);
+  ctx.fillText(`≈ ${s.endPressureBar} bar`, cols.pres, cursorY + 18);
+  ctx.fillStyle = '#475569';
+  ctx.fillText('Ziel / Verteiler', cols.note, cursorY + 18);
+  cursorY += 28;
 
   // Warnungen (falls vorhanden)
   if (plan.warnings.length) {
