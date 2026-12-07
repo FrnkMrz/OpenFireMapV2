@@ -16,7 +16,7 @@
  * Die Position des Markers verlässt nie den Browser: abgerufen werden nur feste Dateien der Verzeichnisse
  * (ohne Cookies, ohne Referrer, siehe vendor/reader).
  */
-import { PhotoReader } from './vendor/reader/index.js';
+import { MAX_PHOTOS_SHOWN, PhotoReader } from './vendor/reader/index.js';
 import { Config } from '../config.js';
 import { State } from '../state.js';
 import { t, getLang } from '../i18n.js';
@@ -102,14 +102,20 @@ export function hasPhotosNear(ctx) {
     return reader.hasPhotosNear({ lat: ctx.lat, lon: ctx.lon, kind: ctx.kind, radiusM: radiusFor(ctx.kind) });
 }
 
-/** Fotos im Umkreis (lädt die Zellindizes, keine Bilder). */
-export function findPhotos(ctx, signal) {
+/**
+ * Fotos im Umkreis (lädt die Zellindizes, keine Bilder), aus allen Verzeichnissen zusammen: neueste zuerst,
+ * höchstens MAX_PHOTOS_SHOWN (mehrere Wehren dürfen dasselbe Objekt fotografieren). all: ohne Grenze (Foto-Link
+ * auf ein bestimmtes, vielleicht älteres Foto).
+ */
+export function findPhotos(ctx, signal, { all = false } = {}) {
     return getReader().photosNear({
         lat: ctx.lat,
         lon: ctx.lon,
         kind: ctx.kind,
         radiusM: radiusFor(ctx.kind),
         fetchRadiusM: Config.photos.fetchRadiusM,
+        order: 'newest',
+        ...(all ? {} : { limit: MAX_PHOTOS_SHOWN }),
         signal
     });
 }
@@ -661,7 +667,7 @@ async function openLinkedPhoto({ kind, id }) {
     try {
         const b = State.map.getBounds();
         await getReader().loadManifestsFor([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
-        list = await findPhotos(ctx);
+        list = await findPhotos(ctx, undefined, { all: true });
     } catch (err) {
         console.warn('[Objektfotos] Foto-Link:', err?.message ?? err);
     }
