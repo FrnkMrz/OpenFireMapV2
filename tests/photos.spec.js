@@ -1,0 +1,123 @@
+import { test, expect } from './helpers/fixtures.mjs';
+import AxeBuilder from '@axe-core/playwright';
+import { cellKey, cellOf } from '../src/js/photos/vendor/core/geo.js';
+
+// Objektfotos: Schalter, Knopf im Tooltip, Dialog, Aufnahmeort, Tastatur.
+// Overpass liefert einen Hydranten in New York (außerhalb von DACHLiLu und Europa), die Registry und das
+// Fotoverzeichnis auf GitHub Pages werden nachgebildet (kein echter Abruf).
+
+const HYDRANT = { type: 'node', id: 101, lat: 40.7128, lon: -74.0060, tags: { emergency: 'fire_hydrant', name: 'Testhydrant' } };
+const PHOTO = { id: 'a1b2c3d4e5f60718', kind: 'fire_hydrant', lat: 40.71285, lon: -74.00602, w: 640, h: 480, date: '2026-12-06', bearing: 200 };
+const BASE = 'https://ff-test.github.io/fotos/';
+const CELL = cellKey(cellOf(PHOTO.lat, PHOTO.lon, 18));
+// 1×1-PNG für Vorschau und Bild
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
+async function openMap(page, { photosOn }) {
+    const requests = [];
+    await page.route('**/api/interpreter', (route) => route.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ elements: [HYDRANT] })
+    }));
+    await page.route('https://*.github.io/**', (route) => {
+        const url = route.request().url();
+        requests.push(url);
+        const json = (body) => route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+        if (url.endsWith('/registry/publishers.json')) {
+            return json({ format: 'open-object-photos-registry/1', publishers: [{ name: 'FF Test', url: BASE, bbox: [-74.1, 40.6, -73.9, 40.8] }] });
+        }
+        if (url === `${BASE}manifest.json`) {
+            return json({
+                format: 'open-object-photos/1', publisher: 'FF Test', contact: 'test@example.org', license: 'CC0-1.0',
+                licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/', zoom: 18,
+                bbox: [PHOTO.lon, PHOTO.lat, PHOTO.lon, PHOTO.lat], updated: '2026-12-07T00:00:00Z', cells: { [CELL]: { fire_hydrant: 1 } }
+            });
+        }
+        if (url === `${BASE}z18/${CELL}/index.json`) return json({ cell: CELL, photos: [PHOTO] });
+        if (/\.(webp|jpg)$/.test(url)) return route.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG });
+        return route.fulfill({ status: 404, body: '' });
+    });
+    if (photosOn) await page.addInitScript(() => localStorage.setItem('ofm_photos', '1'));
+    await page.goto('/?lang=de#18/40.7129/-74.0058/voyager');
+    await page.waitForFunction(() => window.State && window.State.map);
+    await expect(page.locator('.leaflet-marker-icon[aria-label="Hydrant: Testhydrant"]')).toHaveCount(1, { timeout: 7000 });
+    return requests;
+}
+
+test.describe('Objektfotos', () => {
+    test('standardmäßig aus: keine Abrufe bei GitHub Pages, kein Knopf', async ({ page }) => {
+        const requests = await openMap(page, { photosOn: false });
+        await expect(page.locator('#btn-photos')).toHaveAttribute('aria-pressed', 'false');
+        const marker = page.locator('.leaflet-marker-icon[aria-label="Hydrant: Testhydrant"]');
+        await marker.focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('.leaflet-tooltip').filter({ hasText: 'Testhydrant' })).toBeVisible();
+        await page.waitForTimeout(500);
+        await expect(page.locator('[data-ofm-photos]')).toHaveCount(0);
+        expect(requests).toEqual([]);
+    });
+
+    test('Knopf im Tooltip, Dialog mit Vorschau, Großansicht mit Aufnahmeort, Escape schließt', async ({ page }) => {
+        const requests = await openMap(page, { photosOn: true });
+        await expect(page.locator('#btn-photos')).toHaveAttribute('aria-pressed', 'true');
+        await expect.poll(() => requests.some((u) => u.endsWith('manifest.json'))).toBe(true);
+
+        const marker = page.locator('.leaflet-marker-icon[aria-label="Hydrant: Testhydrant"]');
+        await marker.focus();
+        await page.keyboard.press('Enter');
+        const button = page.locator('.leaflet-tooltip [data-ofm-photos]');
+        await expect(button).toContainText('Fotos in der Nähe (1)');
+        await expect(page.locator('#notification-live-status')).toContainText('Taste F');
+        // Bis hierher keine Bilder, nur JSON
+        expect(requests.filter((u) => !u.endsWith('.json'))).toEqual([]);
+
+        await button.click();
+        const modal = page.locator('#photo-modal');
+        await expect(modal).toBeVisible();
+        await expect(page.locator('#photo-subtitle')).toContainText('Testhydrant');
+        await expect(modal.locator('img')).toHaveCount(1);
+        await expect(modal).toContainText('FF Test');
+        await expect(modal).toContainText('06.12.2026');
+        await expect(page.locator('.leaflet-tooltip').filter({ hasText: 'Testhydrant' })).toHaveCount(0);
+
+        await modal.locator('[data-photo-index="0"]').click();
+        await expect(modal.getByRole('link', { name: 'Original öffnen' })).toHaveAttribute('href', `${BASE}z18/${CELL}/${PHOTO.id}.jpg`);
+        await expect(modal.getByRole('link', { name: 'Problem melden' })).toHaveAttribute('href', /^mailto:test@example\.org/);
+        await expect(page.locator('.ofm-photo-position')).toHaveCount(1);
+        const axe = await new AxeBuilder({ page }).include('#photo-modal').analyze();
+        expect(axe.violations.map((v) => v.id)).toEqual([]);
+
+        await page.keyboard.press('Escape');
+        await expect(modal).toBeHidden();
+        await expect(page.locator('.ofm-photo-position')).toHaveCount(0);
+        await expect(marker).toBeFocused();
+    });
+
+    test('Taste F am Marker öffnet den Dialog, der Schalter schaltet wieder aus', async ({ page }) => {
+        await openMap(page, { photosOn: true });
+        const marker = page.locator('.leaflet-marker-icon[aria-label="Hydrant: Testhydrant"]');
+        await marker.focus();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('.leaflet-tooltip [data-ofm-photos]')).toBeVisible();
+        await page.keyboard.press('f');
+        await expect(page.locator('#photo-modal')).toBeVisible();
+        await page.keyboard.press('Escape');
+
+        await page.evaluate(() => document.getElementById('btn-photos').click());
+        await expect(page.locator('#btn-photos')).toHaveAttribute('aria-pressed', 'false');
+        expect(await page.evaluate(() => localStorage.getItem('ofm_photos'))).toBe('0');
+    });
+});
+
+test.describe('Objektfotos mit Touch', () => {
+    test.use({ hasTouch: true });
+
+    test('Tipp auf den Marker zeigt den Knopf, Tipp auf den Knopf öffnet den Dialog', async ({ page }) => {
+        await openMap(page, { photosOn: true });
+        await page.locator('.leaflet-marker-icon[aria-label="Hydrant: Testhydrant"]').tap();
+        const button = page.locator('.leaflet-tooltip [data-ofm-photos]');
+        await expect(button).toBeVisible();
+        await button.tap();
+        await expect(page.locator('#photo-modal')).toBeVisible();
+    });
+});

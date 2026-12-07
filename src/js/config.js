@@ -135,6 +135,29 @@ export const Config = {
   },
 
   /**
+   * Objektfotos (open-object-photos): Fotos von Hydranten, Defibrillatoren und Wachen aus den Verzeichnissen der Wehren.
+   * - enabled: Notbremse (false = Schalter ausgeblendet, nichts wird geladen)
+   * - registryUrl: Liste der Verzeichnisse; jedes Verzeichnis liegt auf GitHub Pages (CSP: https://*.github.io)
+   * - storageKey: Nutzereinstellung „Objektfotos“ (Standard aus, '1' = an)
+   * - minZoom: erst ab dieser Zoomstufe werden Manifeste geladen
+   * - radiusM: Suchradius je Art um den Marker (Wachen sind groß, der Marker sitzt in der Mitte)
+   * - fetchRadiusM: Zellen in diesem Umkreis werden beim Öffnen des Dialogs geladen
+   * - registryRetryMs: nach einem Fehler beim Laden der Liste frühestens so spät erneut versuchen
+   * - positionColor: Farbe von Aufnahmeort-Pfeil und Linie im Foto-Dialog
+   */
+  photos: {
+    enabled: true,
+    registryUrl: 'https://frnkmrz.github.io/open-object-photos/registry/publishers.json',
+    storageKey: 'ofm_photos',
+    minZoom: 15,
+    radiusM: { fire_hydrant: 30, defibrillator: 30, fire_station: 60 },
+    fetchRadiusM: 100,
+    registryRetryMs: 60 * 1000,
+    positionColor: '#2563eb', // Aufnahmeort und Linie zum Objekt auf der Karte
+    panPaddingPx: 40, // Abstand des Aufnahmeorts zum Kartenrand bzw. zum Dialog, wenn die Karte nachrückt
+  },
+
+  /**
    * Ortsplan-Seiten (/ortsplan/ und /ortsplan/blatt/): nur per Link, nur am Computer, kein Menüeintrag.
    * Alle Quellen liegen bei der Pipeline-Domain (pipeline.url): Basiskarte (DACHLiLu) laut Zeigerdatei, Feuerwehr-Ebenen
    * (pipeline.pmtilesFile) und metadata.json (Datenstand).

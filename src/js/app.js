@@ -14,6 +14,7 @@
  */
 
 import { initMapLogic } from './map.js';
+import { initPhotos } from './photos/photos.js';
 import { initI18n, updatePageLanguage } from './i18n.js';
 import { setupUI, showNotification } from './ui.js';
 import { State } from './state.js';
@@ -83,6 +84,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 4) Karte starten
     initMapLogic();
+
+    // 4b) Objektfotos (Schalter im Ebenenmenü, Standard aus)
+    initPhotos();
 
     // 5) Export-Logik lazy laden (jspdf + html2canvas werden erst jetzt geholt)
     if (State.map) {

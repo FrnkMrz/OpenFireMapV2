@@ -18,6 +18,7 @@ import { createHydrantDownloadStatus } from './hydrant-download-status.js';
 import { updateDataStatus, setDeltaRetryHandler } from './data-status.js';
 import { getHydrantMarkerType, getMarkerSvg, getWaterMarkerKind } from './marker-symbols.js';
 import { DEFAULT_BASEMAP_TILE_ERROR_CONFIG, monitorTileErrors } from './tile-error-monitor.js';
+import { photoKindFor, decorateMarkerTooltip, openPhotoDialogFor, photoKeyboardHint } from './photos/photos.js';
 
 let activeBaseTileLayer = null;
 // Ebene "OpenFireMap" (Vektor, basemap-ofm.js): Vektor-Ebene, Fremdkarte darunter und deren Umschalter bei Kartenbewegung
@@ -1663,7 +1664,16 @@ function createAndAddMarker(id, lat, lon, type, tags, mode, zoom, isStation, isD
          */
 
         marker.unbindTooltip();
-        marker.bindTooltip(generateTooltip(tags, clusterMembers), {
+        const tooltipHtml = generateTooltip(tags, clusterMembers);
+        // Objektfotos: Kontext für den Knopf „Fotos in der Nähe“ (photos.js ergänzt den Tooltip beim Öffnen)
+        marker.__ofmPhotoCtx = {
+            lat,
+            lon,
+            kind: photoKindFor({ isStation, isDefib, tags }),
+            title: getMarkerLabel({ type, tags, isStation, isDefib, isHydrantCluster, clusterCount }),
+            baseHtml: tooltipHtml
+        };
+        marker.bindTooltip(tooltipHtml, {
             interactive: true,
             permanent: false,
             direction: 'top',
@@ -1770,6 +1780,7 @@ function createAndAddMarker(id, lat, lon, type, tags, mode, zoom, isStation, isD
             // Tooltip kann auch über Touch / Keyboard öffnen: Regel trotzdem durchziehen.
             closeOtherOpenTooltip(marker);
             State.openTooltipMarker = marker;
+            decorateMarkerTooltip(marker);
 
             const tooltipNode = e?.tooltip?._container;
             if (!tooltipNode) return;
@@ -1826,7 +1837,8 @@ function createAndAddMarker(id, lat, lon, type, tags, mode, zoom, isStation, isD
                 drawBlueLine(lat, lon);
                 showRangeCircle(lat, lon);
             }
-            announceStatus(getMarkerDetailsText(label, tags, clusterMembers));
+            const photoHint = photoKeyboardHint(marker);
+            announceStatus(getMarkerDetailsText(label, tags, clusterMembers) + (photoHint ? ` ${photoHint}` : ''));
         };
 
         marker.on('add', () => {
@@ -1836,6 +1848,15 @@ function createAndAddMarker(id, lat, lon, type, tags, mode, zoom, isStation, isD
             el.setAttribute('aria-label', label);
             // keydown mit preventDefault verhindert Leaflets eigenen keypress-Klick: kein doppeltes Auslösen
             L.DomEvent.on(el, 'keydown', (e) => {
+                // Taste F: Objektfotos in der Nähe (angesagt, sobald der Tooltip den Knopf zeigt)
+                if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    if (marker.__ofmPhotoCtx?.photos?.length) {
+                        L.DomEvent.preventDefault(e);
+                        L.DomEvent.stopPropagation(e);
+                        openPhotoDialogFor(marker);
+                    }
+                    return;
+                }
                 if (e.key !== 'Enter' && e.key !== ' ') return;
                 L.DomEvent.preventDefault(e);
                 L.DomEvent.stopPropagation(e);
