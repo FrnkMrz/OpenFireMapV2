@@ -264,7 +264,8 @@ function renderRun() {
   $('#st-run-dl').textContent = !knownKinds.length ? '' : [
     sentence('downloaded', 'rd_downloaded') || (nothingNewer ? t('rd_none') : ''),
     sentence('cached', 'rd_cached'),
-    sentence('fallback', 'rd_fallback')
+    sentence('fallback', 'rd_fallback'),
+    sentence('local', 'rd_local')
   ].filter(Boolean).join(' ');
   $('#st-extracts tbody').replaceChildren(...downloads.map((d) => {
     const ex = md.extracts[d.id];
