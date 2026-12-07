@@ -232,6 +232,8 @@ export const strings = {
     photos_report: "Comunicar um problema",
     photos_report_subject: "Foto",
     photos_map_hint: "A seta no mapa mostra o local e a direção da foto.",
+    photos_bearing: "Direção da foto {deg}° (0° = norte)",
+    photos_you: "você {m} m",
     photos_map_hint_position: "O ponto no mapa mostra o local da foto.",
     photos_keyboard_hint: "Fotos próximas disponíveis: prima F para as abrir.",
     photos_beta_label: "Beta: as fotos de objetos ainda estão em teste. Abrir ajuda (novo separador)",

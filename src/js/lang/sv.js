@@ -232,6 +232,8 @@ export const strings = {
     photos_report: "Rapportera ett problem",
     photos_report_subject: "Foto",
     photos_map_hint: "Pilen på kartan visar fotoplats och blickriktning.",
+    photos_bearing: "Blickriktning {deg}° (0° = norr)",
+    photos_you: "du {m} m",
     photos_map_hint_position: "Punkten på kartan visar fotoplatsen.",
     photos_keyboard_hint: "Foton i närheten finns: tryck F för att öppna dem.",
     photos_beta_label: "Beta: objektfoton testas fortfarande. Öppna hjälpen (ny flik)",

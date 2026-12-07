@@ -230,6 +230,8 @@ export const strings = {
     photos_report: "Laporkan masalah",
     photos_report_subject: "Foto",
     photos_map_hint: "Panah di peta menunjukkan lokasi dan arah pengambilan foto.",
+    photos_bearing: "Arah pengambilan {deg}° (0° = utara)",
+    photos_you: "Anda {m} m",
     photos_map_hint_position: "Titik di peta menunjukkan lokasi pengambilan foto.",
     photos_keyboard_hint: "Ada foto terdekat: tekan F untuk membukanya.",
     photos_beta_label: "Beta: foto objek masih diuji. Buka bantuan (tab baru)",

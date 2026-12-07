@@ -232,6 +232,8 @@ export const strings = {
     photos_report: "Signaler un problème",
     photos_report_subject: "Photo",
     photos_map_hint: "La flèche sur la carte indique le lieu de prise de vue et la direction.",
+    photos_bearing: "Direction de prise de vue {deg}° (0° = nord)",
+    photos_you: "vous {m} m",
     photos_map_hint_position: "Le point sur la carte indique le lieu de prise de vue.",
     photos_keyboard_hint: "Photos à proximité disponibles : appuyez sur F pour les ouvrir.",
     photos_beta_label: "Bêta : les photos d’objets sont encore en test. Ouvrir l’aide (nouvel onglet)",

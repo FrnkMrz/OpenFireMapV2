@@ -230,6 +230,8 @@ export const strings = {
     photos_report: "الإبلاغ عن مشكلة",
     photos_report_subject: "صورة",
     photos_map_hint: "يُظهر السهم على الخريطة مكان التصوير واتجاهه.",
+    photos_bearing: "اتجاه التصوير {deg}° (0° = الشمال)",
+    photos_you: "أنت {m} م",
     photos_map_hint_position: "تُظهر النقطة على الخريطة مكان التصوير.",
     photos_keyboard_hint: "توجد صور قريبة: اضغط F لفتحها.",
     photos_beta_label: "تجريبي: صور المواقع لا تزال قيد الاختبار. فتح المساعدة (علامة تبويب جديدة)",

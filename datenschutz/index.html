@@ -13,7 +13,9 @@
      cache.js), ofm_ep_health_v1 (api.js, Config.performance.endpointDemoteMs = 2 min), ofm_ortsplan_wizard (ortsplan/
      wizard.js, ohne Ort und Texte), ofm_photos (photos/photos.js, Schalter Objektfotos); IndexedDB OFM_DB (cache.js, getCachePolicy: Dauern je Datenart); Service Worker
      public/sw.js (nur eigene Dateien). Keine Cookies im Code.
-   - Standort: ui.js locateUser() (nur auf Knopfdruck, Punkt 25 s, Linie zum nächsten Hydranten, nichts gespeichert).
+   - Standort: ui.js locateUser() (nur auf Knopfdruck, Punkt 25 s, Linie zum nächsten Hydranten, nichts gespeichert);
+     photos.js startPositionWatch() (nur nach einer Ortung in derselben Sitzung, solange ein Objektfoto groß offen ist:
+     roter Punkt im Foto-Kompass; letzte Position nur im Speicher, State.lastUserPosition).
    - Hosts im Browser: CSP in index.html, overlay/, status/, statistik/, ortsplan/, ortsplan/blatt/, symbols/, help/layout.html;
      Kartenebenen Config.layers (Start: default-layer.js, im Umriss Config.defaultLayerArea = DACHLiLu ofm, sonst voyager = CARTO; ofm und ofm_night = Vektorkarte aus pipeline.url laut
      Config.ortsplan.basemapManifest, basemap-ofm.js; am Bildschirm Voyager bzw. CARTO Dark außerhalb der Datei und als
@@ -98,7 +100,10 @@
           Nur wenn Sie den Ortungsknopf antippen, fragt der Browser über seinen Systemdialog nach der Erlaubnis. Die
           Position wird nur in Ihrem Browser verwendet: Die Karte springt dorthin und zeigt 25 Sekunden lang einen Punkt
           und eine Linie zum nächsten Hydranten. Die Position geht an keinen Server von OpenFireMap und wird nicht
-          gespeichert. Wie bei jedem Kartenausschnitt lädt der Browser danach Kartenbilder und Daten für diese Gegend
+          gespeichert. Haben Sie sich geortet und öffnen danach ein Objektfoto groß, verfolgt der Browser Ihre Position,
+          solange das Foto offen ist, und zeigt sie als roten Punkt im kleinen Kompass des Fotos; auch diese Position
+          bleibt in Ihrem Browser und wird nur bis zum Schließen der Seite im Arbeitsspeicher gehalten. Wie bei jedem
+          Kartenausschnitt lädt der Browser danach Kartenbilder und Daten für diese Gegend
           von den Diensten in Abschnitt 4 und 5; diese erhalten dabei den Kartenausschnitt, nicht Ihre genaue
           Position. Rechtsgrundlage ist Ihre Erlaubnis im Browser (Art. 6 Abs. 1 lit. a DSGVO); Sie können sie in den
           Browser-Einstellungen jederzeit zurücknehmen.
@@ -256,7 +261,10 @@
         <p>
           Only when you tap the locate button does your browser ask for permission through its system dialog. The
           position is used only in your browser: the map moves there and shows a dot and a line to the nearest hydrant
-          for 25 seconds. The position is not sent to any OpenFireMap server and is not stored. As with any map area,
+          for 25 seconds. The position is not sent to any OpenFireMap server and is not stored. If you have located
+          yourself and then open an object photo in large view, the browser follows your position while the photo is
+          open and shows it as a red dot in the photo's small compass; this position also stays in your browser and is
+          kept in memory only until you close the page. As with any map area,
           your browser then loads map images and data for this area from the services in sections 4 and 5; they receive
           the map area, not your exact position. Legal basis: your permission in the browser (Art. 6(1)(a) GDPR); you
           can withdraw it in your browser settings at any time.

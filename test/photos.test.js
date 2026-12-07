@@ -10,6 +10,11 @@ import {
     hasPhotosNear,
     isPhotosOn,
     decorateMarkerTooltip,
+    parsePhotoLink,
+    normalizeBearing,
+    bearingCompassSvg,
+    relativePosition,
+    compassDot,
     _testing
 } from '../src/js/photos/photos.js';
 import { PhotoReader } from '../src/js/photos/vendor/reader/index.js';
@@ -202,5 +207,51 @@ describe('CSP', () => {
         expect(directive('img-src')).toContain('https://*.github.io');
         expect(directive('connect-src')).toContain('https://*.github.io');
         expect(new URL(Config.photos.registryUrl).hostname.endsWith('.github.io')).toBe(true);
+    });
+});
+
+describe('parsePhotoLink', () => {
+    it('liest Art und Foto-Kennung aus ?photo=, sonst null', () => {
+        expect(parsePhotoLink('?photo=fire_hydrant.0123456789abcdef')).toEqual({ kind: 'fire_hydrant', id: '0123456789abcdef' });
+        expect(parsePhotoLink('?x=1&photo=suction_point.aaaaaaaaaaaaaaaa')).toEqual({ kind: 'suction_point', id: 'aaaaaaaaaaaaaaaa' });
+        for (const bad of ['', '?photo=', '?photo=auto.0123456789abcdef', '?photo=fire_hydrant.0123', '?photo=fire_hydrant.0123456789ABCDEF', '?photo=fire_hydrant.0123456789abcdef0', null]) {
+            expect(parsePhotoLink(bad)).toBeNull();
+        }
+    });
+});
+
+describe('Kompass', () => {
+    it('normalisiert die Blickrichtung auf 0–359 Grad', () => {
+        expect(normalizeBearing(248.9)).toBe(249);
+        expect(normalizeBearing(359.6)).toBe(0);
+        expect(normalizeBearing(-90)).toBe(270);
+        for (const bad of [null, undefined, NaN, '90']) expect(normalizeBearing(bad)).toBeNull();
+    });
+    it('dreht den Blickkegel per SVG-Attribut und lässt nur Hex-Farben zu', () => {
+        expect(bearingCompassSvg(249)).toContain('rotate(249 24 24)');
+        expect(bearingCompassSvg(90, 'red" onload="x')).not.toContain('onload');
+        expect(bearingCompassSvg(90)).not.toContain('style=');
+    });
+});
+
+describe('Roter Punkt im Kompass', () => {
+    it('Abstand und Richtung zwischen zwei Punkten', () => {
+        const north = relativePosition({ lat: 49.5, lon: 11.3 }, { lat: 49.5 + 30 / 111195, lon: 11.3 });
+        expect(north.distanceM).toBeCloseTo(30, 0);
+        expect(north.bearingDeg).toBeCloseTo(0, 0);
+        const east = relativePosition({ lat: 49.5, lon: 11.3 }, { lat: 49.5, lon: 11.3 + 0.001 });
+        expect(east.bearingDeg).toBeCloseTo(90, 0);
+        expect(relativePosition({ lat: 1, lon: 2 }, null)).toBeNull();
+    });
+    it('Wurzel-Maßstab innen, am Ring jenseits der Reichweite', () => {
+        expect(compassDot({ distanceM: 0, bearingDeg: 0 }, 50)).toEqual({ x: 24, y: 24, outside: false });
+        expect(compassDot({ distanceM: 50, bearingDeg: 0 }, 50)).toEqual({ x: 24, y: 6, outside: false });
+        expect(compassDot({ distanceM: 12.5, bearingDeg: 90 }, 50)).toEqual({ x: 33, y: 24, outside: false });
+        expect(compassDot({ distanceM: 400, bearingDeg: 180 }, 50)).toEqual({ x: 24, y: 45, outside: true });
+    });
+    it('zeichnet den Punkt nur mit eigener Position', () => {
+        expect(bearingCompassSvg(90)).not.toContain('#dc2626');
+        expect(bearingCompassSvg(90, '#2563eb', { distanceM: 10, bearingDeg: 45 })).toContain('fill="#dc2626"');
+        expect(bearingCompassSvg(90, '#2563eb', { distanceM: 500, bearingDeg: 45 })).toContain('stroke="#dc2626"');
     });
 });

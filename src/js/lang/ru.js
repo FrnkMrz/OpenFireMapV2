@@ -230,6 +230,8 @@ export const strings = {
     photos_report: "Сообщить о проблеме",
     photos_report_subject: "Фото",
     photos_map_hint: "Стрелка на карте показывает место и направление съёмки.",
+    photos_bearing: "Направление съёмки {deg}° (0° = север)",
+    photos_you: "вы {m} м",
     photos_map_hint_position: "Точка на карте показывает место съёмки.",
     photos_keyboard_hint: "Есть фото рядом: нажмите F, чтобы открыть.",
     photos_beta_label: "Бета: фотографии объектов ещё тестируются. Открыть справку (новая вкладка)",

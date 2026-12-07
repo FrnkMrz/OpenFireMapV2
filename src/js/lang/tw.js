@@ -232,6 +232,8 @@ export const strings = {
     photos_report: "回報問題",
     photos_report_subject: "照片",
     photos_map_hint: "地圖上的箭頭顯示拍攝地點和方向。",
+    photos_bearing: "拍攝方向 {deg}°（0° = 北）",
+    photos_you: "你 {m} 公尺",
     photos_map_hint_position: "地圖上的點顯示拍攝地點。",
     photos_keyboard_hint: "附近有照片：按 F 開啟。",
     photos_beta_label: "測試版：設施照片仍在測試中。開啟說明（新分頁）",

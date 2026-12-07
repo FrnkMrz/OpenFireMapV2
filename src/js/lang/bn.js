@@ -230,6 +230,8 @@ export const strings = {
     photos_report: "সমস্যা জানান",
     photos_report_subject: "ছবি",
     photos_map_hint: "মানচিত্রের তীর ছবির স্থান ও দিক দেখায়।",
+    photos_bearing: "ছবির দিক {deg}° (0° = উত্তর)",
+    photos_you: "আপনি {m} মি",
     photos_map_hint_position: "মানচিত্রের বিন্দু ছবির স্থান দেখায়।",
     photos_keyboard_hint: "কাছাকাছি ছবি আছে: খুলতে F চাপুন।",
     photos_beta_label: "বিটা: বস্তুর ছবি এখনও পরীক্ষাধীন। সাহায্য খুলুন (নতুন ট্যাব)",

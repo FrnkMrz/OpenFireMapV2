@@ -230,6 +230,8 @@ export const strings = {
     photos_report: "Báo cáo sự cố",
     photos_report_subject: "Ảnh",
     photos_map_hint: "Mũi tên trên bản đồ cho biết nơi chụp và hướng nhìn.",
+    photos_bearing: "Hướng chụp {deg}° (0° = hướng bắc)",
+    photos_you: "bạn {m} m",
     photos_map_hint_position: "Điểm trên bản đồ cho biết nơi chụp.",
     photos_keyboard_hint: "Có ảnh gần đây: nhấn F để mở.",
     photos_beta_label: "Beta: ảnh đối tượng vẫn đang được thử nghiệm. Mở trợ giúp (thẻ mới)",

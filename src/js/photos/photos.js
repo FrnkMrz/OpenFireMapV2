@@ -30,6 +30,10 @@ let manifestAbort = null;
 let photoLayer = null;
 let dialogPhotos = [];
 let dialogCtx = null;
+// Über einen Foto-Link (?photo=…) für diesen Besuch eingeschaltet, ohne die Einstellung zu ändern
+let sessionOn = false;
+// Live-Position für den roten Punkt im Kompass (watchPosition-ID), nur solange ein Foto groß offen ist
+let positionWatch = null;
 
 /** Notbremse: Ist die Funktion überhaupt eingeschaltet? */
 export function isPhotosAvailable() {
@@ -38,7 +42,7 @@ export function isPhotosAvailable() {
 
 /** Hat die Person Objektfotos eingeschaltet? */
 export function isPhotosOn() {
-    return isPhotosAvailable() && readLocalPreference(Config.photos.storageKey) === '1';
+    return isPhotosAvailable() && (sessionOn || readLocalPreference(Config.photos.storageKey) === '1');
 }
 
 /**
@@ -236,6 +240,89 @@ export async function openPhotoDialogFor(marker) {
 
 // --- Formatierung (rein, getestet) ---------------------------------------------------------
 
+/**
+ * Eigene Position live verfolgen, solange ein Foto groß offen ist. Nur wenn die Person sich in dieser Sitzung
+ * schon geortet hat (State.lastUserPosition): dann ist die Erlaubnis da und der Browser fragt nicht erneut.
+ * Die Position bleibt im Browser.
+ */
+function startPositionWatch(onPosition) {
+    if (!State.lastUserPosition || !navigator.geolocation?.watchPosition) return;
+    positionWatch = navigator.geolocation.watchPosition(
+        (pos) => {
+            State.lastUserPosition = { lat: pos.coords.latitude, lon: pos.coords.longitude, at: Date.now() };
+            onPosition(State.lastUserPosition);
+        },
+        () => stopPositionWatch(), // Fehler oder Erlaubnis entzogen: Punkt bleibt beim letzten Stand
+        { enableHighAccuracy: true, maximumAge: Config.photos.compassWatchMaxAgeMs }
+    );
+}
+
+function stopPositionWatch() {
+    if (positionWatch !== null) navigator.geolocation?.clearWatch?.(positionWatch);
+    positionWatch = null;
+}
+
+const EARTH_RADIUS_M = 6371008.8;
+const rad = (d) => (d * Math.PI) / 180;
+
+/** Abstand (m) und Richtung (Grad, 0 = Norden) von from nach to, beide { lat, lon }. */
+export function relativePosition(from, to) {
+    if (![from?.lat, from?.lon, to?.lat, to?.lon].every(Number.isFinite)) return null;
+    const p1 = rad(from.lat);
+    const p2 = rad(to.lat);
+    const dp = p2 - p1;
+    const dl = rad(to.lon - from.lon);
+    const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+    const distanceM = 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(a)));
+    const y = Math.sin(dl) * Math.cos(p2);
+    const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+    const bearingDeg = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+    return { distanceM, bearingDeg };
+}
+
+/**
+ * Lage des roten Punkts im Kompass (Mitte 24/24, Ring r = 21): Wurzel-Maßstab bis rangeM, damit 5 m und 15 m
+ * unterscheidbar bleiben; weiter weg am Ring (outside = true, nur Richtung).
+ */
+export function compassDot({ distanceM, bearingDeg }, rangeM = 50) {
+    const outside = distanceM > rangeM;
+    const r = outside ? 21 : 18 * Math.sqrt(Math.max(0, distanceM) / rangeM);
+    const a = rad(bearingDeg);
+    return { x: Math.round((24 + r * Math.sin(a)) * 10) / 10, y: Math.round((24 - r * Math.cos(a)) * 10) / 10, outside };
+}
+
+/** Blickrichtung auf ganze Grad 0–359, sonst null. */
+export function normalizeBearing(deg) {
+    if (typeof deg !== 'number' || !Number.isFinite(deg)) return null;
+    return ((Math.round(deg) % 360) + 360) % 360;
+}
+
+/**
+ * Kleiner Kompass als SVG: Ring mit N oben, Blickkegel in Blickrichtung (0° = Norden, im Uhrzeigersinn).
+ * Nur Zahlen und eine geprüfte Farbe gehen ein (kein Nutzertext), gedreht per SVG-Attribut (kein style, CSP).
+ */
+export function bearingCompassSvg(deg, color = '#2563eb', me = null, rangeM = 50) {
+    const d = normalizeBearing(deg) ?? 0;
+    const c = /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#2563eb';
+    return `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">`
+        + `<circle cx="24" cy="24" r="21" fill="none" stroke="#fff" stroke-opacity="0.85" stroke-width="1.5"/>`
+        + `<path d="M24 3v4M45 24h-4M24 45v-4M3 24h4" stroke="#fff" stroke-opacity="0.6" stroke-width="1.5"/>`
+        + `<text x="24" y="15" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">N</text>`
+        + `<g transform="rotate(${d} 24 24)">`
+        + `<path d="M24 24 L16 6 A20 20 0 0 1 32 6 Z" fill="${c}" fill-opacity="0.55"/>`
+        + `<path d="M24 24 L24 5" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>`
+        + `</g><circle cx="24" cy="24" r="2.5" fill="#fff"/>`
+        + (me && Number.isFinite(me.distanceM) && Number.isFinite(me.bearingDeg) ? meDotSvg(compassDot(me, rangeM)) : '')
+        + `</svg>`;
+}
+
+/** Roter Punkt „du“: am Ring hohl mit rotem Rand (nur Richtung), innen gefüllt. */
+function meDotSvg({ x, y, outside }) {
+    return outside
+        ? `<circle cx="${x}" cy="${y}" r="3.5" fill="#fff" stroke="#dc2626" stroke-width="2.5"/>`
+        : `<circle cx="${x}" cy="${y}" r="3.5" fill="#dc2626" stroke="#fff" stroke-width="1.5"/>`;
+}
+
 export function escapeHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -301,6 +388,7 @@ function metaLines(p, lang) {
 function renderList() {
     const body = document.getElementById('photo-body');
     if (!body) return;
+    stopPositionWatch();
     clearPhotoPosition();
     body.replaceChildren();
     const lang = getLang();
@@ -349,6 +437,31 @@ function renderDetail(i) {
     img.decoding = 'async';
     img.referrerPolicy = 'no-referrer';
 
+    // Bild mit Kompass (Blickrichtung) unten rechts, wenn das Foto eine Richtung kennt
+    const frame = el('div', 'relative');
+    frame.append(img);
+    stopPositionWatch();
+    const deg = normalizeBearing(p.photoBearingDeg);
+    if (deg !== null) {
+        const compass = el('div', 'absolute bottom-2 right-2 flex flex-col items-center rounded-xl bg-slate-900/80 px-1.5 pt-1.5 pb-1 text-white pointer-events-none');
+        compass.setAttribute('role', 'img');
+        const dial = el('span', 'block');
+        const caption = el('span', 'text-[11px] font-bold leading-tight tabular-nums whitespace-nowrap');
+        compass.append(dial, caption);
+        frame.append(compass);
+        const draw = (me) => {
+            const rel = me ? relativePosition(p, me) : null;
+            dial.innerHTML = bearingCompassSvg(deg, Config.photos.positionColor, rel, Config.photos.compassRangeM);
+            const you = rel ? fill(t('photos_you'), { m: Math.round(rel.distanceM) }) : '';
+            caption.textContent = you ? `${deg}° · ${you}` : `${deg}°`;
+            const label = fill(t('photos_bearing'), { deg }) + (you ? `, ${you}` : '');
+            compass.setAttribute('aria-label', label);
+            compass.title = label;
+        };
+        draw(State.lastUserPosition);
+        startPositionWatch(draw);
+    }
+
     const links = el('div', 'mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs');
     const orig = el('a', 'text-blue-300 hover:text-white underline', t('photos_open_original'));
     orig.href = p.imageUrl;
@@ -369,7 +482,7 @@ function renderDetail(i) {
     const hint = el('p', 'mt-2 text-xs text-slate-400', t(p.photoBearingDeg === null ? 'photos_map_hint_position' : 'photos_map_hint'));
     const meta = metaLines(p, lang);
     meta.classList.add('mt-2');
-    body.append(back, img, meta, links, hint);
+    body.append(back, frame, meta, links, hint);
     back.focus();
     showPhotoPosition(p);
 }
@@ -429,6 +542,7 @@ export function openPhotoDialog(ctx, list) {
 
 export function closePhotoDialog() {
     const modal = document.getElementById('photo-modal');
+    stopPositionWatch();
     clearPhotoPosition();
     if (modal && !modal.classList.contains('hidden')) {
         modal.classList.add('hidden');
@@ -455,6 +569,7 @@ function syncToggle() {
 }
 
 function setPhotosOn(on) {
+    sessionOn = false;
     writeLocalPreference(Config.photos.storageKey, on ? '1' : '0');
     syncToggle();
     if (on) {
@@ -483,7 +598,84 @@ export function initPhotos() {
         close: closePhotoDialog
     });
     State.map.on('moveend', loadPhotosForView);
-    loadPhotosForView();
+    const link = parsePhotoLink(window.location.search);
+    if (link) {
+        // Parameter gleich entfernen: Neu laden oder Teilen öffnet das Foto nicht noch einmal
+        window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+        sessionOn = true;
+        syncToggle();
+        openLinkedPhoto(link);
+    } else {
+        loadPhotosForView();
+    }
+}
+
+// --- Foto-Link ------------------------------------------------------------------------------
+// Die Seite „Meine Fotos“ (open-object-photos) verlinkt ein Foto so:
+//   https://openfiremap.org/?photo=<art>.<id>#18/<lat>/<lon>
+// Die Position steht wie beim Permalink im Hash (geht nicht an den Server), id ist die Foto-Kennung im Verzeichnis.
+
+const PHOTO_LINK_RE = /^(fire_hydrant|suction_point|defibrillator|fire_station)\.([0-9a-f]{16})$/;
+
+/** ?photo=<art>.<id> → { kind, id } oder null (rein, getestet). */
+export function parsePhotoLink(search) {
+    const v = new URLSearchParams(search ?? '').get('photo');
+    const m = PHOTO_LINK_RE.exec(v ?? '');
+    return m ? { kind: m[1], id: m[2] } : null;
+}
+
+/** Nächster Marker dieser Art im Fotoradius um (lat, lon), sonst null. */
+function nearestMarker(kind, lat, lon) {
+    const L = window.L;
+    if (!L) return null;
+    let best = null;
+    let bestD = Infinity;
+    const center = L.latLng(lat, lon);
+    State.markerLayer?.eachLayer?.((m) => {
+        const ctx = m.__ofmPhotoCtx;
+        if (ctx?.kind !== kind) return;
+        const d = center.distanceTo(L.latLng(ctx.lat, ctx.lon));
+        if (d < bestD) {
+            best = m;
+            bestD = d;
+        }
+    });
+    return bestD <= radiusFor(kind) ? best : null;
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Öffnet das verlinkte Foto: Kartenmitte = Aufnahmeort (aus dem Hash). Wartet kurz auf die Marker, damit der
+ * Dialog am echten Objekt hängt (Linie Aufnahmeort → Objekt); gibt es keinen, am Aufnahmeort selbst.
+ */
+async function openLinkedPhoto({ kind, id }) {
+    const c = State.map.getCenter();
+    let marker = null;
+    for (let i = 0; i < Config.photos.linkMarkerWaitSteps && !marker; i++) {
+        marker = nearestMarker(kind, c.lat, c.lng);
+        if (!marker) await wait(Config.photos.linkMarkerWaitMs);
+    }
+    const ctx = marker?.__ofmPhotoCtx ?? { lat: c.lat, lon: c.lng, kind, title: t('photos_title') };
+    let list = [];
+    try {
+        const b = State.map.getBounds();
+        await getReader().loadManifestsFor([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
+        list = await findPhotos(ctx);
+    } catch (err) {
+        console.warn('[Objektfotos] Foto-Link:', err?.message ?? err);
+    }
+    if (!list.length) {
+        console.info('[Objektfotos] Foto-Link: kein veröffentlichtes Foto an dieser Stelle (noch nicht veröffentlicht oder gelöscht).');
+        return;
+    }
+    if (marker) {
+        marker.getElement?.()?.focus?.({ preventScroll: true });
+        marker.closeTooltip?.();
+    }
+    openPhotoDialog(ctx, list);
+    const i = list.findIndex((p) => p.id === id);
+    if (i >= 0) renderDetail(i);
 }
 
 export const _testing = {
@@ -495,6 +687,7 @@ export const _testing = {
         dialogPhotos = [];
         dialogCtx = null;
         photoLayer = null;
+        sessionOn = false;
     },
     setReader(r, createdAt = Date.now()) {
         reader = r;

@@ -301,6 +301,8 @@ export const strings = {
     photos_report: "Problem melden",
     photos_report_subject: "Foto",
     photos_map_hint: "Der Pfeil auf der Karte zeigt Aufnahmeort und Blickrichtung.",
+    photos_bearing: "Blickrichtung {deg}° (0° = Norden)",
+    photos_you: "du {m} m",
     photos_map_hint_position: "Der Punkt auf der Karte zeigt den Aufnahmeort.",
     photos_keyboard_hint: "Fotos in der Nähe verfügbar: Taste F öffnet sie.",
     photos_beta_label: "Beta: Objektfotos werden noch getestet. Hilfe öffnen (neuer Tab)",

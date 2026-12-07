@@ -661,6 +661,7 @@ export function locateUser(highAccuracy = true) {
             clearTimeout(safetyTimer);
             const lat = pos.coords.latitude;
             const lng = pos.coords.longitude;
+            State.lastUserPosition = { lat, lon: lng, at: Date.now() };
 
             // 1. ZUR POSITION SPRINGEN (Mit Zoom-Check)
             if (State.map) {
