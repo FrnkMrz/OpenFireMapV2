@@ -490,8 +490,8 @@ export async function renderPlanToA4PngBlob(plan, { map } = {}) {
     formulaY + 94
   );
 
-  // 6. Fußzeile: Herkunft, Zeitstempel, Lizenzinformationen & Haftungshinweis
-  const footY = A4_H - 90;
+  // 6. Fußzeile: Lizenzinformationen & Haftungshinweis
+  const footY = A4_H - 76;
   ctx.strokeStyle = '#cbd5e1';
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -499,18 +499,14 @@ export async function renderPlanToA4PngBlob(plan, { map } = {}) {
   ctx.lineTo(A4_W - M, footY);
   ctx.stroke();
 
-  ctx.fillStyle = '#0f172a';
-  ctx.font = '600 12px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`Generiert mit openfiremap.org · ${dateStr}, ${timeStr} Uhr`, M, footY + 20);
-
   ctx.fillStyle = '#475569';
   ctx.font = '11.5px system-ui, -apple-system, sans-serif';
   ctx.fillText(
     `Daten & Lizenzen: Kartendaten © OpenStreetMap-Mitwirkende (ODbL 1.0) · Routing: ${plan.route.source} · Höhen: ${plan.elevation.source} (Open Data)`,
     M,
-    footY + 39
+    footY + 22
   );
-  ctx.fillText(plan.disclaimer, M, footY + 58);
+  ctx.fillText(plan.disclaimer, M, footY + 42);
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('DIN-A4-Export fehlgeschlagen.'))), 'image/png');
