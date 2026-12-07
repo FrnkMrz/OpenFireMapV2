@@ -13,7 +13,20 @@ Objektfotos sind eine Beta-Funktion. Sie ist noch ziemlich fehlerhaft und nicht 
 
 ## Was du siehst {#was}
 
-Ist der Schalter an, zeigen Hydranten, Ansaugpunkte, Defibrillatoren und Feuerwachen in ihrem Infofenster den Knopf **„Fotos in der Nähe“**, wenn es dort Fotos gibt. Ein Klick oder Tipp darauf öffnet die Fotos mit Aufnahmedatum und Feuerwehr. In der Großansicht zeigt ein blauer Pfeil auf der Karte, wo das Foto aufgenommen wurde und in welche Richtung die Kamera zeigte.
+Ist der Schalter an, zeigen Hydranten, Ansaugpunkte, Defibrillatoren und Feuerwachen in ihrem Infofenster den Knopf **„Fotos in der Nähe“**, wenn es dort Fotos gibt. Ein Klick oder Tipp darauf öffnet die Fotos mit Aufnahmedatum und Feuerwehr, **die neuesten zuerst, höchstens 6**. Haben mehrere Feuerwehren dasselbe Objekt fotografiert, stehen ihre Fotos zusammen in der Liste; jedes nennt seine Feuerwehr und deren Kontakt („Problem melden“).
+
+Ein Tipp auf ein Foto zeigt es groß. Dann zeigt ein blauer Pfeil auf der Karte, wo das Foto aufgenommen wurde und in welche Richtung die Kamera zeigte. Eine Linie verbindet den Aufnahmeort mit dem Objekt.
+
+## Kompass im Foto {#kompass}
+
+Hat das Foto eine Blickrichtung, steht unten rechts im großen Foto ein kleiner Kompass mit Gradzahl, zum Beispiel „249°“.
+
+- **Oben ist immer die Blickrichtung**, also so, wie du das Foto siehst. Die Kompassrose mit dem N dreht sich darunter. Steht das N links, schaut das Foto nach Osten.
+- **Roter Punkt „du“:** Hast du dich vorher mit dem Standort-Knopf der Karte geortet, zeigt der Kompass deine Position als roten Punkt, von der Mitte (dem Aufnahmeort) aus gesehen. Darunter steht der Abstand, zum Beispiel „249° · du 20 m“. Steht der Punkt oben, gehst du in Blickrichtung des Fotos.
+- Die Richtung ist genau, der Abstand nur grob. Der Ring entspricht etwa 50 m. Bist du weiter weg, sitzt der Punkt hohl am Ring und zeigt nur noch die Richtung.
+- Der Punkt folgt dir, solange das Foto groß offen ist. Ohne vorherige Ortung gibt es keinen Punkt, und die Karte fragt auch nicht nach deinem Standort.
+
+So findest du einen verdeckten Hydranten vor Ort: Foto öffnen, gehen, bis der rote Punkt in der Mitte steht, und in Richtung oben schauen.
 
 ## Einschalten {#einschalten}
 
@@ -31,14 +44,23 @@ Der Schalter ist ab Werk aus. Die Einstellung merkt sich der Browser.
 - Eine Feuerwehr fotografiert ihre Hydranten und Wachen vor Ort, meist mit dem Handy.
 - Auf einer eigenen Bearbeiten-Seite schwärzt sie Hausnummern, Kennzeichen, Namen und Personen. Die Seite entfernt Kameradaten und Uhrzeit, behalten werden nur Position, Blickrichtung und Datum.
 - Eine zweite Person der Feuerwehr prüft jedes Foto und gibt es frei. Erst dann wird es veröffentlicht, im eigenen Fotoverzeichnis der Feuerwehr auf GitHub Pages.
-- Die Zuordnung läuft **nur über die GPS-Position**, nicht über OpenStreetMap. Gezeigt werden Fotos derselben Art im Umkreis von 30 m (Feuerwachen 60 m). Je Objekt gibt es höchstens 3 Fotos (Feuerwache 5).
+- Die Zuordnung läuft **nur über die GPS-Position**, nicht über OpenStreetMap. Gezeigt werden Fotos derselben Art im Umkreis von 30 m (Feuerwachen 60 m), von allen Feuerwehren zusammen, die neuesten 6.
+- Feuerwehren dürfen überall fotografieren, ihre Gebiete dürfen sich überschneiden.
 
 Die Werkzeuge dafür sind offen: [open-object-photos auf GitHub](https://github.com/FrnkMrz/open-object-photos).
+
+## Link auf ein Foto {#link}
+
+Ein Link der Form `openfiremap.org/?photo=…#18/…` öffnet die Karte am Aufnahmeort und gleich dieses eine Foto groß, auch wenn es älter ist und sonst nicht unter den neuesten 6 stünde. Solche Links erzeugt zum Beispiel die Seite „Meine Fotos“ der Feuerwehren.
+
+- Objektfotos sind dann nur für diesen Besuch an. Deine gespeicherte Einstellung bleibt, wie sie ist. Bedienst du den Schalter, gilt wieder deine Wahl.
+- Der Link-Teil verschwindet sofort aus der Adresszeile. Neu laden oder Teilen öffnet das Foto nicht noch einmal.
+- Ist das Foto nicht mehr veröffentlicht, zeigt die Karte nur die Stelle.
 
 ## Bekannte Probleme {#probleme}
 
 - Stehen zwei Objekte dicht beieinander, kann ein Foto beim falschen Objekt erscheinen. Das GPS im Handy ist oft nur auf 5 bis 10 m genau.
-- Ein freigegebenes Foto erscheint erst nach ein bis zwei Minuten, manchmal erst nach einem Neuladen der Seite.
+- Ein freigegebenes Foto erscheint nicht sofort: Die Feuerwehr braucht ein bis zwei Minuten zum Veröffentlichen, die Karte holt den neuen Stand spätestens nach 5 Minuten. Neu laden hilft, wenn es eilt.
 - Am iPhone öffnete ein Tipp auf „Fotos in der Nähe“ anfangs nichts. Das ist behoben. Klappt es bei dir trotzdem nicht, bitte melden.
 - Die Bearbeiten-Seite für Feuerwehren gibt es nur auf Deutsch.
 
@@ -46,7 +68,7 @@ Fehler bitte über die Kontaktdaten unter „Info & Recht“ in der Karte melden
 
 ## Datenschutz {#datenschutz}
 
-Solange der Schalter aus ist, lädt die Karte nichts von den Fotoverzeichnissen. Ist er an, holt sie ab Zoomstufe 15 die Übersicht der Verzeichnisse und die Liste der Fotos rund um den Kartenausschnitt, Bilder erst beim Öffnen. Deine Position wird dabei nicht übertragen. Mehr dazu in der [Datenschutzerklärung](/datenschutz/).
+Solange der Schalter aus ist, lädt die Karte nichts von den Fotoverzeichnissen. Ist er an, holt sie ab Zoomstufe 15 die Übersicht der Verzeichnisse und die Liste der Fotos rund um den Kartenausschnitt, Bilder erst beim Öffnen. Deine Position wird dabei nicht übertragen. Der rote Punkt im Kompass entsteht nur in deinem Browser und geht nirgends hin. Mehr dazu in der [Datenschutzerklärung](/datenschutz/).
 
 ## Als Feuerwehr mitmachen {#mitmachen}
 
