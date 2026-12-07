@@ -225,7 +225,7 @@ export function calculateWaterSupply(samples, options = {}) {
     hosesFromPrevious: 0,
     lat: samples[0].lat,
     lon: samples[0].lon,
-    elevationM: round(samples[0].elevationM, 1),
+    elevationM: round(samples[0].elevationM, 0),
     inletBar: null,
     outletBar: round(cfg.pumpOutBar, 1),
     reason: 'Wasserentnahmestelle'
@@ -235,7 +235,7 @@ export function calculateWaterSupply(samples, options = {}) {
     distanceM: round(samples[0].distanceM, 1),
     lat: samples[0].lat,
     lon: samples[0].lon,
-    elevationM: round(samples[0].elevationM, 1),
+    elevationM: round(samples[0].elevationM, 0),
     pressureBar: round(cfg.pumpOutBar, 2),
     pumpLabel: 'P1'
   });
@@ -295,7 +295,7 @@ export function calculateWaterSupply(samples, options = {}) {
         hosesFromPrevious: Math.ceil(segDist / cfg.hoseLengthM) * cfg.lines,
         lat: curr.lat,
         lon: curr.lon,
-        elevationM: round(curr.elevationM, 1),
+        elevationM: round(curr.elevationM, 0),
         inletBar: round(inletBar, 1),
         outletBar: round(cfg.pumpOutBar, 1),
         reason: i === endPressureBoosterIdx ? 'Zieldruck am Ende sicherstellen' : 'Verstärkerpumpe (Druckverlust ausgleichen)'
@@ -330,14 +330,14 @@ export function calculateWaterSupply(samples, options = {}) {
     assumptions: cfg,
     stats: {
       totalDistanceM: round(totalDistanceM, 0),
-      startElevationM: round(samples[0].elevationM, 1),
-      endElevationM: round(samples[samples.length - 1].elevationM, 1),
-      netElevationChangeM: round(samples[samples.length - 1].elevationM - samples[0].elevationM, 1),
-      totalAscentM: round(totalAscentM, 1),
-      totalDescentM: round(totalDescentM, 1),
-      maxElevationM: round(maxElevationM, 1),
+      startElevationM: round(samples[0].elevationM, 0),
+      endElevationM: round(samples[samples.length - 1].elevationM, 0),
+      netElevationChangeM: round(samples[samples.length - 1].elevationM - samples[0].elevationM, 0),
+      totalAscentM: round(totalAscentM, 0),
+      totalDescentM: round(totalDescentM, 0),
+      maxElevationM: round(maxElevationM, 0),
       maxElevationAtM: round(maxElevationAtM, 0),
-      minElevationM: round(minElevationM, 1),
+      minElevationM: round(minElevationM, 0),
       minElevationAtM: round(minElevationAtM, 0),
       hosesExact,
       hosesWithReserve,
