@@ -12,11 +12,12 @@ import {
   DEFAULT_MATCH_RADIUS_M,
   FORMAT,
   KINDS,
-  MAX_FETCH_RADIUS_M
+  MAX_FETCH_RADIUS_M,
+  MAX_PHOTOS_SHOWN
 } from '../core/constants.js';
 import { bboxIntersects, bearingDeg, cellKey, cellsInRadius, distanceM, isValidLatLon } from '../core/geo.js';
 
-export { KINDS, DEFAULT_MATCH_RADIUS_M, DEFAULT_FETCH_RADIUS_M };
+export { KINDS, DEFAULT_MATCH_RADIUS_M, DEFAULT_FETCH_RADIUS_M, MAX_PHOTOS_SHOWN };
 
 const REGISTRY_FORMAT = 'open-object-photos-registry/1';
 const ID_RE = /^[0-9a-f]{16}$/;
@@ -79,14 +80,15 @@ export class PhotoReader {
   /**
    * @param {object} options
    * @param {string} [options.registryUrl]  URL von publishers.json
-   * @param {Array<{name:string,url:string,bbox:BBox,test?:boolean}>} [options.publishers]  statt Registry
+   * @param {Array<{name:string,url:string,bbox?:BBox|null,test?:boolean}>} [options.publishers]  statt Registry
+   *   (bbox ist freiwillig: ohne bbox wird das Manifest immer geladen, das Gebiet steht dann dort)
    * @param {boolean} [options.includeTest=false]  Testverzeichnisse einbeziehen
    * @param {typeof fetch} [options.fetch]
    */
   constructor({ registryUrl, publishers, includeTest = false, fetch: fetchImpl } = {}) {
     if (!registryUrl && !publishers) throw new Error('registryUrl oder publishers angeben');
     this.registryUrl = registryUrl ?? null;
-    this.publishers = publishers ? publishers.map((p) => ({ ...p, url: withSlash(p.url) })) : null;
+    this.publishers = publishers ? publishers.map((p) => ({ ...p, url: withSlash(p.url), bbox: p.bbox ?? null })) : null;
     this.includeTest = includeTest;
     this.fetchImpl = fetchImpl ?? globalThis.fetch.bind(globalThis);
     /** @type {Map<string, {status:'loading'|'ok'|'error', promise?:Promise<any>, manifest?:any, error?:Error}>} */
@@ -102,14 +104,18 @@ export class PhotoReader {
     return res.json();
   }
 
-  /** Lädt die Registry (einmal). */
+  /**
+   * Lädt die Registry (einmal). Das Gebiet (bbox) eines Eintrags ist nur ein Vorfilter und freiwillig:
+   * Fehlt es, lädt der Reader das Manifest des Verzeichnisses bei der ersten Abfrage, egal wo (einmal je Sitzung).
+   * Gebiete verschiedener Verzeichnisse dürfen sich überschneiden.
+   */
   async loadRegistry(signal) {
     if (this.publishers) return this.publishers;
     const json = await this.#getJson(this.registryUrl, signal);
     if (json?.format !== REGISTRY_FORMAT || !Array.isArray(json.publishers)) throw new Error('Registry: unbekanntes Format');
     this.publishers = json.publishers
-      .filter((p) => p && typeof p.url === 'string' && p.url.startsWith('https://') && isBbox(p.bbox))
-      .map((p) => ({ name: String(p.name ?? ''), url: withSlash(p.url), bbox: p.bbox, test: p.test === true }));
+      .filter((p) => p && typeof p.url === 'string' && p.url.startsWith('https://') && (p.bbox === undefined || isBbox(p.bbox)))
+      .map((p) => ({ name: String(p.name ?? ''), url: withSlash(p.url), bbox: p.bbox ?? null, test: p.test === true }));
     return this.publishers;
   }
 
@@ -119,7 +125,7 @@ export class PhotoReader {
    */
   async loadManifestsFor(bounds, signal) {
     const publishers = await this.loadRegistry(signal);
-    const relevant = publishers.filter((p) => (this.includeTest || !p.test) && bboxIntersects(p.bbox, bounds));
+    const relevant = publishers.filter((p) => (this.includeTest || !p.test) && (!p.bbox || bboxIntersects(p.bbox, bounds)));
     await Promise.all(relevant.map((p) => this.#loadManifest(p, signal)));
   }
 
@@ -163,11 +169,13 @@ export class PhotoReader {
   }
 
   /**
-   * Fotos im Umkreis eines Suchpunkts, nächstes zuerst.
+   * Fotos im Umkreis eines Suchpunkts, aus allen geladenen Verzeichnissen zusammen.
    * Lädt dazu die Zellen im Abrufradius, die laut Manifest Fotos enthalten.
-   * @param {{lat:number, lon:number, kind?:string, radiusM?:number, fetchRadiusM?:number, signal?:AbortSignal}} q
+   * order 'distance' (Standard): nächstes zuerst. order 'newest': neuestes Aufnahmedatum zuerst (ohne Datum zuletzt),
+   * bei gleichem Tag das nähere; so zum Anzeigen gedacht, mit limit = MAX_PHOTOS_SHOWN.
+   * @param {{lat:number, lon:number, kind?:string, radiusM?:number, fetchRadiusM?:number, order?:'distance'|'newest', limit?:number, signal?:AbortSignal}} q
    */
-  async photosNear({ lat, lon, kind, radiusM = DEFAULT_MATCH_RADIUS_M, fetchRadiusM = DEFAULT_FETCH_RADIUS_M, signal }) {
+  async photosNear({ lat, lon, kind, radiusM = DEFAULT_MATCH_RADIUS_M, fetchRadiusM = DEFAULT_FETCH_RADIUS_M, order = 'distance', limit, signal }) {
     if (!isValidLatLon(lat, lon)) throw new Error('Ungültige Position');
     if (kind !== undefined && !KINDS.includes(kind)) throw new Error(`Unbekannte Art: ${kind}`);
     const fetchRadius = Math.min(Math.max(fetchRadiusM, radiusM), MAX_FETCH_RADIUS_M);
@@ -208,8 +216,9 @@ export class PhotoReader {
         contact: m.contact
       });
     }
-    results.sort((a, b) => a.distanceM - b.distanceM || a.id.localeCompare(b.id));
-    return results;
+    const byDistance = (a, b) => a.distanceM - b.distanceM || a.id.localeCompare(b.id);
+    results.sort(order === 'newest' ? (a, b) => (b.date ?? '').localeCompare(a.date ?? '') || byDistance(a, b) : byDistance);
+    return Number.isInteger(limit) && limit >= 0 ? results.slice(0, limit) : results;
   }
 
   #loadCell(m, key, signal) {

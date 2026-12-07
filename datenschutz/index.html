@@ -24,7 +24,8 @@
      (reverse), Pipeline Config.pipeline.url, Raster Config.rasterExport.manifestUrl und overlay/index.html.
    - Objektfotos: photos/photos.js mit photos/vendor/reader (open-object-photos), nur wenn ofm_photos = '1', ab
      Config.photos.minZoom; Registry Config.photos.registryUrl, Verzeichnisse laut Registry (CSP https://*.github.io),
-     Abrufe ohne Cookies und Referrer, nur Manifest, Zellindex (feste ~100-m-Zelle), Bilder erst im Dialog.
+     Abrufe ohne Cookies und Referrer, nur Manifest (Verzeichnisse ohne Gebiet bzw. mit Gebiet „überall“ unabhängig
+     vom Ausschnitt), Zellindex (feste ~100-m-Zelle), Bilder erst im Dialog.
    - Teilen: map.js (Web Share API bzw. Zwischenablage).
    - Kachelserver tiles.openfiremap.org: Worker im privaten Pipeline-Repo (Statistik über Cloudflare Analytics Engine,
      Felder wie im Abschnitt beschrieben, Client-Schlüssel = gekürzter SHA-256 aus IP, UTC-Tag und geheimem Salz).
@@ -147,7 +148,7 @@
           <strong>Objektfotos</strong> (nur wenn Sie im Ebenenmenü „Objektfotos“ einschalten, Standard aus): Fotos von
           Hydranten, Defibrillatoren und Wachen veröffentlichen Feuerwehren in eigenen Verzeichnissen bei GitHub Pages
           (GitHub, Inc., USA). Ab Zoom 15 lädt Ihr Browser die Liste der Verzeichnisse (frnkmrz.github.io) und von den
-          Verzeichnissen, deren Gebiet den Ausschnitt berührt, eine Übersicht. Öffnen Sie die Details eines Objekts,
+          Verzeichnissen, deren Gebiet den Ausschnitt berührt oder die kein Gebiet angeben, eine Übersicht. Öffnen Sie die Details eines Objekts,
           für das die Übersicht Fotos meldet, lädt er die Fotoliste der festen Kachel (etwa 100 × 100 m) um das Objekt,
           Bilder erst, wenn Sie „Fotos in der Nähe“ wählen. Die Abrufe gehen ohne Cookies und ohne Referrer; GitHub
           erhält Ihre IP-Adresse, Browserangaben und welche Dateien abgerufen werden, damit grob das Gebiet. Für die
@@ -307,7 +308,7 @@
           <strong>Object photos</strong> (only if you switch on "Object photos" in the layer menu, off by default): fire
           brigades publish photos of hydrants, defibrillators and stations in their own directories on GitHub Pages
           (GitHub, Inc., USA). From zoom 15 your browser loads the list of directories (frnkmrz.github.io) and an overview
-          from the directories whose area touches the map view. When you open the details of an object for which the
+          from the directories whose area touches the map view or that state no area. When you open the details of an object for which the
           overview reports photos, it loads the photo list of the fixed tile (about 100 × 100 m) around the object, images
           only when you choose "Photos nearby". Requests are sent without cookies and without referrer; GitHub receives
           your IP address, browser details and which files are requested, and thus the rough area. The fire brigade named

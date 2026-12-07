@@ -35,4 +35,10 @@ export const THUMB_LONG_EDGE_PX = 480;
  * Höchstzahl Fotos je Objekt: so viele Fotos derselben Art im Umkreis von DEFAULT_MATCH_RADIUS_M
  * nimmt die Bearbeiten-Seite an (veröffentlichte und in der Sammlung zusammen). Wachen sind größer.
  */
+/**
+ * Höchstens so viele Fotos zeigt eine App an einem Objekt, über alle Verzeichnisse zusammen (neueste zuerst).
+ * Gebiete mehrerer Wehren dürfen sich überschneiden; MAX_PHOTOS_PER_OBJECT gilt nur je Verzeichnis.
+ */
+export const MAX_PHOTOS_SHOWN = 6;
+
 export const MAX_PHOTOS_PER_OBJECT = Object.freeze({ fire_hydrant: 3, suction_point: 3, defibrillator: 3, fire_station: 5 });
