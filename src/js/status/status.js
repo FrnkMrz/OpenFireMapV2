@@ -87,11 +87,12 @@ function withUnknown(note, n) {
   return n > 0 ? `${note}, ${t('k_unknown').replace('{n}', String(n))}` : note;
 }
 
-/** Rhythmus der beiden Quellen mit dem Zeitpunkt des letzten Laufs, damit klar ist, wie aktuell eine Karte sein kann. */
+/** Rhythmus der Quellen mit dem Zeitpunkt des letzten Laufs, damit klar ist, wie aktuell jede Karte ist. */
 function renderCadence() {
   const f = fmt();
-  const c = cadence(S.data.rows, S.data.metadata);
+  const c = cadence(S.data.rows, S.data.metadata, { basemap: S.data.basemap, overlay: S.data.overlay });
   const stat = (label, value) => [h('dt', {}, label), h('dd', {}, value)];
+  const gb = (v) => `${f.d1(v)} GB`;
   $('#st-cad-grid').replaceChildren(
     h('article', { class: 'st-cad' },
       h('h3', {}, t('cad_dach_t')),
@@ -105,7 +106,22 @@ function renderCadence() {
       h('dl', { class: 'st-stats' },
         ...stat(t('cad_count'), f.int(c.eu.regions)),
         ...stat(t('cad_last'), dash(c.eu.lastMs, f.dt)),
-        ...stat(t('cad_oldest'), dash(c.eu.oldestMs, f.dt)))));
+        ...stat(t('cad_oldest'), dash(c.eu.oldestMs, f.dt)))),
+    h('article', { class: 'st-cad' },
+      h('h3', {}, t('cad_basemap_t')),
+      h('p', {}, h('span', { class: 'st-pill st-pill-manual' }, t('cad_basemap_pill'))),
+      h('p', { class: 'st-muted' }, t('cad_basemap_d')),
+      h('dl', { class: 'st-stats' },
+        ...stat(t('cad_built'), dash(c.basemap.builtMs, f.dt)),
+        ...stat(t('cad_osm'), dash(c.basemap.osmMs, f.dt)),
+        ...stat(t('cad_size'), dash(c.basemap.sizeGb, gb)))),
+    h('article', { class: 'st-cad' },
+      h('h3', {}, t('cad_overlay_t')),
+      h('p', {}, h('span', { class: 'st-pill st-pill-manual' }, t('cad_overlay_pill'))),
+      h('p', { class: 'st-muted' }, t('cad_overlay_d')),
+      h('dl', { class: 'st-stats' },
+        ...stat(t('cad_built'), dash(c.overlay.publishedMs, f.dt)),
+        ...stat(t('cad_size'), dash(c.overlay.sizeGb, gb)))));
 }
 
 function renderKpis() {
@@ -307,9 +323,9 @@ function renderAll() {
 
 async function refresh() {
   try {
-    const { manifest, metadata, metadataFailed } = await loadPipelineData();
+    const { manifest, metadata, metadataFailed, basemap, overlay } = await loadPipelineData();
     const built = buildRows({ manifest, metadata, snapshot: dachSnapshot, population });
-    S.data = { ...built, summary: summarize(built.rows), metadata, metadataFailed };
+    S.data = { ...built, summary: summarize(built.rows), metadata, metadataFailed, basemap, overlay };
     S.fetchedMs = Date.now();
     S.refreshFailed = false;
     $('#st-loading').hidden = true;

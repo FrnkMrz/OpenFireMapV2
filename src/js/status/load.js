@@ -16,6 +16,8 @@ import { parseManifest } from '../europe-manifest.js';
 export const PIPELINE_URL = 'https://pipeline.openfiremap.org';
 export const MANIFEST_PATH = 'eu/regions.json';
 export const METADATA_PATH = 'metadata.json';
+export const BASEMAP_MANIFEST_PATH = 'basemap/de.json';
+export const RASTER_MANIFEST_URL = 'https://raster-pilot.openfiremap.org/manifest.json';
 export const LOAD_TIMEOUT_MS = 10000;
 
 /**
@@ -28,16 +30,30 @@ export function isValidMetadata(md) {
     && !!md.extracts && typeof md.extracts === 'object' && !Array.isArray(md.extracts);
 }
 
+/** Zeigerdatei der OpenFireMap-Grundkarte (basemap/de.json) brauchbar? Verlangt mindestens built_at. */
+export function isValidBasemapManifest(bm) {
+  return !!bm && typeof bm === 'object' && !Array.isArray(bm)
+    && typeof bm.built_at === 'string' && Number.isFinite(Date.parse(bm.built_at));
+}
+
+/** Manifest der Overlay-Rasterkacheln (raster-pilot.openfiremap.org/manifest.json) brauchbar? Verlangt published_at. */
+export function isValidRasterManifest(rm) {
+  return !!rm && typeof rm === 'object' && !Array.isArray(rm)
+    && typeof rm.published_at === 'string' && Number.isFinite(Date.parse(rm.published_at));
+}
+
 /**
- * Das Manifest ist Pflicht (ohne es gibt es nichts zu zeigen), metadata.json optional: fehlt sie,
- * entfallen nur die fünf DACHLiLu-Länder und der Lauf-Abschnitt.
+ * Das Manifest ist Pflicht (ohne es gibt es nichts zu zeigen), metadata.json, basemap/de.json und das
+ * Overlay-Manifest sind optional: fehlt eine optionale Datei, bleiben die übrigen Abschnitte nutzbar.
  * Das Manifest wird wie in der Karte geprüft (`parseManifest`); abgelehnte Einträge stehen in `rejected`.
- * @returns {Promise<{manifest: Object, rejected: string[], metadata: Object|null, metadataFailed: boolean}>}
+ * @returns {Promise<{manifest: Object, rejected: string[], metadata: Object|null, metadataFailed: boolean, basemap: Object|null, overlay: Object|null}>}
  */
 export async function loadPipelineData(fetcher = fetchJson) {
-  const [manifestRes, metadataRes] = await Promise.allSettled([
+  const [manifestRes, metadataRes, basemapRes, overlayRes] = await Promise.allSettled([
     fetcher(`${PIPELINE_URL}/${MANIFEST_PATH}`, { timeoutMs: LOAD_TIMEOUT_MS }),
-    fetcher(`${PIPELINE_URL}/${METADATA_PATH}`, { timeoutMs: LOAD_TIMEOUT_MS })
+    fetcher(`${PIPELINE_URL}/${METADATA_PATH}`, { timeoutMs: LOAD_TIMEOUT_MS }),
+    fetcher(`${PIPELINE_URL}/${BASEMAP_MANIFEST_PATH}`, { timeoutMs: LOAD_TIMEOUT_MS }),
+    fetcher(RASTER_MANIFEST_URL, { timeoutMs: LOAD_TIMEOUT_MS })
   ]);
   if (manifestRes.status !== 'fulfilled') throw manifestRes.reason;
   // Dieselbe strenge Prüfung wie in der Karte: nur Einträge, die die Karte laden würde, gelten als veröffentlicht
@@ -48,5 +64,7 @@ export async function loadPipelineData(fetcher = fetchJson) {
   for (const id of Object.keys(parsed.regions)) regions[id] = raw.regions[id];
   const manifest = { version: raw.version, regions };
   const metadata = metadataRes.status === 'fulfilled' && isValidMetadata(metadataRes.value) ? metadataRes.value : null;
-  return { manifest, rejected: parsed.rejected, metadata, metadataFailed: metadata == null };
+  const basemap = basemapRes.status === 'fulfilled' && isValidBasemapManifest(basemapRes.value) ? basemapRes.value : null;
+  const overlay = overlayRes.status === 'fulfilled' && isValidRasterManifest(overlayRes.value) ? overlayRes.value : null;
+  return { manifest, rejected: parsed.rejected, metadata, metadataFailed: metadata == null, basemap, overlay };
 }

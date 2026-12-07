@@ -202,10 +202,12 @@ export function timelineRows(rows) {
 /**
  * Rhythmus und letzter Lauf: Die fünf DACHLiLu-Länder entstehen in einem gemeinsamen, täglich geprüften Build,
  * alle übrigen Länder einzeln einmal pro Woche. "Letzter Lauf" ist die letzte Veröffentlichung (Upload).
+ * Optional zusätzlich: manuell/bei Bedarf gebaute Dateien (OpenFireMap-Grundkarte PMTiles + Overlay-Kacheln).
  * metadata: die geprüfte metadata.json des DACHLiLu-Builds (oder null).
  */
-export function cadence(rows, metadata) {
+export function cadence(rows, metadata, { basemap = null, overlay = null } = {}) {
   const times = (list) => list.map((r) => r.uploadMs).filter((v) => v != null);
+  const toGb = (bytes) => (isNum(bytes) && bytes > 0 ? Math.round((bytes / 1e9) * 10) / 10 : null);
   // Der Lauf des gemeinsamen Builds steht in metadata.json selbst; er gilt auch dann, wenn dort einzelne Auszüge fehlen
   // und deshalb keine Länder-Zeilen entstehen. Ohne metadata.json bleibt die Zeit der Länder-Zeilen als Rückfall.
   const generated = toMs(metadata?.generated_at);
@@ -218,6 +220,17 @@ export function cadence(rows, metadata) {
       regions: eu.length,
       lastMs: euTimes.length ? Math.max(...euTimes) : null,
       oldestMs: euTimes.length ? Math.min(...euTimes) : null
+    },
+    basemap: {
+      builtMs: basemap ? toMs(basemap.built_at) : null,
+      osmMs: basemap ? toMs(basemap.osm_data_until) : null,
+      sizeGb: basemap ? toGb(basemap.size_bytes) : null,
+      file: typeof basemap?.file === 'string' ? basemap.file : null
+    },
+    overlay: {
+      publishedMs: overlay ? toMs(overlay.published_at) : null,
+      sizeGb: overlay ? toGb(overlay.size_bytes) : null,
+      file: typeof overlay?.file === 'string' ? overlay.file : null
     }
   };
 }

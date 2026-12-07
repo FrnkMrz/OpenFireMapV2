@@ -71,7 +71,12 @@ export const TEXTS = {
     cad_dach_d: 'Gemeinsamer Build (DACHLiLu): Er wird täglich geprüft und neu gebaut, sobald Geofabrik neue Daten bereitstellt.',
     cad_eu_t: 'Übrige Länder in Europa und Asien', cad_eu_pill: 'Täglich oder wöchentlich',
     cad_eu_d: 'Jedes Land wird einzeln gebaut: mit Tagesdiffs jede Nacht, sonst einmal pro Woche an einem festen Wochentag. Eine Karte kann deshalb bis zu etwa einer Woche alt sein.',
+    cad_basemap_t: 'OpenFireMap-Grundkarte (PMTiles)', cad_basemap_pill: 'Manuell / bei Bedarf',
+    cad_basemap_d: 'Eigene Vektor-Grundkarte (DACHLiLu und Rand) für Karte und Ortsplan. Sie wird nicht täglich automatisiert, sondern manuell bei Bedarf neu berechnet.',
+    cad_overlay_t: 'Overlay-Kacheln (Raster)', cad_overlay_pill: 'Manuell / bei Bedarf',
+    cad_overlay_d: 'Vorbereitete Feuerwehr-Kacheln (DACHLiLu) für externe Einbindungen und den Raster-ZIP-Export. Auch dieser Stand wird manuell bei Bedarf neu berechnet.',
     cad_last: 'Letzter Lauf (Veröffentlichung, UTC)', cad_oldest: 'Älteste Karte (Upload, UTC)', cad_count: 'Länder und Gebiete',
+    cad_built: 'Zuletzt berechnet (UTC)', cad_osm: 'OSM-Datenstand (UTC)', cad_size: 'Dateigröße',
     def_osm_t: 'OSM-Datenstand', def_osm_d: 'Zeitpunkt, bis zu dem Änderungen aus OpenStreetMap im Geofabrik-Auszug enthalten sind.',
     def_up_t: 'Upload', def_up_d: 'Zeitpunkt, an dem die fertige Karte nach Cloudflare R2 hochgeladen wurde. Der Verzug ist die Zeit dazwischen.',
     k_latest: 'Letzter Upload', k_latest_n: 'UTC, zuletzt veröffentlichte Karte',
@@ -101,7 +106,7 @@ export const TEXTS = {
     n_overlap: 'Die Azoren stecken im Auszug Portugals und zählen in den Summen und Dichten nur einmal.',
     n_dach_snapshot: 'Hydranten, Wachen, Wasserstellen und Defibrillatoren der fünf DACHLiLu-Länder sind einzeln aus den Geofabrik-Auszügen gezählt (Stand 20.10.2026). Die Summen liegen leicht über den Werten des Builds, weil Objekte an Landesgrenzen in zwei Auszügen stehen und der Builder Hilfsobjekte aussortiert. Größe und Grenzen gibt es nur für den gemeinsamen Build.',
     n_dach_live: 'Größe und Grenzen gibt es für die fünf DACHLiLu-Länder nur für den gemeinsamen Build.',
-    src: 'Datenquellen: pipeline.openfiremap.org (Karten-Manifest und Build-Daten), OpenStreetMap-Daten über Geofabrik.',
+    src: 'Datenquellen: pipeline.openfiremap.org (Karten-Manifest, Build-Daten und Grundkarte), raster-pilot.openfiremap.org (Overlay-Kacheln), OpenStreetMap-Daten über Geofabrik.',
     tip_osm: 'OSM-Datenstand: ', tip_up: 'Upload: ', tip_lag: 'Verzug: ', tip_hydrants: 'Hydranten', tip_fireStations: 'Wachen', tip_defibrillators: 'Defibrillatoren', tip_pop: 'Mio. Einwohner', tip_per_hydrants: 'je 1.000 Einw.', tip_per_fireStations: 'je 100.000 Einw.', tip_per_defibrillators: 'je 100.000 Einw.', mio: 'Mio.'
   },
   en: {
@@ -131,7 +136,12 @@ export const TEXTS = {
     cad_dach_d: 'Shared build (DACHLiLu): checked daily and rebuilt as soon as Geofabrik provides new data.',
     cad_eu_t: 'Other countries in Europe and Asia', cad_eu_pill: 'Daily or weekly',
     cad_eu_d: 'Each country is built on its own: every night with daily diffs, otherwise once a week on a fixed weekday. A map can therefore be up to about a week old.',
+    cad_basemap_t: 'OpenFireMap base map (PMTiles)', cad_basemap_pill: 'Manual / on demand',
+    cad_basemap_d: 'Custom vector base map (DACHLiLu and surroundings) for the map and town plan. It is rebuilt manually on demand rather than automatically every day.',
+    cad_overlay_t: 'Overlay tiles (raster)', cad_overlay_pill: 'Manual / on demand',
+    cad_overlay_d: 'Pre-rendered fire service tiles (DACHLiLu) for external embeds and the raster ZIP export. This archive is also rebuilt manually on demand.',
     cad_last: 'Last run (publication, UTC)', cad_oldest: 'Oldest map (upload, UTC)', cad_count: 'Countries and regions',
+    cad_built: 'Last built (UTC)', cad_osm: 'OSM data state (UTC)', cad_size: 'File size',
     def_osm_t: 'OSM data state', def_osm_d: 'Point in time up to which OpenStreetMap changes are contained in the Geofabrik extract.',
     def_up_t: 'Upload', def_up_d: 'Point in time when the finished map was uploaded to Cloudflare R2. The delay is the time in between.',
     k_latest: 'Latest upload', k_latest_n: 'UTC, most recently published map',
@@ -161,7 +171,7 @@ export const TEXTS = {
     n_overlap: 'The Azores are part of the Portugal extract and are counted only once in totals and densities.',
     n_dach_snapshot: 'Hydrants, stations, water points and defibrillators of the five DACHLiLu countries are counted individually from the Geofabrik extracts (as of 20 Oct 2026). The sums are slightly above the build values because objects on borders appear in two extracts and the builder discards helper objects. Size and boundaries exist only for the shared build.',
     n_dach_live: 'Size and boundaries exist for the five DACHLiLu countries only for the shared build.',
-    src: 'Data sources: pipeline.openfiremap.org (map manifest and build data), OpenStreetMap data via Geofabrik.',
+    src: 'Data sources: pipeline.openfiremap.org (map manifest, build data and base map), raster-pilot.openfiremap.org (overlay tiles), OpenStreetMap data via Geofabrik.',
     tip_osm: 'OSM data state: ', tip_up: 'Upload: ', tip_lag: 'Delay: ', tip_hydrants: 'hydrants', tip_fireStations: 'stations', tip_defibrillators: 'defibrillators', tip_pop: 'M inhabitants', tip_per_hydrants: 'per 1,000 inh.', tip_per_fireStations: 'per 100,000 inh.', tip_per_defibrillators: 'per 100,000 inh.', mio: 'M'
   }
 };
