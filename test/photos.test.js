@@ -10,6 +10,7 @@ import {
     hasPhotosNear,
     isPhotosOn,
     decorateMarkerTooltip,
+    parsePhotoLink,
     _testing
 } from '../src/js/photos/photos.js';
 import { PhotoReader } from '../src/js/photos/vendor/reader/index.js';
@@ -171,5 +172,15 @@ describe('CSP', () => {
         expect(directive('img-src')).toContain('https://*.github.io');
         expect(directive('connect-src')).toContain('https://*.github.io');
         expect(new URL(Config.photos.registryUrl).hostname.endsWith('.github.io')).toBe(true);
+    });
+});
+
+describe('parsePhotoLink', () => {
+    it('liest Art und Foto-Kennung aus ?photo=, sonst null', () => {
+        expect(parsePhotoLink('?photo=fire_hydrant.0123456789abcdef')).toEqual({ kind: 'fire_hydrant', id: '0123456789abcdef' });
+        expect(parsePhotoLink('?x=1&photo=suction_point.aaaaaaaaaaaaaaaa')).toEqual({ kind: 'suction_point', id: 'aaaaaaaaaaaaaaaa' });
+        for (const bad of ['', '?photo=', '?photo=auto.0123456789abcdef', '?photo=fire_hydrant.0123', '?photo=fire_hydrant.0123456789ABCDEF', '?photo=fire_hydrant.0123456789abcdef0', null]) {
+            expect(parsePhotoLink(bad)).toBeNull();
+        }
     });
 });

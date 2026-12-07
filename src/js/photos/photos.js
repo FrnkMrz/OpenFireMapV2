@@ -29,6 +29,8 @@ let manifestAbort = null;
 let photoLayer = null;
 let dialogPhotos = [];
 let dialogCtx = null;
+// Über einen Foto-Link (?photo=…) für diesen Besuch eingeschaltet, ohne die Einstellung zu ändern
+let sessionOn = false;
 
 /** Notbremse: Ist die Funktion überhaupt eingeschaltet? */
 export function isPhotosAvailable() {
@@ -37,7 +39,7 @@ export function isPhotosAvailable() {
 
 /** Hat die Person Objektfotos eingeschaltet? */
 export function isPhotosOn() {
-    return isPhotosAvailable() && readLocalPreference(Config.photos.storageKey) === '1';
+    return isPhotosAvailable() && (sessionOn || readLocalPreference(Config.photos.storageKey) === '1');
 }
 
 function getReader() {
@@ -422,6 +424,7 @@ function syncToggle() {
 }
 
 function setPhotosOn(on) {
+    sessionOn = false;
     writeLocalPreference(Config.photos.storageKey, on ? '1' : '0');
     syncToggle();
     if (on) {
@@ -450,7 +453,84 @@ export function initPhotos() {
         close: closePhotoDialog
     });
     State.map.on('moveend', loadPhotosForView);
-    loadPhotosForView();
+    const link = parsePhotoLink(window.location.search);
+    if (link) {
+        // Parameter gleich entfernen: Neu laden oder Teilen öffnet das Foto nicht noch einmal
+        window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+        sessionOn = true;
+        syncToggle();
+        openLinkedPhoto(link);
+    } else {
+        loadPhotosForView();
+    }
+}
+
+// --- Foto-Link ------------------------------------------------------------------------------
+// Die Seite „Meine Fotos“ (open-object-photos) verlinkt ein Foto so:
+//   https://openfiremap.org/?photo=<art>.<id>#18/<lat>/<lon>
+// Die Position steht wie beim Permalink im Hash (geht nicht an den Server), id ist die Foto-Kennung im Verzeichnis.
+
+const PHOTO_LINK_RE = /^(fire_hydrant|suction_point|defibrillator|fire_station)\.([0-9a-f]{16})$/;
+
+/** ?photo=<art>.<id> → { kind, id } oder null (rein, getestet). */
+export function parsePhotoLink(search) {
+    const v = new URLSearchParams(search ?? '').get('photo');
+    const m = PHOTO_LINK_RE.exec(v ?? '');
+    return m ? { kind: m[1], id: m[2] } : null;
+}
+
+/** Nächster Marker dieser Art im Fotoradius um (lat, lon), sonst null. */
+function nearestMarker(kind, lat, lon) {
+    const L = window.L;
+    if (!L) return null;
+    let best = null;
+    let bestD = Infinity;
+    const center = L.latLng(lat, lon);
+    State.markerLayer?.eachLayer?.((m) => {
+        const ctx = m.__ofmPhotoCtx;
+        if (ctx?.kind !== kind) return;
+        const d = center.distanceTo(L.latLng(ctx.lat, ctx.lon));
+        if (d < bestD) {
+            best = m;
+            bestD = d;
+        }
+    });
+    return bestD <= radiusFor(kind) ? best : null;
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Öffnet das verlinkte Foto: Kartenmitte = Aufnahmeort (aus dem Hash). Wartet kurz auf die Marker, damit der
+ * Dialog am echten Objekt hängt (Linie Aufnahmeort → Objekt); gibt es keinen, am Aufnahmeort selbst.
+ */
+async function openLinkedPhoto({ kind, id }) {
+    const c = State.map.getCenter();
+    let marker = null;
+    for (let i = 0; i < Config.photos.linkMarkerWaitSteps && !marker; i++) {
+        marker = nearestMarker(kind, c.lat, c.lng);
+        if (!marker) await wait(Config.photos.linkMarkerWaitMs);
+    }
+    const ctx = marker?.__ofmPhotoCtx ?? { lat: c.lat, lon: c.lng, kind, title: t('photos_title') };
+    let list = [];
+    try {
+        const b = State.map.getBounds();
+        await getReader().loadManifestsFor([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
+        list = await findPhotos(ctx);
+    } catch (err) {
+        console.warn('[Objektfotos] Foto-Link:', err?.message ?? err);
+    }
+    if (!list.length) {
+        console.info('[Objektfotos] Foto-Link: kein veröffentlichtes Foto an dieser Stelle (noch nicht veröffentlicht oder gelöscht).');
+        return;
+    }
+    if (marker) {
+        marker.getElement?.()?.focus?.({ preventScroll: true });
+        marker.closeTooltip?.();
+    }
+    openPhotoDialog(ctx, list);
+    const i = list.findIndex((p) => p.id === id);
+    if (i >= 0) renderDetail(i);
 }
 
 export const _testing = {
@@ -461,6 +541,7 @@ export const _testing = {
         dialogPhotos = [];
         dialogCtx = null;
         photoLayer = null;
+        sessionOn = false;
     },
     setReader(r) {
         reader = r;

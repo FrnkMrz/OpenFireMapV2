@@ -157,6 +157,9 @@ export const Config = {
     positionColor: '#2563eb', // Aufnahmeort und Linie zum Objekt auf der Karte
     panPaddingPx: 40, // Abstand des Aufnahmeorts zum Kartenrand bzw. zum Dialog, wenn die Karte nachrückt
     helpPath: { de: '/help/object-photos/', en: '/help/en/object-photos/' },
+    // Foto-Link (?photo=…): so lange höchstens auf die Marker warten, damit der Dialog am Objekt hängt (20 × 500 ms)
+    linkMarkerWaitSteps: 20,
+    linkMarkerWaitMs: 500,
   },
 
   /**
