@@ -84,6 +84,7 @@ export function photoKindFor({ isStation, isDefib, tags }) {
     if (isDefib) return 'defibrillator';
     if (tags?.emergency === 'fire_hydrant') return 'fire_hydrant';
     if (tags?.emergency === 'suction_point') return 'suction_point';
+    if (tags?.emergency === 'water_tank') return 'water_tank'; // Zisterne/Löschwasserbehälter, auch geschlossen (man_made=storage_tank)
     return null;
 }
 
@@ -630,7 +631,7 @@ export function initPhotos() {
 //   https://openfiremap.org/?photo=<art>.<id>#18/<lat>/<lon>
 // Die Position steht wie beim Permalink im Hash (geht nicht an den Server), id ist die Foto-Kennung im Verzeichnis.
 
-const PHOTO_LINK_RE = /^(fire_hydrant|suction_point|defibrillator|fire_station)\.([0-9a-f]{16})$/;
+const PHOTO_LINK_RE = /^(fire_hydrant|suction_point|water_tank|defibrillator|fire_station)\.([0-9a-f]{16})$/;
 
 /** ?photo=<art>.<id> → { kind, id } oder null (rein, getestet). */
 export function parsePhotoLink(search) {

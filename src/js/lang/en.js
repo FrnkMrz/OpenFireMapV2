@@ -289,7 +289,7 @@ export const strings = {
     overlay_contact_intro: 'This page presents a demo of OpenFireMap. If you would like to use OpenFireMap and need access or assistance, please get in touch:',
     overlay_contact_offer: 'I can also provide OpenFireMap with specific requirements if needed. I look forward to hearing from you.',
     photos_toggle: "Object photos",
-    photos_enabled_notice: "Object photos on (beta, so far only in Rollhofen): from zoom {z}, hydrants, suction points, defibrillators and stations show “Photos nearby” where a fire brigade has published photos. The photos come from their directories (GitHub Pages).",
+    photos_enabled_notice: "Object photos on (beta, so far only in Rollhofen): from zoom {z}, hydrants, suction points, water tanks, defibrillators and stations show “Photos nearby” where a fire brigade has published photos. The photos come from their directories (GitHub Pages).",
     photos_disabled_notice: "Object photos off",
     photos_near_button: "Photos nearby",
     photos_title: "Photos nearby",

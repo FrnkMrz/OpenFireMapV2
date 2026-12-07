@@ -13,11 +13,12 @@ const CELL = cellKey(cellOf(PHOTO.lat, PHOTO.lon, 18));
 // 1×1-PNG für Vorschau und Bild
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
-async function openMap(page, { photosOn }) {
+async function openMap(page, { photosOn, element = HYDRANT, photo = PHOTO, label = 'Hydrant: Testhydrant' }) {
+    const cell = cellKey(cellOf(photo.lat, photo.lon, 18));
     const requests = [];
     await page.route('**/api/interpreter', (route) => route.fulfill({
         contentType: 'application/json',
-        body: JSON.stringify({ elements: [HYDRANT] })
+        body: JSON.stringify({ elements: [element] })
     }));
     await page.route('https://*.github.io/**', (route) => {
         const url = route.request().url();
@@ -30,17 +31,17 @@ async function openMap(page, { photosOn }) {
             return json({
                 format: 'open-object-photos/1', publisher: 'FF Test', contact: 'test@example.org', license: 'CC0-1.0',
                 licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/', zoom: 18,
-                bbox: [PHOTO.lon, PHOTO.lat, PHOTO.lon, PHOTO.lat], updated: '2026-12-07T00:00:00Z', cells: { [CELL]: { fire_hydrant: 1 } }
+                bbox: [photo.lon, photo.lat, photo.lon, photo.lat], updated: '2026-12-07T00:00:00Z', cells: { [cell]: { [photo.kind]: 1 } }
             });
         }
-        if (url === `${BASE}z18/${CELL}/index.json`) return json({ cell: CELL, photos: [PHOTO] });
+        if (url === `${BASE}z18/${cell}/index.json`) return json({ cell, photos: [photo] });
         if (/\.(webp|jpg)$/.test(url)) return route.fulfill({ contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PNG });
         return route.fulfill({ status: 404, body: '' });
     });
     if (photosOn) await page.addInitScript(() => localStorage.setItem('ofm_photos', '1'));
     await page.goto('/?lang=de#18/40.7129/-74.0058/voyager');
     await page.waitForFunction(() => window.State && window.State.map);
-    await expect(page.locator('.leaflet-marker-icon[aria-label="Hydrant: Testhydrant"]')).toHaveCount(1, { timeout: 7000 });
+    await expect(page.locator(`.leaflet-marker-icon[aria-label="${label}"]`)).toHaveCount(1, { timeout: 7000 });
     return requests;
 }
 
@@ -110,6 +111,23 @@ test.describe('Objektfotos', () => {
         await page.evaluate(() => document.getElementById('btn-photos').click());
         await expect(page.locator('#btn-photos')).toHaveAttribute('aria-pressed', 'false');
         expect(await page.evaluate(() => localStorage.getItem('ofm_photos'))).toBe('0');
+    });
+});
+
+test.describe('Objektfotos an einer Zisterne', () => {
+    test('Zisterne (emergency=water_tank) zeigt den Foto-Knopf und das Zisternen-Foto', async ({ page }) => {
+        const tank = { type: 'node', id: 102, lat: 40.7128, lon: -74.0060, tags: { emergency: 'water_tank', name: 'Testzisterne' } };
+        const photo = { ...PHOTO, id: 'b2c3d4e5f6071829', kind: 'water_tank' };
+        const label = 'Löschwasserstelle: Testzisterne';
+        await openMap(page, { photosOn: true, element: tank, photo, label });
+        const marker = page.locator(`.leaflet-marker-icon[aria-label="${label}"]`);
+        await marker.focus();
+        await page.keyboard.press('Enter');
+        const button = page.locator('.leaflet-tooltip [data-ofm-photos]');
+        await expect(button).toContainText('Fotos in der Nähe (1)');
+        await button.click();
+        await expect(page.locator('#photo-modal')).toBeVisible();
+        await expect(page.locator('#photo-subtitle')).toContainText('Testzisterne');
     });
 });
 
