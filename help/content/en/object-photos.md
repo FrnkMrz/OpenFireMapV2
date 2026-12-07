@@ -12,7 +12,20 @@ Object photos are a beta feature. It is still quite buggy and not finished. So f
 
 ## What you see {#was}
 
-With the switch on, hydrants, suction points, defibrillators and fire stations show the button **“Photos nearby”** in their info window where photos exist. Clicking or tapping it opens the photos with date and fire brigade. In the large view, a blue arrow on the map shows where the photo was taken and which way the camera was pointing.
+With the switch on, hydrants, suction points, defibrillators and fire stations show the button **“Photos nearby”** in their info window where photos exist. Clicking or tapping it opens the photos with date and fire brigade, **newest first, at most 6**. If several fire brigades photographed the same object, their photos appear together in the list; each names its fire brigade and its contact (“Report a problem”).
+
+Tapping a photo shows it large. A blue arrow on the map then shows where the photo was taken and which way the camera was pointing. A line connects that spot with the object.
+
+## Compass in the photo {#kompass}
+
+If the photo has a viewing direction, a small compass with the angle, for example “249°”, sits at the bottom right of the large photo.
+
+- **The viewing direction is always at the top**, the way you see the photo. The compass rose with the N turns underneath. If the N is on the left, the photo looks east.
+- **Red dot “you”:** If you located yourself with the map's location button beforehand, the compass shows your position as a red dot, seen from the centre (where the photo was taken). The distance is shown below, for example “249° · you 20 m”. If the dot is at the top, you are standing in the photo's viewing direction.
+- The direction is exact, the distance only rough. The ring is about 50 m. If you are further away, the dot sits hollow on the ring and only shows the direction.
+- The dot follows you while the photo is open in large view. Without locating yourself first there is no dot, and the map does not ask for your location.
+
+To find a hidden hydrant on site: open the photo, walk until the red dot is in the centre, and look towards the top.
 
 ## Turning it on {#einschalten}
 
@@ -30,14 +43,23 @@ The switch is off by default. Your browser remembers the setting.
 - A fire brigade photographs its hydrants and stations on site, usually with a phone.
 - On a separate editing page it blacks out house numbers, licence plates, names and people. The page removes camera data and the time of day; only position, viewing direction and date are kept.
 - A second person from the fire brigade checks and approves every photo. Only then is it published, in the brigade's own photo directory on GitHub Pages.
-- Photos are matched **only by GPS position**, not via OpenStreetMap. Photos of the same kind within 30 m are shown (fire stations 60 m). Each object has at most 3 photos (fire station 5).
+- Photos are matched **only by GPS position**, not via OpenStreetMap. Photos of the same kind within 30 m are shown (fire stations 60 m), from all fire brigades together, the newest 6.
+- Fire brigades may take photos anywhere; their areas may overlap.
 
 The tools are open: [open-object-photos on GitHub](https://github.com/FrnkMrz/open-object-photos).
+
+## Link to a photo {#link}
+
+A link of the form `openfiremap.org/?photo=…#18/…` opens the map where the photo was taken and shows that one photo large right away, even if it is older and would not be among the newest 6. Such links come for example from the fire brigades' “My photos” page.
+
+- Object photos are then on for this visit only. Your saved setting stays as it is. If you use the switch, your choice applies again.
+- The link part disappears from the address bar at once. Reloading or sharing does not open the photo again.
+- If the photo is no longer published, the map only shows the spot.
 
 ## Known problems {#probleme}
 
 - If two objects are close together, a photo can appear at the wrong one. Phone GPS is often only accurate to 5 to 10 m.
-- An approved photo appears only after one or two minutes, sometimes only after reloading the page.
+- An approved photo does not appear at once: the fire brigade needs one or two minutes to publish it, and the map fetches the new state after 5 minutes at the latest. Reload the page if you are in a hurry.
 - On the iPhone, tapping “Photos nearby” did nothing at first. This is fixed. If it still does not work for you, please report it.
 - The editing page for fire brigades is only available in German.
 
@@ -45,7 +67,7 @@ Please report errors using the contact details under “Info & Legal” in the m
 
 ## Privacy {#datenschutz}
 
-While the switch is off, the map loads nothing from the photo directories. When it is on, from zoom level 15 it fetches the list of directories and the list of photos around the map view; images only when you open them. Your position is not transmitted. More in the [privacy policy](/datenschutz/#en).
+While the switch is off, the map loads nothing from the photo directories. When it is on, from zoom level 15 it fetches the list of directories and the list of photos around the map view; images only when you open them. Your position is not transmitted. The red dot in the compass is created only in your browser and goes nowhere. More in the [privacy policy](/datenschutz/#en).
 
 ## Joining as a fire brigade {#mitmachen}
 
