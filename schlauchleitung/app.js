@@ -333,8 +333,10 @@ function renderResult(plan) {
   // KPI-Karten
   const s = plan.stats;
   const sign = s.netElevationChangeM > 0 ? '+' : '';
+  const routeLabel =
+    plan.route.mode === 'direct' ? 'Luftlinie' : plan.route.mode === 'sw' ? 'Schlauchwagen' : 'Feld- & Waldwege';
   const kpis = [
-    { label: 'Strecke', value: `${s.totalDistanceM} m`, sub: `${plan.route.mode === 'road' ? 'Wege' : 'Luftlinie'} · ${plan.direction.compassDe}` },
+    { label: 'Strecke', value: `${s.totalDistanceM} m`, sub: `${routeLabel} · ${plan.direction.compassDe}` },
     { label: 'Höhenprofil', value: `${sign}${s.netElevationChangeM} Hm`, sub: `Anstieg ${s.totalAscentM} m · max. ${s.maxElevationM} m` },
     { label: 'B-Schläuche (20 m)', value: `${s.hosesWithReserve} Stk.`, sub: `exakt ${s.hosesExact} (+10 % Reserve)` },
     { label: 'Pumpen', value: `${s.pumpCount} gesamt`, sub: `1× Entnahme + ${s.boosterCount}× Verstärker · Ziel ${s.endPressureBar} bar` }

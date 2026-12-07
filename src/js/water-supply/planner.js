@@ -46,7 +46,7 @@ export async function planWaterSupply(params) {
 
   // 1. Strecke bestimmen
   const route = await routeFn(params.from, params.to, {
-    mode: params.routeMode ?? 'road',
+    mode: params.routeMode ?? 'tracks',
     fetchImpl: params.fetchImpl
   });
 

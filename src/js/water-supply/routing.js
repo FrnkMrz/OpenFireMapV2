@@ -1,25 +1,150 @@
 /**
- * Wege-Routing und Geocoding für Schlauchleitungen.
+ * Feuerwehr-Wege-Routing (BRouter mit eigenen Schlauch-Profilen) und Geocoding.
  *
- * - Standardmäßig nutzt `routeHoseLine` das öffentliche OSRM-Fußwege-Profil (`foot`),
- *   da B-Leitungen entlang von Straßen, Geh- und Feldwegen verlegt werden.
- * - Alternativ steht `mode: "direct"` (Luftlinie / Querfeldein) zur Verfügung.
- * - `geocodePlace` nutzt Photon (Komoot, OSM-basiert) mit optionalem Orts-Bias.
+ * Warum BRouter statt OSRM?
+ * - Erlaubt eigene, maßgeschneiderte Feuerwehr-Profile direkt per HTTP:
+ *   1. `tracks` (Standard): Bevorzugt Feld-, Wald- und Wirtschaftswege (auch `agricultural`/`forestry`)
+ *      sowie kurze Pfade; meidet Hauptstraßen und sperrt Autobahnen/Kraftfahrstraßen.
+ *   2. `sw` (Schlauchwagen): Nur mit Fahrzeugen befahrbare Straßen und befestigte Feld-/Waldwege
+ *      (`tracktype` grade1–3, inkl. Wirtschaftswege); sperrt schmale Pfade, Treppen und Autobahnen.
+ *   3. `direct`: Luftlinie / Querfeldein.
+ * - CORS-fähig (`Access-Control-Allow-Origin: *`), kein API-Key, kostenlos.
+ * - Sanfte Fallback-Kette: BRouter Custom-Profil → BRouter Standardprofil → OSRM → Luftlinie.
  */
 
+export const DEFAULT_BROUTER_URL = 'https://brouter.de/brouter';
 export const DEFAULT_OSRM_BASE_URL = 'https://router.project-osrm.org/route/v1/foot';
 export const DEFAULT_PHOTON_URL = 'https://photon.komoot.io/api/';
+
+/** Eigenes BRouter-Profil: Lange Wegstrecke über Feld-/Waldwege & Pfade (zu Fuß verlegbar). */
+export const BROUTER_PROFILE_TRACKS = `---context:global
+assign validForFoot = true
+assign considerTurnRestrictions = false
+assign downhillcost = 0
+assign uphillcost = 0
+
+---context:way
+assign istrack = highway=track|service|unclassified|residential|living_street
+assign ispath = highway=path|footway|bridleway|cycleway
+assign ismainroad = highway=primary|primary_link|secondary|secondary_link|tertiary|tertiary_link
+assign isforbidden = highway=motorway|motorway_link|trunk|trunk_link|construction|proposed|raceway
+
+assign costfactor
+  switch isforbidden 10000
+  switch highway=steps 3.0
+  switch istrack 1.0
+  switch ispath 1.15
+  switch ismainroad 1.8
+  2.0
+
+---context:node
+assign initialcost = 0
+`;
+
+/** Eigenes BRouter-Profil: Befahrbare Straßen & gute Feld-/Waldwege für Schlauchwagen (SW). */
+export const BROUTER_PROFILE_SW = `---context:global
+assign validForCars = true
+assign considerTurnRestrictions = false
+assign downhillcost = 0
+assign uphillcost = 0
+
+---context:way
+assign isgoodtrack = and highway=track not tracktype=grade4|grade5
+assign islocalroad = highway=service|unclassified|residential|living_street
+assign ismainroad = highway=primary|primary_link|secondary|secondary_link|tertiary|tertiary_link
+assign isforbidden = highway=motorway|motorway_link|trunk|trunk_link|path|footway|steps|bridleway|cycleway|construction|proposed|raceway
+
+assign costfactor
+  switch isforbidden 10000
+  switch isgoodtrack 1.05
+  switch islocalroad 1.0
+  switch ismainroad 1.35
+  switch highway=track 4.0
+  10000
+
+---context:node
+assign initialcost = 0
+`;
+
+const uploadedProfileIds = new Map();
+
+async function ensureBrouterProfileId(profileKey, profileText, brouterUrl, fetchImpl) {
+  const cacheKey = `${brouterUrl}::${profileKey}`;
+  if (uploadedProfileIds.has(cacheKey)) return uploadedProfileIds.get(cacheKey);
+
+  const res = await fetchImpl(`${brouterUrl}/profile`, {
+    method: 'POST',
+    body: profileText
+  });
+  if (!res.ok) throw new Error(`BRouter-Profil-Upload HTTP ${res.status}`);
+  const data = await res.json();
+  if (!data?.profileid) throw new Error('BRouter lieferte keine profileid.');
+  uploadedProfileIds.set(cacheKey, data.profileid);
+  return data.profileid;
+}
+
+async function routeWithBrouter(from, to, mode, { brouterUrl = DEFAULT_BROUTER_URL, fetchImpl = globalThis.fetch } = {}) {
+  const base = brouterUrl.replace(/\/$/, '');
+  const profileText = mode === 'sw' ? BROUTER_PROFILE_SW : BROUTER_PROFILE_TRACKS;
+  const fallbackProfile = mode === 'sw' ? 'car-eco' : 'hiking-beta';
+
+  let profileParam;
+  let usedCustom = false;
+  try {
+    profileParam = await ensureBrouterProfileId(mode, profileText, base, fetchImpl);
+    usedCustom = true;
+  } catch {
+    profileParam = fallbackProfile;
+  }
+
+  const lonlats = `${from.lon},${from.lat}|${to.lon},${to.lat}`;
+  const url = `${base}?lonlats=${encodeURIComponent(lonlats)}&profile=${encodeURIComponent(profileParam)}&alternativeidx=0&format=geojson`;
+  const res = await fetchImpl(url);
+  if (!res.ok) throw new Error(`BRouter HTTP ${res.status}`);
+  const data = await res.json();
+  const coords = data?.features?.[0]?.geometry?.coordinates;
+  if (!Array.isArray(coords) || coords.length < 2) {
+    throw new Error('Keine Route in BRouter-Antwort enthalten.');
+  }
+  const points = coords.map(([lon, lat]) => ({ lat, lon }));
+  const modeLabel = mode === 'sw' ? 'Schlauchwagen / befahrbare Wege' : 'Feld- & Waldwege';
+  return {
+    points,
+    mode,
+    source: usedCustom ? `BRouter (Feuerwehr-Profil: ${modeLabel})` : `BRouter (${fallbackProfile})`
+  };
+}
+
+async function routeWithOsrm(from, to, { osrmBaseUrl = DEFAULT_OSRM_BASE_URL, fetchImpl = globalThis.fetch } = {}) {
+  const baseUrl = osrmBaseUrl.replace(/\/$/, '');
+  const url = `${baseUrl}/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson`;
+  const res = await fetchImpl(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  const coords = data?.routes?.[0]?.geometry?.coordinates;
+  if (!Array.isArray(coords) || coords.length < 2) {
+    throw new Error('Keine Route in OSRM-Antwort enthalten.');
+  }
+  return coords.map(([lon, lat]) => ({ lat, lon }));
+}
 
 /**
  * Berechnet eine Schlauch-Route zwischen `from` und `to`.
  *
  * @param {{ lat: number, lon: number }} from - Startpunkt (Wasserentnahmestelle)
  * @param {{ lat: number, lon: number }} to - Zielpunkt (Einsatzstelle)
- * @param {{ mode?: 'road' | 'direct', osrmBaseUrl?: string, fetchImpl?: typeof fetch }} [options]
- * @returns {Promise<{ points: Array<{ lat: number, lon: number }>, mode: 'road' | 'direct', source: string, fallbackNotice?: string }>}
+ * @param {{
+ *   mode?: 'tracks' | 'sw' | 'direct' | 'road',
+ *   brouterUrl?: string,
+ *   osrmBaseUrl?: string,
+ *   fetchImpl?: typeof fetch
+ * }} [options]
+ * @returns {Promise<{ points: Array<{ lat: number, lon: number }>, mode: string, source: string, fallbackNotice?: string }>}
  */
 export async function routeHoseLine(from, to, options = {}) {
-  const mode = options.mode ?? 'road';
+  const rawMode = options.mode ?? 'tracks';
+  const mode = rawMode === 'road' ? 'tracks' : rawMode;
+
   if (mode === 'direct') {
     return {
       points: [
@@ -32,34 +157,38 @@ export async function routeHoseLine(from, to, options = {}) {
   }
 
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
-  const baseUrl = (options.osrmBaseUrl ?? DEFAULT_OSRM_BASE_URL).replace(/\/$/, '');
-  const url = `${baseUrl}/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson`;
 
+  // 1. Primär: BRouter mit maßgeschneidertem Feuerwehr-Profil
   try {
-    const res = await fetchImpl(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const coords = data?.routes?.[0]?.geometry?.coordinates;
-    if (!Array.isArray(coords) || coords.length < 2) {
-      throw new Error('Keine Route in OSRM-Antwort enthalten.');
+    return await routeWithBrouter(from, to, mode, {
+      brouterUrl: options.brouterUrl ?? DEFAULT_BROUTER_URL,
+      fetchImpl
+    });
+  } catch (brouterErr) {
+    // 2. Fallback: OSRM
+    try {
+      const points = await routeWithOsrm(from, to, {
+        osrmBaseUrl: options.osrmBaseUrl ?? DEFAULT_OSRM_BASE_URL,
+        fetchImpl
+      });
+      return {
+        points,
+        mode,
+        source: 'OSRM (Fallback)',
+        fallbackNotice: `BRouter nicht verfügbar (${brouterErr.message}); Ausweich-Routing über OSRM genutzt.`
+      };
+    } catch (osrmErr) {
+      // 3. Letzter Fallback: Luftlinie
+      return {
+        points: [
+          { lat: from.lat, lon: from.lon },
+          { lat: to.lat, lon: to.lon }
+        ],
+        mode: 'direct',
+        source: 'Luftlinie (Fallback)',
+        fallbackNotice: `Wege-Routing nicht verfügbar (${brouterErr.message} / ${osrmErr.message}); es wurde mit Luftlinie gerechnet.`
+      };
     }
-    const points = coords.map(([lon, lat]) => ({ lat, lon }));
-    return {
-      points,
-      mode: 'road',
-      source: 'OSRM (Wege-Routing, OSM)'
-    };
-  } catch (err) {
-    // Sanfter Fallback auf Luftlinie, falls OSRM offline oder kein Weg in der Nähe ist
-    return {
-      points: [
-        { lat: from.lat, lon: from.lon },
-        { lat: to.lat, lon: to.lon }
-      ],
-      mode: 'direct',
-      source: 'Luftlinie (Fallback)',
-      fallbackNotice: `Wege-Routing nicht verfügbar (${err.message}); es wurde mit Luftlinie gerechnet.`
-    };
   }
 }
 

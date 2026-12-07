@@ -348,8 +348,10 @@ export async function renderPlanToA4PngBlob(plan, { map } = {}) {
   ctx.fillText(`${plan.from.label}  →  ${plan.to.label}`, M, 102);
 
   ctx.font = '15px system-ui, -apple-system, sans-serif';
+  const routeLabel =
+    plan.route.mode === 'direct' ? 'Luftlinie' : plan.route.mode === 'sw' ? 'Schlauchwagen-Wege' : 'Feld- & Waldwege';
   ctx.fillText(
-    `${lineLabel} · ${s.flowLpm} l/min · ${plan.assumptions.pumpOutBar} bar Ausgangsdruck · ${plan.route.mode === 'road' ? 'Wege-Routing' : 'Luftlinie'} · Stand: ${nowStr}`,
+    `${lineLabel} · ${s.flowLpm} l/min · ${plan.assumptions.pumpOutBar} bar Ausgangsdruck · ${routeLabel} · Stand: ${nowStr}`,
     M,
     130
   );

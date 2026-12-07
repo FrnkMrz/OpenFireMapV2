@@ -53,8 +53,8 @@ export const WATER_SUPPLY_TOOL_SCHEMA = Object.freeze({
       },
       routeMode: {
         type: 'string',
-        enum: ['road', 'direct'],
-        description: '"road" = entlang Straßen/Feldwegen (Standard), "direct" = Luftlinie / Querfeldein.'
+        enum: ['tracks', 'sw', 'direct'],
+        description: '"tracks" = Feld- & Waldwege + Pfade (Standard, BRouter), "sw" = befahrbare Straßen & Feldwege für Schlauchwagen, "direct" = Luftlinie / Querfeldein.'
       },
       pumpOutBar: {
         type: 'number',
@@ -88,9 +88,11 @@ export function formatPlanSummary(plan) {
   const s = plan.stats;
   const lineLabel = s.lines === 1 ? 'Einfach-B' : s.lines === 2 ? 'Doppel-B' : `${s.lines}× B`;
   const sign = s.netElevationChangeM > 0 ? '+' : '';
+  const routeLabel =
+    plan.route.mode === 'direct' ? 'Luftlinie' : plan.route.mode === 'sw' ? 'Schlauchwagen-Wege' : 'Feld- & Waldwege';
   const lines = [
     `${lineLabel}-Leitung: ${plan.from.label} → ${plan.to.label} (${s.flowLpm} l/min, ${plan.assumptions.pumpOutBar} bar)`,
-    `• Strecke: ${s.totalDistanceM} m (${plan.route.mode === 'road' ? 'Wege' : 'Luftlinie'}, Richtung ${plan.direction.compassDe})`,
+    `• Strecke: ${s.totalDistanceM} m (${routeLabel}, Richtung ${plan.direction.compassDe})`,
     `• Höhenprofil: ${s.startElevationM} m → ${s.endElevationM} m (${sign}${s.netElevationChangeM} Hm, Anstieg ${s.totalAscentM} m, Gipfel ${s.maxElevationM} m bei ${s.maxElevationAtM} m)`,
     `• B-Schläuche (20 m): ${s.hosesExact} Stück (mit ${Math.round(plan.assumptions.reserveFactor * 100)} % Reserve: ${s.hosesWithReserve} Stück)`,
     `• Pumpen: ${s.pumpCount} gesamt (1× Wasserentnahme + ${s.boosterCount}× Verstärkerpumpe), Zieldruck ca. ${s.endPressureBar} bar`

@@ -47,6 +47,49 @@ describe('planner & tool-schema', () => {
     expect(plan.warnings.some((w) => w.type === 'route_fallback')).toBe(true);
   });
 
+  it('nutzt BRouter Custom-Profil (Feld- & Waldwege) und parst GeoJSON-Koordinaten', async () => {
+    const calls = [];
+    const mockFetch = async (url, opts) => {
+      calls.push({ url, method: opts?.method || 'GET' });
+      if (url.endsWith('/profile')) {
+        return { ok: true, json: async () => ({ profileid: 'custom_test_tracks' }) };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          features: [
+            {
+              geometry: {
+                coordinates: [
+                  [11.3605, 49.5421, 360],
+                  [11.366, 49.541, 400],
+                  [11.3718, 49.5402, 440]
+                ]
+              }
+            }
+          ]
+        })
+      };
+    };
+
+    const plan = await planWaterSupply({
+      from: { lat: 49.5421, lon: 11.3605, label: 'Kersbach' },
+      to: { lat: 49.5402, lon: 11.3718, label: 'Weißenbach' },
+      routeMode: 'tracks',
+      fetchImpl: mockFetch,
+      elevationProvider: async (pts) => ({
+        samples: pts.map((p) => ({ ...p, elevationM: 360 + (p.distanceM / 900) * 80 })),
+        tilesLoaded: 1,
+        source: 'Test DEM'
+      })
+    });
+
+    expect(calls[0].method).toBe('POST');
+    expect(calls[1].url).toContain('profile=custom_test_tracks');
+    expect(plan.route.source).toContain('BRouter');
+    expect(plan.route.mode).toBe('tracks');
+  });
+
   it('exportiert ein gültiges KI-Tool-Schema mit Datenschutz-Platzhalter user_location', () => {
     expect(WATER_SUPPLY_TOOL_SCHEMA.name).toBe('plan_water_supply');
     expect(WATER_SUPPLY_TOOL_SCHEMA.parameters.required).toEqual(['from', 'to']);
