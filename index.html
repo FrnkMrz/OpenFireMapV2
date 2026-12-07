@@ -411,15 +411,19 @@
                 </button>
             </div>
             <!-- Objektfotos (open-object-photos): Nutzereinstellung, Standard aus; photos.js blendet den Bereich ein (Config.photos.enabled) -->
-            <div id="photos-setting" hidden class="border-t border-white/10 mt-3 pt-3">
+            <div id="photos-setting" hidden class="border-t border-white/10 mt-3 pt-3 flex items-center gap-2">
                 <button id="btn-photos" type="button" aria-pressed="false"
-                    class="photos-toggle w-full text-left px-3 py-2 rounded-xl text-sm transition-all hover:bg-white/5 flex items-center gap-2">
+                    class="photos-toggle flex-1 min-w-0 text-left px-3 py-2 rounded-xl text-sm transition-all hover:bg-white/5 flex items-center gap-2">
                     <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.66-.9l.82-1.2A2 2 0 0110.07 4h3.86a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
                     <span data-i18n="photos_toggle">Objektfotos</span>
                 </button>
+                <!-- BETA: führt zur Hilfeseite (Ziel je Sprache setzt photos.js), neuer Tab wie Impressum/Datenschutz -->
+                <a id="photos-beta" href="/help/object-photos/" target="_blank" rel="noopener"
+                    data-i18n-aria-label="photos_beta_label" aria-label="Beta: Objektfotos werden noch getestet. Hilfe öffnen (neuer Tab)"
+                    class="shrink-0 rounded-lg bg-amber-400 px-2.5 py-1.5 text-sm font-extrabold tracking-wider text-slate-900 hover:bg-amber-500 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-200">BETA</a>
             </div>
         </div>
 

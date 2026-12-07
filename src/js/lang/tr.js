@@ -232,5 +232,6 @@ export const strings = {
     photos_map_hint: "Haritadaki ok çekim yerini ve yönünü gösterir.",
     photos_map_hint_position: "Haritadaki nokta çekim yerini gösterir.",
     photos_keyboard_hint: "Yakında fotoğraflar var: açmak için F tuşuna basın.",
+    photos_beta_label: "Beta: nesne fotoğrafları hâlâ test ediliyor. Yardımı aç (yeni sekme)",
 };
 export default strings;

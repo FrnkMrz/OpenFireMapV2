@@ -234,5 +234,6 @@ export const strings = {
     photos_map_hint: "Strzałka na mapie pokazuje miejsce i kierunek wykonania zdjęcia.",
     photos_map_hint_position: "Punkt na mapie pokazuje miejsce wykonania zdjęcia.",
     photos_keyboard_hint: "Dostępne zdjęcia w pobliżu: naciśnij F, aby je otworzyć.",
+    photos_beta_label: "Beta: zdjęcia obiektów są jeszcze testowane. Otwórz pomoc (nowa karta)",
 };
 export default strings;

@@ -234,5 +234,6 @@ export const strings = {
     photos_map_hint: "Šipka na mapě ukazuje místo a směr pořízení.",
     photos_map_hint_position: "Bod na mapě ukazuje místo pořízení.",
     photos_keyboard_hint: "Fotky v okolí jsou k dispozici: otevřete je klávesou F.",
+    photos_beta_label: "Beta: fotografie objektů se teprve testují. Otevřít nápovědu (nová karta)",
 };
 export default strings;

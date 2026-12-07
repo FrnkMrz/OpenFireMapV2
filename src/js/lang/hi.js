@@ -232,5 +232,6 @@ export const strings = {
     photos_map_hint: "मानचित्र पर तीर फ़ोटो का स्थान और दिशा दिखाता है।",
     photos_map_hint_position: "मानचित्र पर बिंदु फ़ोटो का स्थान दिखाता है।",
     photos_keyboard_hint: "आस-पास फ़ोटो उपलब्ध हैं: खोलने के लिए F दबाएँ।",
+    photos_beta_label: "बीटा: वस्तु फ़ोटो का अभी परीक्षण हो रहा है। सहायता खोलें (नया टैब)",
 };
 export default strings;

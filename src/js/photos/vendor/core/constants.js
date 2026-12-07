@@ -9,8 +9,11 @@ export const FORMAT = 'open-object-photos/1';
 /** Zoomstufe der festen Zellen (Web Mercator). Stufe 18 ≈ 100 m Kantenlänge in Mitteleuropa. */
 export const CELL_ZOOM = 18;
 
-/** Erlaubte Arten. Der Ordnername im Quellverzeichnis entspricht der Art. */
-export const KINDS = Object.freeze(['fire_hydrant', 'defibrillator', 'fire_station']);
+/**
+ * Erlaubte Arten. Der Ordnername im Quellverzeichnis entspricht der Art.
+ * suction_point (Ansaugpunkt, OSM emergency=suction_point) seit 07.12.2026; ältere Reader übergehen unbekannte Arten.
+ */
+export const KINDS = Object.freeze(['fire_hydrant', 'suction_point', 'defibrillator', 'fire_station']);
 
 /** Standard-Suchradius für Treffer (Meter). */
 export const DEFAULT_MATCH_RADIUS_M = 30;
@@ -27,3 +30,9 @@ export const MAX_LONG_EDGE_PX = 2048;
 
 /** Längste Kante der Vorschaubilder (Pixel). */
 export const THUMB_LONG_EDGE_PX = 480;
+
+/**
+ * Höchstzahl Fotos je Objekt: so viele Fotos derselben Art im Umkreis von DEFAULT_MATCH_RADIUS_M
+ * nimmt die Bearbeiten-Seite an (veröffentlichte und in der Sammlung zusammen). Wachen sind größer.
+ */
+export const MAX_PHOTOS_PER_OBJECT = Object.freeze({ fire_hydrant: 3, suction_point: 3, defibrillator: 3, fire_station: 5 });

@@ -48,6 +48,10 @@ test.describe('Objektfotos', () => {
     test('standardmäßig aus: keine Abrufe bei GitHub Pages, kein Knopf', async ({ page }) => {
         const requests = await openMap(page, { photosOn: false });
         await expect(page.locator('#btn-photos')).toHaveAttribute('aria-pressed', 'false');
+        // BETA-Zeichen führt zur Hilfeseite (Deutsch), mit sprechendem Namen
+        const beta = page.locator('#photos-beta');
+        await expect(beta).toHaveAttribute('href', '/help/object-photos/');
+        await expect(beta).toHaveAttribute('aria-label', /Beta: Objektfotos werden noch getestet/);
         const marker = page.locator('.leaflet-marker-icon[aria-label="Hydrant: Testhydrant"]');
         await marker.focus();
         await page.keyboard.press('Enter');
