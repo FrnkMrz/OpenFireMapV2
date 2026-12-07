@@ -227,8 +227,13 @@ describe('Kompass', () => {
         expect(normalizeBearing(-90)).toBe(270);
         for (const bad of [null, undefined, NaN, '90']) expect(normalizeBearing(bad)).toBeNull();
     });
-    it('dreht den Blickkegel per SVG-Attribut und lässt nur Hex-Farben zu', () => {
-        expect(bearingCompassSvg(249)).toContain('rotate(249 24 24)');
+    it('Blickrichtung oben: dreht die Rose um −Richtung per SVG-Attribut, lässt nur Hex-Farben zu', () => {
+        expect(bearingCompassSvg(249)).toContain('rotate(111 24 24)');
+        expect(bearingCompassSvg(0)).toContain('rotate(0 24 24)');
+        // N steht bei Blick nach Osten links (Westen des Bildes), bei Blick nach Süden unten
+        const nPos = (deg) => /<text x="([\d.]+)" y="([\d.]+)"/.exec(bearingCompassSvg(deg)).slice(1).map(Number);
+        expect(nPos(90)[0]).toBeLessThan(15);
+        expect(nPos(180)[1]).toBeGreaterThan(33);
         expect(bearingCompassSvg(90, 'red" onload="x')).not.toContain('onload');
         expect(bearingCompassSvg(90)).not.toContain('style=');
     });
@@ -253,5 +258,9 @@ describe('Roter Punkt im Kompass', () => {
         expect(bearingCompassSvg(90)).not.toContain('#dc2626');
         expect(bearingCompassSvg(90, '#2563eb', { distanceM: 10, bearingDeg: 45 })).toContain('fill="#dc2626"');
         expect(bearingCompassSvg(90, '#2563eb', { distanceM: 500, bearingDeg: 45 })).toContain('stroke="#dc2626"');
+        // Du stehst in Blickrichtung: Punkt oben, egal wohin das Foto zeigt
+        const dot = (deg) => /<circle cx="([\d.]+)" cy="([\d.]+)" r="3.5"/.exec(bearingCompassSvg(deg, '#2563eb', { distanceM: 50, bearingDeg: deg })).slice(1).map(Number);
+        expect(dot(250)).toEqual([24, 6]);
+        expect(dot(10)).toEqual([24, 6]);
     });
 });

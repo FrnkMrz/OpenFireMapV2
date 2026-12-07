@@ -304,21 +304,30 @@ export function normalizeBearing(deg) {
 }
 
 /**
- * Kleiner Kompass als SVG: Ring mit N oben, Blickkegel in Blickrichtung (0° = Norden, im Uhrzeigersinn).
+ * Kleiner Kompass als SVG, Blickrichtung oben: Der Blickkegel zeigt immer nach oben (wie man das Foto sieht),
+ * die Rose mit Strichen und N dreht sich darunter um −Blickrichtung (0° = Norden, im Uhrzeigersinn).
+ * Das N bleibt aufrecht lesbar. Der rote Punkt „du“ dreht mit der Rose.
  * Nur Zahlen und eine geprüfte Farbe gehen ein (kein Nutzertext), gedreht per SVG-Attribut (kein style, CSP).
  */
 export function bearingCompassSvg(deg, color = '#2563eb', me = null, rangeM = 50) {
     const d = normalizeBearing(deg) ?? 0;
     const c = /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#2563eb';
+    const rose = d ? 360 - d : 0;
+    // Lage des N auf der gedrehten Rose (Radius 13), Schrift selbst ungedreht
+    const nx = Math.round((24 + 13 * Math.sin(rad(rose))) * 10) / 10;
+    const ny = Math.round((24 - 13 * Math.cos(rad(rose)) + 3.2) * 10) / 10;
+    const meRel = me && Number.isFinite(me.distanceM) && Number.isFinite(me.bearingDeg) ? { ...me, bearingDeg: me.bearingDeg - d } : null;
     return `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">`
         + `<circle cx="24" cy="24" r="21" fill="none" stroke="#fff" stroke-opacity="0.85" stroke-width="1.5"/>`
-        + `<path d="M24 3v4M45 24h-4M24 45v-4M3 24h4" stroke="#fff" stroke-opacity="0.6" stroke-width="1.5"/>`
-        + `<text x="24" y="15" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">N</text>`
-        + `<g transform="rotate(${d} 24 24)">`
+        + `<g transform="rotate(${rose} 24 24)">`
+        + `<path d="M45 24h-4M24 45v-4M3 24h4" stroke="#fff" stroke-opacity="0.6" stroke-width="1.5"/>`
+        + `<path d="M24 2.5l2.6 5h-5.2z" fill="#fff"/>`
+        + `</g>`
         + `<path d="M24 24 L16 6 A20 20 0 0 1 32 6 Z" fill="${c}" fill-opacity="0.55"/>`
         + `<path d="M24 24 L24 5" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>`
-        + `</g><circle cx="24" cy="24" r="2.5" fill="#fff"/>`
-        + (me && Number.isFinite(me.distanceM) && Number.isFinite(me.bearingDeg) ? meDotSvg(compassDot(me, rangeM)) : '')
+        + `<text x="${nx}" y="${ny}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">N</text>`
+        + `<circle cx="24" cy="24" r="2.5" fill="#fff"/>`
+        + (meRel ? meDotSvg(compassDot(meRel, rangeM)) : '')
         + `</svg>`;
 }
 
