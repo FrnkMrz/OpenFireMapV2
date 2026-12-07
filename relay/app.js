@@ -41,6 +41,7 @@ const printSheet = document.getElementById('print-sheet');
 let selectedFrom = null;
 let selectedTo = null;
 let lastPlan = null;
+let planGeneration = 0;
 let activeMarkers = [];
 let map = null;
 let mapReady = false;
@@ -78,8 +79,10 @@ function addMarker(pt, label, cls, popupText, draggableKind = null) {
 
   if (draggableKind) {
     marker.on('dragend', async () => {
+      const gen = ++planGeneration;
       const { lat, lng } = marker.getLngLat();
       const label = await reverseGeocodePlace(lat, lng);
+      if (gen !== planGeneration) return;
       if (draggableKind === 'from') {
         selectedFrom = { lat, lon: lng, label };
         fromInput.value = label;
@@ -177,24 +180,26 @@ async function initMap() {
   });
 
   map.on('click', async (e) => {
+    const gen = ++planGeneration;
     const { lat, lng } = e.lngLat;
     const tempLabel = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
     if (!selectedFrom || (selectedFrom && selectedTo)) {
       selectedFrom = { lat, lon: lng, label: tempLabel };
       selectedTo = null;
+      lastPlan = null;
       fromInput.value = tempLabel;
       toInput.value = '';
       resultPanel.hidden = true;
       drawSelectionMarkers();
       setStatus('Start gesetzt. Jetzt Ziel auf der Karte anklicken oder Adresse eingeben.');
       const resolved = await reverseGeocodePlace(lat, lng);
-      if (selectedFrom && selectedFrom.lat === lat && selectedFrom.lon === lng) {
-        selectedFrom.label = resolved;
-        fromInput.value = resolved;
-        drawSelectionMarkers();
-      }
+      if (gen !== planGeneration) return;
+      selectedFrom.label = resolved;
+      fromInput.value = resolved;
+      drawSelectionMarkers();
     } else {
       const resolved = await reverseGeocodePlace(lat, lng);
+      if (gen !== planGeneration) return;
       selectedTo = { lat, lon: lng, label: resolved };
       toInput.value = resolved;
       drawSelectionMarkers();
@@ -425,14 +430,19 @@ function renderResult(plan) {
 }
 
 async function runPlan() {
+  const gen = ++planGeneration;
   calcBtn.disabled = true;
   setStatus('Berechne Route, Höhenprofil und Hydraulik …');
   try {
-    selectedFrom = await resolvePoint(fromInput.value, selectedFrom, 'Start');
-    selectedTo = await resolvePoint(toInput.value, selectedTo, 'Ziel');
-    if (!selectedFrom || !selectedTo) {
+    const fromPt = await resolvePoint(fromInput.value, selectedFrom, 'Start');
+    if (gen !== planGeneration) return;
+    const toPt = await resolvePoint(toInput.value, selectedTo, 'Ziel');
+    if (gen !== planGeneration) return;
+    if (!fromPt || !toPt) {
       throw new Error('Bitte Start und Ziel eingeben oder zwei Punkte auf der Karte anklicken.');
     }
+    selectedFrom = fromPt;
+    selectedTo = toPt;
     fromInput.value = selectedFrom.label;
     toInput.value = selectedTo.label;
 
@@ -444,14 +454,16 @@ async function runPlan() {
       routeMode: modeSelect.value,
       pumpOutBar: Number(pressureSelect.value)
     });
+    if (gen !== planGeneration) return;
 
     lastPlan = plan;
     renderResult(plan);
     setStatus(`Fertig (${plan.route.source} · ${plan.elevation.source}, ${plan.elevation.tilesLoaded} Kachel(n)).`);
   } catch (err) {
+    if (gen !== planGeneration) return;
     setStatus(err.message || String(err), true);
   } finally {
-    calcBtn.disabled = false;
+    if (gen === planGeneration) calcBtn.disabled = false;
   }
 }
 
@@ -461,9 +473,11 @@ form.addEventListener('submit', (e) => {
 });
 
 resetBtn.addEventListener('click', () => {
+  planGeneration++;
   selectedFrom = null;
   selectedTo = null;
   lastPlan = null;
+  calcBtn.disabled = false;
   fromInput.value = '';
   toInput.value = '';
   resultPanel.hidden = true;

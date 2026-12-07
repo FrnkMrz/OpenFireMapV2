@@ -12,6 +12,8 @@
  * - Sanfte Fallback-Kette: BRouter Custom-Profil → BRouter Standardprofil → OSRM → Luftlinie.
  */
 
+import { haversineDistanceM } from './geo.js';
+
 export const DEFAULT_BROUTER_URL = 'https://brouter.de/brouter';
 export const DEFAULT_OSRM_BASE_URL = 'https://router.project-osrm.org/route/v1/foot';
 export const DEFAULT_PHOTON_URL = 'https://photon.komoot.io/api/';
@@ -84,6 +86,22 @@ async function ensureBrouterProfileId(profileKey, profileText, brouterUrl, fetch
   return data.profileid;
 }
 
+/**
+ * Hängt die exakt angefragten Start-/Zielpunkte an die geroutete Geometrie an,
+ * falls der Router auf einen nahegelegenen Weg gesnapt hat (> 2 m Abstand).
+ * So gehen Anschlussstücke (z. B. vom Bach bis zum Feldweg) in Schlauchlänge und Höhe ein.
+ */
+function attachRequestedEndpoints(points, from, to) {
+  const out = [...points];
+  if (haversineDistanceM(from, out[0]) > 2) {
+    out.unshift({ lat: from.lat, lon: from.lon });
+  }
+  if (haversineDistanceM(out[out.length - 1], to) > 2) {
+    out.push({ lat: to.lat, lon: to.lon });
+  }
+  return out;
+}
+
 async function routeWithBrouter(from, to, mode, { brouterUrl = DEFAULT_BROUTER_URL, fetchImpl = globalThis.fetch } = {}) {
   const base = brouterUrl.replace(/\/$/, '');
   const profileText = mode === 'sw' ? BROUTER_PROFILE_SW : BROUTER_PROFILE_TRACKS;
@@ -107,7 +125,11 @@ async function routeWithBrouter(from, to, mode, { brouterUrl = DEFAULT_BROUTER_U
   if (!Array.isArray(coords) || coords.length < 2) {
     throw new Error('Keine Route in BRouter-Antwort enthalten.');
   }
-  const points = coords.map(([lon, lat]) => ({ lat, lon }));
+  const points = attachRequestedEndpoints(
+    coords.map(([lon, lat]) => ({ lat, lon })),
+    from,
+    to
+  );
   const modeLabel = mode === 'sw' ? 'Schlauchwagen / befahrbare Wege' : 'Feld- & Waldwege';
   return {
     points,
@@ -126,7 +148,11 @@ async function routeWithOsrm(from, to, { osrmBaseUrl = DEFAULT_OSRM_BASE_URL, fe
   if (!Array.isArray(coords) || coords.length < 2) {
     throw new Error('Keine Route in OSRM-Antwort enthalten.');
   }
-  return coords.map(([lon, lat]) => ({ lat, lon }));
+  return attachRequestedEndpoints(
+    coords.map(([lon, lat]) => ({ lat, lon })),
+    from,
+    to
+  );
 }
 
 /**

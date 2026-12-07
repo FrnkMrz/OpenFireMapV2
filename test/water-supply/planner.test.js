@@ -90,6 +90,49 @@ describe('planner & tool-schema', () => {
     expect(plan.route.mode).toBe('tracks');
   });
 
+  it('hängt angefragte Start- und Zielpunkte an, wenn der Router auf einen entfernten Weg snapt', async () => {
+    const mockFetch = async (url) => {
+      if (url.endsWith('/profile')) {
+        return { ok: true, json: async () => ({ profileid: 'custom_snap_test' }) };
+      }
+      // Router snapt Start und Ziel jeweils ~50 m nach innen
+      return {
+        ok: true,
+        json: async () => ({
+          features: [
+            {
+              geometry: {
+                coordinates: [
+                  [11.361, 49.542],
+                  [11.371, 49.5403]
+                ]
+              }
+            }
+          ]
+        })
+      };
+    };
+
+    const from = { lat: 49.5425, lon: 11.3602, label: 'Bach' };
+    const to = { lat: 49.5398, lon: 11.372, label: 'Ziel' };
+    const plan = await planWaterSupply({
+      from,
+      to,
+      routeMode: 'tracks',
+      fetchImpl: mockFetch,
+      elevationProvider: async (pts) => ({
+        samples: pts.map((p) => ({ ...p, elevationM: 380 })),
+        tilesLoaded: 1,
+        source: 'Test DEM'
+      })
+    });
+
+    expect(plan.route.points[0]).toEqual({ lat: from.lat, lon: from.lon });
+    expect(plan.route.points[plan.route.points.length - 1]).toEqual({ lat: to.lat, lon: to.lon });
+    expect(plan.pumps[0].lat).toBeCloseTo(from.lat, 5);
+    expect(plan.pumps[0].lon).toBeCloseTo(from.lon, 5);
+  });
+
   it('exportiert ein gültiges KI-Tool-Schema mit Datenschutz-Platzhalter user_location', () => {
     expect(WATER_SUPPLY_TOOL_SCHEMA.name).toBe('plan_water_supply');
     expect(WATER_SUPPLY_TOOL_SCHEMA.parameters.required).toEqual(['from', 'to']);

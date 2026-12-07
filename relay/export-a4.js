@@ -93,33 +93,78 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance) {
     const dprX = srcCanvas.width / cssW;
     const dprY = srcCanvas.height / cssH;
 
-    const targetRatio = w / h;
-    const srcRatio = cssW / cssH;
-    let cropCssW = cssW;
-    let cropCssH = cssH;
-    if (srcRatio > targetRatio) cropCssW = cssH * targetRatio;
-    else cropCssH = cssW / targetRatio;
+    // Bounding-Box der gesamten Route inkl. Start/Ziel/Pumpen im Live-Canvas bestimmen,
+    // damit auch bei hohen Nord-Süd-Routen kein Endpunkt oder Pumpen-Marker abgeschnitten wird.
+    const allPts = [...plan.route.points, ...plan.pumps, plan.to];
+    let minPx = Infinity;
+    let maxPx = -Infinity;
+    let minPy = Infinity;
+    let maxPy = -Infinity;
+    for (const pt of allPts) {
+      const pr = mapInstance.project([pt.lon, pt.lat]);
+      if (pr.x < minPx) minPx = pr.x;
+      if (pr.x > maxPx) maxPx = pr.x;
+      if (pr.y < minPy) minPy = pr.y;
+      if (pr.y > maxPy) maxPy = pr.y;
+    }
 
-    const offsetCssX = (cssW - cropCssW) / 2;
-    const offsetCssY = (cssH - cropCssH) / 2;
+    const pad = 42;
+    const reqX1 = Math.max(0, minPx - pad);
+    const reqY1 = Math.max(0, minPy - pad);
+    const reqX2 = Math.min(cssW, maxPx + pad);
+    const reqY2 = Math.min(cssH, maxPy + pad);
+    const reqW = Math.max(1, reqX2 - reqX1);
+    const reqH = Math.max(1, reqY2 - reqY1);
+
+    const targetRatio = w / h;
+    let cropW = reqW;
+    let cropH = reqH;
+    if (cropW / cropH < targetRatio) cropW = cropH * targetRatio;
+    else cropH = cropW / targetRatio;
+
+    let offsetCssX;
+    let offsetCssY;
+    let drawX = x;
+    let drawY = y;
+    let drawW = w;
+    let drawH = h;
+
+    if (cropW <= cssW && cropH <= cssH) {
+      // Vollständige Route passt sauber im Ziel-Seitenverhältnis in den sichtbaren Canvas
+      const cx = (reqX1 + reqX2) / 2;
+      const cy = (reqY1 + reqY2) / 2;
+      offsetCssX = Math.max(0, Math.min(cssW - cropW, cx - cropW / 2));
+      offsetCssY = Math.max(0, Math.min(cssH - cropH, cy - cropH / 2));
+    } else {
+      // Route ist höher/breiter als ein Crop erlaubt → gesamten Canvas vollständig (contain) einpassen
+      offsetCssX = 0;
+      offsetCssY = 0;
+      cropW = cssW;
+      cropH = cssH;
+      const scale = Math.min(w / cssW, h / cssH);
+      drawW = cssW * scale;
+      drawH = cssH * scale;
+      drawX = x + (w - drawW) / 2;
+      drawY = y + (h - drawH) / 2;
+    }
 
     ctx.drawImage(
       srcCanvas,
       offsetCssX * dprX,
       offsetCssY * dprY,
-      cropCssW * dprX,
-      cropCssH * dprY,
-      x,
-      y,
-      w,
-      h
+      cropW * dprX,
+      cropH * dprY,
+      drawX,
+      drawY,
+      drawW,
+      drawH
     );
 
-    const scaleX = w / cropCssW;
-    const scaleY = h / cropCssH;
+    const scaleX = drawW / cropW;
+    const scaleY = drawH / cropH;
     const projectPt = (pt) => {
       const p = mapInstance.project([pt.lon, pt.lat]);
-      return { cx: x + (p.x - offsetCssX) * scaleX, cy: y + (p.y - offsetCssY) * scaleY };
+      return { cx: drawX + (p.x - offsetCssX) * scaleX, cy: drawY + (p.y - offsetCssY) * scaleY };
     };
 
     for (const p of plan.pumps) {
