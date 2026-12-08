@@ -397,6 +397,7 @@ export async function dispatchToolCall(toolCall, context = {}) {
           ? {
               type: 'highlight_objects',
               keys: result.matches.map((m) => m.key),
+              matches: result.matches.map((m) => ({ key: m.key, lat: m.lat, lon: m.lon, label: m.label })),
               focus: result.matches[0] ? { lat: result.matches[0].lat, lon: result.matches[0].lon } : null
             }
           : null,

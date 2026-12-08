@@ -23,6 +23,9 @@ import { createVoiceRecorder, createWorkerSpeechProvider, VALID_VOICE_PROVIDERS 
 
 const CONSENT_STORAGE_KEY = 'ofm_voice_consent_v1';
 const DEFAULT_LOCAL_ENDPOINT = 'http://localhost:8787';
+const AUTO_HIDE_MAP_ACTION_MS = 4500;
+const AUTO_HIDE_RESULT_MS = 8500;
+const HIGHLIGHT_DURATION_MS = 15000;
 
 /**
  * Liest die Feature-Flag-Konfiguration aus den URL-Parametern.
@@ -121,11 +124,54 @@ async function geocodeViaNominatim(query, ctx = {}) {
   return { lat, lon, label: data[0].display_name || query };
 }
 
+let highlightLayer = null;
+let highlightClearTimer = null;
+
+function clearMapHighlights() {
+  if (highlightClearTimer != null) {
+    clearTimeout(highlightClearTimer);
+    highlightClearTimer = null;
+  }
+  if (highlightLayer && State.map) {
+    try {
+      State.map.removeLayer(highlightLayer);
+    } catch {
+      // ignore
+    }
+  }
+  highlightLayer = null;
+}
+
+function showMapHighlights(matches = []) {
+  clearMapHighlights();
+  if (!State.map || !globalThis.L?.circleMarker || !matches.length) return;
+  const group = globalThis.L.layerGroup();
+  for (const m of matches.slice(0, 20)) {
+    if (!Number.isFinite(m.lat) || !Number.isFinite(m.lon)) continue;
+    globalThis.L.circleMarker([m.lat, m.lon], {
+      radius: 16,
+      color: '#dc2626',
+      weight: 3,
+      fillColor: '#ef4444',
+      fillOpacity: 0.18,
+      interactive: false
+    }).addTo(group);
+  }
+  group.addTo(State.map);
+  highlightLayer = group;
+  highlightClearTimer = setTimeout(clearMapHighlights, HIGHLIGHT_DURATION_MS);
+}
+
 async function applyMapAction(mapAction, ctx = {}) {
   if (!mapAction || !State.map) return;
 
-  if (mapAction.type === 'highlight_objects' && mapAction.focus) {
-    State.map.setView([mapAction.focus.lat, mapAction.focus.lon], Math.max(State.map.getZoom(), 17));
+  if (mapAction.type === 'highlight_objects') {
+    if (Array.isArray(mapAction.matches) && mapAction.matches.length) {
+      showMapHighlights(mapAction.matches);
+    }
+    if (mapAction.focus) {
+      State.map.setView([mapAction.focus.lat, mapAction.focus.lon], Math.max(State.map.getZoom(), 17));
+    }
     return;
   }
 
@@ -277,8 +323,27 @@ export function initVoiceAssistant(options = {}) {
 
   let isRecording = false;
   let isBusy = false;
+  let autoHideTimer = null;
   // Kurzzeit-Gedächtnis für Folgefragen (max. 2 eigene Befehle + Tool-Namen, niemals GPS!)
   const recentHistory = [];
+
+  function cancelAutoHide() {
+    if (autoHideTimer != null) {
+      clearTimeout(autoHideTimer);
+      autoHideTimer = null;
+    }
+  }
+
+  function scheduleAutoHide(ms) {
+    cancelAutoHide();
+    if (!Number.isFinite(ms) || ms <= 0) return;
+    autoHideTimer = setTimeout(() => {
+      if (!isRecording && !isBusy) {
+        card.hidden = true;
+      }
+      autoHideTimer = null;
+    }, ms);
+  }
 
   const recorder =
     options.recorder ||
@@ -303,6 +368,8 @@ export function initVoiceAssistant(options = {}) {
   card.setAttribute('aria-live', 'polite');
   card.style.cssText =
     'width:min(340px,calc(100vw - 32px));background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:14px;padding:12px 14px;box-shadow:0 10px 28px rgba(15,23,42,0.18);font-size:13px;line-height:1.45;';
+  card.addEventListener('pointerenter', cancelAutoHide);
+  card.addEventListener('focusin', cancelAutoHide);
 
   const micBtn = document.createElement('button');
   micBtn.id = 'ofm-voice-btn';
@@ -353,6 +420,7 @@ export function initVoiceAssistant(options = {}) {
   }
 
   function renderStatusMessage(text, isError = false) {
+    cancelAutoHide();
     card.hidden = false;
     card.replaceChildren();
     const row = document.createElement('div');
@@ -376,6 +444,7 @@ export function initVoiceAssistant(options = {}) {
   }
 
   function renderConsentCard() {
+    cancelAutoHide();
     card.hidden = false;
     card.replaceChildren();
 
@@ -415,7 +484,8 @@ export function initVoiceAssistant(options = {}) {
     card.append(title, info, actions);
   }
 
-  function renderResultCard({ transcript, providerName, summary, chips = [] }) {
+  function renderResultCard({ transcript, providerName, summary, chips = [], autoHideMs = AUTO_HIDE_RESULT_MS }) {
+    cancelAutoHide();
     card.hidden = false;
     card.replaceChildren();
 
@@ -433,6 +503,7 @@ export function initVoiceAssistant(options = {}) {
     closeBtn.setAttribute('aria-label', 'Schließen');
     closeBtn.style.cssText = 'border:none;background:none;font-size:18px;line-height:1;cursor:pointer;color:#64748b;padding:0 2px;';
     closeBtn.addEventListener('click', () => {
+      cancelAutoHide();
       card.hidden = true;
     });
 
@@ -462,6 +533,11 @@ export function initVoiceAssistant(options = {}) {
     });
     card.appendChild(form);
 
+    const actionLabel = document.createElement('div');
+    actionLabel.textContent = 'Ausgeführt:';
+    actionLabel.style.cssText = 'font-size:11px;font-weight:600;color:#64748b;margin-bottom:2px;';
+    card.appendChild(actionLabel);
+
     const summaryEl = document.createElement('p');
     summaryEl.style.cssText = 'margin:0;white-space:pre-line;color:#0f172a;font-size:13px;';
     summaryEl.textContent = summary;
@@ -483,6 +559,8 @@ export function initVoiceAssistant(options = {}) {
       }
       card.appendChild(chipRow);
     }
+
+    scheduleAutoHide(autoHideMs);
   }
 
   function buildExecutionContext() {
@@ -574,11 +652,13 @@ export function initVoiceAssistant(options = {}) {
       while (recentHistory.length > 2) recentHistory.shift();
     }
 
+    const onlyMapControl = dispatched.tools.length > 0 && dispatched.tools.every((t) => t === 'map_control');
     renderResultCard({
       transcript: payload.transcript,
       providerName: payload.provider,
       summary: dispatched.summary,
-      chips: dispatched.chips
+      chips: dispatched.chips,
+      autoHideMs: onlyMapControl ? AUTO_HIDE_MAP_ACTION_MS : AUTO_HIDE_RESULT_MS
     });
   }
 
@@ -687,6 +767,8 @@ export function initVoiceAssistant(options = {}) {
 
   return {
     destroy() {
+      cancelAutoHide();
+      clearMapHighlights();
       recorder.cancel();
       root.remove();
     }
