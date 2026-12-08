@@ -12,6 +12,7 @@
  */
 
 import { State } from '../state.js';
+import { Config } from '../config.js';
 import { getLang } from '../i18n.js';
 import { compareWaterSources, geocodePlace, planWaterSupply, reverseGeocodePlace } from './index.js';
 
@@ -44,7 +45,14 @@ const TEXTS = {
     doubleBTip: (saved, nextPumps, curPumps, hoses) =>
       `Tipp Doppel-B: Spart ${saved} Verstärkerpumpe(n) (${nextPumps} statt ${curPumps} Pumpen, ${hoses} B-Schläuche inkl. Reserve).`,
     switchDoubleB: 'Auf Doppel-B umschalten',
-    openFull: 'Vollbild / DIN-A4 (/relay/)',
+    exportPng: 'Bild teilen / PNG',
+    exportPdf: 'PDF (DIN A4)',
+    exportingPng: 'Erzeuge DIN-A4-Bild …',
+    exportingPdf: 'Erzeuge DIN-A4-PDF …',
+    exportedPng: (name) => `DIN-A4-Bild bereit (${name}).`,
+    exportedPdf: (name) => `DIN-A4-PDF erstellt (${name}).`,
+    exportFailed: (msg) => `Export fehlgeschlagen: ${msg}`,
+    openFull: 'Im Vollbild öffnen (/relay/)',
     notFound: (q) => `Ort nicht gefunden: „${q}“`,
     needBoth: 'Bitte zuerst ein Ziel auf der Karte anklicken oder eingeben.',
     compareBtn: 'Wasserstellen vergleichen',
@@ -84,7 +92,14 @@ const TEXTS = {
     doubleBTip: (saved, nextPumps, curPumps, hoses) =>
       `Double-B tip: saves ${saved} booster pump(s) (${nextPumps} instead of ${curPumps} pumps, ${hoses} B hoses incl. reserve).`,
     switchDoubleB: 'Switch to Double B',
-    openFull: 'Full page / A4 (/relay/)',
+    exportPng: 'Share image / PNG',
+    exportPdf: 'PDF (A4)',
+    exportingPng: 'Generating A4 image …',
+    exportingPdf: 'Generating A4 PDF …',
+    exportedPng: (name) => `A4 image ready (${name}).`,
+    exportedPdf: (name) => `A4 PDF created (${name}).`,
+    exportFailed: (msg) => `Export failed: ${msg}`,
+    openFull: 'Open full page (/relay/)',
     notFound: (q) => `Place not found: “${q}”`,
     needBoth: 'Please click a target on the map or enter an address first.',
     compareBtn: 'Compare water sources',
@@ -105,6 +120,7 @@ let panelEl = null;
 let relayLayer = null;
 let selectedFrom = null;
 let selectedTo = null;
+let lastPlan = null;
 let generation = 0;
 let isOpen = false;
 let mapClickHandler = null;
@@ -315,7 +331,124 @@ function renderElevationSvg(plan) {
   ui.chart.replaceChildren(svg);
 }
 
+function resolveExportBasemap() {
+  const key = State.activeLayerKey && Config.layers[State.activeLayerKey] ? State.activeLayerKey : 'ofm';
+  let cfg = Config.layers[key];
+  if (cfg?.vector) {
+    cfg = Config.layers[cfg.exportLayer || 'voyager'];
+  }
+  if (!cfg?.url) return { tileUrl: undefined, tileAttribution: undefined };
+  const sub = Array.isArray(cfg.subdomains) && cfg.subdomains.length ? cfg.subdomains[0] : 'a';
+  return {
+    tileUrl: String(cfg.url).replace('{s}', sub).replace('{r}', ''),
+    tileAttribution: cfg.textAttr || ''
+  };
+}
+
+function buildPlanFilename(plan, ext) {
+  const slug = `${plan.from.label}-${plan.to.label}`
+    .toLowerCase()
+    .replace(/[^a-z0-9äöüß]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60);
+  return `schlauchleitung-${slug || 'plan'}.${ext}`;
+}
+
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+async function exportPlanAsPng() {
+  if (!lastPlan || !ui) return;
+  const gen = generation;
+  const L10N = txt();
+  const plan = lastPlan;
+  ui.exportPngBtn.disabled = true;
+  ui.exportPdfBtn.disabled = true;
+  setStatus(L10N.exportingPng);
+  try {
+    const { renderPlanToA4PngBlob } = await import('../../../relay/export-a4.js');
+    const blob = await renderPlanToA4PngBlob(plan, resolveExportBasemap());
+    if (gen !== generation) return;
+    const filename = buildPlanFilename(plan, 'png');
+    const file = typeof File === 'function' ? new File([blob], filename, { type: 'image/png' }) : null;
+
+    let shared = false;
+    if (file && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({
+          title: `${plan.from.label} → ${plan.to.label}`,
+          files: [file]
+        });
+        shared = true;
+      } catch (shareErr) {
+        // Nutzer hat Teilen-Dialog bewusst abgebrochen -> kein Zwangs-Download
+        if (shareErr?.name === 'AbortError') return;
+        // Bei abgelaufener User-Activation (NotAllowedError) sanft auf direkten Download zurückfallen
+      }
+    }
+    if (!shared) {
+      triggerBlobDownload(blob, filename);
+    }
+    if (gen === generation && ui) setStatus(L10N.exportedPng(filename));
+  } catch (err) {
+    if (err?.name !== 'AbortError' && gen === generation && ui) {
+      setStatus(L10N.exportFailed(err?.message || String(err)), true);
+    }
+  } finally {
+    if (ui) {
+      ui.exportPngBtn.disabled = false;
+      ui.exportPdfBtn.disabled = false;
+    }
+  }
+}
+
+async function exportPlanAsPdf() {
+  if (!lastPlan || !ui) return;
+  const gen = generation;
+  const L10N = txt();
+  const plan = lastPlan;
+  ui.exportPngBtn.disabled = true;
+  ui.exportPdfBtn.disabled = true;
+  setStatus(L10N.exportingPdf);
+  try {
+    const [{ renderPlanToA4PngBlob }, { jsPDF }] = await Promise.all([
+      import('../../../relay/export-a4.js'),
+      import('jspdf')
+    ]);
+    const blob = await renderPlanToA4PngBlob(plan, resolveExportBasemap());
+    if (gen !== generation) return;
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error('PNG-Konvertierung fehlgeschlagen.'));
+      reader.readAsDataURL(blob);
+    });
+    if (gen !== generation) return;
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    pdf.addImage(dataUrl, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+    const filename = buildPlanFilename(plan, 'pdf');
+    pdf.save(filename);
+    if (gen === generation && ui) setStatus(L10N.exportedPdf(filename));
+  } catch (err) {
+    if (gen === generation && ui) setStatus(L10N.exportFailed(err?.message || String(err)), true);
+  } finally {
+    if (ui) {
+      ui.exportPngBtn.disabled = false;
+      ui.exportPdfBtn.disabled = false;
+    }
+  }
+}
+
 function renderResult(plan) {
+  lastPlan = plan;
   const L10N = txt();
   clearRelayLayer();
   if (!relayLayer || !State.map) return;
@@ -441,6 +574,7 @@ async function runPlan() {
   if (!ui) return;
   ui.calcBtn.disabled = true;
   ui.compareBtn.disabled = true;
+  lastPlan = null;
   // Vorherige Ergebnisse und alte Route/Verstärker sofort invalidieren,
   // damit bei geänderten Parametern oder Fehler keine veralteten Pumpen stehen bleiben.
   ui.results.hidden = true;
@@ -542,6 +676,7 @@ async function runCompare() {
   const L10N = txt();
   ui.calcBtn.disabled = true;
   ui.compareBtn.disabled = true;
+  lastPlan = null;
   ui.results.hidden = true;
   ui.compareBox.hidden = true;
   drawSelectionMarkers();
@@ -631,6 +766,11 @@ function buildPanel() {
   fullLink.addEventListener('pointerdown', updateFullPageLink);
   fullLink.addEventListener('focus', updateFullPageLink);
 
+  const exportPngBtn = el('button', { type: 'button', id: 'ofm-relay-export-png', class: 'ofm-relay-export-btn is-primary' }, L10N.exportPng);
+  exportPngBtn.addEventListener('click', exportPlanAsPng);
+  const exportPdfBtn = el('button', { type: 'button', id: 'ofm-relay-export-pdf', class: 'ofm-relay-export-btn' }, L10N.exportPdf);
+  exportPdfBtn.addEventListener('click', exportPlanAsPdf);
+
   const form = el(
     'form',
     { class: 'ofm-relay-form' },
@@ -648,8 +788,7 @@ function buildPanel() {
       el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-route' }, L10N.route), routeSelect),
       el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-pressure' }, L10N.pressure), pressureSelect)
     ),
-    el('div', { class: 'ofm-relay-actions' }, calcBtn, compareBtn),
-    el('div', { class: 'ofm-relay-actions-sub' }, fullLink)
+    el('div', { class: 'ofm-relay-actions' }, calcBtn, compareBtn)
   );
 
   form.addEventListener('submit', (e) => {
@@ -683,6 +822,8 @@ function buildPanel() {
     'div',
     { class: 'ofm-relay-results', hidden: '' },
     kpis,
+    el('div', { class: 'ofm-relay-export-row' }, exportPngBtn, exportPdfBtn),
+    el('div', { class: 'ofm-relay-actions-sub' }, fullLink),
     tip,
     warnings,
     el('h3', {}, L10N.elevHeading),
@@ -715,6 +856,8 @@ function buildPanel() {
     pressureSelect,
     calcBtn,
     compareBtn,
+    exportPngBtn,
+    exportPdfBtn,
     fullLink,
     status,
     compareBox,
@@ -799,6 +942,7 @@ export function closeRelayPanel() {
   isOpen = false;
   selectedFrom = null;
   selectedTo = null;
+  lastPlan = null;
   if (panelEl) {
     panelEl.remove();
     panelEl = null;
