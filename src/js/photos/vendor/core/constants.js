@@ -25,6 +25,12 @@ export const DEFAULT_FETCH_RADIUS_M = 100;
 /** Höchstwert für den Abrufradius, damit Apps nicht versehentlich große Gebiete abfragen. */
 export const MAX_FETCH_RADIUS_M = 150;
 
+/**
+ * Höchstzahl Zellabrufe für ein Rechteck (PhotoReader.photosInBounds), damit eine weit herausgezoomte Karte nicht
+ * hunderte Dateien auf einmal abruft. Gezählt werden nur Zellen mit Fotos laut Manifest, je Verzeichnis.
+ */
+export const MAX_BOUNDS_CELLS = 400;
+
 /** Grenzen für Bildgrößen im Verzeichnis (längste Kante in Pixeln). */
 export const MIN_LONG_EDGE_PX = 640;
 export const MAX_LONG_EDGE_PX = 2048;
