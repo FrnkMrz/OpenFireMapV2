@@ -43,8 +43,9 @@ export function parseVoiceFlagConfig(search = globalThis.window?.location?.searc
 
   const rawProvider = (params.get('voice_provider') || 'cloudflare').trim().toLowerCase();
   const provider = VALID_VOICE_PROVIDERS.includes(rawProvider) ? rawProvider : 'cloudflare';
+  const token = (params.get('voice_token') || '').trim();
 
-  return { endpoint: rawEndpoint, provider };
+  return { endpoint: rawEndpoint, provider, token };
 }
 
 function getCurrentMapContext() {
@@ -316,6 +317,7 @@ export function initVoiceAssistant(options = {}) {
   const flag = parseVoiceFlagConfig();
   const endpoint = options.endpoint || flag?.endpoint;
   const provider = options.provider || flag?.provider || 'cloudflare';
+  const token = options.token ?? flag?.token ?? '';
   if (!endpoint) return null;
 
   const mountPoint = options.mountPoint || document.body;
@@ -354,7 +356,7 @@ export function initVoiceAssistant(options = {}) {
       }
     });
   const speechProvider =
-    options.speechProvider || createWorkerSpeechProvider({ endpoint, provider });
+    options.speechProvider || createWorkerSpeechProvider({ endpoint, provider, token });
 
   const root = document.createElement('div');
   root.id = 'ofm-voice-root';

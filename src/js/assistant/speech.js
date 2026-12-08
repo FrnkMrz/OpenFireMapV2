@@ -269,6 +269,7 @@ export function createVoiceRecorder({
 export function createWorkerSpeechProvider({
   endpoint,
   provider = 'cloudflare',
+  token = '',
   fetchImpl = globalThis.fetch
 } = {}) {
   if (!endpoint || typeof endpoint !== 'string') {
@@ -276,9 +277,19 @@ export function createWorkerSpeechProvider({
   }
   const baseUrl = endpoint.replace(/\/+$/, '');
   const selectedProvider = VALID_VOICE_PROVIDERS.includes(provider) ? provider : 'cloudflare';
+  const authToken = typeof token === 'string' ? token.trim() : '';
+
+  function authHeaders(extra = {}) {
+    return authToken ? { ...extra, 'X-Voice-Token': authToken } : extra;
+  }
 
   async function parseWorkerResponse(res) {
     if (!res.ok) {
+      if (res.status === 401) {
+        const e = new Error('Test-Token fehlt oder ungültig (HTTP 401).');
+        e.code = 'unauthorized';
+        throw e;
+      }
       if (res.status === 429) {
         const e = new Error('Zu viele Anfragen – bitte kurz warten.');
         e.code = 'rate_limited';
@@ -330,6 +341,7 @@ export function createWorkerSpeechProvider({
 
     const res = await fetchImpl(`${baseUrl}/v1/voice`, {
       method: 'POST',
+      headers: authHeaders(),
       body: form,
       signal
     });
@@ -346,7 +358,7 @@ export function createWorkerSpeechProvider({
     }
     const res = await fetchImpl(`${baseUrl}/v1/command`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         text: clean.slice(0, 400),
         lang: String(lang || 'de'),

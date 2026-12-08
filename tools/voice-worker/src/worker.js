@@ -79,7 +79,7 @@ function corsHeaders(request, env) {
   const allowOrigin = allowed.includes(origin) ? origin : '';
   const headers = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Voice-Token',
     Vary: 'Origin'
   };
   if (allowOrigin) {
@@ -416,6 +416,15 @@ export async function runCloudflareAiProvider({ audioBytes, text, context, env }
   };
 }
 
+function timingSafeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch } = {}) {
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: corsHeaders(request, env) });
@@ -428,6 +437,16 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
   const origin = request.headers.get('Origin') || '';
   if (origin && !getAllowedOrigins(env).includes(origin)) {
     return jsonResponse({ error: 'Origin not allowed' }, 403, request, env);
+  }
+
+  // Optionales Test-Secret (VOICE_TEST_TOKEN): Wenn gesetzt, lehnt der Worker alle
+  // Anfragen ohne passendes X-Voice-Token sofort mit 401 ab – bevor KI-Aufrufe entstehen.
+  const expectedToken = typeof env?.VOICE_TEST_TOKEN === 'string' ? env.VOICE_TEST_TOKEN.trim() : '';
+  if (expectedToken) {
+    const provided = (request.headers.get('X-Voice-Token') || '').trim();
+    if (!timingSafeEqual(provided, expectedToken)) {
+      return jsonResponse({ error: 'Unauthorized' }, 401, request, env);
+    }
   }
 
   const ip = request.headers.get('CF-Connecting-IP') || 'local';

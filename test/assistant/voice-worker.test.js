@@ -175,6 +175,32 @@ describe('tools/voice-worker', () => {
     expect(body.refusal).toContain('Nicht erlaubt');
   });
 
+  it('lehnt Anfragen ohne gültiges X-Voice-Token mit HTTP 401 ab, wenn VOICE_TEST_TOKEN gesetzt ist', async () => {
+    const aiRun = vi.fn().mockResolvedValue({
+      tool_calls: [{ name: 'map_control', arguments: { zoomDelta: 1 } }]
+    });
+    const env = { AI: { run: aiRun }, VOICE_TEST_TOKEN: 'geheim-123' };
+
+    const badReq = new Request('http://localhost:8787/v1/command', {
+      method: 'POST',
+      headers: { Origin: 'http://localhost:5173', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: 'Zoom rein', provider: 'cloudflare' })
+    });
+    expect((await handleWorkerRequest(badReq, env)).status).toBe(401);
+    expect(aiRun).not.toHaveBeenCalled();
+
+    const okReq = new Request('http://localhost:8787/v1/command', {
+      method: 'POST',
+      headers: {
+        Origin: 'http://localhost:5173',
+        'Content-Type': 'application/json',
+        'X-Voice-Token': 'geheim-123'
+      },
+      body: JSON.stringify({ text: 'Zoom rein', provider: 'cloudflare' })
+    });
+    expect((await handleWorkerRequest(okReq, env)).status).toBe(200);
+  });
+
   it('greift bei Überschreitung des Rate-Limits mit HTTP 429', async () => {
     const aiRun = vi.fn().mockResolvedValue({
       tool_calls: [{ name: 'map_control', arguments: { zoomDelta: 1 } }]
