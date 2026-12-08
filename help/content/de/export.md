@@ -86,6 +86,8 @@ In Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg ist **Open
 
 **CSV** ist eine Tabelle mit Semikolon als Trennzeichen. Jede Zeile ist ein Objekt mit Typ, Subtyp, Name, Kennung, Koordinaten, Durchmesser, Druck, Durchfluss, Adresse, Betreiber, OSM-ID, Link zu OpenStreetMap, Datenquelle und Lizenz. Excel, LibreOffice und Numbers öffnen sie direkt.
 
+Im Gebiet einer Feuerwehr mit Objektfotos lassen sich GPX und CSV auf Objekte ohne Foto beschränken, als Liste zum Fotografieren: siehe [Fehlende Fotos finden](../object-photos/#fehlende-fotos-export).
+
 ## Grenzen {#grenzen}
 
 - **Höchstens 10 × 10 Kilometer.** Größere Flächen würden den Browser überfordern. Ziehst du ein größeres Rechteck, begrenzt OpenFireMap es und sagt Bescheid.

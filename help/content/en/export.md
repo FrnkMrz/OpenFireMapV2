@@ -86,6 +86,8 @@ In Germany, Austria, Switzerland, Liechtenstein and Luxembourg, **OpenFireMap** 
 
 **CSV** is a table with semicolons as separators. Each row is one object with type, subtype, name, reference, coordinates, diameter, pressure, flow rate, address, operator, OSM ID, link to OpenStreetMap, data source and licence. The column headings are in German. Excel, LibreOffice and Numbers open it directly.
 
+In the area of a fire brigade with object photos, GPX and CSV can be limited to objects without a photo, as a list for taking photos: see [Finding missing photos](../object-photos/#fehlende-fotos-export).
+
 ## Limits {#grenzen}
 
 - **At most 10 × 10 kilometres.** Larger areas would overload the browser. If you drag a larger rectangle, OpenFireMap limits it and tells you.

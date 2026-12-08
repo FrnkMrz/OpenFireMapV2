@@ -5,7 +5,7 @@
 // sowie help/shots.json (Hotspot-Positionen in Prozent, Bildgrößen der Ausschnitte). Nach einer Änderung der Oberfläche neu aufnehmen; die Nummern im Bild folgen dann
 // von selbst, weil build-help.mjs die Positionen aus shots.json liest.
 
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
@@ -21,6 +21,13 @@ const BASEMAP = 'ofm';
 const HASH = `#17/49.45280/11.07700/${BASEMAP}`;
 // HELP_SHOTS_LANGS=de,en nimmt nur diese Sprachen auf (zum Probieren; shots.json enthält dann nur sie)
 const LANGS = process.env.HELP_SHOTS_LANGS ? process.env.HELP_SHOTS_LANGS.split(',') : listHelpLanguages(root);
+
+// Modus „Fehlende Fotos“ (Seite Objektfotos, nur Deutsch und Englisch): Rollhofen, die einzige Feuerwehr mit Fotos.
+// HELP_SHOTS_ONLY=photo-gaps nimmt nur dieses Bild auf und ergänzt help/shots.json, statt alles neu aufzunehmen.
+const PHOTO_GAPS_HASH = '#17/49.54220/11.33720/ofm';
+const PHOTO_GAPS_LANGS = ['de', 'en'];
+const ONLY = process.env.HELP_SHOTS_ONLY || '';
+if (ONLY && ONLY !== 'photo-gaps') throw new Error(`HELP_SHOTS_ONLY=${ONLY} unbekannt (nur photo-gaps)`);
 
 // Ankerpunkt eines Hotspots relativ zum Element: below = unter der Mitte, right = rechts innen, left = links oben
 function anchor(box, where) {
@@ -123,11 +130,54 @@ const mobileSpots = {
   locate: { selector: '#mobile-locate-btn', where: 'outright' }
 };
 
+// Marker eines Zustands möglichst nahe der Bildmitte
+function pickGapMarker(cls) {
+  return async (page, viewport) => {
+    const markers = page.locator(`.leaflet-marker-icon.${cls}`);
+    const n = await markers.count();
+    let best = null, bestD = Infinity;
+    for (let i = 0; i < n; i++) {
+      const box = await markers.nth(i).boundingBox();
+      if (!box || box.x < 40 || box.y < 120 || box.x > viewport.width - 80 || box.y > viewport.height - 160) continue;
+      const d = Math.hypot(box.x - viewport.width * 0.5, box.y - viewport.height * 0.45);
+      if (d < bestD) { bestD = d; best = markers.nth(i); }
+    }
+    return best;
+  };
+}
+
+const photoGapsSpots = {
+  counter: { selector: '#photo-gap-counter', where: 'left' },
+  missing: { pick: pickGapMarker('ofm-gap-missing'), where: 'outright' },
+  present: { pick: pickGapMarker('ofm-gap-present'), where: 'outright' }
+};
+
+async function photoGapsShot(browser, lang) {
+  const ctx = await browser.newContext({ viewport: DESKTOP, locale: lang, deviceScaleFactor: 1 });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('ofm_photos', '1');
+    localStorage.setItem('ofm_photo_gaps', '1');
+  });
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}?lang=${lang}${PHOTO_GAPS_HASH}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await settle(page);
+  // Zähler zeigt ein Ergebnis („… 2 von 24“), Marker tragen ihren Zustand
+  await page.waitForFunction(() => /\d+\D+\d+/.test(document.getElementById('photo-gap-summary')?.textContent || '')
+    && document.querySelector('.ofm-gap-missing') && document.querySelector('.ofm-gap-present'), null, { timeout: 60000 });
+  // Live-Aktualisierung abwarten, sonst steht „Sync…“ im Datenstand
+  await page.waitForFunction(() => !/Sync…|LÄDT|LOADING/i.test(document.getElementById('data-status')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  await shot(page, 'photo-gaps', lang);
+  const spots = await measure(page, photoGapsSpots, DESKTOP);
+  await ctx.close();
+  return spots;
+}
+
 const result = {};
 // Software-WebGL für die Vektor-Grundkarte im Headless-Browser
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
-  for (const lang of LANGS) {
+  for (const lang of ONLY ? [] : LANGS) {
     const url = `${BASE}?lang=${lang}${HASH}`;
     result[lang] = {};
 
@@ -198,6 +248,20 @@ try {
     await m.waitForTimeout(700);
     await m.screenshot({ path: join(imgDir, `${lang}-mobile-layers.jpg`), type: 'jpeg', quality: 70 });
     await mob.close();
+  }
+
+  for (const lang of PHOTO_GAPS_LANGS.filter((l) => LANGS.includes(l))) {
+    (result[lang] ??= {})['photo-gaps'] = await photoGapsShot(browser, lang);
+  }
+  if (ONLY) {
+    // Nur das eine Bild: Lagen in die vorhandene shots.json einsetzen, alles andere bleibt
+    const file = join(root, 'help', 'shots.json');
+    const old = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
+    for (const [lang, sets] of Object.entries(result)) old[lang] = { ...(old[lang] || {}), ...sets };
+    writeFileSync(file, JSON.stringify(old, null, 2) + '\n');
+    console.log('Bild photo-gaps geschrieben nach', imgDir);
+    await browser.close();
+    process.exit(0);
   }
 
   // Ortsplan-Assistent (Oberfläche nur Deutsch): einmal aufnehmen, für jede Sprache ablegen
