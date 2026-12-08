@@ -192,6 +192,7 @@ function updateFullPageLink() {
   if (ui.linesSelect?.value) params.set('lines', ui.linesSelect.value);
   if (ui.routeSelect?.value) params.set('route', ui.routeSelect.value);
   if (ui.pressureSelect?.value) params.set('pressure', ui.pressureSelect.value);
+  if (State.activeLayerKey) params.set('layer', State.activeLayerKey);
   const qs = params.toString();
   ui.fullLink.href = qs ? `./relay/?${qs}` : './relay/';
 }
