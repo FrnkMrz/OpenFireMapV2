@@ -250,7 +250,7 @@ export async function runGeminiProvider({ audioBytes, mimeType, text, context, e
       }
     });
     parts.push({
-      text: 'Höre dir den kurzen deutschen Feuerwehr-Sprachbefehl an und rufe genau EIN passendes Tool auf (oder lehne kurz in 1 Satz ab, falls außerhalb von OpenFireMap).'
+      text: 'Höre dir den kurzen deutschen Feuerwehr-Sprachbefehl an. Gib als kurzen Text exakt wieder, was der Nutzer gesagt hat (nur das Transkript, 1 Zeile), UND rufe genau EIN passendes Tool auf (oder lehne kurz in 1 Satz ab, falls außerhalb von OpenFireMap).'
     });
   } else {
     parts.push({ text });
@@ -293,9 +293,11 @@ export async function runGeminiProvider({ audioBytes, mimeType, text, context, e
     }
   }
 
+  const spokenTranscript = text || (toolCall ? textParts.join(' ').trim().slice(0, 200) : '');
+
   return {
     provider: 'gemini',
-    transcript: text || '',
+    transcript: spokenTranscript,
     toolCall,
     refusal: !toolCall ? textParts.join(' ').slice(0, 300) || 'Befehl konnte keinem Werkzeug zugeordnet werden.' : null
   };

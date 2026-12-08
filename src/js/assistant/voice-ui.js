@@ -376,16 +376,21 @@ export function initVoiceAssistant(options = {}) {
     header.append(badge, closeBtn);
     card.appendChild(header);
 
-    // 1-Zeilen-Transkript (editierbar als schlanker Korrektur-Fallback)
+    // 1-Zeilen-Transkript („Verstanden: …“, editierbar als schlanker Korrektur-Fallback)
+    const labelEl = document.createElement('label');
+    labelEl.textContent = 'Verstanden:';
+    labelEl.style.cssText = 'display:block;font-size:11px;font-weight:600;color:#64748b;margin-bottom:3px;';
+    card.appendChild(labelEl);
+
     const form = document.createElement('form');
     form.style.cssText = 'display:flex;gap:6px;margin-bottom:8px;';
     const input = document.createElement('input');
     input.type = 'text';
     input.value = transcript || '';
-    input.placeholder = transcript ? 'Befehl korrigieren …' : 'Sprachbefehl erkannt (hier optional tippen) …';
+    input.placeholder = transcript ? 'Befehl korrigieren …' : 'Kein Transkript geliefert (hier optional tippen) …';
     input.setAttribute('aria-label', 'Verstandener Befehl');
     input.style.cssText =
-      'flex:1;min-width:0;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;color:#0f172a;';
+      'flex:1;min-width:0;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#f8fafc;color:#0f172a;';
     form.appendChild(input);
     form.addEventListener('submit', (ev) => {
       ev.preventDefault();
