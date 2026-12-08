@@ -1,4 +1,5 @@
 import { formatPlanSummary, geocodePlace, planWaterSupply, reverseGeocodePlace } from '../src/js/water-supply/index.js';
+import { Config } from '../src/js/config.js';
 import { buildFireStyle } from '../src/js/basemap-style.js';
 import { rasterizeIcons } from '../src/js/basemap-icons.js';
 import { renderMapImageDataUrl, renderPlanToA4PngBlob } from './export-a4.js';
@@ -23,6 +24,7 @@ const flowSelect = document.getElementById('flow-select');
 const linesSelect = document.getElementById('lines-select');
 const modeSelect = document.getElementById('mode-select');
 const pressureSelect = document.getElementById('pressure-select');
+const basemapSelect = document.getElementById('basemap-select');
 const calcBtn = document.getElementById('calc-btn');
 const resetBtn = document.getElementById('reset-btn');
 const statusEl = document.getElementById('status');
@@ -45,6 +47,62 @@ let planGeneration = 0;
 let activeMarkers = [];
 let map = null;
 let mapReady = false;
+let cachedPmtilesUrl = null;
+let currentLayerKey = 'ofm';
+
+function expandRasterTiles(layerCfg) {
+  const url = String(layerCfg.url || '').replace('{r}', '');
+  if (!url.includes('{s}')) return [url];
+  const subs = Array.isArray(layerCfg.subdomains) && layerCfg.subdomains.length ? layerCfg.subdomains : ['a', 'b', 'c'];
+  return subs.map((s) => url.replace('{s}', s));
+}
+
+function buildRasterStyle(layerKey) {
+  const cfg = Config.layers[layerKey] || Config.layers.bayern;
+  return {
+    version: 8,
+    sources: {
+      basemap: {
+        type: 'raster',
+        tiles: expandRasterTiles(cfg),
+        tileSize: 256,
+        maxzoom: cfg.maxNativeZoom ?? cfg.maxZoom ?? 18,
+        attribution: cfg.textAttr || ''
+      }
+    },
+    layers: [{ id: 'basemap', type: 'raster', source: 'basemap' }]
+  };
+}
+
+async function resolvePmtilesUrl() {
+  if (cachedPmtilesUrl) return cachedPmtilesUrl;
+  const res = await fetch(`${PIPELINE_URL}/basemap/de.json`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const manifest = await res.json();
+  cachedPmtilesUrl = `${PIPELINE_URL}/${manifest.file}`;
+  return cachedPmtilesUrl;
+}
+
+async function buildStyleForLayer(layerKey) {
+  const key = Config.layers[layerKey] ? layerKey : 'ofm';
+  const cfg = Config.layers[key];
+  if (!cfg.vector) {
+    return buildRasterStyle(key);
+  }
+  try {
+    const pmtilesUrl = await resolvePmtilesUrl();
+    const style = buildFireStyle({ pmtilesUrl, glyphsUrl: GLYPHS_URL, night: Boolean(cfg.night) });
+    style.layers.unshift({
+      id: 'bg',
+      type: 'background',
+      paint: { 'background-color': cfg.night ? '#141923' : '#f3f0ea' }
+    });
+    return style;
+  } catch (err) {
+    setStatus(`OpenFireMap-Vektorkarte nicht erreichbar (${err.message}) – Fallback auf Bayern Webkarte aktiv.`, true);
+    return buildRasterStyle('bayern');
+  }
+}
 
 function setStatus(msg, isError = false) {
   statusEl.textContent = msg;
@@ -134,35 +192,14 @@ function ensureRouteLayers() {
   });
 }
 
-async function initMap() {
+async function initMap(initialLayerKey = 'ofm') {
   const protocol = new pmtiles.Protocol();
   maplibregl.addProtocol('pmtiles', protocol.tile);
 
-  let style;
-  try {
-    const res = await fetch(`${PIPELINE_URL}/basemap/de.json`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const manifest = await res.json();
-    const pmtilesUrl = `${PIPELINE_URL}/${manifest.file}`;
-    style = buildFireStyle({ pmtilesUrl, glyphsUrl: GLYPHS_URL, night: false });
-    // Hintergrundfarbe der Erde ergänzen, damit die Karte auch beim Laden ruhig aussieht
-    style.layers.unshift({ id: 'bg', type: 'background', paint: { 'background-color': '#f3f0ea' } });
-  } catch (err) {
-    // Fallback auf Bayern Webkarte, falls nicht über localhost:5173 aufgerufen
-    setStatus(`OpenFireMap-Vektorkarte nicht erreichbar (${err.message}) – Fallback aktiv. Bitte über http://localhost:5173/demo/ öffnen.`, true);
-    style = {
-      version: 8,
-      sources: {
-        bayern: {
-          type: 'raster',
-          tiles: ['https://wmtsod1.bayernwolke.de/wmts/by_webkarte/smerc/{z}/{x}/{y}'],
-          tileSize: 256,
-          attribution: '© Bayerische Vermessungsverwaltung (OpenData)'
-        }
-      },
-      layers: [{ id: 'bayern', type: 'raster', source: 'bayern' }]
-    };
-  }
+  currentLayerKey = Config.layers[initialLayerKey] ? initialLayerKey : 'ofm';
+  if (basemapSelect) basemapSelect.value = currentLayerKey;
+
+  const style = await buildStyleForLayer(currentLayerKey);
 
   map = new maplibregl.Map({
     container: 'map',
@@ -175,8 +212,7 @@ async function initMap() {
   map.addControl(new maplibregl.NavigationControl(), 'top-right');
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
 
-  map.on('load', () => {
-    mapReady = true;
+  const restoreStyleOverlays = () => {
     try {
       const icons = rasterizeIcons();
       for (const [id, img] of Object.entries(icons)) {
@@ -186,7 +222,38 @@ async function initMap() {
       // Icons optional
     }
     ensureRouteLayers();
+    if (lastPlan && map.getSource('hose-route')) {
+      map.getSource('hose-route').setData({
+        type: 'Feature',
+        geometry: {
+          type: 'LineString',
+          coordinates: lastPlan.route.points.map((p) => [p.lon, p.lat])
+        }
+      });
+    }
+  };
+
+  map.on('load', () => {
+    mapReady = true;
+    restoreStyleOverlays();
   });
+
+  map.on('style.load', () => {
+    if (mapReady) restoreStyleOverlays();
+  });
+
+  if (basemapSelect) {
+    let styleGeneration = 0;
+    basemapSelect.addEventListener('change', async () => {
+      const nextKey = basemapSelect.value;
+      if (!Config.layers[nextKey] || nextKey === currentLayerKey) return;
+      const gen = ++styleGeneration;
+      currentLayerKey = nextKey;
+      const nextStyle = await buildStyleForLayer(nextKey);
+      if (gen !== styleGeneration) return;
+      map.setStyle(nextStyle);
+    });
+  }
 
   map.on('click', async (e) => {
     // Klick direkt auf einen bestehenden Marker (z. B. Popup öffnen) nicht als neuen Kartenpunkt werten
@@ -725,9 +792,82 @@ for (const btn of document.querySelectorAll('[data-preset]')) {
   });
 }
 
-setStatus('Lade OpenFireMap-Grundkarte …');
-initMap().then(() => {
-  if (!statusEl.classList.contains('error')) {
-    setStatus('Bereit (OpenFireMap-Grundkarte) – wähle „Kersbach → Weißenbach“ oder klicke zwei Punkte auf der Karte.');
+function parseCoordParam(raw) {
+  if (!raw) return null;
+  const match = String(raw).trim().match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+  if (!match) return null;
+  const lat = Number(match[1]);
+  const lon = Number(match[2]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+    return null;
+  }
+  return { lat, lon };
+}
+
+function setSelectIfValid(selectEl, value) {
+  if (!selectEl || !value) return;
+  for (const opt of selectEl.options) {
+    if (opt.value === value) {
+      selectEl.value = value;
+      return;
+    }
+  }
+}
+
+function readRelayParams() {
+  // Bevorzugt URL-Fragment (#..., verlässt nie den Browser), mit Fallback auf Query-String (?...)
+  const hashRaw = window.location.hash ? window.location.hash.slice(1) : '';
+  if (hashRaw && hashRaw.includes('=')) {
+    return new URLSearchParams(hashRaw);
+  }
+  return new URLSearchParams(window.location.search);
+}
+
+function applyUrlParams() {
+  const params = readRelayParams();
+  setSelectIfValid(flowSelect, params.get('flow'));
+  setSelectIfValid(linesSelect, params.get('lines'));
+  setSelectIfValid(modeSelect, params.get('route'));
+  setSelectIfValid(pressureSelect, params.get('pressure'));
+
+  const fromCoords = parseCoordParam(params.get('from'));
+  const toCoords = parseCoordParam(params.get('to'));
+  const toQuery = (params.get('toQuery') || '').trim();
+
+  if (fromCoords) {
+    const label = (params.get('fromLabel') || '').trim() || `${fromCoords.lat.toFixed(5)}, ${fromCoords.lon.toFixed(5)}`;
+    selectedFrom = { ...fromCoords, label };
+    fromInput.value = label;
+  }
+  if (toCoords) {
+    const label = (params.get('toLabel') || '').trim() || `${toCoords.lat.toFixed(5)}, ${toCoords.lon.toFixed(5)}`;
+    selectedTo = { ...toCoords, label };
+    toInput.value = label;
+  } else if (toQuery) {
+    selectedTo = null;
+    toInput.value = toQuery;
+  }
+
+  if (selectedFrom && (selectedTo || toQuery)) {
+    runPlan();
+    return true;
+  }
+  if (selectedFrom) {
+    drawSelectionMarkers();
+    if (map) {
+      map.jumpTo({ center: [selectedFrom.lon, selectedFrom.lat], zoom: 16 });
+    }
+    setStatus('Start aus der Hauptkarte übernommen – jetzt Ziel (Z) auf der Karte anklicken oder eingeben.');
+    return true;
+  }
+  return false;
+}
+
+const initialLayerParam = readRelayParams().get('layer');
+setStatus('Lade Grundkarte …');
+initMap(initialLayerParam || 'ofm').then(() => {
+  const handled = applyUrlParams();
+  if (!handled && !statusEl.classList.contains('error')) {
+    setStatus('Bereit – wähle „Kersbach → Weißenbach“ oder klicke zwei Punkte auf der Karte.');
   }
 });
