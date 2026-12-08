@@ -38,7 +38,7 @@ Zielgruppe ist **Übung, Einsatzvorbereitung und Datenpflege**, nicht der laufen
 - **Spätere Integration in die Hauptkarte (`index.html`):** zuerst **ohne KI** als lazy-loaded Panel, aufrufbar über Hydranten-/Saugstellen-Popups (*„Schlauchleitung von hier“*); das Sprach-/Chat-Kommando kommt erst danach dazu.
 
 ### C. Vergleich möglicher Wasserentnahmestellen (`compare_water_sources`)
-- Nutzer nennt einen Zielort (Übungsobjekt, Einsatzplanung). OpenFireMap liest umliegende Hydranten, Saugstellen, Löschwasserteiche und Zisternen aus den Kartendaten (Pipeline / Overpass), lässt die nächsten 3–5 Kandidaten durch `planWaterSupply()` (BRouter + Höhenprofil + FwDV-Hydraulik) laufen und **stellt sie nebeneinander**:
+- Nutzer nennt einen Zielort (Übungsobjekt, Einsatzplanung), z. B. *„Übung am Gasthaus in Weißenbach“*. OpenFireMap liest umliegende Hydranten, Saugstellen, Löschwasserteiche und Zisternen aus den Kartendaten (Pipeline / Overpass), lässt die nächsten 3–5 Kandidaten durch `planWaterSupply()` (BRouter + Höhenprofil + FwDV-Hydraulik) laufen und **stellt sie nebeneinander**:
   - Anzahl rechnerisch benötigter Pumpen, B-Schlauchbedarf, Höhenmeter
   - Durchmesser (DN) / Art der Entnahmestelle, **sofern in OSM eingetragen**
   - Link zum `open-object-photos`-Foto, falls vorhanden
@@ -110,4 +110,4 @@ Karte aktualisiert sich + kurze deterministische Ergebniskarte (Fast-Path ohne 2
 - **Klarer Hinweis & Quellenpflicht:** *„Bedien- und Orientierungshilfe (KI) – kein amtliches Einsatzleitsystem. Alle Objektangaben stammen aus OpenStreetMap / offenen Fotoverzeichnissen und können unvollständig oder veraltet sein.“* Jedes genannte Objekt zeigt seine Quelle; finden die Tools nichts, meldet der Assistent klar *„Keine passenden Einträge gefunden“*.
 - **Kostenbremse:** Strikte Rate-Limits pro IP und kurze `max_tokens`-Grenzen im Proxy.
 - **Progressive Enhancement:** Die Karte bleibt zu 100 % ohne KI und ohne Proxy benutzbar; jede Assistenten-Funktion hat ein Gegenstück ohne KI (Stufe 1).
-- **Beispiele in Doku und Evals:** nur erfundene Adressen (Musterstraße/Musterdorf), keine realen Privatanschriften im öffentlichen Repo.
+- **Beispiele in Doku und Evals:** erfundene Adressen (Musterstraße/Musterdorf) oder öffentliche Orte (z. B. Gasthaus, Feuerwehrhaus), keine realen Privatanschriften im öffentlichen Repo.
