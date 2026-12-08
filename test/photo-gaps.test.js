@@ -1,0 +1,209 @@
+import { describe, it, expect } from 'vitest';
+import { Config } from '../src/js/config.js';
+import {
+    computePhotoGaps,
+    countPhotoGaps,
+    maxRadius,
+    photoFetchBounds,
+    GAP_MISSING,
+    GAP_PRESENT,
+    GAP_UNKNOWN
+} from '../src/js/photos/photo-gaps.js';
+import { PhotoReader } from '../src/js/photos/vendor/reader/index.js';
+import { cellKey, cellOf, cellsInRadius, distanceM } from '../src/js/photos/vendor/core/geo.js';
+
+// Rollhofen: Punkte in Metern versetzt
+const O = { lat: 49.548, lon: 11.34 };
+const at = (northM, eastM = 0) => ({
+    lat: O.lat + northM / 111195,
+    lon: O.lon + eastM / (111195 * Math.cos((O.lat * Math.PI) / 180))
+});
+const R = Config.photos.radiusM;
+const VIEW = [O.lon - 0.01, O.lat - 0.01, O.lon + 0.01, O.lat + 0.01];
+const BOUNDS = photoFetchBounds(VIEW, maxRadius(R) + 1);
+const obj = (key, kind, pos) => ({ key, kind, ...pos });
+const ph = (kind, pos) => ({ kind, ...pos });
+const gaps = (objects, photos, extra = {}) => computePhotoGaps({ objects, photos, bounds: BOUNDS, radiusM: R, ...extra });
+
+describe('computePhotoGaps', () => {
+    it('Foto im Umkreis: vorhanden, sonst fehlt', () => {
+        const s = gaps(
+            [obj('node/1', 'fire_hydrant', at(0)), obj('node/2', 'fire_hydrant', at(500))],
+            [ph('fire_hydrant', at(12))]
+        );
+        expect(s.get('node/1')).toBe(GAP_PRESENT);
+        expect(s.get('node/2')).toBe(GAP_MISSING);
+    });
+
+    it('Grenze wie im Tooltip: 30 m zählt, 31 m nicht; Wachen 60 m', () => {
+        expect(R.fire_hydrant).toBe(30);
+        expect(R.fire_station).toBe(60);
+        const s = gaps(
+            [
+                obj('a', 'fire_hydrant', at(0)),
+                obj('b', 'fire_hydrant', at(200)),
+                obj('c', 'fire_station', at(400)),
+                obj('d', 'fire_station', at(600))
+            ],
+            [ph('fire_hydrant', at(29.9)), ph('fire_hydrant', at(231)), ph('fire_station', at(459)), ph('fire_station', at(661))]
+        );
+        expect([...s.values()]).toEqual([GAP_PRESENT, GAP_MISSING, GAP_PRESENT, GAP_MISSING]);
+    });
+
+    it('zwei Hydranten 20 m auseinander, ein Foto dazwischen: beide vorhanden (Entscheidung 08.12.)', () => {
+        const s = gaps([obj('a', 'fire_hydrant', at(0)), obj('b', 'fire_hydrant', at(20))], [ph('fire_hydrant', at(10))]);
+        expect(s.get('a')).toBe(GAP_PRESENT);
+        expect(s.get('b')).toBe(GAP_PRESENT);
+    });
+
+    it('nur Fotos derselben Art zählen', () => {
+        const s = gaps(
+            [obj('h', 'fire_hydrant', at(0)), obj('w', 'water_tank', at(0, 5)), obj('d', 'defibrillator', at(0, 10))],
+            [ph('defibrillator', at(0, 10)), ph('water_tank', at(0, 5))]
+        );
+        expect(s.get('h')).toBe(GAP_MISSING);
+        expect(s.get('w')).toBe(GAP_PRESENT);
+        expect(s.get('d')).toBe(GAP_PRESENT);
+    });
+
+    it('Objekte ohne fotografierbare Art und ungültige Positionen werden übergangen', () => {
+        const s = gaps([obj('x', null, at(0)), obj('y', 'fire_hydrant', { lat: NaN, lon: 11 })], []);
+        expect(s.size).toBe(0);
+    });
+
+    it('fehlgeschlagene Zelle im Umkreis: unbekannt statt fehlt; ein gefundenes Foto bleibt sicher', () => {
+        const near = at(0);
+        const failedCell = cellKey(cellsInRadius(near.lat, near.lon, 30)[0]);
+        const s = gaps(
+            [obj('a', 'fire_hydrant', near), obj('b', 'fire_hydrant', at(5)), obj('c', 'fire_hydrant', at(800))],
+            [ph('fire_hydrant', at(8))],
+            { failedCells: [failedCell] }
+        );
+        expect(s.get('a')).toBe(GAP_PRESENT);
+        expect(s.get('b')).toBe(GAP_PRESENT);
+        expect(s.get('c')).toBe(GAP_MISSING);
+        const t = gaps([obj('a', 'fire_hydrant', near)], [], { failedCells: [failedCell] });
+        expect(t.get('a')).toBe(GAP_UNKNOWN);
+    });
+
+    it('Verzeichnis ohne Manifest: in seinem Gebiet unbekannt, ohne Gebiet überall', () => {
+        const objects = [obj('in', 'fire_hydrant', at(0)), obj('out', 'fire_hydrant', at(800))];
+        const area = [O.lon - 0.001, O.lat - 0.001, O.lon + 0.001, O.lat + 0.001];
+        const s = gaps(objects, [], { failedPublishers: [{ bbox: area }] });
+        expect(s.get('in')).toBe(GAP_UNKNOWN);
+        expect(s.get('out')).toBe(GAP_MISSING);
+        // Umkreis berührt das Gebiet von außen (Hydrant 20 m vor dem Rand): auch unbekannt
+        const edge = at(0, (0.001 + 20 / (111195 * Math.cos((O.lat * Math.PI) / 180))) * 111195 * Math.cos((O.lat * Math.PI) / 180));
+        expect(gaps([obj('edge', 'fire_hydrant', edge)], [], { failedPublishers: [{ bbox: area }] }).get('edge')).toBe(GAP_UNKNOWN);
+        const all = gaps(objects, [], { failedPublishers: [{ bbox: null }] });
+        expect([...all.values()]).toEqual([GAP_UNKNOWN, GAP_UNKNOWN]);
+    });
+
+    it('Umkreis reicht über das abgefragte Rechteck hinaus: unbekannt', () => {
+        const bounds = [O.lon - 0.001, O.lat - 0.001, O.lon + 0.001, O.lat + 0.001];
+        const s = computePhotoGaps({
+            objects: [obj('mid', 'fire_hydrant', at(0)), obj('rand', 'fire_hydrant', at(100))],
+            photos: [],
+            bounds,
+            radiusM: R
+        });
+        expect(s.get('mid')).toBe(GAP_MISSING);
+        expect(s.get('rand')).toBe(GAP_UNKNOWN);
+        expect(computePhotoGaps({ objects: [obj('x', 'fire_hydrant', at(0))], photos: [] }).get('x')).toBe(GAP_UNKNOWN);
+    });
+
+    it('photoFetchBounds: jedes Objekt im Ausschnitt hat seinen ganzen Umkreis im Rechteck', () => {
+        const corners = [
+            { lat: VIEW[3], lon: VIEW[0] },
+            { lat: VIEW[3], lon: VIEW[2] },
+            { lat: VIEW[1], lon: VIEW[0] },
+            { lat: VIEW[1], lon: VIEW[2] }
+        ];
+        const s = gaps(corners.map((p, i) => obj(`k${i}`, 'fire_station', p)), []);
+        expect([...s.values()].every((v) => v === GAP_MISSING)).toBe(true);
+    });
+});
+
+describe('countPhotoGaps', () => {
+    it('zählt gesamt und je Art, nur im sichtbaren Ausschnitt, jedes Objekt einmal', () => {
+        const objects = [
+            obj('a', 'fire_hydrant', at(0)),
+            obj('b', 'fire_hydrant', at(100)),
+            obj('c', 'defibrillator', at(200)),
+            obj('d', 'fire_hydrant', at(5000)), // außerhalb des Ausschnitts
+            obj('a', 'fire_hydrant', at(0)), // doppelt
+            obj('e', null, at(0))
+        ];
+        const states = new Map([
+            ['a', GAP_PRESENT],
+            ['b', GAP_MISSING],
+            ['c', GAP_UNKNOWN],
+            ['d', GAP_MISSING]
+        ]);
+        const view = [O.lon - 0.005, O.lat - 0.005, O.lon + 0.005, O.lat + 0.005];
+        expect(countPhotoGaps(objects, states, view)).toEqual({
+            total: 3,
+            present: 1,
+            missing: 1,
+            unknown: 1,
+            byKind: {
+                fire_hydrant: { total: 2, present: 1, missing: 1, unknown: 0 },
+                defibrillator: { total: 1, present: 0, missing: 0, unknown: 1 }
+            }
+        });
+        expect(countPhotoGaps(objects, states).total).toBe(4);
+    });
+});
+
+describe('Checkliste und Tooltip sagen dasselbe', () => {
+    it('vorhanden genau dann, wenn photosNear() mit demselben Radius etwas findet', async () => {
+        // Zufällige, aber feste Lage (einfacher LCG): 60 Objekte, 40 Fotos in 600 m × 600 m
+        let seed = 42;
+        const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+        const kinds = ['fire_hydrant', 'water_tank', 'fire_station'];
+        const objects = Array.from({ length: 60 }, (_, i) => obj(`n${i}`, kinds[i % 3], at(rnd() * 600 - 300, rnd() * 600 - 300)));
+        const photos = Array.from({ length: 40 }, (_, i) => ({
+            id: i.toString(16).padStart(16, '0'),
+            kind: kinds[i % 3],
+            w: 10,
+            h: 10,
+            ...at(rnd() * 600 - 300, rnd() * 600 - 300)
+        }));
+
+        const base = 'https://wehr.example.org/fotos/';
+        const cells = {};
+        const indexes = {};
+        for (const p of photos) {
+            const key = cellKey(cellOf(p.lat, p.lon));
+            (cells[key] ??= {})[p.kind] = (cells[key][p.kind] ?? 0) + 1;
+            (indexes[`${base}z18/${key}/index.json`] ??= { cell: key, photos: [] }).photos.push(p);
+        }
+        const files = {
+            [`${base}manifest.json`]: {
+                format: 'open-object-photos/1', publisher: 'FF Test', contact: 'x@example.org', license: 'CC0-1.0',
+                zoom: 18, bbox: [O.lon - 0.01, O.lat - 0.01, O.lon + 0.01, O.lat + 0.01], cells
+            },
+            ...indexes
+        };
+        const fetch = async (url) => ({ ok: url in files, status: url in files ? 200 : 404, json: async () => files[url] });
+        const reader = new PhotoReader({ publishers: [{ name: 'FF Test', url: base }], fetch });
+        await reader.loadManifestsFor(BOUNDS);
+
+        const res = await reader.photosInBounds(BOUNDS);
+        expect(res.failedCells).toEqual([]);
+        const states = computePhotoGaps({ objects, photos: res.photos, bounds: BOUNDS, radiusM: R, ...res });
+
+        let present = 0;
+        for (const o of objects) {
+            const near = await reader.photosNear({ lat: o.lat, lon: o.lon, kind: o.kind, radiusM: R[o.kind] });
+            const expected = near.length ? GAP_PRESENT : GAP_MISSING;
+            expect(states.get(o.key), `${o.key} ${o.kind}`).toBe(expected);
+            if (near.length) present++;
+        }
+        // Die Stichprobe muss beide Fälle enthalten, sonst sagt der Vergleich nichts
+        expect(present).toBeGreaterThan(3);
+        expect(objects.length - present).toBeGreaterThan(3);
+        // Abstände nachrechnen (Plausibilität der Zufallslage)
+        expect(Math.max(...objects.map((o) => distanceM(O.lat, O.lon, o.lat, o.lon)))).toBeLessThan(450);
+    });
+});
