@@ -329,6 +329,26 @@ export async function dispatchToolCall(toolCall, context = {}) {
 
   switch (name) {
     case 'find_objects': {
+      if (args.missingPhoto && (!(context.photoGapStates instanceof Map) || context.photoGapStates.size === 0)) {
+        return {
+          ok: true,
+          tool: name,
+          summary:
+            'Fotolücken-Daten sind für diesen Ausschnitt noch nicht geladen. Bitte zuerst „Fehlende Fotos“ einschalten (und kurz warten).',
+          chips: [
+            {
+              id: 'toggle-photo-gaps',
+              label: 'Fotolücken-Modus einschalten',
+              action: 'set_photo_gaps_mode',
+              payload: { enabled: true }
+            }
+          ],
+          mapAction: null,
+          data: { matches: [], totalMatched: 0, photoGapsUnavailable: true },
+          sendResultToModel: false
+        };
+      }
+
       const loc = resolveAnchorLocally(args.anchor, context);
       if (loc.error) {
         return {

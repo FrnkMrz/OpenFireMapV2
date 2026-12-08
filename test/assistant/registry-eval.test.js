@@ -125,6 +125,17 @@ describe('assistant/registry & Leitplanken', () => {
     expect(loc.fallbackUsed).toBe('map_center');
   });
 
+  it('meldet bei missingPhoto ohne geladene Fotolücken-Daten klar den Hinweis statt 0 Treffer', async () => {
+    const res = await dispatchToolCall(
+      { name: 'find_objects', arguments: { types: ['fire_hydrant'], missingPhoto: true, anchor: 'current_bbox' } },
+      { ...TEST_CONTEXT, photoGapStates: null }
+    );
+    expect(res.ok).toBe(true);
+    expect(res.data.photoGapsUnavailable).toBe(true);
+    expect(res.summary).toContain('noch nicht geladen');
+    expect(res.chips[0].action).toBe('set_photo_gaps_mode');
+  });
+
   it('lehnt unbekannte Tool-Namen sicher ab', async () => {
     const res = await dispatchToolCall({ name: 'delete_all_data', arguments: {} }, TEST_CONTEXT);
     expect(res.ok).toBe(false);

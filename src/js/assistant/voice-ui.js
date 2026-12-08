@@ -16,6 +16,7 @@
 
 import { State } from '../state.js';
 import { Config } from '../config.js';
+import { getPhotoGapStates, isPhotoGapsOn } from '../photos/photo-gaps-mode.js';
 import { ASSISTANT_DISCLAIMER_DE, dispatchToolCall } from './registry.js';
 import { createVoiceRecorder, createWorkerSpeechProvider, VALID_VOICE_PROVIDERS } from './speech.js';
 
@@ -66,7 +67,8 @@ function getCurrentMapContext() {
 
   return {
     elements: Array.isArray(State.cachedElements) ? State.cachedElements : [],
-    userLocation: State.userLocation || null,
+    userLocation: State.lastUserPosition || null,
+    photoGapStates: isPhotoGapsOn() ? getPhotoGapStates() : null,
     mapCenter,
     mapBounds,
     zoom,
@@ -168,6 +170,9 @@ async function executeChipAction(chip) {
     window.open(chip.payload.url, '_blank', 'noopener,noreferrer');
   } else if (chip.action === 'set_photo_gaps_mode') {
     const btn = document.getElementById('btn-photo-gaps');
+    if (chip.payload?.enabled && btn?.hidden) {
+      document.getElementById('btn-photos')?.click();
+    }
     if (btn) {
       const isActive = btn.getAttribute('aria-pressed') === 'true' || btn.classList.contains('active');
       if (isActive !== Boolean(chip.payload?.enabled)) btn.click();
@@ -221,12 +226,19 @@ export function initVoiceAssistant(options = {}) {
   const mountPoint = options.mountPoint || document.body;
   if (!mountPoint || document.getElementById('ofm-voice-root')) return null;
 
-  const recorder = options.recorder || createVoiceRecorder();
-  const speechProvider =
-    options.speechProvider || createWorkerSpeechProvider({ endpoint, provider });
-
   let isRecording = false;
   let isBusy = false;
+
+  const recorder =
+    options.recorder ||
+    createVoiceRecorder({
+      onAutoStop(recording, err) {
+        if (!isRecording) return;
+        void processCompletedRecording(recording, err);
+      }
+    });
+  const speechProvider =
+    options.speechProvider || createWorkerSpeechProvider({ endpoint, provider });
 
   const root = document.createElement('div');
   root.id = 'ofm-voice-root';
@@ -488,19 +500,25 @@ export function initVoiceAssistant(options = {}) {
     }
   }
 
-  async function stopRecordingFlow() {
-    if (!isRecording) return;
+  async function processCompletedRecording(rec, recErr = null) {
     isRecording = false;
+    if (recErr) {
+      isBusy = false;
+      setButtonVisual('idle');
+      renderStatusMessage(recErr?.message || 'Sprachaufnahme fehlgeschlagen.', true);
+      return;
+    }
+    if (!rec) {
+      isBusy = false;
+      setButtonVisual('idle');
+      card.hidden = true;
+      return;
+    }
     isBusy = true;
     setButtonVisual('busy');
     renderStatusMessage('Verarbeite Sprachbefehl …');
 
     try {
-      const rec = await recorder.stop();
-      if (!rec) {
-        card.hidden = true;
-        return;
-      }
       const ctx = getCurrentMapContext();
       const payload = await speechProvider.sendVoice({
         blob: rec.blob,
@@ -514,6 +532,23 @@ export function initVoiceAssistant(options = {}) {
     } finally {
       isBusy = false;
       setButtonVisual('idle');
+    }
+  }
+
+  async function stopRecordingFlow() {
+    if (!isRecording) return;
+    isRecording = false;
+    isBusy = true;
+    setButtonVisual('busy');
+    renderStatusMessage('Verarbeite Sprachbefehl …');
+
+    try {
+      const rec = await recorder.stop();
+      await processCompletedRecording(rec);
+    } catch (err) {
+      isBusy = false;
+      setButtonVisual('idle');
+      renderStatusMessage(err?.message || 'Sprachbefehl konnte nicht verarbeitet werden.', true);
     }
   }
 

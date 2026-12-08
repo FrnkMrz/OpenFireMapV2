@@ -66,6 +66,35 @@ describe('assistant/speech', () => {
     expect(trackStop).toHaveBeenCalledTimes(1);
   });
 
+  it('bewahrt die Aufnahme beim automatischen Zeitlimit (onAutoStop + stop())', async () => {
+    vi.useFakeTimers();
+    try {
+      const trackStop = vi.fn();
+      const onAutoStop = vi.fn();
+      const mediaDevices = {
+        getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: trackStop }] }))
+      };
+      const rec = createVoiceRecorder({
+        maxDurationMs: 1000,
+        onAutoStop,
+        mediaDevices,
+        MediaRecorderClass: createFakeMediaRecorderClass({ chunkSize: 128 })
+      });
+
+      await rec.start();
+      vi.advanceTimersByTime(1000);
+
+      expect(onAutoStop).toHaveBeenCalledTimes(1);
+      expect(onAutoStop.mock.calls[0][0]).toMatchObject({ sizeBytes: 128 });
+      expect(trackStop).toHaveBeenCalledTimes(1);
+
+      const fromStop = await rec.stop();
+      expect(fromStop).toMatchObject({ sizeBytes: 128 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('lehnt zu große Aufnahmen ab und gibt Tracks frei', async () => {
     const trackStop = vi.fn();
     const mediaDevices = {

@@ -86,6 +86,7 @@ export function normalizeMicrophoneError(err) {
 export function createVoiceRecorder({
   maxDurationMs = DEFAULT_MAX_RECORDING_MS,
   maxBytes = DEFAULT_MAX_AUDIO_BYTES,
+  onAutoStop = null,
   mediaDevices = globalThis.navigator?.mediaDevices,
   MediaRecorderClass = globalThis.MediaRecorder
 } = {}) {
@@ -95,6 +96,8 @@ export function createVoiceRecorder({
   let timerId = null;
   let startedAt = 0;
   let stopPromise = null;
+  let pendingAutoStopPromise = null;
+  let autoStopped = false;
   let resolveStop = null;
   let rejectStop = null;
   let cancelled = false;
@@ -137,6 +140,8 @@ export function createVoiceRecorder({
     }
 
     cancelled = false;
+    autoStopped = false;
+    pendingAutoStopPromise = null;
     chunks = [];
 
     try {
@@ -178,11 +183,13 @@ export function createVoiceRecorder({
       const finalMime = recorder?.mimeType || mimeType || 'audio/webm';
       const blob = new Blob(chunks, { type: finalMime });
       const wasCancelled = cancelled;
+      const wasAutoStopped = autoStopped;
       const resolve = resolveStop;
       const reject = rejectStop;
       cleanup();
 
       if (wasCancelled) {
+        pendingAutoStopPromise = null;
         if (resolve) resolve(null);
         return;
       }
@@ -190,23 +197,27 @@ export function createVoiceRecorder({
         const e = new Error('Keine Sprache erkannt – Aufnahme war leer.');
         e.code = 'audio_empty';
         if (reject) reject(e);
+        if (wasAutoStopped && typeof onAutoStop === 'function') onAutoStop(null, e);
         return;
       }
       if (blob.size > maxBytes) {
         const e = new Error('Sprachaufnahme ist zu groß (maximal 15 Sekunden).');
         e.code = 'audio_too_large';
         if (reject) reject(e);
+        if (wasAutoStopped && typeof onAutoStop === 'function') onAutoStop(null, e);
         return;
       }
-      if (resolve) {
-        resolve({ blob, mimeType: finalMime, durationMs, sizeBytes: blob.size });
-      }
+      const recording = { blob, mimeType: finalMime, durationMs, sizeBytes: blob.size };
+      if (resolve) resolve(recording);
+      if (wasAutoStopped && typeof onAutoStop === 'function') onAutoStop(recording, null);
     };
 
     recorder.start();
     if (Number.isFinite(maxDurationMs) && maxDurationMs > 0) {
       timerId = setTimeout(() => {
         if (recorder && recorder.state === 'recording') {
+          autoStopped = true;
+          pendingAutoStopPromise = stopPromise;
           recorder.stop();
         }
       }, maxDurationMs);
@@ -214,6 +225,11 @@ export function createVoiceRecorder({
   }
 
   function stop() {
+    if (pendingAutoStopPromise) {
+      const p = pendingAutoStopPromise;
+      pendingAutoStopPromise = null;
+      return p;
+    }
     if (!recorder || recorder.state !== 'recording') {
       return Promise.resolve(null);
     }
@@ -224,6 +240,7 @@ export function createVoiceRecorder({
 
   function cancel() {
     cancelled = true;
+    pendingAutoStopPromise = null;
     if (recorder && recorder.state === 'recording') {
       recorder.stop();
     } else {
