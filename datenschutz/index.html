@@ -182,9 +182,9 @@
           Geräts oder in die Zwischenablage; wohin er geht, entscheiden Sie.
         </p>
         <p>
-          <strong>Schlauchleitungsrechner (<code>/relay/</code>, Prototyp, nur per Link):</strong> Die Hydraulik-Berechnung
-          und der DIN-A4-Export (PNG/PDF) laufen vollständig in Ihrem Browser. Für Wege-Routing, Ortsnamen und Höhenprofil
-          ruft Ihr Browser auf dieser Seite direkt folgende Dienste auf (dabei werden Ihre IP-Adresse, Browserangaben sowie
+          <strong>Schlauchleitungsrechner (<code>/relay/</code> und über „Schlauchleitung von hier“ im Hydranten-/Wasserstellen-Tooltip):</strong> Die Hydraulik-Berechnung
+          und der DIN-A4-Export (PNG/PDF) laufen vollständig in Ihrem Browser. Erst wenn Sie diese Funktion aktiv öffnen und eine Strecke berechnen,
+          ruft Ihr Browser direkt folgende Dienste auf (dabei werden Ihre IP-Adresse, Browserangaben sowie
           die jeweiligen Start-/Zielkoordinaten, Suchbegriffe oder Kachelnummern übertragen):
           <strong>BRouter</strong> (brouter.de; Ausweichserver <strong>OSRM</strong>, router.project-osrm.org) für das
           Wege-Routing, <strong>Photon</strong> (photon.komoot.io, komoot GmbH, Deutschland) für Ortssuche und
@@ -209,11 +209,11 @@
 
         <h2>9. Übermittlung in Drittländer</h2>
         <p>
-          GitHub, Cloudflare, CARTO, Esri und (auf <code>/relay/</code>) Amazon Web Services sitzen in den USA. Bei ihnen findet eine Übermittlung in die USA statt,
+          GitHub, Cloudflare, CARTO, Esri und (beim Schlauchleitungsrechner) Amazon Web Services sitzen in den USA. Bei ihnen findet eine Übermittlung in die USA statt,
           bei Cloudflare schon mit der Karte „OpenFireMap“, die beim Start in Deutschland, Österreich, der Schweiz,
           Liechtenstein und Luxemburg voreingestellt ist, bei CARTO mit der beim Start anderswo voreingestellten Karte,
           wenn Sie eine CARTO-Ebene wählen oder der Ausschnitt über das Gebiet der OpenFireMap-Karte hinausragt, bei Esri nur, wenn Sie
-          die Ebene „Satellit (Esri)“ wählen, und bei Amazon Web Services nur, wenn Sie die Seite <code>/relay/</code> nutzen.
+          die Ebene „Satellit (Esri)“ wählen, und bei Amazon Web Services nur, wenn Sie die Seite <code>/relay/</code> oder den Schlauchleitungsrechner auf der Karte nutzen.
           GitHub, Cloudflare und Amazon Web Services sind nach dem EU-US Data Privacy Framework zertifiziert. Die OpenStreetMap Foundation
           sitzt im Vereinigten Königreich, für das ein Angemessenheitsbeschluss der EU gilt.
         </p>
@@ -354,9 +354,9 @@
           where it goes.
         </p>
         <p>
-          <strong>Hose relay calculator (<code>/relay/</code>, prototype, link only):</strong> The hydraulic calculation and
-          DIN A4 export (PNG/PDF) run entirely in your browser. For path routing, place names and the elevation profile,
-          your browser contacts the following services directly on this page (transmitting your IP address, browser details
+          <strong>Hose relay calculator (<code>/relay/</code> and via “Hose relay from here” in hydrant/water-point tooltips):</strong> The hydraulic calculation and
+          DIN A4 export (PNG/PDF) run entirely in your browser. Only when you actively open this tool and calculate a route
+          does your browser contact the following services directly (transmitting your IP address, browser details
           and the requested start/end coordinates, search terms or tile indices):
           <strong>BRouter</strong> (brouter.de; fallback <strong>OSRM</strong>, router.project-osrm.org) for path routing,
           <strong>Photon</strong> (photon.komoot.io, komoot GmbH, Germany) for place search and reverse geocoding,
@@ -380,10 +380,10 @@
 
         <h2>9. Transfers to third countries</h2>
         <p>
-          GitHub, Cloudflare, CARTO, Esri and (on <code>/relay/</code>) Amazon Web Services are based in the USA. Data is transferred to the USA with them: for Cloudflare
+          GitHub, Cloudflare, CARTO, Esri and (for the hose relay calculator) Amazon Web Services are based in the USA. Data is transferred to the USA with them: for Cloudflare
           already with the map "OpenFireMap", preselected at start in Germany, Austria, Switzerland, Liechtenstein and
           Luxembourg, for CARTO with the map preselected at start elsewhere, if you choose a CARTO layer or if the visible
-          area extends beyond the OpenFireMap map, for Esri only if you choose the layer "Satellite (Esri)", and for Amazon Web Services only when you use <code>/relay/</code>. GitHub,
+          area extends beyond the OpenFireMap map, for Esri only if you choose the layer "Satellite (Esri)", and for Amazon Web Services only when you use <code>/relay/</code> or the hose relay calculator on the map. GitHub,
           Cloudflare and Amazon Web Services are certified under the EU-US Data Privacy Framework. The OpenStreetMap Foundation is based in the
           United Kingdom, which is covered by an EU adequacy decision.
         </p>

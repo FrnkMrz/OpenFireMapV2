@@ -1,0 +1,613 @@
+/**
+ * ==========================================================================================
+ * DATEI: water-supply/map-relay.js
+ * ZWECK: Lazy-loaded Schlauchleitungs-Panel direkt auf der OpenFireMap-Hauptkarte (`State.map`).
+ *        Wird erst beim Klick auf „Schlauchleitung von hier“ im Tooltip eines Hydranten,
+ *        Ansaugpunkts oder einer Zisterne geladen – das Hauptbundle bleibt schlank.
+ *
+ * Zeichnet Route und Pumpen-Marker (P1..Pn, Z) direkt auf die laufende Leaflet-Karte samt
+ * allen aktiven Ebenen und Hydranten. Alle Berechnungen laufen deterministisch über
+ * `src/js/water-supply/planner.js` (BRouter + Terrarium DEM + FwDV-Hydraulik).
+ * ==========================================================================================
+ */
+
+import { State } from '../state.js';
+import { geocodePlace, planWaterSupply, reverseGeocodePlace } from './index.js';
+
+const TEXTS = {
+  de: {
+    title: 'Schlauchleitung (Lange Wegstrecke)',
+    close: 'Schließen',
+    fromLabel: 'Start (P1 · Wasserentnahme)',
+    toLabel: 'Ziel (Z · Einsatzstelle)',
+    toPlaceholder: 'Auf Karte klicken oder Adresse eingeben',
+    flow: 'Förderstrom',
+    lines: 'Leitung',
+    line1: 'Einfach-B (75 mm)',
+    line2: 'Doppel-B (2× 75 mm)',
+    route: 'Strecke (BRouter)',
+    routeTracks: 'Feld- & Waldwege',
+    routeSw: 'Schlauchwagen',
+    routeDirect: 'Luftlinie',
+    pressure: 'Druck',
+    calc: 'Berechnen',
+    pickHint: 'Ziel (Z) direkt auf der Karte anklicken oder Adresse eingeben. P1 & Z sind verschiebbar.',
+    computing: 'Berechne Route, Höhenprofil und Hydraulik …',
+    resolving: 'Löse Ortsnamen auf …',
+    kDist: 'Strecke',
+    kElev: 'Höhendifferenz',
+    kHoses: 'B-Schläuche (20 m)',
+    kPumps: 'Pumpen',
+    pumpsHeading: 'Pumpenstandorte',
+    elevHeading: 'Höhenprofil',
+    doubleBTip: (saved, nextPumps, curPumps, hoses) =>
+      `Tipp Doppel-B: Spart ${saved} Verstärkerpumpe(n) (${nextPumps} statt ${curPumps} Pumpen, ${hoses} B-Schläuche inkl. Reserve).`,
+    switchDoubleB: 'Auf Doppel-B umschalten',
+    openFull: 'Vollbild / DIN-A4 (/relay/)',
+    notFound: (q) => `Ort nicht gefunden: „${q}“`,
+    needBoth: 'Bitte zuerst ein Ziel auf der Karte anklicken oder eingeben.'
+  },
+  en: {
+    title: 'Hose Relay (Long-Distance Supply)',
+    close: 'Close',
+    fromLabel: 'Start (P1 · Water source)',
+    toLabel: 'Target (Z · Scene)',
+    toPlaceholder: 'Click on map or enter address',
+    flow: 'Flow rate',
+    lines: 'Lines',
+    line1: 'Single B (75 mm)',
+    line2: 'Double B (2× 75 mm)',
+    route: 'Route (BRouter)',
+    routeTracks: 'Tracks & paths',
+    routeSw: 'Driveable roads',
+    routeDirect: 'Straight line',
+    pressure: 'Pressure',
+    calc: 'Calculate',
+    pickHint: 'Click target (Z) on the map or enter an address. P1 & Z can be dragged.',
+    computing: 'Calculating route, elevation profile and hydraulics …',
+    resolving: 'Resolving place name …',
+    kDist: 'Distance',
+    kElev: 'Elevation',
+    kHoses: 'B hoses (20 m)',
+    kPumps: 'Pumps',
+    pumpsHeading: 'Pump locations',
+    elevHeading: 'Elevation profile',
+    doubleBTip: (saved, nextPumps, curPumps, hoses) =>
+      `Double-B tip: saves ${saved} booster pump(s) (${nextPumps} instead of ${curPumps} pumps, ${hoses} B hoses incl. reserve).`,
+    switchDoubleB: 'Switch to Double B',
+    openFull: 'Full page / A4 (/relay/)',
+    notFound: (q) => `Place not found: “${q}”`,
+    needBoth: 'Please click a target on the map or enter an address first.'
+  }
+};
+
+const txt = () => (State.lang === 'de' ? TEXTS.de : TEXTS.en);
+
+let panelEl = null;
+let relayLayer = null;
+let selectedFrom = null;
+let selectedTo = null;
+let generation = 0;
+let isOpen = false;
+let mapClickHandler = null;
+let keydownHandler = null;
+
+// UI-Referenzen innerhalb des Panels
+let ui = null;
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') node.className = v;
+    else if (v != null) node.setAttribute(k, v);
+  }
+  node.append(...children.filter((c) => c != null));
+  return node;
+}
+
+function setStatus(msg, isError = false) {
+  if (!ui) return;
+  ui.status.textContent = msg;
+  ui.status.className = isError ? 'ofm-relay-status is-error' : 'ofm-relay-status';
+}
+
+function makeBadgeIcon(label, role) {
+  const cls = role === 'source' ? 'is-source' : role === 'target' ? 'is-target' : '';
+  return L.divIcon({
+    className: `ofm-relay-badge ${cls}`.trim(),
+    html: label,
+    iconSize: [26, 26],
+    iconAnchor: [13, 13]
+  });
+}
+
+function clearRelayLayer() {
+  if (relayLayer) relayLayer.clearLayers();
+}
+
+function bindDraggable(marker, kind) {
+  marker.on('dragend', async () => {
+    const gen = ++generation;
+    const { lat, lng } = marker.getLatLng();
+    const tempLabel = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    if (kind === 'from') {
+      selectedFrom = { lat, lon: lng, label: tempLabel };
+      ui.fromInput.value = tempLabel;
+    } else {
+      selectedTo = { lat, lon: lng, label: tempLabel };
+      ui.toInput.value = tempLabel;
+    }
+    setStatus(txt().resolving);
+    const resolved = await reverseGeocodePlace(lat, lng, { lang: State.lang === 'de' ? 'de' : 'en' });
+    if (gen !== generation) return;
+    if (kind === 'from') {
+      selectedFrom.label = resolved;
+      ui.fromInput.value = resolved;
+    } else {
+      selectedTo.label = resolved;
+      ui.toInput.value = resolved;
+    }
+    if (selectedFrom && selectedTo) runPlan();
+    else drawSelectionMarkers();
+  });
+}
+
+function drawSelectionMarkers() {
+  clearRelayLayer();
+  if (!relayLayer) return;
+  if (selectedFrom) {
+    const m = L.marker([selectedFrom.lat, selectedFrom.lon], {
+      icon: makeBadgeIcon('P1', 'source'),
+      draggable: true,
+      zIndexOffset: 900
+    })
+      .bindPopup(selectedFrom.label)
+      .addTo(relayLayer);
+    bindDraggable(m, 'from');
+  }
+  if (selectedTo) {
+    const m = L.marker([selectedTo.lat, selectedTo.lon], {
+      icon: makeBadgeIcon('Z', 'target'),
+      draggable: true,
+      zIndexOffset: 900
+    })
+      .bindPopup(selectedTo.label)
+      .addTo(relayLayer);
+    bindDraggable(m, 'to');
+  }
+}
+
+function renderElevationSvg(plan) {
+  const profile = plan.profile;
+  const w = 310;
+  const h = 96;
+  const padL = 34;
+  const padR = 10;
+  const padT = 14;
+  const padB = 18;
+  const maxD = Math.max(1, plan.stats.totalDistanceM);
+  const minE = Math.floor(plan.stats.minElevationM - 5);
+  const maxE = Math.ceil(plan.stats.maxElevationM + 5);
+  const spanE = Math.max(10, maxE - minE);
+
+  const xOf = (d) => padL + (d / maxD) * (w - padL - padR);
+  const yOf = (e) => padT + (1 - (e - minE) / spanE) * (h - padT - padB);
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+  const pathPts = profile.map((p) => `${xOf(p.distanceM).toFixed(1)},${yOf(p.elevationM).toFixed(1)}`).join(' ');
+  const area = document.createElementNS(ns, 'polygon');
+  area.setAttribute(
+    'points',
+    `${xOf(0).toFixed(1)},${(h - padB).toFixed(1)} ${pathPts} ${xOf(maxD).toFixed(1)},${(h - padB).toFixed(1)}`
+  );
+  area.setAttribute('fill', '#dbeafe');
+  svg.appendChild(area);
+
+  const line = document.createElementNS(ns, 'polyline');
+  line.setAttribute('points', pathPts);
+  line.setAttribute('fill', 'none');
+  line.setAttribute('stroke', '#2563eb');
+  line.setAttribute('stroke-width', '2');
+  svg.appendChild(line);
+
+  for (const pump of plan.pumps) {
+    const px = xOf(pump.distanceM);
+    const py = yOf(pump.elevationM);
+    const vline = document.createElementNS(ns, 'line');
+    vline.setAttribute('x1', px.toFixed(1));
+    vline.setAttribute('x2', px.toFixed(1));
+    vline.setAttribute('y1', String(padT));
+    vline.setAttribute('y2', String(h - padB));
+    vline.setAttribute('stroke', pump.role === 'source' ? '#2563eb' : '#dc2626');
+    vline.setAttribute('stroke-dasharray', '3 2');
+    svg.appendChild(vline);
+
+    const dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('cx', px.toFixed(1));
+    dot.setAttribute('cy', py.toFixed(1));
+    dot.setAttribute('r', '3.5');
+    dot.setAttribute('fill', pump.role === 'source' ? '#2563eb' : '#dc2626');
+    svg.appendChild(dot);
+
+    const lbl = document.createElementNS(ns, 'text');
+    lbl.setAttribute('x', px.toFixed(1));
+    lbl.setAttribute('y', '10');
+    lbl.setAttribute('text-anchor', 'middle');
+    lbl.setAttribute('font-size', '8.5');
+    lbl.setAttribute('font-weight', '700');
+    lbl.setAttribute('fill', '#0f172a');
+    lbl.textContent = pump.label;
+    svg.appendChild(lbl);
+  }
+
+  for (const l of [
+    { x: 2, y: padT + 5, text: `${maxE} m` },
+    { x: 2, y: h - padB, text: `${minE} m` },
+    { x: padL, y: h - 4, text: '0 m' },
+    { x: w - padR, y: h - 4, text: `${plan.stats.totalDistanceM} m`, anchor: 'end' }
+  ]) {
+    const t = document.createElementNS(ns, 'text');
+    t.setAttribute('x', String(l.x));
+    t.setAttribute('y', String(l.y));
+    t.setAttribute('font-size', '8.5');
+    t.setAttribute('fill', '#475569');
+    if (l.anchor) t.setAttribute('text-anchor', l.anchor);
+    t.textContent = l.text;
+    svg.appendChild(t);
+  }
+
+  ui.chart.replaceChildren(svg);
+}
+
+function renderResult(plan) {
+  const L10N = txt();
+  clearRelayLayer();
+  if (!relayLayer || !State.map) return;
+
+  const latlngs = plan.route.points.map((p) => [p.lat, p.lon]);
+  // Weiße Kontur + rote Schlauchleitung
+  L.polyline(latlngs, { color: '#ffffff', weight: 8, opacity: 0.9 }).addTo(relayLayer);
+  const poly = L.polyline(latlngs, { color: '#dc2626', weight: 4.5, opacity: 0.95 }).addTo(relayLayer);
+
+  for (const p of plan.pumps) {
+    const isSource = p.role === 'source';
+    const popup = isSource
+      ? `${p.label}: ${plan.from.label} (${p.elevationM} m · ${p.outletBar} bar)`
+      : `${p.label} @ ${p.distanceM} m (${p.hosesFromPrevious} B / ${p.hosesFromStart} ges. · ${p.elevationM} m · ${p.inletBar} → ${p.outletBar} bar)`;
+    const m = L.marker([p.lat, p.lon], {
+      icon: makeBadgeIcon(p.label, isSource ? 'source' : 'booster'),
+      draggable: isSource,
+      zIndexOffset: 900
+    })
+      .bindPopup(popup)
+      .addTo(relayLayer);
+    if (isSource) bindDraggable(m, 'from');
+  }
+
+  const targetMarker = L.marker([plan.to.lat, plan.to.lon], {
+    icon: makeBadgeIcon('Z', 'target'),
+    draggable: true,
+    zIndexOffset: 900
+  })
+    .bindPopup(`Z: ${plan.to.label} (${plan.stats.endElevationM} m · ≈ ${plan.stats.endPressureBar} bar)`)
+    .addTo(relayLayer);
+  bindDraggable(targetMarker, 'to');
+
+  State.map.fitBounds(poly.getBounds(), { padding: [50, 50], maxZoom: 17 });
+
+  const s = plan.stats;
+  const sign = s.netElevationChangeM > 0 ? '+' : '';
+  ui.kpis.replaceChildren(
+    ...[
+      [L10N.kDist, `${s.totalDistanceM} m`, plan.direction.compassDe],
+      [L10N.kElev, `${sign}${s.netElevationChangeM} Hm`, `↑ ${s.totalAscentM} m · max ${s.maxElevationM} m`],
+      [L10N.kHoses, `${s.hosesWithReserve} Stk.`, `(${s.hosesExact} + 10 %)`],
+      [L10N.kPumps, `${s.pumpCount}`, `Ziel ≈ ${s.endPressureBar} bar`]
+    ].map(([label, val, sub]) =>
+      el('div', { class: 'ofm-relay-kpi' },
+        el('div', { class: 'ofm-relay-kpi-l' }, label),
+        el('div', { class: 'ofm-relay-kpi-v' }, val),
+        el('div', { class: 'ofm-relay-kpi-s' }, sub))
+    )
+  );
+
+  if (plan.alternativeDoubleB) {
+    const alt = plan.alternativeDoubleB;
+    ui.tip.hidden = false;
+    const btn = el('button', { type: 'button', class: 'ofm-relay-tip-btn' }, L10N.switchDoubleB);
+    btn.addEventListener('click', () => {
+      ui.linesSelect.value = '2';
+      runPlan();
+    });
+    ui.tip.replaceChildren(
+      el('span', {}, L10N.doubleBTip(alt.pumpsSaved, alt.pumpCount, s.pumpCount, alt.hosesWithReserve)),
+      btn
+    );
+  } else {
+    ui.tip.hidden = true;
+    ui.tip.replaceChildren();
+  }
+
+  if (plan.warnings.length) {
+    ui.warnings.hidden = false;
+    ui.warnings.replaceChildren(...plan.warnings.map((w) => el('li', {}, w.message)));
+  } else {
+    ui.warnings.hidden = true;
+    ui.warnings.replaceChildren();
+  }
+
+  ui.pumps.replaceChildren(
+    ...plan.pumps.map((p) => {
+      const btn = el(
+        'button',
+        { type: 'button', class: 'ofm-relay-pump-row' },
+        el('strong', { class: p.role === 'source' ? 'is-source' : 'is-booster' }, p.label),
+        el(
+          'span',
+          {},
+          p.role === 'source'
+            ? `0 m · ${p.elevationM} m · ${plan.from.label}`
+            : `${p.distanceM} m · ${p.hosesFromPrevious} B (${p.hosesFromStart} ges.) · ${p.elevationM} m · ${p.inletBar} bar`
+        )
+      );
+      btn.addEventListener('click', () => State.map?.panTo([p.lat, p.lon]));
+      return el('li', {}, btn);
+    })
+  );
+
+  renderElevationSvg(plan);
+  ui.disclaimer.textContent = plan.disclaimer;
+  ui.results.hidden = false;
+}
+
+async function resolveTargetInput() {
+  const raw = ui.toInput.value.trim();
+  if (selectedTo && raw === selectedTo.label) return selectedTo;
+  if (!raw) return null;
+
+  const coordMatch = raw.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+  if (coordMatch) {
+    const lat = Number(coordMatch[1]);
+    const lon = Number(coordMatch[2]);
+    return { lat, lon, label: `${lat.toFixed(5)}, ${lon.toFixed(5)}` };
+  }
+
+  const center = State.map?.getCenter?.();
+  const bias = center ? { lat: center.lat, lon: center.lng } : undefined;
+  const hits = await geocodePlace(raw, { bias, limit: 1, lang: State.lang === 'de' ? 'de' : 'en' });
+  if (!hits.length) throw new Error(txt().notFound(raw));
+  return hits[0];
+}
+
+async function runPlan() {
+  const gen = ++generation;
+  if (!ui) return;
+  ui.calcBtn.disabled = true;
+  setStatus(txt().computing);
+  try {
+    const toPt = await resolveTargetInput();
+    if (gen !== generation) return;
+    if (!selectedFrom || !toPt) throw new Error(txt().needBoth);
+    selectedTo = toPt;
+    ui.toInput.value = selectedTo.label;
+
+    const plan = await planWaterSupply({
+      from: selectedFrom,
+      to: selectedTo,
+      flowLpm: Number(ui.flowSelect.value),
+      lines: Number(ui.linesSelect.value),
+      routeMode: ui.routeSelect.value,
+      pumpOutBar: Number(ui.pressureSelect.value)
+    });
+    if (gen !== generation) return;
+
+    renderResult(plan);
+    setStatus(`${plan.route.source} · ${plan.elevation.source}`);
+  } catch (err) {
+    if (gen !== generation) return;
+    setStatus(err.message || String(err), true);
+  } finally {
+    if (gen === generation && ui) ui.calcBtn.disabled = false;
+  }
+}
+
+function buildPanel() {
+  const L10N = txt();
+  const fromInput = el('input', { id: 'ofm-relay-from', type: 'text', readonly: 'readonly' });
+  const toInput = el('input', { id: 'ofm-relay-to', type: 'text', placeholder: L10N.toPlaceholder, autocomplete: 'off' });
+
+  const flowSelect = el(
+    'select',
+    { id: 'ofm-relay-flow' },
+    ...['400', '600', '800', '1000', '1200'].map((v) => {
+      const o = el('option', { value: v }, `${v} l/min`);
+      if (v === '800') o.selected = true;
+      return o;
+    })
+  );
+  const linesSelect = el(
+    'select',
+    { id: 'ofm-relay-lines' },
+    el('option', { value: '1', selected: '' }, L10N.line1),
+    el('option', { value: '2' }, L10N.line2)
+  );
+  const routeSelect = el(
+    'select',
+    { id: 'ofm-relay-route' },
+    el('option', { value: 'tracks', selected: '' }, L10N.routeTracks),
+    el('option', { value: 'sw' }, L10N.routeSw),
+    el('option', { value: 'direct' }, L10N.routeDirect)
+  );
+  const pressureSelect = el(
+    'select',
+    { id: 'ofm-relay-pressure' },
+    el('option', { value: '8', selected: '' }, '8 bar'),
+    el('option', { value: '10' }, '10 bar')
+  );
+
+  const calcBtn = el('button', { type: 'submit', class: 'ofm-relay-btn-primary' }, L10N.calc);
+  const closeBtn = el('button', { type: 'button', class: 'ofm-relay-close', 'aria-label': L10N.close }, '×');
+  closeBtn.addEventListener('click', closeRelayPanel);
+
+  const form = el(
+    'form',
+    { class: 'ofm-relay-form' },
+    el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-from' }, L10N.fromLabel), fromInput),
+    el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-to' }, L10N.toLabel), toInput),
+    el(
+      'div',
+      { class: 'ofm-relay-grid2' },
+      el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-flow' }, L10N.flow), flowSelect),
+      el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-lines' }, L10N.lines), linesSelect)
+    ),
+    el(
+      'div',
+      { class: 'ofm-relay-grid2' },
+      el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-route' }, L10N.route), routeSelect),
+      el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-pressure' }, L10N.pressure), pressureSelect)
+    ),
+    el('div', { class: 'ofm-relay-actions' }, calcBtn, el('a', { href: './relay/', target: '_blank', rel: 'noopener noreferrer', class: 'ofm-relay-link' }, L10N.openFull))
+  );
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    runPlan();
+  });
+  for (const sel of [flowSelect, linesSelect, routeSelect, pressureSelect]) {
+    sel.addEventListener('change', () => {
+      if (selectedFrom && selectedTo) runPlan();
+    });
+  }
+
+  const status = el('div', { class: 'ofm-relay-status', role: 'status', 'aria-live': 'polite' });
+  const kpis = el('div', { class: 'ofm-relay-kpis' });
+  const tip = el('div', { class: 'ofm-relay-tip', hidden: '' });
+  const warnings = el('ul', { class: 'ofm-relay-warnings', hidden: '' });
+  const chart = el('div', { class: 'ofm-relay-chart' });
+  const pumps = el('ul', { class: 'ofm-relay-pumps' });
+  const disclaimer = el('p', { class: 'ofm-relay-disclaimer' });
+  const results = el(
+    'div',
+    { class: 'ofm-relay-results', hidden: '' },
+    kpis,
+    tip,
+    warnings,
+    el('h3', {}, L10N.elevHeading),
+    chart,
+    el('h3', {}, L10N.pumpsHeading),
+    pumps,
+    disclaimer
+  );
+
+  const panel = el(
+    'aside',
+    { id: 'ofm-relay-panel', class: 'ofm-relay-panel', 'aria-label': L10N.title },
+    el('div', { class: 'ofm-relay-head' }, el('h2', {}, L10N.title), closeBtn),
+    form,
+    status,
+    results
+  );
+
+  // Klicks im Panel nicht an die Leaflet-Karte durchreichen
+  L.DomEvent.disableClickPropagation(panel);
+  L.DomEvent.disableScrollPropagation(panel);
+
+  ui = { fromInput, toInput, flowSelect, linesSelect, routeSelect, pressureSelect, calcBtn, status, kpis, tip, warnings, chart, pumps, disclaimer, results };
+  return panel;
+}
+
+/**
+ * Öffnet das Schlauchleitungs-Panel auf der Hauptkarte mit einem Wasserentnahmepunkt als Start (P1).
+ *
+ * @param {{ lat: number, lon: number, label?: string }} source
+ */
+export function openRelayFromWaterSource(source) {
+  if (!State.map || !source || !Number.isFinite(source.lat) || !Number.isFinite(source.lon)) return;
+
+  if (!panelEl) {
+    panelEl = buildPanel();
+    document.body.appendChild(panelEl);
+  }
+  panelEl.hidden = false;
+
+  if (!relayLayer) {
+    relayLayer = L.layerGroup().addTo(State.map);
+  }
+
+  generation++;
+  selectedFrom = {
+    lat: source.lat,
+    lon: source.lon,
+    label: source.label || `${source.lat.toFixed(5)}, ${source.lon.toFixed(5)}`
+  };
+  selectedTo = null;
+  ui.fromInput.value = selectedFrom.label;
+  ui.toInput.value = '';
+  ui.results.hidden = true;
+  drawSelectionMarkers();
+  setStatus(txt().pickHint);
+
+  if (!isOpen) {
+    isOpen = true;
+    State.map.getContainer().classList.add('ofm-relay-picking');
+
+    mapClickHandler = async (e) => {
+      const gen = ++generation;
+      const { lat, lng } = e.latlng;
+      const tempLabel = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      selectedTo = { lat, lon: lng, label: tempLabel };
+      ui.toInput.value = tempLabel;
+      drawSelectionMarkers();
+      setStatus(txt().resolving);
+      const resolved = await reverseGeocodePlace(lat, lng, { lang: State.lang === 'de' ? 'de' : 'en' });
+      if (gen !== generation) return;
+      selectedTo.label = resolved;
+      ui.toInput.value = resolved;
+      drawSelectionMarkers();
+      runPlan();
+    };
+    State.map.on('click', mapClickHandler);
+
+    keydownHandler = (e) => {
+      if (e.key === 'Escape') closeRelayPanel();
+    };
+    document.addEventListener('keydown', keydownHandler);
+  }
+}
+
+/** Schließt das Schlauchleitungs-Panel und räumt alle Overlays und Listener auf der Hauptkarte auf. */
+export function closeRelayPanel() {
+  generation++;
+  isOpen = false;
+  selectedFrom = null;
+  selectedTo = null;
+  if (panelEl) {
+    panelEl.remove();
+    panelEl = null;
+    ui = null;
+  }
+  clearRelayLayer();
+  if (relayLayer && State.map) {
+    State.map.removeLayer(relayLayer);
+    relayLayer = null;
+  }
+  if (mapClickHandler && State.map) {
+    State.map.off('click', mapClickHandler);
+    mapClickHandler = null;
+  }
+  if (State.map) {
+    State.map.getContainer().classList.remove('ofm-relay-picking');
+  }
+  if (keydownHandler) {
+    document.removeEventListener('keydown', keydownHandler);
+    keydownHandler = null;
+  }
+}
+
+/** Hilfsfunktion für Tests/andere Module: Ist das Schlauchleitungs-Panel gerade aktiv? */
+export function isRelayPanelOpen() {
+  return isOpen;
+}

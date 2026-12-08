@@ -1666,13 +1666,19 @@ function createAndAddMarker(id, lat, lon, type, tags, mode, zoom, isStation, isD
          */
 
         marker.unbindTooltip();
-        const tooltipHtml = generateTooltip(tags, clusterMembers);
+        const markerTitle = getMarkerLabel({ type, tags, isStation, isDefib, isHydrantCluster, clusterCount });
+        const relayBtnHtml = !isStation && !isDefib
+            ? `<div class="ofm-relay-row px-2 pb-2"><button type="button" data-ofm-relay="1"`
+              + ` class="w-full flex items-center justify-center gap-1.5 rounded-lg bg-slate-100 hover:bg-red-50 text-slate-800 hover:text-red-700 border border-slate-300 text-xs font-semibold px-2 py-1 focus:outline-hidden focus:ring-2 focus:ring-red-300">`
+              + `<span>${State.lang === 'de' ? 'Schlauchleitung von hier' : 'Hose relay from here'}</span></button></div>`
+            : '';
+        const tooltipHtml = generateTooltip(tags, clusterMembers) + relayBtnHtml;
         // Objektfotos: Kontext für den Knopf „Fotos in der Nähe“ (photos.js ergänzt den Tooltip beim Öffnen)
         marker.__ofmPhotoCtx = {
             lat,
             lon,
             kind: photoKindFor({ isStation, isDefib, tags }),
-            title: getMarkerLabel({ type, tags, isStation, isDefib, isHydrantCluster, clusterCount }),
+            title: markerTitle,
             baseHtml: tooltipHtml
         };
         marker.bindTooltip(tooltipHtml, {
@@ -1810,6 +1816,24 @@ function createAndAddMarker(id, lat, lon, type, tags, mode, zoom, isStation, isD
                 closeTimer = setTimeout(() => {
                     marker.closeTooltip();
                 }, 3000);
+            });
+
+            // Knopf „Schlauchleitung von hier“ (lazy-loaded erst beim Klick)
+            for (const evType of ['pointerdown', 'mousedown', 'touchstart']) {
+                tooltipNode.addEventListener(evType, (ev) => {
+                    if (!ev.target?.closest?.('[data-ofm-relay]')) return;
+                    ev.stopPropagation();
+                    if (evType === 'mousedown') ev.preventDefault();
+                }, { passive: evType !== 'mousedown' });
+            }
+            tooltipNode.addEventListener('click', (ev) => {
+                if (!ev.target?.closest?.('[data-ofm-relay]')) return;
+                ev.preventDefault();
+                ev.stopPropagation();
+                try { marker.closeTooltip(); } catch { /* ignore */ }
+                import('./water-supply/map-relay.js')
+                    .then((m) => m.openRelayFromWaterSource({ lat, lon, label: markerTitle }))
+                    .catch((err) => console.warn('[Relay] Modul nicht geladen:', err?.message ?? err));
             });
         });
         // Tooltip schließt (egal wodurch): Aufräumen.
