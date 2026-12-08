@@ -7,6 +7,8 @@
  */
 
 import { State } from './state.js';
+import { getLang } from './i18n.js';
+import { getElementLatLon } from './geometry.js';
 import { announceStatus } from './ui.js';
 import {
   DEFAULT_WATER_FILTER,
@@ -60,9 +62,19 @@ const LABELS = {
   }
 };
 
-const txt = () => (State.lang === 'de' ? LABELS.de : LABELS.en);
+const txt = () => (getLang() === 'de' ? LABELS.de : LABELS.en);
 
 let rerenderCallback = null;
+let listenersBound = false;
+
+function buildViewportPredicate() {
+  const bounds = State.map?.getBounds?.();
+  if (!bounds || typeof bounds.contains !== 'function') return undefined;
+  return (el) => {
+    const pos = getElementLatLon(el);
+    return pos ? bounds.contains([pos.lat, pos.lon]) : false;
+  };
+}
 
 function applyLabels() {
   const L = txt();
@@ -105,7 +117,9 @@ export function updateWaterFilterCount(elements = State.cachedPoiElements) {
     return;
   }
 
-  const { matching, total } = countFilteredWaterSources(elements || [], State.waterFilter);
+  const { matching, total } = countFilteredWaterSources(elements || [], State.waterFilter, {
+    inBounds: buildViewportPredicate()
+  });
   countEl.hidden = false;
   countEl.textContent = `${matching} / ${total}`;
 }
@@ -128,7 +142,9 @@ export function setWaterFilter(nextFilter, { announce = true } = {}) {
   if (announce) {
     const L = txt();
     if (isWaterFilterActive(normalized)) {
-      const { matching, total } = countFilteredWaterSources(State.cachedPoiElements || [], normalized);
+      const { matching, total } = countFilteredWaterSources(State.cachedPoiElements || [], normalized, {
+        inBounds: buildViewportPredicate()
+      });
       announceStatus(L.announced(matching, total));
     } else {
       announceStatus(L.cleared);
@@ -151,15 +167,29 @@ export function initWaterFilterUi({ onFilterChange } = {}) {
   dnSel.value = State.waterFilter.diameter;
   updateWaterFilterCount(State.cachedPoiElements);
 
-  const onChange = () => {
-    setWaterFilter({ kind: kindSel.value, diameter: dnSel.value });
-  };
-  kindSel.addEventListener('change', onChange);
-  dnSel.addEventListener('change', onChange);
+  if (!listenersBound) {
+    listenersBound = true;
+    const onChange = () => {
+      setWaterFilter({ kind: kindSel.value, diameter: dnSel.value });
+    };
+    kindSel.addEventListener('change', onChange);
+    dnSel.addEventListener('change', onChange);
 
-  if (resetBtn) {
-    resetBtn.addEventListener('click', () => {
-      setWaterFilter({ ...DEFAULT_WATER_FILTER });
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        setWaterFilter({ ...DEFAULT_WATER_FILTER });
+      });
+    }
+
+    window.addEventListener('ofm:langchange', () => {
+      applyLabels();
+      updateWaterFilterCount(State.cachedPoiElements);
+    });
+
+    State.map?.on?.('moveend', () => {
+      if (isWaterFilterActive(State.waterFilter)) {
+        updateWaterFilterCount(State.cachedPoiElements);
+      }
     });
   }
 }

@@ -108,13 +108,14 @@ export function filterPoiElements(elements, filter) {
   return elements.filter((el) => matchesWaterFilter(el, filter));
 }
 
-/** Zählt passende und gesamte Wasserentnahmestellen im geladenen Datenbestand. */
-export function countFilteredWaterSources(elements, filter) {
+/** Zählt passende und gesamte Wasserentnahmestellen im Datenbestand (optional eingeschränkt per `inBounds(el)`). */
+export function countFilteredWaterSources(elements, filter, { inBounds } = {}) {
   if (!Array.isArray(elements)) return { matching: 0, total: 0 };
   let total = 0;
   let matching = 0;
   for (const el of elements) {
     if (!isWaterSourceElement(el)) continue;
+    if (typeof inBounds === 'function' && !inBounds(el)) continue;
     total++;
     if (matchesWaterFilter(el, filter)) matching++;
   }

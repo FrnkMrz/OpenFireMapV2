@@ -45,10 +45,18 @@ describe('water-filter.js', () => {
     expect(matchesWaterFilter(SAMPLE_ELEMENTS[2], { kind: 'all', diameter: '80' })).toBe(false);
   });
 
-  it('zählt passende und gesamte Wasserstellen korrekt und normalisiert ungültige Eingaben', () => {
+  it('zählt passende und gesamte Wasserstellen korrekt (auch mit Viewport-Filter) und normalisiert ungültige Eingaben', () => {
     expect(countFilteredWaterSources(SAMPLE_ELEMENTS, { kind: 'all', diameter: '100' })).toEqual({
       matching: 2,
       total: 7
+    });
+    expect(
+      countFilteredWaterSources(SAMPLE_ELEMENTS, { kind: 'all', diameter: '100' }, {
+        inBounds: (el) => el.id <= 3
+      })
+    ).toEqual({
+      matching: 1,
+      total: 3
     });
     expect(normalizeWaterFilter({ kind: 'bogus', diameter: '999' })).toEqual(DEFAULT_WATER_FILTER);
     expect(WATER_FILTER_TOOL_SCHEMA.name).toBe('filter_water_sources');
