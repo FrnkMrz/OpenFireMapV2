@@ -449,6 +449,38 @@
                     <span data-i18n="photo_gaps_toggle">Fehlende Fotos zeigen</span>
                 </button>
             </div>
+            <!-- Wasserstellen-Filter (Art, „Ohne Durchmesser“-Audit, Mindest-DN) -->
+            <div id="water-filter-section" class="border-t border-white/10 mt-3 pt-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span id="water-filter-heading" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Wasserstellen-Filter</span>
+                    <div class="flex items-center gap-1.5">
+                        <span id="water-filter-count" hidden class="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-sky-500/20 text-sky-200"></span>
+                        <button id="water-filter-reset" type="button" hidden
+                            class="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-300 rounded">Zurücksetzen</button>
+                    </div>
+                </div>
+                <label class="block">
+                    <span id="water-filter-kind-label" class="sr-only">Art</span>
+                    <select id="water-filter-kind"
+                        class="w-full rounded-xl bg-slate-800/90 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:outline-hidden focus:ring-2 focus:ring-sky-400">
+                        <option value="all">Alle Wasserstellen</option>
+                        <option value="pillar">Überflurhydranten</option>
+                        <option value="underground">Unterflurhydranten</option>
+                        <option value="water_open">Saugstellen / Teiche / Behälter</option>
+                    </select>
+                </label>
+                <label class="block">
+                    <span id="water-filter-dn-label" class="sr-only">Durchmesser (DN)</span>
+                    <select id="water-filter-diameter"
+                        class="w-full rounded-xl bg-slate-800/90 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:outline-hidden focus:ring-2 focus:ring-sky-400">
+                        <option value="all">Alle Durchmesser</option>
+                        <option value="missing">Ohne Durchmesser (Audit)</option>
+                        <option value="80">Mindestens DN 80</option>
+                        <option value="100">Mindestens DN 100</option>
+                        <option value="150">Mindestens DN 150</option>
+                    </select>
+                </label>
+            </div>
         </div>
 
         <div id="export-menu" role="dialog" aria-labelledby="export-title" aria-modal="true" tabindex="-1"
