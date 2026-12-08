@@ -102,6 +102,16 @@ describe('osm-tag-helper.js', () => {
     expect(res.tags['fire_hydrant:position']).toBeUndefined();
     expect(res.tags.ref).toBe('H1 malicious=yes');
     expect(res.warnings).toHaveLength(2);
+
+    // Nachkommastellen bei Volumen exakt erhalten (nicht still runden)
+    const fracTank = buildOsmTags({ objectType: 'water_tank', volumeM3: '1,5 m³' });
+    expect(fracTank.tags['water_tank:volume']).toBe('1.5');
+    expect(fracTank.warnings).toEqual([]);
+
+    // Nachkommastellen bei DN mit Warnung abweisen statt still zu runden
+    const fracDn = buildOsmTags({ objectType: 'pillar', diameterMm: '100.5' });
+    expect(fracDn.tags['fire_hydrant:diameter']).toBeUndefined();
+    expect(fracDn.warnings).toHaveLength(1);
   });
 
   it('exportiert ein gültiges Tool-Schema für alle unterstützten Objekttypen', () => {

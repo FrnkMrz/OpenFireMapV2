@@ -122,6 +122,26 @@ function makeSelect(id, options, selectedValue = '') {
     return sel;
 }
 
+function readTagHelperState() {
+    const val = (id) => document.getElementById(id)?.value ?? '';
+    return {
+        objectType: val('th-type') || 'pillar',
+        diameterMm: val('th-dn'),
+        position: val('th-pos'),
+        style: val('th-style'),
+        couplings: val('th-couplings'),
+        volumeM3: val('th-vol'),
+        tankLocation: val('th-tank-loc'),
+        indoor: val('th-indoor'),
+        defibLocation: val('th-defib-loc'),
+        openingHours: val('th-hours'),
+        access: val('th-access'),
+        ref: val('th-ref'),
+        name: val('th-name'),
+        operator: val('th-operator')
+    };
+}
+
 function renderTagHelper(initialState = {}) {
     const root = document.getElementById('tag-helper-root');
     if (!root) return;
@@ -337,9 +357,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const languageSelect = document.getElementById('symbols-language');
     languageSelect.value = getLang();
     languageSelect.addEventListener('change', async (event) => {
+        const preservedState = readTagHelperState();
         await setLang(event.target.value);
-        const currentType = document.getElementById('th-type')?.value;
-        renderTagHelper({ objectType: currentType });
+        renderTagHelper(preservedState);
         document.title = `${document.querySelector('[data-i18n="symbols_title"]').textContent} · OpenFireMap.org`;
     });
 

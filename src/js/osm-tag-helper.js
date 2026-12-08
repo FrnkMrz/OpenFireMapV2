@@ -36,14 +36,19 @@ function cleanText(raw, maxLen = 120) {
   return cleaned.slice(0, maxLen);
 }
 
-function parseOptionalInt(raw, min, max) {
+function parseOptionalNumber(raw, min, max, { allowDecimal = false } = {}) {
   const str = cleanText(raw, 32);
   if (!str) return { value: null, invalid: false };
-  const match = str.match(/^(?:DN\s*)?(\d+(?:[.,]\d+)?)\s*(?:mm|m3|m³|cbm)?$/i);
+  const pattern = allowDecimal
+    ? /^(?:DN\s*)?(\d+(?:[.,]\d+)?)\s*(?:mm|m3|m³|cbm)?$/i
+    : /^(?:DN\s*)?(\d+)\s*(?:mm|m3|m³|cbm)?$/i;
+  const match = str.match(pattern);
   if (!match) return { value: null, invalid: true };
-  const n = Number(match[1].replace(',', '.'));
+  const normalized = match[1].replace(',', '.');
+  const n = Number(normalized);
   if (!Number.isFinite(n) || n < min || n > max) return { value: null, invalid: true };
-  return { value: String(Math.round(n)), invalid: false };
+  // Messwert exakt erhalten (kein stilles Runden, nur überflüssige Nullen normalisieren)
+  return { value: String(n), invalid: false };
 }
 
 /**
@@ -96,12 +101,12 @@ export function buildOsmTags(input = {}) {
       tags['pillar:type'] = 'dry_barrel';
     }
 
-    const dn = parseOptionalInt(input.diameterMm, 25, 2000);
+    const dn = parseOptionalNumber(input.diameterMm, 25, 2000, { allowDecimal: false });
     if (dn.invalid) {
       warnings.push(
         lang === 'en'
-          ? 'Diameter ignored: please enter a value in mm between 25 and 2000 (e.g., 80, 100, 150).'
-          : 'Durchmesser ignoriert: bitte eine Zahl in mm zwischen 25 und 2000 angeben (z. B. 80, 100, 150).'
+          ? 'Diameter ignored: please enter a whole number in mm between 25 and 2000 (e.g., 80, 100, 150).'
+          : 'Durchmesser ignoriert: bitte eine ganze Zahl in mm zwischen 25 und 2000 angeben (z. B. 80, 100, 150).'
       );
     } else if (dn.value) {
       tags['fire_hydrant:diameter'] = dn.value;
@@ -128,7 +133,7 @@ export function buildOsmTags(input = {}) {
     tags.emergency = 'suction_point';
   } else if (objectType === 'water_tank') {
     tags.emergency = 'water_tank';
-    const vol = parseOptionalInt(input.volumeM3, 1, 1_000_000);
+    const vol = parseOptionalNumber(input.volumeM3, 0.1, 1_000_000, { allowDecimal: true });
     if (vol.invalid) {
       warnings.push(
         lang === 'en'
