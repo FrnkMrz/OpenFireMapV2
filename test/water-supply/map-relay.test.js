@@ -218,6 +218,7 @@ describe('water-supply/map-relay.js', () => {
       disclaimer: 'Richtwert nach FwDV.'
     });
 
+    State.activeLayerKey = 'satellite';
     openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: 'Hydrant A' });
     mockMap.emit('click', { latlng: { lat: 49.548, lng: 11.372 } });
 
@@ -236,6 +237,23 @@ describe('water-supply/map-relay.js', () => {
     expect(panel.textContent).toContain('Tipp Doppel-B');
     expect(panel.querySelector('.ofm-relay-chart svg')).not.toBeNull();
     expect(mockMap.fitBounds).toHaveBeenCalledTimes(1);
+
+    // Vollbild-/DIN-A4-Link übergibt Start, Ziel, Hintergrundkarte und Parameter per URL-Fragment an /relay/
+    const fullHref = panel.querySelector('.ofm-relay-link').getAttribute('href');
+    expect(fullHref).toContain('./relay/#');
+    expect(fullHref).toContain('from=49.54210%2C11.36050');
+    expect(fullHref).toContain('to=49.54800%2C11.37200');
+    expect(fullHref).toContain('flow=800');
+    expect(fullHref).toContain('lines=1');
+    expect(fullHref).toContain('layer=satellite');
+
+    // Wenn der Nutzer das Ziel-Feld manuell ändert, wird statt des veralteten `selectedTo` das aktuelle Ziel als `toQuery` übergeben
+    const toInput = panel.querySelector('#ofm-relay-to');
+    toInput.value = 'Weißenbach';
+    panel.querySelector('.ofm-relay-link').dispatchEvent(new Event('focus'));
+    const updatedHref = panel.querySelector('.ofm-relay-link').getAttribute('href');
+    expect(updatedHref).not.toContain('to=49.54800');
+    expect(updatedHref).toContain('toQuery=Wei%C3%9Fenbach');
   });
 
   it('schließt das Panel sauber über closeRelayPanel() und Escape-Taste', () => {

@@ -71,6 +71,23 @@
           </div>
         </div>
 
+        <div class="field">
+          <label for="basemap-select">Hintergrundkarte</label>
+          <select id="basemap-select" name="layer">
+            <option value="ofm" selected>OpenFireMap (Standard)</option>
+            <option value="ofm_night">OpenFireMap (Nacht)</option>
+            <option value="voyager">CARTO Voyager</option>
+            <option value="positron">CARTO Positron (Hell)</option>
+            <option value="dark">CARTO Dark</option>
+            <option value="satellite">Satellit (Esri)</option>
+            <option value="topo">OpenTopoMap</option>
+            <option value="osm">OpenStreetMap</option>
+            <option value="osmde">OpenStreetMap (DE)</option>
+            <option value="bayern">Bayern Webkarte</option>
+            <option value="bayern_dop">Bayern Luftbild</option>
+          </select>
+        </div>
+
         <div class="actions">
           <button type="submit" class="btn-primary" id="calc-btn">Schlauchleitung berechnen</button>
           <button type="button" class="btn-secondary" id="reset-btn">Zurücksetzen</button>

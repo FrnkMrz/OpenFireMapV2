@@ -189,7 +189,9 @@
         </p>
         <p>
           <strong>Schlauchleitungsrechner (<code>/relay/</code> und über „Schlauchleitung von hier“ im Hydranten-/Wasserstellen-Tooltip):</strong> Die Hydraulik-Berechnung
-          und der DIN-A4-Export (PNG/PDF) laufen vollständig in Ihrem Browser. Erst wenn Sie diese Funktion aktiv öffnen und eine Strecke berechnen,
+          und der DIN-A4-Export (PNG/PDF) laufen vollständig in Ihrem Browser. Beim Wechsel in die Vollbildansicht (<code>/relay/</code>) werden
+          Start, Ziel, Parameter und die gewählte Hintergrundkarte rein lokal über das URL-Fragment (<code>#…</code>) übergeben (nicht an GitHub Pages übertragen)
+          und bei vollständigem Start und Ziel direkt neu berechnet. Erst wenn Sie diese Funktion aktiv öffnen und eine Strecke berechnen,
           ruft Ihr Browser direkt folgende Dienste auf (dabei werden Ihre IP-Adresse, Browserangaben sowie
           die jeweiligen Start-/Zielkoordinaten, Suchbegriffe oder Kachelnummern übertragen):
           <strong>BRouter</strong> (brouter.de; Ausweichserver <strong>OSRM</strong>, router.project-osrm.org) für das
@@ -375,7 +377,9 @@
         </p>
         <p>
           <strong>Hose relay calculator (<code>/relay/</code> and via “Hose relay from here” in hydrant/water-point tooltips):</strong> The hydraulic calculation and
-          DIN A4 export (PNG/PDF) run entirely in your browser. Only when you actively open this tool and calculate a route
+          DIN A4 export (PNG/PDF) run entirely in your browser. When switching to the full-page view (<code>/relay/</code>),
+          start, destination, parameters and the selected basemap are passed locally via the URL fragment (<code>#…</code>, not sent to GitHub Pages)
+          and recalculated automatically when both start and destination are present. Only when you actively open this tool and calculate a route
           does your browser contact the following services directly (transmitting your IP address, browser details
           and the requested start/end coordinates, search terms or tile indices):
           <strong>BRouter</strong> (brouter.de; fallback <strong>OSRM</strong>, router.project-osrm.org) for path routing,
