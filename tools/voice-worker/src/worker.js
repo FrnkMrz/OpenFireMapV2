@@ -220,6 +220,15 @@ export function matchInstantVoiceCommand(rawText) {
     return { name: 'map_control', arguments: { zoomDelta: -2 } };
   }
 
+  // Kurzer Orts-Sprung: „Springe nach Weißenbach“ / „Zeig mir Schnaittach“
+  const gotoMatch = String(rawText || '')
+    .trim()
+    .replace(/[.!?]+$/, '')
+    .match(/^(?:springe|spring|geh|gehe|flieg|fliege|zeig|zeige)(?:\s+mal|\s+mir)?\s+(?:nach|zu|in)\s+(.{2,80})$/i);
+  if (gotoMatch && gotoMatch[1]) {
+    return { name: 'map_control', arguments: { gotoQuery: gotoMatch[1].trim() } };
+  }
+
   return null;
 }
 

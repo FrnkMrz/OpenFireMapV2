@@ -89,7 +89,7 @@ const LAYER_BUTTON_IDS = {
   dark: 'btn-dark'
 };
 
-async function applyMapAction(mapAction) {
+async function applyMapAction(mapAction, ctx = {}) {
   if (!mapAction || !State.map) return;
 
   if (mapAction.type === 'highlight_objects' && mapAction.focus) {
@@ -100,7 +100,12 @@ async function applyMapAction(mapAction) {
   if (mapAction.type === 'batch' && Array.isArray(mapAction.actions)) {
     for (const act of mapAction.actions) {
       if (act.type === 'goto_query' && act.query) {
-        const hit = await geocodePlace(act.query);
+        const hits = await geocodePlace(act.query, {
+          bias: ctx.mapCenter || ctx.userLocation || undefined,
+          limit: 1,
+          lang: 'de'
+        });
+        const hit = hits[0];
         if (hit && Number.isFinite(hit.lat) && Number.isFinite(hit.lon)) {
           State.map.setView([hit.lat, hit.lon], 16);
         }
@@ -405,7 +410,7 @@ export function initVoiceAssistant(options = {}) {
     const ctx = getCurrentMapContext();
     const dispatched = await dispatchToolCall(payload.toolCall, ctx);
     if (dispatched.mapAction) {
-      await applyMapAction(dispatched.mapAction);
+      await applyMapAction(dispatched.mapAction, ctx);
     }
 
     renderResultCard({
