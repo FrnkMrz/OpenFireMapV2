@@ -725,9 +725,68 @@ for (const btn of document.querySelectorAll('[data-preset]')) {
   });
 }
 
+function parseCoordParam(raw) {
+  if (!raw) return null;
+  const match = String(raw).trim().match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+  if (!match) return null;
+  const lat = Number(match[1]);
+  const lon = Number(match[2]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+    return null;
+  }
+  return { lat, lon };
+}
+
+function setSelectIfValid(selectEl, value) {
+  if (!selectEl || !value) return;
+  for (const opt of selectEl.options) {
+    if (opt.value === value) {
+      selectEl.value = value;
+      return;
+    }
+  }
+}
+
+function applyUrlParams() {
+  const params = new URLSearchParams(window.location.search);
+  setSelectIfValid(flowSelect, params.get('flow'));
+  setSelectIfValid(linesSelect, params.get('lines'));
+  setSelectIfValid(modeSelect, params.get('route'));
+  setSelectIfValid(pressureSelect, params.get('pressure'));
+
+  const fromCoords = parseCoordParam(params.get('from'));
+  const toCoords = parseCoordParam(params.get('to'));
+
+  if (fromCoords) {
+    const label = (params.get('fromLabel') || '').trim() || `${fromCoords.lat.toFixed(5)}, ${fromCoords.lon.toFixed(5)}`;
+    selectedFrom = { ...fromCoords, label };
+    fromInput.value = label;
+  }
+  if (toCoords) {
+    const label = (params.get('toLabel') || '').trim() || `${toCoords.lat.toFixed(5)}, ${toCoords.lon.toFixed(5)}`;
+    selectedTo = { ...toCoords, label };
+    toInput.value = label;
+  }
+
+  if (selectedFrom && selectedTo) {
+    runPlan();
+    return true;
+  }
+  if (selectedFrom) {
+    drawSelectionMarkers();
+    if (map && mapReady) {
+      map.jumpTo({ center: [selectedFrom.lon, selectedFrom.lat], zoom: 16 });
+    }
+    setStatus('Start aus der Hauptkarte übernommen – jetzt Ziel (Z) auf der Karte anklicken oder eingeben.');
+    return true;
+  }
+  return false;
+}
+
 setStatus('Lade OpenFireMap-Grundkarte …');
 initMap().then(() => {
-  if (!statusEl.classList.contains('error')) {
+  const handled = applyUrlParams();
+  if (!handled && !statusEl.classList.contains('error')) {
     setStatus('Bereit (OpenFireMap-Grundkarte) – wähle „Kersbach → Weißenbach“ oder klicke zwei Punkte auf der Karte.');
   }
 });

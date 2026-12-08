@@ -236,6 +236,14 @@ describe('water-supply/map-relay.js', () => {
     expect(panel.textContent).toContain('Tipp Doppel-B');
     expect(panel.querySelector('.ofm-relay-chart svg')).not.toBeNull();
     expect(mockMap.fitBounds).toHaveBeenCalledTimes(1);
+
+    // Vollbild-/DIN-A4-Link übergibt Start, Ziel und Parameter per URL an /relay/
+    const fullHref = panel.querySelector('.ofm-relay-link').getAttribute('href');
+    expect(fullHref).toContain('./relay/?');
+    expect(fullHref).toContain('from=49.54210%2C11.36050');
+    expect(fullHref).toContain('to=49.54800%2C11.37200');
+    expect(fullHref).toContain('flow=800');
+    expect(fullHref).toContain('lines=1');
   });
 
   it('schließt das Panel sauber über closeRelayPanel() und Escape-Taste', () => {

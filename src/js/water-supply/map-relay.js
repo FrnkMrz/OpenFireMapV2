@@ -177,7 +177,27 @@ function textPopup(text) {
   return node;
 }
 
+function updateFullPageLink() {
+  if (!ui?.fullLink) return;
+  const params = new URLSearchParams();
+  if (selectedFrom && Number.isFinite(selectedFrom.lat) && Number.isFinite(selectedFrom.lon)) {
+    params.set('from', `${selectedFrom.lat.toFixed(5)},${selectedFrom.lon.toFixed(5)}`);
+    if (selectedFrom.label) params.set('fromLabel', selectedFrom.label);
+  }
+  if (selectedTo && Number.isFinite(selectedTo.lat) && Number.isFinite(selectedTo.lon)) {
+    params.set('to', `${selectedTo.lat.toFixed(5)},${selectedTo.lon.toFixed(5)}`);
+    if (selectedTo.label) params.set('toLabel', selectedTo.label);
+  }
+  if (ui.flowSelect?.value) params.set('flow', ui.flowSelect.value);
+  if (ui.linesSelect?.value) params.set('lines', ui.linesSelect.value);
+  if (ui.routeSelect?.value) params.set('route', ui.routeSelect.value);
+  if (ui.pressureSelect?.value) params.set('pressure', ui.pressureSelect.value);
+  const qs = params.toString();
+  ui.fullLink.href = qs ? `./relay/?${qs}` : './relay/';
+}
+
 function drawSelectionMarkers() {
+  updateFullPageLink();
   clearRelayLayer();
   if (!relayLayer) return;
   if (selectedFrom) {
@@ -386,6 +406,7 @@ function renderResult(plan) {
   renderElevationSvg(plan);
   ui.disclaimer.textContent = plan.disclaimer;
   ui.results.hidden = false;
+  updateFullPageLink();
 }
 
 async function resolveTargetInput() {
@@ -598,6 +619,10 @@ function buildPanel() {
   const closeBtn = el('button', { type: 'button', class: 'ofm-relay-close', 'aria-label': L10N.close }, '×');
   closeBtn.addEventListener('click', closeRelayPanel);
 
+  const fullLink = el('a', { href: './relay/', target: '_blank', rel: 'noopener noreferrer', class: 'ofm-relay-link' }, L10N.openFull);
+  fullLink.addEventListener('pointerdown', updateFullPageLink);
+  fullLink.addEventListener('focus', updateFullPageLink);
+
   const form = el(
     'form',
     { class: 'ofm-relay-form' },
@@ -616,7 +641,7 @@ function buildPanel() {
       el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-pressure' }, L10N.pressure), pressureSelect)
     ),
     el('div', { class: 'ofm-relay-actions' }, calcBtn, compareBtn),
-    el('div', { class: 'ofm-relay-actions-sub' }, el('a', { href: './relay/', target: '_blank', rel: 'noopener noreferrer', class: 'ofm-relay-link' }, L10N.openFull))
+    el('div', { class: 'ofm-relay-actions-sub' }, fullLink)
   );
 
   form.addEventListener('submit', (e) => {
@@ -625,6 +650,7 @@ function buildPanel() {
   });
   for (const sel of [flowSelect, linesSelect, routeSelect, pressureSelect]) {
     sel.addEventListener('change', () => {
+      updateFullPageLink();
       if (selectedFrom && selectedTo) runPlan();
     });
   }
@@ -681,6 +707,7 @@ function buildPanel() {
     pressureSelect,
     calcBtn,
     compareBtn,
+    fullLink,
     status,
     compareBox,
     compareList,
