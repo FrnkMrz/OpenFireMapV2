@@ -1,8 +1,8 @@
 # Zukunftsnotiz: OpenFireMap Sprach-, Karten- & Hilfe-Assistent (KI)
 
-Stand: 2026-12-08 · Status: **Konzept / in Vorbereitung** (Stufe 0 erledigt; zentrale Stufe-1-Bausteine wie Hauptkarten-Schlauchleitung, Wasserentnahmestellen-Vergleich und Foto-Lücken-Modus sind bereits auf `main`).
+Stand: 2026-12-08 (v0.12.0) · Status: **Stufe 0, Stufe 1, Stufe 1b und Stufe-2-Prototyp (`?voice=1`) auf `main` umgesetzt**; als Nächstes folgen Praxistest, Ausbau der Eval-Suite (Stufe 3) und perspektivisch lokale Modelle (Stufe 4).
 
-Verlauf: erste Fassung #326, nachgeschärft in #327 (Datenschutz-Grenzen, Einsatz-Abgrenzung, Reihenfolge „erst ohne KI“), aktualisiert nach #329–#335 auf **Voice-First & Simplicity** (1 Mikrofon-Knopf statt Chat-Fenster, EU-Spracherkennung über den Worker).
+Verlauf: erste Fassung #326, nachgeschärft in #327 (Datenschutz-Grenzen, Einsatz-Abgrenzung, Reihenfolge „erst ohne KI“), aktualisiert nach #329–#335 auf **Voice-First & Simplicity**, und auf den finalen `v0.12.0`-Stand (#337–#346) nachgezogen.
 
 > **Leitprinzip: Simplicity & Voice-First statt „AI-Slop“.**  
 > Kein aufgeklebtes Chat-Fenster, kein Tippen auf der Karte, keine Textwände. Der eigentliche Mehrwert ist **Spracheingabe über einen einzigen schlichten Mikrofon-Knopf**: kurz sprechen, die Karte führt echte, deterministische Funktionen sofort aus — sauber, schnell, nachprüfbar, datenschutzfreundlich und per CI testbar.
@@ -104,11 +104,11 @@ Karte aktualisiert sich + 1-Zeilen-Transkript + kompakte deterministische Ergebn
 | Stufe | Inhalt | Stand / Aufwand |
 |---|---|---|
 | **Stufe 0 (erledigt)** | Deterministischer Schlauchleitungs-Kern (`src/js/water-supply/`), Tool-Schema (`tool-schema.js`) und Prototyp `/relay/` | erledigt (#323) |
-| **Stufe 1: Deterministische Kartenfunktionen (ohne KI)** | **Erledigt:** Schlauchleitung aus dem Popup (#334), `compare_water_sources` (#335), Foto-Lücken-Modus „ohne Foto“ (#329/#332). **Noch offen:** `find_objects`-Filter (Art, Durchmesser, „ohne Durchmesser“, Radius), `osm_tag_helper`, lokale Hilfe-Suche (`search_help`) | in Arbeit, keine laufenden Kosten |
-| **Stufe 1b: KI-Vorbereitung im Repo (offline)** | Zentrale Tool-Registry (`src/js/assistant/`) inkl. Fast-Path-Vertrag, `speechInput`-Abstraktion und Eval-Suite-Grundstock (30–50 gesprochene Feuerwehr-Testfälle in Vitest ohne API-Key) | komplett lokal & kostenlos vorbereitbar |
-| **Stufe 2: Voice-First KI-Prototyp** | 1 Mikrofon-Knopf (lazy-loaded, Feature-Flag/`?voice=1`, plus 1-Zeilen-Transkript/Korrektur), Cloudflare-Worker-Proxy mit umschaltbarem Provider (**Option 1: Gemini Flash**, **Option 2: Cloudflare Workers AI**), serverseitige Prompts/Schemas, Rate-Limit + Tagesbudget, kein Logging, Fast-Path für alle Ortsabfragen; Datenschutzerklärung und CSP im selben PR | im Free-Tier / Cent-Bereich testbar |
-| **Stufe 3: Qualität & Evals** | Eval-Suite läuft in der CI deterministisch mit aufgezeichneten Modell-Antworten; echte Modell-Läufe manuell bzw. nächtlich mit Secret | laufend pflegbar |
-| **Stufe 4: Zukunft (100 % lokal)** | Wechsel/Fallback auf **WebGPU / WebLLM** + lokales **Whisper (WebGPU/WASM)** → kein Proxy, 0 € Kosten, offlinefähig | dank fester Tool- und `speechInput`-Schnittstelle 1:1 austauschbar |
+| **Stufe 1: Deterministische Kartenfunktionen (ohne KI, erledigt)** | Schlauchleitung im Hydranten-/Wasserstellen-Tooltip (#334), direkter PNG-Teilen- & DIN-A4-PDF-Export im Hauptkarten-Panel (#345), URL-Fragment-Übergabe & Grundkarten-Wahl auf `/relay/` (#342), `compare_water_sources` (#335), Foto-Lücken-Modus „ohne Foto“ + Export + Hilfe (#329/#332/#338/#343), interaktiver `osm_tag_helper` auf `/symbols/` (#337), schlanke 1-Zeilen-Status-Pille (#341). *(Hinweis: Ein dauerhafter Filter-Button im Ebenen-Menü wurde nach Praxistest bewusst weggelassen; die reine Filter-/Suchlogik liegt in `src/js/assistant/find-objects.js` und `src/js/water-filter.js`.)* | erledigt (v0.12.0) |
+| **Stufe 1b: KI-Vorbereitung im Repo (erledigt)** | Zentrale Tool-Registry (`src/js/assistant/registry.js`), `find-objects.js`, `osm-tags.js`, `speech.js`, Fast-Path-Vertrag und Unit-Tests | erledigt (#340) |
+| **Stufe 2: Voice-First KI-Prototyp (erledigt, hinter `?voice=1`)** | 1 Mikrofon-Knopf (`src/js/assistant/voice-ui.js`, lazy-loaded, Auto-Hide-UI, Multi-Tool-Ketten, Folgekontext, Wasserstellen-Übersicht), Cloudflare-Worker-Proxy mit umschaltbarem Provider (**Gemini Flash** / **Cloudflare Workers AI**), `VOICE_TEST_TOKEN`-Schutz, serverseitige Prompts/Schemas, Rate-Limit, Fast-Path ohne 2. LLM-Runde, CSP & Datenschutzerklärung | erledigt (#340, #344) |
+| **Stufe 3: Qualität & Evals (nächster Schritt)** | Eval-Suite mit 30–50 realen Feuerwehr-Fragen in der CI (deterministisch mit aufgezeichneten Modell-Antworten); echte Modell-Läufe manuell bzw. nächtlich mit Secret | offen |
+| **Stufe 4: Zukunft (100 % lokal)** | Wechsel/Fallback auf **WebGPU / WebLLM** + lokales **Whisper (WebGPU/WASM)** → kein Proxy, 0 € Kosten, offlinefähig | offen (dank fester Schnittstellen 1:1 austauschbar) |
 
 ---
 
