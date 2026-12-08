@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Config } from '../src/js/config.js';
 import {
+    combineGapStates,
     computePhotoGaps,
     countPhotoGaps,
     loadManifestsForBounds,
@@ -316,5 +317,21 @@ describe('loadManifestsForBounds', () => {
         reader.loadManifestsFor = vi.fn(async () => ctrl.abort());
         await expect(loadManifestsForBounds(reader, BOUNDS, ctrl.signal)).rejects.toThrow();
         expect(reader.loadManifestsFor).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('combineGapStates (Wachen-Cluster im Export)', () => {
+    it('ein Foto bei einem Mitglied genügt', () => {
+        expect(combineGapStates([GAP_MISSING, GAP_PRESENT])).toBe(GAP_PRESENT);
+        expect(combineGapStates([GAP_UNKNOWN, GAP_PRESENT])).toBe(GAP_PRESENT);
+    });
+    it('„fehlt“ nur, wenn es bei allen sicher fehlt', () => {
+        expect(combineGapStates([GAP_MISSING, GAP_MISSING])).toBe(GAP_MISSING);
+        expect(combineGapStates([GAP_MISSING, GAP_UNKNOWN])).toBe(GAP_UNKNOWN);
+    });
+    it('ohne Zustand bleibt es offen', () => {
+        expect(combineGapStates([undefined])).toBeUndefined();
+        expect(combineGapStates([])).toBeUndefined();
+        expect(combineGapStates([undefined, GAP_MISSING])).toBe(GAP_MISSING);
     });
 });

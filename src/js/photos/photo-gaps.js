@@ -104,6 +104,20 @@ export function computePhotoGaps({ objects, photos, bounds, failedCells = [], fa
 }
 
 /**
+ * Gemeinsamer Zustand mehrerer OSM-Objekte, die der Export zu einem zusammenfasst (Wachen-Cluster, 150 m):
+ * Ein Foto bei einem Mitglied genügt; „fehlt“ nur, wenn es bei allen sicher fehlt. Ohne Zustand (Art ohne Fotos)
+ * bleibt das Ergebnis undefined.
+ * @param {(string|undefined)[]} list
+ */
+export function combineGapStates(list) {
+    const known = (list ?? []).filter(Boolean);
+    if (known.length === 0) return undefined;
+    if (known.includes(GAP_PRESENT)) return GAP_PRESENT;
+    if (known.includes(GAP_UNKNOWN)) return GAP_UNKNOWN;
+    return GAP_MISSING;
+}
+
+/**
  * Zähler für die Anzeige („23 von 41 ohne Foto“), gesamt und je Art. Mit view zählen nur Objekte darin
  * (der sichtbare Ausschnitt, nicht der Pufferring).
  * @param {{key:string, kind:string|null, lat:number, lon:number}[]} objects

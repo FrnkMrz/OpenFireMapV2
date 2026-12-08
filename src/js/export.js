@@ -23,7 +23,7 @@ import { jsPDF } from "jspdf";
 import { applyPrintTone, monochromeToneFor } from "./print-tone.js";
 import { tileRectToBounds } from "./basemap-export-plan.js";
 import { photoStatesForExport, photoGapKey } from "./photos/photo-gaps-mode.js";
-import { GAP_MISSING, GAP_PRESENT, GAP_UNKNOWN } from "./photos/photo-gaps.js";
+import { GAP_MISSING, GAP_PRESENT, GAP_UNKNOWN, combineGapStates } from "./photos/photo-gaps.js";
 
 // Ebene des Exports = gewählte Ebene. Vektor-Ebenen (z. B. "ofm") zeichnet basemap-ofm.js; ihre Raster-Ebene
 // "exportLayer" dient als Untergrund außerhalb der Datei und als Rückfall, wenn das Zeichnen scheitert.
@@ -134,6 +134,12 @@ function distanceMeters(a, b) {
  * - Merge: fehlende Tags in den Master übernehmen
  * - Position: geometrischer Mittelpunkt aller Cluster-Mitglieder
  */
+/**
+ * Ursprüngliche OSM-Objekte je zusammengefasster Wache (für den Fotostand: Fotos liegen an den echten Positionen,
+ * nicht am Mittelpunkt des Clusters).
+ */
+const clusterMembers = new WeakMap();
+
 function preprocessElementsForExport(
   rawElements,
   radiusM = EXPORT_FIRE_STATION_CLUSTER_RADIUS_M,
@@ -181,6 +187,7 @@ function preprocessElementsForExport(
     let sumLat = masterPos.lat;
     let sumLon = masterPos.lon;
     let count = 1;
+    const members = [master];
 
     for (let j = i + 1; j < fireStations.length; j++) {
       const cand = fireStations[j];
@@ -193,6 +200,7 @@ function preprocessElementsForExport(
       if (distanceMeters(masterPos, candPos) < radiusM) {
         processed.add(candKey);
         mergeMissingTags(merged.tags, cand.tags || {});
+        members.push(cand);
         sumLat += candPos.lat;
         sumLon += candPos.lon;
         count++;
@@ -210,6 +218,7 @@ function preprocessElementsForExport(
     // Für way/relation-Objekte erwartet der Rest oft center.* (zur Sicherheit beides).
     merged.center = { lat: avgLat, lon: avgLon };
 
+    clusterMembers.set(merged, members);
     clustered.push(merged);
   }
 
@@ -542,8 +551,25 @@ function exportablePointsInBounds(elements, bounds) {
  */
 async function applyPhotoStates(points, bounds, options = {}) {
   if (!options.photoCheck) return { points, states: null, unknown: 0 };
+  // Wachen-Cluster: an den echten Positionen der Mitglieder prüfen, nicht am Mittelpunkt (der kann weiter als der
+  // Radius von jedem Foto entfernt liegen). Das Rechteck umfasst darum auch Mitglieder knapp außerhalb der Auswahl.
+  const membersOf = (element) => clusterMembers.get(element) ?? [element];
+  const elements = points.flatMap(({ element }) => membersOf(element));
   const box = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
-  const states = await photoStatesForExport(points.map((p) => p.element), box);
+  for (const el of elements) {
+    const pos = getElementLatLon(el);
+    if (!pos) continue;
+    box[0] = Math.min(box[0], pos.lon);
+    box[1] = Math.min(box[1], pos.lat);
+    box[2] = Math.max(box[2], pos.lon);
+    box[3] = Math.max(box[3], pos.lat);
+  }
+  const raw = await photoStatesForExport(elements, box);
+  const states = new Map();
+  for (const { element } of points) {
+    const state = combineGapStates(membersOf(element).map((m) => raw.get(photoGapKey(m))));
+    if (state) states.set(photoGapKey(element), state);
+  }
   if (!options.onlyMissing) return { points, states, unknown: 0 };
   let unknown = 0;
   const missing = points.filter(({ element }) => {
@@ -552,6 +578,18 @@ async function applyPhotoStates(points, bounds, options = {}) {
     return state === GAP_MISSING;
   });
   return { points: missing, states, unknown };
+}
+
+/**
+ * Nichts zu exportieren nach dem Filter „Nur Objekte ohne Foto“. Sind Objekte nicht prüfbar (Zellindex oder
+ * Verzeichnis nicht geladen), ist das keine Entwarnung: dann Warnung statt „Im Bereich fehlt kein Foto“.
+ */
+function notifyNothingMissing(unknown) {
+  if (unknown) {
+    showNotification(`${t("photo_gaps_error")} · ${t("photo_gaps_unknown").replaceAll("{n}", String(unknown))}`, 5000, "warning");
+  } else {
+    showNotification(t("export_no_missing"), 4000, "info");
+  }
 }
 
 /** Erfolgsmeldung, mit Hinweis auf nicht prüfbare Objekte (nicht im Export). */
@@ -605,7 +643,7 @@ export async function exportAsGPX(options = {}) {
     }
     const { points: pointsToExport, states, unknown } = await applyPhotoStates(allPoints, bounds, options);
     if (pointsToExport.length === 0) {
-      showNotification(t("export_no_missing"), 4000, 'info');
+      notifyNothingMissing(unknown);
       return;
     }
 
@@ -703,7 +741,7 @@ export async function exportAsCSV(options = {}) {
     }
     const { points: pointsToExport, states, unknown } = await applyPhotoStates(allPoints, bounds, options);
     if (pointsToExport.length === 0) {
-      showNotification(t("export_no_missing"), 4000, 'info');
+      notifyNothingMissing(unknown);
       return;
     }
 
