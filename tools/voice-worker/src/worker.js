@@ -165,6 +165,58 @@ function buildContextLine({ lang = 'de', zoom = null, layer = null }) {
 }
 
 /**
+ * Deterministischer Ultra-Fast-Path (0 ms LLM) für eindeutige, kurze Kartenbefehle
+ * direkt nach der Spracherkennung. Kombinierte Befehle („… und …“) oder Rückfragen
+ * gehen weiterhin an das Sprachmodell.
+ *
+ * @param {string} rawText
+ * @returns {{ name: string, arguments: Record<string, unknown> } | null}
+ */
+export function matchInstantVoiceCommand(rawText) {
+  const clean = String(rawText || '')
+    .toLowerCase()
+    .replace(/[.,!?;:„“"']/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!clean) return null;
+
+  const words = clean.split(' ');
+  // Komplexe/kombinierte Befehle immer ans LLM geben
+  if (words.length > 7 || /\b(und|oder|aber|sowie|springe|gehe|suche|hydrant|saugstelle|teich|zisterne|schlauch|pumpe|übung|vergleiche|tag|hilfe|funk|ruf)\b/.test(clean)) {
+    return null;
+  }
+
+  const isOff = /\b(aus|ausschalten|beenden|weg|deaktivieren|verstecken)\b/.test(clean);
+
+  if (/\b(fehlende fotos|fotolücken|ohne foto|ohne fotos)\b/.test(clean)) {
+    return { name: 'map_control', arguments: { photoGapsMode: !isOff } };
+  }
+  if (/\b(radius|100 meter|hundert meter|hydrantenradius)\b/.test(clean)) {
+    return { name: 'map_control', arguments: { hydrantRadius: !isOff } };
+  }
+  if (/\b(satellit|satellitenbild|luftbild)\b/.test(clean)) {
+    return { name: 'map_control', arguments: { layer: 'satellite' } };
+  }
+  if (/\b(basiskarte|openfiremap|ofm)\b/.test(clean)) {
+    return { name: 'map_control', arguments: { layer: 'basemap' } };
+  }
+  if (/\b(topo|topografie|topografisch)\b/.test(clean)) {
+    return { name: 'map_control', arguments: { layer: 'topo' } };
+  }
+  if (/\b(standardkarte|standard|osm)\b/.test(clean)) {
+    return { name: 'map_control', arguments: { layer: 'osm' } };
+  }
+  if (/\b(reinzoomen|hineinzoomen|näher ran|zoom rein)\b/.test(clean)) {
+    return { name: 'map_control', arguments: { zoomDelta: 2 } };
+  }
+  if (/\b(rauszoomen|herauszoomen|weiter weg|zoom raus)\b/.test(clean)) {
+    return { name: 'map_control', arguments: { zoomDelta: -2 } };
+  }
+
+  return null;
+}
+
+/**
  * Option 1: Google Gemini Flash (natives Audio + Tool-Calling in 1 Request).
  */
 export async function runGeminiProvider({ audioBytes, mimeType, text, context, env, fetchImpl = fetch }) {
@@ -201,7 +253,8 @@ export async function runGeminiProvider({ audioBytes, mimeType, text, context, e
       tools: toGeminiTools(),
       generationConfig: {
         temperature: 0.1,
-        maxOutputTokens: 350
+        maxOutputTokens: 350,
+        thinkingConfig: { thinkingLevel: 'minimal' }
       }
     })
   });
@@ -261,6 +314,17 @@ export async function runCloudflareAiProvider({ audioBytes, text, context, env }
         refusal: 'Keine Sprache erkannt – bitte kurz wiederholen.'
       };
     }
+  }
+
+  // Eindeutige Kurzbefehle sofort ohne LLM-Runde ausführen (0 ms LLM-Latenz)
+  const instantCall = matchInstantVoiceCommand(transcript);
+  if (instantCall) {
+    return {
+      provider: 'cloudflare',
+      transcript,
+      toolCall: instantCall,
+      refusal: null
+    };
   }
 
   const llmModel = env.CF_LLM_MODEL || DEFAULT_CF_LLM_MODEL;

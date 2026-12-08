@@ -108,6 +108,9 @@ async function applyMapAction(mapAction) {
         if (toggle && Boolean(toggle.checked) !== Boolean(act.enabled)) toggle.click();
       } else if (act.type === 'set_photo_gaps_mode') {
         const btn = document.getElementById('btn-photo-gaps');
+        if (act.enabled && btn?.hidden) {
+          document.getElementById('btn-photos')?.click();
+        }
         if (btn) {
           const isActive = btn.getAttribute('aria-pressed') === 'true' || btn.classList.contains('active');
           if (isActive !== Boolean(act.enabled)) btn.click();

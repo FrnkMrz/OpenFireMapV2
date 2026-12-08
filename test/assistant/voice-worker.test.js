@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   handleWorkerRequest,
+  matchInstantVoiceCommand,
   resetRateLimitsForTests
 } from '../../tools/voice-worker/src/worker.js';
 
@@ -70,32 +71,64 @@ describe('tools/voice-worker', () => {
     });
   });
 
-  it('Option 2 (cloudflare): führt Whisper + Tool-Calling über env.AI aus', async () => {
+  it('Option 2 (cloudflare): führt Whisper + Ultra-Fast-Path für Kurzbefehle aus (0 ms LLM) und nutzt LLM für komplexe Fragen', async () => {
     const aiRun = vi
       .fn()
       .mockResolvedValueOnce({ text: 'Mach Satellit an' })
+      .mockResolvedValueOnce({ text: 'Wo ist der nächste Unterflurhydrant ab DN 100?' })
       .mockResolvedValueOnce({
-        tool_calls: [{ name: 'map_control', arguments: { layer: 'satellite' } }]
+        tool_calls: [{ name: 'find_objects', arguments: { types: ['fire_hydrant'], hydrantType: 'underground', minDiameterMm: 100, anchor: 'user_location' } }]
       });
 
-    const form = new FormData();
-    form.append('audio', new Blob([new Uint8Array(32)], { type: 'audio/webm' }), 'cmd.webm');
-    form.append('provider', 'cloudflare');
+    const form1 = new FormData();
+    form1.append('audio', new Blob([new Uint8Array(32)], { type: 'audio/webm' }), 'cmd.webm');
+    form1.append('provider', 'cloudflare');
 
-    const req = new Request('http://localhost:8787/v1/voice', {
-      method: 'POST',
-      headers: { Origin: 'http://localhost:5173' },
-      body: form
-    });
-
-    const res = await handleWorkerRequest(req, { AI: { run: aiRun } });
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.provider).toBe('cloudflare');
-    expect(body.transcript).toBe('Mach Satellit an');
-    expect(body.toolCall).toEqual({ name: 'map_control', arguments: { layer: 'satellite' } });
-    expect(aiRun).toHaveBeenCalledTimes(2);
+    const res1 = await handleWorkerRequest(
+      new Request('http://localhost:8787/v1/voice', {
+        method: 'POST',
+        headers: { Origin: 'http://localhost:5173' },
+        body: form1
+      }),
+      { AI: { run: aiRun } }
+    );
+    expect(res1.status).toBe(200);
+    const body1 = await res1.json();
+    expect(body1.provider).toBe('cloudflare');
+    expect(body1.transcript).toBe('Mach Satellit an');
+    expect(body1.toolCall).toEqual({ name: 'map_control', arguments: { layer: 'satellite' } });
+    // Nur 1 AI-Aufruf (Whisper), kein LLM nötig!
+    expect(aiRun).toHaveBeenCalledTimes(1);
     expect(typeof aiRun.mock.calls[0][1].audio).toBe('string');
+
+    // Komplexe Anfrage geht wie gewohnt an Whisper + LLM (insgesamt +2 Aufrufe = 3)
+    const form2 = new FormData();
+    form2.append('audio', new Blob([new Uint8Array(32)], { type: 'audio/webm' }), 'cmd2.webm');
+    form2.append('provider', 'cloudflare');
+    const res2 = await handleWorkerRequest(
+      new Request('http://localhost:8787/v1/voice', {
+        method: 'POST',
+        headers: { Origin: 'http://localhost:5173' },
+        body: form2
+      }),
+      { AI: { run: aiRun } }
+    );
+    const body2 = await res2.json();
+    expect(body2.toolCall.name).toBe('find_objects');
+    expect(aiRun).toHaveBeenCalledTimes(3);
+  });
+
+  it('matchInstantVoiceCommand erkennt eindeutige Kurzbefehle und lässt kombinierte Befehle ans LLM durch', () => {
+    expect(matchInstantVoiceCommand('Schalte fehlende Fotos ein')).toEqual({
+      name: 'map_control',
+      arguments: { photoGapsMode: true }
+    });
+    expect(matchInstantVoiceCommand('Fehlende Fotos aus')).toEqual({
+      name: 'map_control',
+      arguments: { photoGapsMode: false }
+    });
+    expect(matchInstantVoiceCommand('Springe zu Musterdorf und mach Satellit an')).toBeNull();
+    expect(matchInstantVoiceCommand('Welche BOS-Funkgruppe nehmen wir?')).toBeNull();
   });
 
   it('filtert halluzinierte / unbekannte Tool-Namen heraus', async () => {
