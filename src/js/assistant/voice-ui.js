@@ -77,9 +77,16 @@ function getCurrentMapContext() {
 const LAYER_BUTTON_IDS = {
   basemap: 'btn-ofm',
   ofm: 'btn-ofm',
+  ofm_night: 'btn-ofm_night',
+  bayern: 'btn-bayern',
+  bayern_dop: 'btn-bayern_dop',
   satellite: 'btn-satellite',
   topo: 'btn-topo',
-  osm: 'btn-osm'
+  osm: 'btn-osm',
+  osmde: 'btn-osmde',
+  voyager: 'btn-voyager',
+  positron: 'btn-positron',
+  dark: 'btn-dark'
 };
 
 async function applyMapAction(mapAction) {

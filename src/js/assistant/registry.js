@@ -112,8 +112,9 @@ export const MAP_CONTROL_TOOL_SCHEMA = Object.freeze({
       },
       layer: {
         type: 'string',
-        enum: ['osm', 'satellite', 'topo', 'basemap'],
-        description: 'Grundkarte: osm = Standard, satellite = Satellit/Luftbild, topo = Topografie, basemap = OpenFireMap-Basiskarte.'
+        enum: ['ofm', 'ofm_night', 'bayern', 'bayern_dop', 'satellite', 'topo', 'osm', 'osmde', 'voyager', 'positron', 'dark', 'basemap'],
+        description:
+          'Grundkarte: ofm/basemap = OpenFireMap-Basiskarte, ofm_night = Nachtmodus, bayern = BayernAtlas / Bayerische Vermessungsverwaltung, bayern_dop = Bayern Luftbild (DOP), satellite = Satellit/Luftbild, topo = Topografie, osm = OpenStreetMap Standard, osmde = OSM Deutsch, voyager = CARTO Voyager, positron = Hell, dark = Dunkel.'
       },
       hydrantRadius: {
         type: 'boolean',
@@ -386,8 +387,22 @@ export async function dispatchToolCall(toolCall, context = {}) {
         descriptions.push(`Springe zu „${args.gotoQuery.trim()}“`);
       }
       if (args.layer) {
+        const layerNamesDe = {
+          ofm: 'OpenFireMap',
+          basemap: 'OpenFireMap',
+          ofm_night: 'OpenFireMap Nacht',
+          bayern: 'BayernAtlas (Vermessungsverwaltung)',
+          bayern_dop: 'Bayern Luftbild',
+          satellite: 'Satellit',
+          topo: 'Topografie',
+          osm: 'OpenStreetMap',
+          osmde: 'OSM Deutsch',
+          voyager: 'Voyager',
+          positron: 'Hell',
+          dark: 'Dunkel'
+        };
         actions.push({ type: 'set_layer', layer: args.layer });
-        descriptions.push(`Ebene: ${args.layer}`);
+        descriptions.push(`Ebene: ${layerNamesDe[args.layer] || args.layer}`);
       }
       if (typeof args.hydrantRadius === 'boolean') {
         actions.push({ type: 'set_hydrant_radius', enabled: args.hydrantRadius });

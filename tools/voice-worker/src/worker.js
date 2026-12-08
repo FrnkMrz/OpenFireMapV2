@@ -182,7 +182,7 @@ export function matchInstantVoiceCommand(rawText) {
 
   const words = clean.split(' ');
   // Komplexe/kombinierte Befehle immer ans LLM geben
-  if (words.length > 7 || /\b(und|oder|aber|sowie|springe|gehe|suche|hydrant|saugstelle|teich|zisterne|schlauch|pumpe|übung|vergleiche|tag|hilfe|funk|ruf)\b/.test(clean)) {
+  if (words.length > 7 || /\b(und|oder|aber|sowie|gehe|suche|hydrant|saugstelle|teich|zisterne|schlauch|pumpe|übung|vergleiche|tag|hilfe|funk|ruf)\b/.test(clean)) {
     return null;
   }
 
@@ -194,11 +194,18 @@ export function matchInstantVoiceCommand(rawText) {
   if (/\b(radius|100 meter|hundert meter|hydrantenradius)\b/.test(clean)) {
     return { name: 'map_control', arguments: { hydrantRadius: !isOff } };
   }
+  if (/\b(bayern|bayerisch|bayerische|bayerischen|vermessungsamt|vermessungsamtskarte|vermessungsverwaltung|bayernatlas)\b/.test(clean)) {
+    const isAerial = /\b(luftbild|satellit|dop)\b/.test(clean);
+    return { name: 'map_control', arguments: { layer: isAerial ? 'bayern_dop' : 'bayern' } };
+  }
+  if (/\b(nacht|nachtmodus|dunkel|dark)\b/.test(clean)) {
+    return { name: 'map_control', arguments: { layer: 'ofm_night' } };
+  }
   if (/\b(satellit|satellitenbild|luftbild)\b/.test(clean)) {
     return { name: 'map_control', arguments: { layer: 'satellite' } };
   }
   if (/\b(basiskarte|openfiremap|ofm)\b/.test(clean)) {
-    return { name: 'map_control', arguments: { layer: 'basemap' } };
+    return { name: 'map_control', arguments: { layer: 'ofm' } };
   }
   if (/\b(topo|topografie|topografisch)\b/.test(clean)) {
     return { name: 'map_control', arguments: { layer: 'topo' } };
