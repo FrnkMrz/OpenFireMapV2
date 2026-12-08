@@ -1,7 +1,7 @@
 # OpenFireMapV2
 
 [![Live](https://img.shields.io/badge/Live-openfiremap.org-2ea44f)](https://openfiremap.org)
-[![Version](https://img.shields.io/badge/version-v0.11.0-1f6feb)](https://github.com/FrnkMrz/OpenFireMapV2/releases)
+[![Version](https://img.shields.io/badge/version-v0.12.0-1f6feb)](https://github.com/FrnkMrz/OpenFireMapV2/releases)
 [![Build](https://github.com/FrnkMrz/OpenFireMapV2/actions/workflows/pages.yml/badge.svg)](https://github.com/FrnkMrz/OpenFireMapV2/actions/workflows/pages.yml)
 [![License](https://img.shields.io/github/license/FrnkMrz/OpenFireMapV2)](./LICENSE)
 [![OSM / ODbL](https://img.shields.io/badge/data-OpenStreetMap%20%2F%20ODbL-7a7a7a)](https://www.openstreetmap.org/copyright)
@@ -11,7 +11,7 @@
 
 Die Live-Karte ist unter **[openfiremap.org](https://openfiremap.org)** erreichbar. Der Quellcode und die technische Dokumentation liegen im **[GitHub-Repository FrnkMrz/OpenFireMapV2](https://github.com/FrnkMrz/OpenFireMapV2)**.
 
-OpenFireMapV2 ist aktuell **v0.11.0**. Die Hauptkarte ist weltweit nutzbar: Außerhalb der vorbereiteten Pipeline-Gebiete ruft sie Daten über Overpass ab. Für DACHLiLu sowie 40 weitere europäische Länder steht zusätzlich eine schnelle PMTiles-Versorgung über Cloudflare R2 bereit. Die Pipeline beschleunigt die Datenversorgung, erweitert aber nicht die weltweite Abdeckung. Neu in 0.11 sind der eigenständige **Ortsplan** unter `/ortsplan/` für druckfertige PDF- und PNG-Pläne sowie die **Overlay-Seite** unter `/overlay/` mit Rasterdemo, Kartenausschnitt- und DACHLiLu-Download und Einbindungsbeispielen. Die Ortsplan-Grundkarte, die OFM-Vektordaten und das fertig gerenderte Raster-Overlay sind getrennte Datenprodukte; Details stehen in der [FAQ](docs/FAQ.md), [Overlay-Dokumentation](docs/OVERLAY.md) und [Architektur](docs/ARCHITEKTUR.md).
+OpenFireMapV2 ist aktuell **v0.12.0**. Die Hauptkarte ist weltweit nutzbar: Außerhalb der vorbereiteten Pipeline-Gebiete ruft sie Daten über Overpass ab. Für DACHLiLu sowie 40 weitere europäische Länder steht zusätzlich eine schnelle PMTiles-Versorgung über Cloudflare R2 bereit. Die Pipeline beschleunigt die Datenversorgung, erweitert aber nicht die weltweite Abdeckung. Neu in 0.11 sind der eigenständige **Ortsplan** unter `/ortsplan/` für druckfertige PDF- und PNG-Pläne sowie die **Overlay-Seite** unter `/overlay/` mit Rasterdemo, Kartenausschnitt- und DACHLiLu-Download und Einbindungsbeispielen. Die Ortsplan-Grundkarte, die OFM-Vektordaten und das fertig gerenderte Raster-Overlay sind getrennte Datenprodukte; Details stehen in der [FAQ](docs/FAQ.md), [Overlay-Dokumentation](docs/OVERLAY.md) und [Architektur](docs/ARCHITEKTUR.md).
 
 > OpenFireMapV2 ist ein nichtkommerzielles Open-Source-Projekt, das moderne Webtechnik mit offenen OpenStreetMap-Daten verbindet.
 
@@ -81,6 +81,6 @@ OpenFireMapV2 is a worldwide, client-side web map for fire stations, hydrants, w
 
 The [map symbols guide](https://openfiremap.org/symbols/) explains hydrant, water-source, fire-station and AED symbols in all supported languages.
 
-Version **v0.11.0** adds a standalone town-plan tool for supported areas in Germany and an overlay page at [openfiremap.org/overlay](https://openfiremap.org/overlay/). The overlay page provides the published raster demo, transparent PNG tile downloads for a selected area, the PMTiles archive for Germany, Austria, Switzerland, Luxembourg and Liechtenstein, and Leaflet/MapLibre examples. The town-plan basemap, OFM vector data and rendered raster overlay are separate data products. See the [FAQ](docs/FAQ.md), [overlay documentation](docs/OVERLAY.md) and [English project presentation](docs/PROJECT_PRESENTATION_EN.md).
+Version **v0.12.0** builds on the standalone town-plan tool for supported areas in Germany and an overlay page at [openfiremap.org/overlay](https://openfiremap.org/overlay/). The overlay page provides the published raster demo, transparent PNG tile downloads for a selected area, the PMTiles archive for Germany, Austria, Switzerland, Luxembourg and Liechtenstein, and Leaflet/MapLibre examples. The town-plan basemap, OFM vector data and rendered raster overlay are separate data products. See the [FAQ](docs/FAQ.md), [overlay documentation](docs/OVERLAY.md) and [English project presentation](docs/PROJECT_PRESENTATION_EN.md).
 
 The map is keyboard-accessible and checked against WCAG 2.2 (A/AA) with automated axe and contrast tests: skip link, visible focus, keyboard-operable markers and dialogs, labelled controls in all supported languages, and support for reduced motion. Testing with a real screen reader on a device is still pending. A public pipeline status page is available at [openfiremap.org/status](https://openfiremap.org/status/).
