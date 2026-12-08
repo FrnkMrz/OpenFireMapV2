@@ -37,11 +37,13 @@ describe('assistant/voice-ui', () => {
     expect(parseVoiceFlagConfig('?voice=0')).toBeNull();
     expect(parseVoiceFlagConfig('?voice=1')).toEqual({
       endpoint: 'http://localhost:8787',
-      provider: 'cloudflare'
+      provider: 'cloudflare',
+      token: ''
     });
-    expect(parseVoiceFlagConfig('?voice=1&voice_endpoint=http://localhost:8787&voice_provider=gemini')).toEqual({
+    expect(parseVoiceFlagConfig('?voice=1&voice_endpoint=http://localhost:8787&voice_provider=gemini&voice_token=abc')).toEqual({
       endpoint: 'http://localhost:8787',
-      provider: 'gemini'
+      provider: 'gemini',
+      token: 'abc'
     });
     expect(parseVoiceFlagConfig('?voice=1&voice_endpoint=javascript:alert(1)')).toBeNull();
   });

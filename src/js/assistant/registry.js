@@ -209,6 +209,8 @@ export const ASSISTANT_TOOL_SCHEMAS = Object.freeze([
 
 export const ASSISTANT_TOOL_NAMES = Object.freeze(ASSISTANT_TOOL_SCHEMAS.map((t) => t.name));
 
+export const MAX_TOOL_CHAIN = 3;
+
 /**
  * Kompakter System-Prompt für den Worker (serverseitig vorgegeben, nicht vom Client manipulierbar).
  */
@@ -217,13 +219,18 @@ Du bist der Sprach- und Bedienassistent von OpenFireMap für Übung, Einsatzvorb
 Nutzer sprechen kurz und umgangssprachlich (z. B. „hunderter Unterflurhydrant“, „mach Satellit an“, „zeig mal ohne Foto“).
 
 Verbindliche Regeln:
-1. Rufe für jede Karten-, Such-, Rechen-, Tagging- oder Hilfefrage genau EIN passendes Tool auf. Erfinde NIEMALS Hydranten, Adressen, Zahlen oder Koordinaten.
+1. Rufe für jede Karten-, Such-, Rechen-, Tagging- oder Hilfefrage 1 bis höchstens 3 passende Tools in sinnvoller Reihenfolge auf. Erfinde NIEMALS Hydranten, Adressen, Zahlen oder Koordinaten.
 2. Nutze für „hier“, „in der Nähe“ oder „nächster“ immer den Platzhalter "user_location" (bzw. "current_bbox" für „im Kartenausschnitt“) – frage nie nach GPS-Koordinaten.
-3. Lehne Anfragen außerhalb von OpenFireMap klar und knapp in 1 Satz ab:
+3. Bei kombinierten Befehlen (z. B. erst Ort/Ebene wechseln, dann suchen) gib beide Tool-Aufrufe in Reihenfolge aus:
+   - „Welche Wasserentnahmemöglichkeiten habe ich um mich herum?“ / „Hydranten, Saugstellen, Weiher in der Nähe“ → find_objects(types:["water_source"], anchor:"user_location", limit:20)
+   - „Springe nach Weißenbach, mach Satellit an und zeig alle Hydranten ab DN 100“ → 1) map_control(gotoQuery:"Weißenbach", layer:"satellite") 2) find_objects(types:["fire_hydrant"], minDiameterMm:100, anchor:"current_bbox")
+   - „Mach fehlende Fotos an und sag mir, welche Hydranten kein Foto haben“ → 1) map_control(photoGapsMode:true) 2) find_objects(types:["fire_hydrant"], missingPhoto:true, anchor:"current_bbox")
+   - Folgefrage „und jetzt nur ab DN 100“ nach Hydrantensuche → find_objects(types:["fire_hydrant"], minDiameterMm:100, anchor:"current_bbox")
+4. Lehne Anfragen außerhalb von OpenFireMap klar und knapp in 1 Satz ab:
    - KEINE Einsatztaktik oder Einsatzbefehle (z. B. „welche Wasserstelle soll ich im Einsatz nehmen?“, Angriffswege, Menschenrettung).
    - KEINE medizinischen Ratschläge oder Erste-Hilfe-Anweisungen.
    - KEINE VS-NfD- oder internen Behördendaten (z. B. BOS-Digitalfunk-Rufgruppen, Einsatzpläne, Dienstpläne).
-4. ${SYSTEM_PROMPT_SNIPPET}
+5. ${SYSTEM_PROMPT_SNIPPET}
 `.trim();
 
 /**
@@ -391,6 +398,7 @@ export async function dispatchToolCall(toolCall, context = {}) {
           ? {
               type: 'highlight_objects',
               keys: result.matches.map((m) => m.key),
+              matches: result.matches.map((m) => ({ key: m.key, lat: m.lat, lon: m.lon, label: m.label })),
               focus: result.matches[0] ? { lat: result.matches[0].lat, lon: result.matches[0].lon } : null
             }
           : null,
@@ -490,8 +498,16 @@ export async function dispatchToolCall(toolCall, context = {}) {
       }
       const plan = await context.planWaterSupply(args);
       const chips = [
-        { id: 'export-a4', label: 'DIN-A4 Export', action: 'export_relay_a4', payload: {} }
+        { id: 'open-relay-full', label: 'DIN-A4 / Vollbild (/relay/)', action: 'open_url', payload: { url: '/relay/' } }
       ];
+      if (plan.from && Number.isFinite(plan.from.lat) && Number.isFinite(plan.from.lon)) {
+        chips.unshift({
+          id: 'open-relay-panel',
+          label: 'Auf Karte öffnen',
+          action: 'start_relay',
+          payload: { lat: plan.from.lat, lon: plan.from.lon, label: plan.from.label }
+        });
+      }
       if (plan.alternativeDoubleB) {
         chips.unshift({
           id: 'switch-double-b',
@@ -504,8 +520,8 @@ export async function dispatchToolCall(toolCall, context = {}) {
         ok: true,
         tool: name,
         summary: formatPlanSummary(plan),
-        chips,
-        mapAction: { type: 'show_water_supply_plan', plan },
+        chips: chips.slice(0, 3),
+        mapAction: null,
         data: plan,
         sendResultToModel: false
       };
@@ -524,14 +540,22 @@ export async function dispatchToolCall(toolCall, context = {}) {
         };
       }
       const comparison = await context.compareWaterSources(args);
+      const bestSource = comparison.results.find((r) => r?.source && Number.isFinite(r.source.lat))?.source || null;
       return {
         ok: true,
         tool: name,
         summary: formatComparisonSummary(comparison),
-        chips: comparison.results.length
-          ? [{ id: 'open-compare', label: 'Vergleich öffnen', action: 'show_water_comparison', payload: {} }]
+        chips: bestSource
+          ? [
+              {
+                id: 'open-compare-relay',
+                label: 'Schlauchleitung starten',
+                action: 'start_relay',
+                payload: { lat: bestSource.lat, lon: bestSource.lon, label: bestSource.label }
+              }
+            ]
           : [],
-        mapAction: { type: 'show_water_comparison', comparison },
+        mapAction: null,
         data: comparison,
         sendResultToModel: false
       };
@@ -596,4 +620,58 @@ export async function dispatchToolCall(toolCall, context = {}) {
         sendResultToModel: false
       };
   }
+}
+
+/**
+ * Führt eine Sequenz von 1–3 kombinierten Tool-Aufrufen nacheinander im Fast-Path aus.
+ * Über `getContext` kann nach einem Karten-Schritt (z. B. Ortssprung oder Fotolücken-Modus)
+ * der aktualisierte Kartenkontext für den nächsten Schritt geholt werden.
+ *
+ * @param {Array<{ name: string, arguments?: Record<string, unknown> }>} toolCalls
+ * @param {object} options
+ * @param {() => object} options.getContext
+ * @param {(step: Awaited<ReturnType<typeof dispatchToolCall>>) => Promise<void>|void} [options.onStepResult]
+ */
+export async function dispatchToolSequence(toolCalls, { getContext, onStepResult } = {}) {
+  const list = Array.isArray(toolCalls) ? toolCalls.slice(0, MAX_TOOL_CHAIN) : [];
+  if (!list.length) {
+    return {
+      ok: false,
+      tools: [],
+      steps: [],
+      summary: 'Kein passender Befehl erkannt.',
+      chips: [],
+      sendResultToModel: false
+    };
+  }
+
+  const steps = [];
+  const summaries = [];
+  const chips = [];
+  const seenChipIds = new Set();
+
+  for (const call of list) {
+    const ctx = typeof getContext === 'function' ? getContext() : {};
+    const step = await dispatchToolCall(call, ctx);
+    steps.push(step);
+    if (step.summary) summaries.push(step.summary);
+    for (const chip of step.chips || []) {
+      if (chip?.id && !seenChipIds.has(chip.id) && chips.length < 3) {
+        seenChipIds.add(chip.id);
+        chips.push(chip);
+      }
+    }
+    if (typeof onStepResult === 'function') {
+      await onStepResult(step);
+    }
+  }
+
+  return {
+    ok: steps.some((s) => s.ok),
+    tools: steps.map((s) => s.tool),
+    steps,
+    summary: summaries.join('\n'),
+    chips,
+    sendResultToModel: false
+  };
 }

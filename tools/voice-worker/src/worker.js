@@ -17,15 +17,19 @@
 import {
   ASSISTANT_SYSTEM_PROMPT,
   ASSISTANT_TOOL_SCHEMAS,
-  ASSISTANT_TOOL_NAMES
+  ASSISTANT_TOOL_NAMES,
+  MAX_TOOL_CHAIN
 } from '../../../src/js/assistant/registry.js';
 
 const MAX_AUDIO_BYTES = 1_000_000;
 const MAX_TEXT_CHARS = 400;
+const MAX_HISTORY_ITEMS = 2;
 const DEFAULT_ALLOWED_ORIGINS = ['https://openfiremap.org', 'http://localhost:5173'];
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const DEFAULT_CF_STT_MODEL = '@cf/openai/whisper-large-v3-turbo';
 const DEFAULT_CF_LLM_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
+const WHISPER_FIRE_PROMPT =
+  'Feuerwehr, OpenFireMap, Unterflurhydrant, Überflurhydrant, Wandhydrant, Saugstelle, Löschwasserteich, Löschwasserbehälter, Zisterne, DN 80, DN 100, DN 150, Doppel-B, Schlauchleitung, BayernAtlas, Defibrillator, fehlende Fotos.';
 
 // Einfache In-Memory-Schutzgrenzen pro Worker-Isolate (für lokalen Test / Erstbetrieb;
 // für produktiven Mehr-Isolate-Betrieb per Cloudflare Rate Limiting Binding ergänzen).
@@ -75,7 +79,7 @@ function corsHeaders(request, env) {
   const allowOrigin = allowed.includes(origin) ? origin : '';
   const headers = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Voice-Token',
     Vary: 'Origin'
   };
   if (allowOrigin) {
@@ -157,11 +161,31 @@ function sanitizeToolCall(rawCall) {
   return { name: rawCall.name, arguments: args };
 }
 
-function buildContextLine({ lang = 'de', zoom = null, layer = null }) {
+function sanitizeHistory(rawHistory) {
+  if (!Array.isArray(rawHistory)) return [];
+  const out = [];
+  for (const item of rawHistory.slice(-MAX_HISTORY_ITEMS)) {
+    const text = typeof item?.text === 'string' ? item.text.trim().slice(0, 140) : '';
+    const tools = Array.isArray(item?.tools)
+      ? item.tools.filter((t) => typeof t === 'string' && ASSISTANT_TOOL_NAMES.includes(t)).slice(0, MAX_TOOL_CHAIN)
+      : [];
+    if (text || tools.length) out.push({ text, tools });
+  }
+  return out;
+}
+
+function buildContextLine({ lang = 'de', zoom = null, layer = null, history = [] }) {
   const parts = [`Sprache: ${lang}`];
   if (Number.isFinite(zoom)) parts.push(`Zoom: ${zoom}`);
   if (layer) parts.push(`Aktive Ebene: ${layer}`);
-  return `Kartenkontext (${parts.join(', ')}). Keine GPS-Koordinaten vorhanden.`;
+  let line = `Kartenkontext (${parts.join(', ')}). Keine GPS-Koordinaten vorhanden.`;
+  if (history.length) {
+    const histText = history
+      .map((h) => `„${h.text}“ → [${h.tools.join(', ')}]`)
+      .join(' | ');
+    line += `\nVorherige Befehle dieser Sitzung (für Folgefragen): ${histText}`;
+  }
+  return line;
 }
 
 /**
@@ -250,7 +274,7 @@ export async function runGeminiProvider({ audioBytes, mimeType, text, context, e
       }
     });
     parts.push({
-      text: 'Höre dir den kurzen deutschen Feuerwehr-Sprachbefehl an. Gib als kurzen Text exakt wieder, was der Nutzer gesagt hat (nur das Transkript, 1 Zeile), UND rufe genau EIN passendes Tool auf (oder lehne kurz in 1 Satz ab, falls außerhalb von OpenFireMap).'
+      text: 'Höre dir den kurzen deutschen Feuerwehr-Sprachbefehl an. Gib als kurzen Text exakt wieder, was der Nutzer gesagt hat (nur das Transkript, 1 Zeile), UND rufe 1 bis höchstens 3 passende Tools in Reihenfolge auf (oder lehne kurz in 1 Satz ab, falls außerhalb von OpenFireMap).'
     });
   } else {
     parts.push({ text });
@@ -281,24 +305,27 @@ export async function runGeminiProvider({ audioBytes, mimeType, text, context, e
 
   const data = await res.json();
   const candidateParts = data?.candidates?.[0]?.content?.parts || [];
-  let toolCall = null;
+  const toolCalls = [];
   const textParts = [];
 
   for (const part of candidateParts) {
-    if (part.functionCall && !toolCall) {
-      toolCall = sanitizeToolCall({ name: part.functionCall.name, arguments: part.functionCall.args });
+    if (part.functionCall && toolCalls.length < MAX_TOOL_CHAIN) {
+      const clean = sanitizeToolCall({ name: part.functionCall.name, arguments: part.functionCall.args });
+      if (clean) toolCalls.push(clean);
     }
     if (typeof part.text === 'string' && part.text.trim()) {
       textParts.push(part.text.trim());
     }
   }
 
+  const toolCall = toolCalls[0] || null;
   const spokenTranscript = text || (toolCall ? textParts.join(' ').trim().slice(0, 200) : '');
 
   return {
     provider: 'gemini',
     transcript: spokenTranscript,
     toolCall,
+    toolCalls,
     refusal: !toolCall ? textParts.join(' ').slice(0, 300) || 'Befehl konnte keinem Werkzeug zugeordnet werden.' : null
   };
 }
@@ -321,7 +348,8 @@ export async function runCloudflareAiProvider({ audioBytes, text, context, env }
       : [...new Uint8Array(audioBytes)];
     const sttRes = await env.AI.run(sttModel, {
       audio: audioPayload,
-      language: context.lang || 'de'
+      language: context.lang || 'de',
+      initial_prompt: WHISPER_FIRE_PROMPT
     });
     transcript = typeof sttRes?.text === 'string' ? sttRes.text.trim() : '';
     if (!transcript) {
@@ -329,6 +357,7 @@ export async function runCloudflareAiProvider({ audioBytes, text, context, env }
         provider: 'cloudflare',
         transcript: '',
         toolCall: null,
+        toolCalls: [],
         refusal: 'Keine Sprache erkannt – bitte kurz wiederholen.'
       };
     }
@@ -341,6 +370,7 @@ export async function runCloudflareAiProvider({ audioBytes, text, context, env }
       provider: 'cloudflare',
       transcript,
       toolCall: instantCall,
+      toolCalls: [instantCall],
       refusal: null
     };
   }
@@ -352,19 +382,23 @@ export async function runCloudflareAiProvider({ audioBytes, text, context, env }
       { role: 'user', content: `${buildContextLine(context)}\nNutzerbefehl: ${transcript}` }
     ],
     tools: toOpenAiStyleTools(),
-    max_tokens: 350,
+    max_tokens: 450,
     temperature: 0.1
   });
 
   const rawCalls = llmRes?.tool_calls || llmRes?.choices?.[0]?.message?.tool_calls || [];
-  let toolCall = null;
-  if (Array.isArray(rawCalls) && rawCalls.length > 0) {
-    const first = rawCalls[0];
-    toolCall = sanitizeToolCall({
-      name: first?.name || first?.function?.name,
-      arguments: first?.arguments ?? first?.function?.arguments
-    });
+  const toolCalls = [];
+  if (Array.isArray(rawCalls)) {
+    for (const raw of rawCalls) {
+      if (toolCalls.length >= MAX_TOOL_CHAIN) break;
+      const clean = sanitizeToolCall({
+        name: raw?.name || raw?.function?.name,
+        arguments: raw?.arguments ?? raw?.function?.arguments
+      });
+      if (clean) toolCalls.push(clean);
+    }
   }
+  const toolCall = toolCalls[0] || null;
 
   const fallbackText =
     typeof llmRes?.response === 'string'
@@ -377,8 +411,18 @@ export async function runCloudflareAiProvider({ audioBytes, text, context, env }
     provider: 'cloudflare',
     transcript,
     toolCall,
+    toolCalls,
     refusal: !toolCall ? fallbackText.slice(0, 300) || 'Befehl konnte keinem Werkzeug zugeordnet werden.' : null
   };
+}
+
+function timingSafeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
 export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch } = {}) {
@@ -393,6 +437,16 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
   const origin = request.headers.get('Origin') || '';
   if (origin && !getAllowedOrigins(env).includes(origin)) {
     return jsonResponse({ error: 'Origin not allowed' }, 403, request, env);
+  }
+
+  // Optionales Test-Secret (VOICE_TEST_TOKEN): Wenn gesetzt, lehnt der Worker alle
+  // Anfragen ohne passendes X-Voice-Token sofort mit 401 ab – bevor KI-Aufrufe entstehen.
+  const expectedToken = typeof env?.VOICE_TEST_TOKEN === 'string' ? env.VOICE_TEST_TOKEN.trim() : '';
+  if (expectedToken) {
+    const provided = (request.headers.get('X-Voice-Token') || '').trim();
+    if (!timingSafeEqual(provided, expectedToken)) {
+      return jsonResponse({ error: 'Unauthorized' }, 401, request, env);
+    }
   }
 
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
@@ -412,7 +466,7 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
   let audioBytes = null;
   let mimeType = 'audio/webm';
   let text = '';
-  const context = { lang: 'de', zoom: null, layer: null };
+  const context = { lang: 'de', zoom: null, layer: null, history: [] };
 
   try {
     if (path === '/v1/voice') {
@@ -433,6 +487,14 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
       if (Number.isFinite(z)) context.zoom = Math.round(z);
       const l = form.get('layer');
       if (typeof l === 'string' && l.trim()) context.layer = l.trim().slice(0, 32);
+      const h = form.get('history');
+      if (typeof h === 'string' && h.trim()) {
+        try {
+          context.history = sanitizeHistory(JSON.parse(h));
+        } catch {
+          context.history = [];
+        }
+      }
     } else if (path === '/v1/command') {
       const body = await request.json();
       text = typeof body?.text === 'string' ? body.text.trim().slice(0, MAX_TEXT_CHARS) : '';
@@ -444,6 +506,7 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
       context.lang = String(body?.lang || 'de').slice(0, 8);
       if (Number.isFinite(body?.zoom)) context.zoom = Math.round(body.zoom);
       if (typeof body?.layer === 'string' && body.layer.trim()) context.layer = body.layer.trim().slice(0, 32);
+      context.history = sanitizeHistory(body?.history);
     } else {
       return jsonResponse({ error: 'Not Found' }, 404, request, env);
     }

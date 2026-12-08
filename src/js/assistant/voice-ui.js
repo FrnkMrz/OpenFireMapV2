@@ -17,11 +17,15 @@
 import { State } from '../state.js';
 import { Config } from '../config.js';
 import { getPhotoGapStates, isPhotoGapsOn } from '../photos/photo-gaps-mode.js';
-import { ASSISTANT_DISCLAIMER_DE, dispatchToolCall } from './registry.js';
+import { ASSISTANT_DISCLAIMER_DE, dispatchToolSequence } from './registry.js';
+import { findObjects, selectDiverseTopMatches } from './find-objects.js';
 import { createVoiceRecorder, createWorkerSpeechProvider, VALID_VOICE_PROVIDERS } from './speech.js';
 
 const CONSENT_STORAGE_KEY = 'ofm_voice_consent_v1';
 const DEFAULT_LOCAL_ENDPOINT = 'http://localhost:8787';
+const AUTO_HIDE_MAP_ACTION_MS = 4500;
+const AUTO_HIDE_RESULT_MS = 8500;
+const HIGHLIGHT_DURATION_MS = 15000;
 
 /**
  * Liest die Feature-Flag-Konfiguration aus den URL-Parametern.
@@ -39,8 +43,9 @@ export function parseVoiceFlagConfig(search = globalThis.window?.location?.searc
 
   const rawProvider = (params.get('voice_provider') || 'cloudflare').trim().toLowerCase();
   const provider = VALID_VOICE_PROVIDERS.includes(rawProvider) ? rawProvider : 'cloudflare';
+  const token = (params.get('voice_token') || '').trim();
 
-  return { endpoint: rawEndpoint, provider };
+  return { endpoint: rawEndpoint, provider, token };
 }
 
 function getCurrentMapContext() {
@@ -120,20 +125,65 @@ async function geocodeViaNominatim(query, ctx = {}) {
   return { lat, lon, label: data[0].display_name || query };
 }
 
-async function applyMapAction(mapAction, ctx = {}) {
-  if (!mapAction || !State.map) return;
+let highlightLayer = null;
+let highlightClearTimer = null;
 
-  if (mapAction.type === 'highlight_objects' && mapAction.focus) {
-    State.map.setView([mapAction.focus.lat, mapAction.focus.lon], Math.max(State.map.getZoom(), 17));
-    return;
+function clearMapHighlights() {
+  if (highlightClearTimer != null) {
+    clearTimeout(highlightClearTimer);
+    highlightClearTimer = null;
+  }
+  if (highlightLayer && State.map) {
+    try {
+      State.map.removeLayer(highlightLayer);
+    } catch {
+      // ignore
+    }
+  }
+  highlightLayer = null;
+}
+
+function showMapHighlights(matches = []) {
+  clearMapHighlights();
+  if (!State.map || !globalThis.L?.circleMarker || !matches.length) return;
+  const group = globalThis.L.layerGroup();
+  for (const m of matches.slice(0, 20)) {
+    if (!Number.isFinite(m.lat) || !Number.isFinite(m.lon)) continue;
+    globalThis.L.circleMarker([m.lat, m.lon], {
+      radius: 16,
+      color: '#dc2626',
+      weight: 3,
+      fillColor: '#ef4444',
+      fillOpacity: 0.18,
+      interactive: false
+    }).addTo(group);
+  }
+  group.addTo(State.map);
+  highlightLayer = group;
+  highlightClearTimer = setTimeout(clearMapHighlights, HIGHLIGHT_DURATION_MS);
+}
+
+async function applyMapAction(mapAction, ctx = {}) {
+  if (!mapAction || !State.map) return { movedTo: null };
+
+  if (mapAction.type === 'highlight_objects') {
+    if (Array.isArray(mapAction.matches) && mapAction.matches.length) {
+      showMapHighlights(mapAction.matches);
+    }
+    if (mapAction.focus) {
+      State.map.setView([mapAction.focus.lat, mapAction.focus.lon], Math.max(State.map.getZoom(), 17));
+    }
+    return { movedTo: null };
   }
 
+  let movedTo = null;
   if (mapAction.type === 'batch' && Array.isArray(mapAction.actions)) {
     for (const act of mapAction.actions) {
       if (act.type === 'goto_query' && act.query) {
         const hit = await geocodeViaNominatim(act.query, ctx);
         if (hit) {
           State.map.setView([hit.lat, hit.lon], Config.searchZoom || 16);
+          movedTo = { lat: hit.lat, lon: hit.lon };
         } else {
           throw new Error(`Ort „${act.query}“ wurde nicht gefunden.`);
         }
@@ -158,12 +208,85 @@ async function applyMapAction(mapAction, ctx = {}) {
       }
     }
   }
+  return { movedTo };
 }
 
-async function executeChipAction(chip) {
+function isDestinationDataReady(targetLat, targetLon) {
+  if (State.isFetchingData) return false;
+  if (State.activeFetchBounds && typeof State.activeFetchBounds.contains === 'function') {
+    if (State.activeFetchBounds.contains([targetLat, targetLon])) return true;
+  }
+  const b = State.map?.getBounds?.();
+  if (!b || !Array.isArray(State.cachedElements)) return false;
+  return State.cachedElements.some((el) => {
+    const lat = Number.isFinite(el?.lat) ? el.lat : el?.center?.lat;
+    const lon = Number.isFinite(el?.lon) ? el.lon : el?.center?.lon;
+    return Number.isFinite(lat) && Number.isFinite(lon) && b.contains([lat, lon]);
+  });
+}
+
+function waitForDestinationData(targetLat, targetLon, timeoutMs = 6000) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ready) => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener('ofm:markersrendered', onRendered);
+      clearInterval(pollId);
+      clearTimeout(timer);
+      resolve(ready);
+    };
+    const check = () => {
+      if (isDestinationDataReady(targetLat, targetLon)) finish(true);
+    };
+    const onRendered = () => check();
+    const pollId = setInterval(check, 200);
+    const timer = setTimeout(() => finish(isDestinationDataReady(targetLat, targetLon)), timeoutMs);
+    window.addEventListener('ofm:markersrendered', onRendered);
+    // Mindestens 250 ms warten, damit map.js seinen debounced Fetch am neuen Ort starten kann
+    setTimeout(check, 250);
+  });
+}
+
+async function resolvePointSpec(spec, ctx) {
+  if (!spec || typeof spec !== 'object') return null;
+  if (spec.type === 'user_location') {
+    const pos = ctx.userLocation || ctx.mapCenter;
+    return pos ? { lat: pos.lat, lon: pos.lon, label: spec.label || 'Standort' } : null;
+  }
+  if (spec.type === 'coordinates' && Number.isFinite(spec.lat) && Number.isFinite(spec.lon)) {
+    return { lat: spec.lat, lon: spec.lon, label: spec.label || `${spec.lat.toFixed(5)}, ${spec.lon.toFixed(5)}` };
+  }
+  if (spec.type === 'query' && spec.query) {
+    const hit = await geocodeViaNominatim(spec.query, ctx);
+    return hit ? { lat: hit.lat, lon: hit.lon, label: spec.label || hit.label } : null;
+  }
+  if (spec.type === 'nearest_water_source') {
+    const found = findObjects({
+      elements: ctx.elements,
+      types: ['water_source'],
+      anchor: ctx.userLocation || ctx.mapCenter,
+      limit: 1
+    });
+    const first = found.matches[0];
+    return first ? { lat: first.lat, lon: first.lon, label: first.label } : null;
+  }
+  return null;
+}
+
+async function executeChipAction(chip, { onRerunRelay } = {}) {
   if (!chip?.action) return;
   if (chip.action === 'focus_object' && State.map && chip.payload) {
     State.map.setView([chip.payload.lat, chip.payload.lon], Math.max(State.map.getZoom(), 18));
+  } else if (chip.action === 'start_relay' && chip.payload && Number.isFinite(chip.payload.lat)) {
+    const relayMod = await import('../water-supply/map-relay.js');
+    relayMod.openRelayFromWaterSource({
+      lat: chip.payload.lat,
+      lon: chip.payload.lon,
+      label: chip.payload.label
+    });
+  } else if (chip.action === 'rerun_relay' && typeof onRerunRelay === 'function') {
+    await onRerunRelay(chip.payload);
   } else if (chip.action === 'copy_text' && chip.payload?.text && navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(chip.payload.text);
   } else if (chip.action === 'open_url' && chip.payload?.url) {
@@ -221,6 +344,7 @@ export function initVoiceAssistant(options = {}) {
   const flag = parseVoiceFlagConfig();
   const endpoint = options.endpoint || flag?.endpoint;
   const provider = options.provider || flag?.provider || 'cloudflare';
+  const token = options.token ?? flag?.token ?? '';
   if (!endpoint) return null;
 
   const mountPoint = options.mountPoint || document.body;
@@ -228,6 +352,27 @@ export function initVoiceAssistant(options = {}) {
 
   let isRecording = false;
   let isBusy = false;
+  let autoHideTimer = null;
+  // Kurzzeit-Gedächtnis für Folgefragen (max. 2 eigene Befehle + Tool-Namen, niemals GPS!)
+  const recentHistory = [];
+
+  function cancelAutoHide() {
+    if (autoHideTimer != null) {
+      clearTimeout(autoHideTimer);
+      autoHideTimer = null;
+    }
+  }
+
+  function scheduleAutoHide(ms) {
+    cancelAutoHide();
+    if (!Number.isFinite(ms) || ms <= 0) return;
+    autoHideTimer = setTimeout(() => {
+      if (!isRecording && !isBusy) {
+        card.hidden = true;
+      }
+      autoHideTimer = null;
+    }, ms);
+  }
 
   const recorder =
     options.recorder ||
@@ -238,7 +383,7 @@ export function initVoiceAssistant(options = {}) {
       }
     });
   const speechProvider =
-    options.speechProvider || createWorkerSpeechProvider({ endpoint, provider });
+    options.speechProvider || createWorkerSpeechProvider({ endpoint, provider, token });
 
   const root = document.createElement('div');
   root.id = 'ofm-voice-root';
@@ -252,6 +397,8 @@ export function initVoiceAssistant(options = {}) {
   card.setAttribute('aria-live', 'polite');
   card.style.cssText =
     'width:min(340px,calc(100vw - 32px));background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:14px;padding:12px 14px;box-shadow:0 10px 28px rgba(15,23,42,0.18);font-size:13px;line-height:1.45;';
+  card.addEventListener('pointerenter', cancelAutoHide);
+  card.addEventListener('focusin', cancelAutoHide);
 
   const micBtn = document.createElement('button');
   micBtn.id = 'ofm-voice-btn';
@@ -302,6 +449,7 @@ export function initVoiceAssistant(options = {}) {
   }
 
   function renderStatusMessage(text, isError = false) {
+    cancelAutoHide();
     card.hidden = false;
     card.replaceChildren();
     const row = document.createElement('div');
@@ -325,6 +473,7 @@ export function initVoiceAssistant(options = {}) {
   }
 
   function renderConsentCard() {
+    cancelAutoHide();
     card.hidden = false;
     card.replaceChildren();
 
@@ -364,7 +513,8 @@ export function initVoiceAssistant(options = {}) {
     card.append(title, info, actions);
   }
 
-  function renderResultCard({ transcript, providerName, summary, chips = [] }) {
+  function renderResultCard({ transcript, providerName, summary, chips = [], matches = [], autoHideMs = AUTO_HIDE_RESULT_MS }) {
+    cancelAutoHide();
     card.hidden = false;
     card.replaceChildren();
 
@@ -382,6 +532,7 @@ export function initVoiceAssistant(options = {}) {
     closeBtn.setAttribute('aria-label', 'Schließen');
     closeBtn.style.cssText = 'border:none;background:none;font-size:18px;line-height:1;cursor:pointer;color:#64748b;padding:0 2px;';
     closeBtn.addEventListener('click', () => {
+      cancelAutoHide();
       card.hidden = true;
     });
 
@@ -411,10 +562,35 @@ export function initVoiceAssistant(options = {}) {
     });
     card.appendChild(form);
 
+    const actionLabel = document.createElement('div');
+    actionLabel.textContent = 'Ausgeführt:';
+    actionLabel.style.cssText = 'font-size:11px;font-weight:600;color:#64748b;margin-bottom:2px;';
+    card.appendChild(actionLabel);
+
     const summaryEl = document.createElement('p');
     summaryEl.style.cssText = 'margin:0;white-space:pre-line;color:#0f172a;font-size:13px;';
     summaryEl.textContent = summary;
     card.appendChild(summaryEl);
+
+    if (Array.isArray(matches) && matches.length > 1) {
+      const list = document.createElement('div');
+      list.style.cssText = 'display:flex;flex-direction:column;gap:4px;margin-top:8px;';
+      for (const m of selectDiverseTopMatches(matches, 5)) {
+        const itemBtn = document.createElement('button');
+        itemBtn.type = 'button';
+        const dist = m.distanceM != null ? `${m.distanceM} m ${m.compassDe}` : '';
+        itemBtn.textContent = dist ? `${m.label} · ${dist}` : m.label;
+        itemBtn.style.cssText =
+          'text-align:left;padding:5px 8px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;color:#0f172a;cursor:pointer;font-size:12px;';
+        itemBtn.addEventListener('click', () => {
+          if (State.map && Number.isFinite(m.lat) && Number.isFinite(m.lon)) {
+            State.map.setView([m.lat, m.lon], Math.max(State.map.getZoom(), 18));
+          }
+        });
+        list.appendChild(itemBtn);
+      }
+      card.appendChild(list);
+    }
 
     if (chips.length) {
       const chipRow = document.createElement('div');
@@ -426,16 +602,71 @@ export function initVoiceAssistant(options = {}) {
         btn.style.cssText =
           'padding:4px 9px;border-radius:9999px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;cursor:pointer;font-size:12px;';
         btn.addEventListener('click', () => {
-          void executeChipAction(chip);
+          void executeChipAction(chip, {
+            onRerunRelay: (relayArgs) =>
+              handleWorkerPayload({
+                transcript: 'Doppel-B testen',
+                provider: providerName || provider,
+                toolCalls: [{ name: 'plan_water_supply', arguments: relayArgs }]
+              })
+          });
         });
         chipRow.appendChild(btn);
       }
       card.appendChild(chipRow);
     }
+
+    scheduleAutoHide(autoHideMs);
+  }
+
+  function buildExecutionContext() {
+    const base = getCurrentMapContext();
+    return {
+      ...base,
+      async planWaterSupply(args) {
+        const from = await resolvePointSpec(args.from, base);
+        const to = await resolvePointSpec(args.to, base);
+        if (!from || !to) {
+          throw new Error('Start- oder Zielpunkt für die Schlauchleitung konnte nicht aufgelöst werden.');
+        }
+        const ws = await import('../water-supply/index.js');
+        return ws.planWaterSupply({
+          from,
+          to,
+          flowLpm: args.flowLpm,
+          lines: args.lines,
+          routeMode: args.routeMode,
+          pumpOutBar: args.pumpOutBar
+        });
+      },
+      async compareWaterSources(args) {
+        const target = await resolvePointSpec(args.target, base);
+        if (!target) {
+          throw new Error('Zielpunkt für den Wasserstellen-Vergleich konnte nicht aufgelöst werden.');
+        }
+        const ws = await import('../water-supply/index.js');
+        return ws.compareWaterSources({
+          target,
+          elements: base.elements,
+          maxCandidates: args.maxCandidates,
+          maxRadiusM: args.maxRadiusM,
+          flowLpm: args.flowLpm,
+          lines: args.lines,
+          routeMode: args.routeMode,
+          pumpOutBar: args.pumpOutBar
+        });
+      }
+    };
   }
 
   async function handleWorkerPayload(payload) {
-    if (payload.refusal && !payload.toolCall) {
+    const calls = Array.isArray(payload.toolCalls) && payload.toolCalls.length
+      ? payload.toolCalls
+      : payload.toolCall
+        ? [payload.toolCall]
+        : [];
+
+    if (payload.refusal && !calls.length) {
       renderResultCard({
         transcript: payload.transcript,
         providerName: payload.provider,
@@ -445,22 +676,48 @@ export function initVoiceAssistant(options = {}) {
       return;
     }
 
-    if (!payload.toolCall) {
+    if (!calls.length) {
       renderStatusMessage('Kein passender Befehl erkannt. Bitte kurz wiederholen.', true);
       return;
     }
 
-    const ctx = getCurrentMapContext();
-    const dispatched = await dispatchToolCall(payload.toolCall, ctx);
-    if (dispatched.mapAction) {
-      await applyMapAction(dispatched.mapAction, ctx);
+    const totalSteps = calls.length;
+    let stepIndex = 0;
+
+    const dispatched = await dispatchToolSequence(calls, {
+      getContext: buildExecutionContext,
+      async onStepResult(step) {
+        stepIndex += 1;
+        if (!step.mapAction) return;
+        const ctx = getCurrentMapContext();
+        const applied = await applyMapAction(step.mapAction, ctx);
+        // Falls danach noch ein weiteres Tool folgt (z. B. erst Ortssprung, dann Hydrantensuche),
+        // auf echte Kartendaten am Zielort warten statt auf veralteten Daten zu suchen.
+        if (applied?.movedTo && stepIndex < totalSteps) {
+          const ready = await waitForDestinationData(applied.movedTo.lat, applied.movedTo.lon, 6000);
+          if (!ready) {
+            throw new Error(
+              'Kartendaten am Zielort laden noch – bitte kurz warten und die Suche erneut starten.'
+            );
+          }
+        }
+      }
+    });
+
+    if (payload.transcript || dispatched.tools.length) {
+      recentHistory.push({ text: payload.transcript || '', tools: dispatched.tools });
+      while (recentHistory.length > 2) recentHistory.shift();
     }
 
+    const onlyMapControl = dispatched.tools.length > 0 && dispatched.tools.every((t) => t === 'map_control');
+    const findStep = [...dispatched.steps].reverse().find((s) => s.tool === 'find_objects' && s.data?.matches?.length);
     renderResultCard({
       transcript: payload.transcript,
       providerName: payload.provider,
       summary: dispatched.summary,
-      chips: dispatched.chips
+      chips: dispatched.chips,
+      matches: findStep ? findStep.data.matches : [],
+      autoHideMs: onlyMapControl ? AUTO_HIDE_MAP_ACTION_MS : AUTO_HIDE_RESULT_MS
     });
   }
 
@@ -475,7 +732,8 @@ export function initVoiceAssistant(options = {}) {
         text,
         lang: 'de',
         zoom: ctx.zoom,
-        activeLayer: ctx.activeLayer
+        activeLayer: ctx.activeLayer,
+        history: recentHistory
       });
       await handleWorkerPayload(payload);
     } catch (err) {
@@ -524,7 +782,8 @@ export function initVoiceAssistant(options = {}) {
         blob: rec.blob,
         lang: 'de',
         zoom: ctx.zoom,
-        activeLayer: ctx.activeLayer
+        activeLayer: ctx.activeLayer,
+        history: recentHistory
       });
       await handleWorkerPayload(payload);
     } catch (err) {
@@ -567,6 +826,8 @@ export function initVoiceAssistant(options = {}) {
 
   return {
     destroy() {
+      cancelAutoHide();
+      clearMapHighlights();
       recorder.cancel();
       root.remove();
     }

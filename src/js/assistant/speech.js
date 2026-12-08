@@ -269,6 +269,7 @@ export function createVoiceRecorder({
 export function createWorkerSpeechProvider({
   endpoint,
   provider = 'cloudflare',
+  token = '',
   fetchImpl = globalThis.fetch
 } = {}) {
   if (!endpoint || typeof endpoint !== 'string') {
@@ -276,9 +277,19 @@ export function createWorkerSpeechProvider({
   }
   const baseUrl = endpoint.replace(/\/+$/, '');
   const selectedProvider = VALID_VOICE_PROVIDERS.includes(provider) ? provider : 'cloudflare';
+  const authToken = typeof token === 'string' ? token.trim() : '';
+
+  function authHeaders(extra = {}) {
+    return authToken ? { ...extra, 'X-Voice-Token': authToken } : extra;
+  }
 
   async function parseWorkerResponse(res) {
     if (!res.ok) {
+      if (res.status === 401) {
+        const e = new Error('Test-Token fehlt oder ungültig (HTTP 401).');
+        e.code = 'unauthorized';
+        throw e;
+      }
       if (res.status === 429) {
         const e = new Error('Zu viele Anfragen – bitte kurz warten.');
         e.code = 'rate_limited';
@@ -294,9 +305,15 @@ export function createWorkerSpeechProvider({
       e.code = 'invalid_response';
       throw e;
     }
+    const toolCalls = Array.isArray(data.toolCalls)
+      ? data.toolCalls.filter((c) => c && typeof c.name === 'string')
+      : data.toolCall && typeof data.toolCall.name === 'string'
+        ? [data.toolCall]
+        : [];
     return {
       transcript: typeof data.transcript === 'string' ? data.transcript : '',
-      toolCall: data.toolCall && typeof data.toolCall.name === 'string' ? data.toolCall : null,
+      toolCall: toolCalls[0] || null,
+      toolCalls,
       refusal: typeof data.refusal === 'string' ? data.refusal : null,
       provider: typeof data.provider === 'string' ? data.provider : selectedProvider
     };
@@ -305,7 +322,7 @@ export function createWorkerSpeechProvider({
   /**
    * Sendet eine kurze Sprachaufnahme (kein GPS!) an POST /v1/voice.
    */
-  async function sendVoice({ blob, lang = 'de', zoom = null, activeLayer = null, signal } = {}) {
+  async function sendVoice({ blob, lang = 'de', zoom = null, activeLayer = null, history = [], signal } = {}) {
     if (!blob || blob.size === 0) {
       throw new Error('Leere Sprachaufnahme kann nicht gesendet werden.');
     }
@@ -320,9 +337,11 @@ export function createWorkerSpeechProvider({
     form.append('provider', selectedProvider);
     if (Number.isFinite(zoom)) form.append('zoom', String(Math.round(zoom)));
     if (typeof activeLayer === 'string' && activeLayer) form.append('layer', activeLayer);
+    if (Array.isArray(history) && history.length) form.append('history', JSON.stringify(history.slice(-2)));
 
     const res = await fetchImpl(`${baseUrl}/v1/voice`, {
       method: 'POST',
+      headers: authHeaders(),
       body: form,
       signal
     });
@@ -332,20 +351,21 @@ export function createWorkerSpeechProvider({
   /**
    * Sendet einen kurzen Textbefehl (z. B. korrigiertes Transkript, kein GPS!) an POST /v1/command.
    */
-  async function sendText({ text, lang = 'de', zoom = null, activeLayer = null, signal } = {}) {
+  async function sendText({ text, lang = 'de', zoom = null, activeLayer = null, history = [], signal } = {}) {
     const clean = typeof text === 'string' ? text.trim() : '';
     if (!clean) {
       throw new Error('Leerer Befehl kann nicht gesendet werden.');
     }
     const res = await fetchImpl(`${baseUrl}/v1/command`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         text: clean.slice(0, 400),
         lang: String(lang || 'de'),
         provider: selectedProvider,
         zoom: Number.isFinite(zoom) ? Math.round(zoom) : undefined,
-        layer: typeof activeLayer === 'string' && activeLayer ? activeLayer : undefined
+        layer: typeof activeLayer === 'string' && activeLayer ? activeLayer : undefined,
+        history: Array.isArray(history) && history.length ? history.slice(-2) : undefined
       }),
       signal
     });

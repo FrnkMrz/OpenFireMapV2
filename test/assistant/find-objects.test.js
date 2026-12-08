@@ -137,6 +137,59 @@ describe('assistant/find-objects', () => {
     expect(res.matches.map((m) => m.key)).toEqual(['node:2', 'node:1']);
   });
 
+  it('listet bei water_source-Übersicht je Kategorie die nächste Stelle mit Entfernung und ehrlichem Gewässer-Hinweis', () => {
+    const res = findObjects({
+      elements: SAMPLE_ELEMENTS,
+      types: ['water_source'],
+      anchor: ANCHOR
+    });
+
+    const summary = formatFindObjectsSummary(res, { types: ['water_source'] });
+    expect(summary).toContain('Wasserentnahmestellen gefunden');
+    expect(summary).toContain('Überflurhydrant');
+    expect(summary).toContain('Saugstelle (Pegnitz-Steg)');
+    expect(summary).toContain('Löschwasserbehälter (100 m³)');
+    expect(summary).toContain('Allgemeine Flüsse/Seen');
+  });
+
+  it('bewahrt bei vielen nahen Hydranten vor dem Abschneiden (limit) je Kategorie den nächsten Treffer', () => {
+    const manyHydrants = Array.from({ length: 25 }, (_, i) => ({
+      type: 'node',
+      id: 1000 + i,
+      lat: 49.5001 + i * 0.00005,
+      lon: 11.3001,
+      tags: { emergency: 'fire_hydrant', 'fire_hydrant:type': 'underground', 'fire_hydrant:diameter': '100' }
+    }));
+    const farSuction = {
+      type: 'node',
+      id: 2001,
+      lat: 49.5050,
+      lon: 11.3050,
+      tags: { emergency: 'suction_point', name: 'Mühlbach' }
+    };
+    const farPond = {
+      type: 'node',
+      id: 2002,
+      lat: 49.5060,
+      lon: 11.3060,
+      tags: { emergency: 'fire_water_pond', name: 'Dorfweiher' }
+    };
+
+    const res = findObjects({
+      elements: [...manyHydrants, farSuction, farPond],
+      types: ['water_source'],
+      anchor: ANCHOR,
+      limit: 5
+    });
+
+    expect(res.totalMatched).toBe(27);
+    expect(res.matches).toHaveLength(5);
+    const categories = new Set(res.matches.map((m) => m.category));
+    expect(categories.has('fire_hydrant')).toBe(true);
+    expect(categories.has('suction_point')).toBe(true);
+    expect(categories.has('fire_water_pond')).toBe(true);
+  });
+
   it('meldet ehrlich, wenn keine Treffer vorliegen', () => {
     const res = findObjects({
       elements: SAMPLE_ELEMENTS,

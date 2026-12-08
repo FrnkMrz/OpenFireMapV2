@@ -255,8 +255,38 @@ export function findObjects({
     matched.sort((a, b) => a.label.localeCompare(b.label, 'de') || a.key.localeCompare(b.key));
   }
 
+  let limited = matched;
+  if (matched.length > clampedLimit) {
+    // Vor dem Abschneiden je vorhandener Kategorie den jeweils nächsten Treffer sichern,
+    // damit z. B. 20 nahe Hydranten keine Saugstelle oder Zisterne verdrängen.
+    const picked = [];
+    const pickedKeys = new Set();
+    const seenCategories = new Set();
+    for (const m of matched) {
+      if (picked.length >= clampedLimit) break;
+      if (!seenCategories.has(m.category)) {
+        seenCategories.add(m.category);
+        picked.push(m);
+        pickedKeys.add(m.key);
+      }
+    }
+    for (const m of matched) {
+      if (picked.length >= clampedLimit) break;
+      if (!pickedKeys.has(m.key)) {
+        picked.push(m);
+        pickedKeys.add(m.key);
+      }
+    }
+    if (validAnchor) {
+      picked.sort((a, b) => (a.distanceM ?? Infinity) - (b.distanceM ?? Infinity) || a.key.localeCompare(b.key));
+    } else {
+      picked.sort((a, b) => a.label.localeCompare(b.label, 'de') || a.key.localeCompare(b.key));
+    }
+    limited = picked;
+  }
+
   return {
-    matches: matched.slice(0, clampedLimit),
+    matches: limited,
     totalMatched: matched.length,
     truncated: matched.length > clampedLimit,
     anchor: validAnchor,
@@ -264,11 +294,58 @@ export function findObjects({
   };
 }
 
+const WATER_SOURCE_CATEGORY_SET = new Set([
+  'fire_hydrant',
+  'suction_point',
+  'water_tank',
+  'fire_water_pond'
+]);
+
 /**
- * Formatiert das Suchergebnis deterministisch als kompakten deutschen Text (Fast-Path, 1–3 Zeilen).
+ * Wählt bis zu `maxItems` repräsentative Treffer für die kompakte Übersicht:
+ * Bei gemischten Wasserentnahmestellen kommt zuerst je vorhandener Kategorie der
+ * nächste Treffer hinein (damit Saugstelle/Teich/Zisterne nicht von 5 nahen Hydranten
+ * verdrängt werden), danach wird nach Entfernung aufgefüllt.
+ *
+ * @param {Array<object>} matches
+ * @param {number} [maxItems=5]
+ */
+export function selectDiverseTopMatches(matches = [], maxItems = 5) {
+  if (!Array.isArray(matches) || matches.length <= maxItems) return matches || [];
+
+  const picked = [];
+  const pickedKeys = new Set();
+
+  // 1) Je vorhandener Kategorie den jeweils nächsten Treffer sichern
+  const seenCategories = new Set();
+  for (const m of matches) {
+    if (picked.length >= maxItems) break;
+    if (!seenCategories.has(m.category)) {
+      seenCategories.add(m.category);
+      picked.push(m);
+      pickedKeys.add(m.key);
+    }
+  }
+
+  // 2) Mit den insgesamt nächsten Treffern auffüllen
+  for (const m of matches) {
+    if (picked.length >= maxItems) break;
+    if (!pickedKeys.has(m.key)) {
+      picked.push(m);
+      pickedKeys.add(m.key);
+    }
+  }
+
+  return picked.sort((a, b) => (a.distanceM ?? Infinity) - (b.distanceM ?? Infinity) || a.key.localeCompare(b.key));
+}
+
+/**
+ * Formatiert das Suchergebnis deterministisch als kompakten deutschen Text (Fast-Path).
+ * Bei mehreren Wasserentnahmestellen werden die nächsten Treffer (inkl. je Kategorie) mit
+ * Entfernung und Himmelsrichtung aufgelistet.
  *
  * @param {ReturnType<typeof findObjects>} result
- * @param {{ missingPhoto?: boolean, missingDiameter?: boolean }} [query]
+ * @param {{ missingPhoto?: boolean, missingDiameter?: boolean, types?: string[] }} [query]
  * @returns {string}
  */
 export function formatFindObjectsSummary(result, query = {}) {
@@ -284,14 +361,29 @@ export function formatFindObjectsSummary(result, query = {}) {
     return `${result.totalMatched} Hydrant(en) ohne Durchmesser-Angabe im Ausschnitt gefunden (Quelle: OpenStreetMap).`;
   }
 
-  const distPart =
-    first.distanceM != null
-      ? ` — ${first.distanceM} m Richtung ${first.compassDe}`
-      : '';
+  const formatLine = (m) => {
+    const dist = m.distanceM != null ? ` — ${m.distanceM} m ${m.compassDe}` : '';
+    return `• ${m.label}${dist}`;
+  };
 
   if (result.totalMatched === 1) {
+    const distPart = first.distanceM != null ? ` — ${first.distanceM} m Richtung ${first.compassDe}` : '';
     return `1 Treffer: ${first.label}${distPart} (Quelle: OpenStreetMap).`;
   }
 
-  return `${result.totalMatched} Treffer gefunden. Nächster: ${first.label}${distPart} (Quelle: OpenStreetMap).`;
+  const isWaterOverview =
+    Array.isArray(query.types) &&
+    (query.types.includes('water_source') ||
+      query.types.filter((t) => WATER_SOURCE_CATEGORY_SET.has(t)).length >= 2);
+
+  const preview = selectDiverseTopMatches(result.matches, 5);
+  const heading = isWaterOverview
+    ? `${result.totalMatched} Wasserentnahmestellen gefunden (Quelle: OpenStreetMap):`
+    : `${result.totalMatched} Treffer gefunden (Quelle: OpenStreetMap):`;
+
+  const lines = [heading, ...preview.map(formatLine)];
+  if (isWaterOverview) {
+    lines.push('Hinweis: Allgemeine Flüsse/Seen ohne Saugstellen-Tag sind nur auf der Grundkarte sichtbar.');
+  }
+  return lines.join('\n');
 }
