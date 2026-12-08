@@ -15,6 +15,7 @@
 
 import { initMapLogic } from './map.js';
 import { initPhotos } from './photos/photos.js';
+import { initPhotoGaps } from './photos/photo-gaps-mode.js';
 import { initI18n, updatePageLanguage } from './i18n.js';
 import { setupUI, showNotification } from './ui.js';
 import { State } from './state.js';
@@ -87,6 +88,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 4b) Objektfotos (Schalter im Ebenenmenü, Standard aus)
     initPhotos();
+    initPhotoGaps();
 
     // 5) Export-Logik lazy laden (jspdf + html2canvas werden erst jetzt geholt)
     if (State.map) {

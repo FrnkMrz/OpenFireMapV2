@@ -15,7 +15,7 @@
  * „unbekannt“. Ein Ladefehler darf nie als Fotolücke erscheinen.
  */
 import { DEFAULT_MATCH_RADIUS_M } from './vendor/reader/index.js';
-import { bboxContains, cellKey, cellOf, cellsInRadius, distanceM, isValidLatLon } from './vendor/core/geo.js';
+import { bboxContains, bboxIntersects, cellKey, cellOf, cellsInRadius, distanceM, isValidLatLon } from './vendor/core/geo.js';
 
 export const GAP_PRESENT = 'present';
 export const GAP_MISSING = 'missing';
@@ -126,4 +126,36 @@ export function countPhotoGaps(objects, states, view) {
         }
     }
     return result;
+}
+
+/**
+ * Sammelt hier überhaupt eine Feuerwehr Fotos? Maßgeblich ist das Gebiet im Manifest (Ausdehnung der veröffentlichten
+ * Fotos), nicht das Gebiet in der Registry: Das darf die ganze Welt sein und sagte dann überall „Foto fehlt“.
+ * Ein Verzeichnis, dessen Manifest fehlt oder noch lädt, zählt als „vielleicht“ (die Objekte werden dann unbekannt).
+ * @param {{url:string, bbox:number[]|null, test?:boolean}[]} publishers  Registry (PhotoReader.publishers)
+ * @param {Map<string, {status:string, skipped?:boolean, manifest?:{bbox:number[]|null}}>} manifests  PhotoReader.manifests
+ * @param {[number, number, number, number]} bounds
+ */
+export function photoCoverage(publishers, manifests, bounds) {
+    return (publishers ?? []).some((p) => {
+        if (!p || p.test || (p.bbox && !bboxIntersects(p.bbox, bounds))) return false;
+        const e = manifests?.get(p.url);
+        if (e?.status === 'ok') return Array.isArray(e.manifest?.bbox) && bboxIntersects(e.manifest.bbox, bounds);
+        return !e?.skipped;
+    });
+}
+
+/**
+ * Zustand eines Markers. Ein gebündelter Hydrant (mehrere Objekte unter einem Symbol) fehlt, sobald eines fehlt,
+ * und ist vorhanden, wenn alle vorhanden sind; sonst unbekannt.
+ * @param {string} id  Schlüssel type:id
+ * @param {{isHydrantCluster?:boolean, clusterMembers?:{type?:string, id:number|string}[]}} entry
+ * @param {Map<string, string>} states
+ */
+export function markerGapState(id, entry, states) {
+    if (!entry?.isHydrantCluster || !entry.clusterMembers?.length) return states.get(id) ?? null;
+    const list = entry.clusterMembers.map((m) => states.get(`${m.type || 'node'}:${m.id}`));
+    if (list.includes(GAP_MISSING)) return GAP_MISSING;
+    if (list.every((s) => s === GAP_PRESENT)) return GAP_PRESENT;
+    return list.some(Boolean) ? GAP_UNKNOWN : null;
 }
