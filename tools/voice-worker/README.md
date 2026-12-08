@@ -27,7 +27,22 @@ Beide Anbieter laufen über denselben Vertrag (`POST /v1/voice` für Audio, `POS
    - **Option 1 (Gemini Flash):**  
      `http://localhost:5173/?voice=1&voice_endpoint=http://localhost:8787&voice_provider=gemini`
 
+## Deploy für private Handy-Tests (mit `VOICE_TEST_TOKEN`)
+1. Worker in den eigenen Cloudflare-Account deployen (nur Option 2 / Cloudflare Workers AI nötig, kein `GEMINI_API_KEY` erforderlich):
+   ```bash
+   cd tools/voice-worker
+   npx wrangler deploy
+   ```
+2. Zufälliges Test-Token als Worker-Secret setzen (niemals ins Repo committen!):
+   ```bash
+   openssl rand -hex 16 | npx wrangler secret put VOICE_TEST_TOKEN
+   ```
+   Sobald `VOICE_TEST_TOKEN` gesetzt ist, lehnt der Worker jede Anfrage ohne passendes `X-Voice-Token` sofort mit `HTTP 401` ab — bevor ein KI-Aufruf entsteht.
+3. Im eigenen Handy-Lesezeichen öffnen:
+   `https://openfiremap.org/?voice=1&voice_endpoint=<WORKER_URL>&voice_provider=cloudflare&voice_token=<DEIN_TOKEN>`
+
 ## Sicherheit & Datenschutz
 - System-Prompt und Tool-Schemas werden direkt aus `src/js/assistant/registry.js` eingebunden (serverseitig fest).
 - Kein Logging von Audio, Transkripten oder Nutzereingaben.
 - Hartes Limit: max. 1 MB Audio, max. 400 Zeichen Text, Rate-Limit pro IP + Tagescap.
+- Optionales Secret `VOICE_TEST_TOKEN` schützt Test-Deployments vor fremder Nutzung (HTTP 401 ohne Token).
