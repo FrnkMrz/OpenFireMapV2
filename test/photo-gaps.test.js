@@ -3,7 +3,9 @@ import { Config } from '../src/js/config.js';
 import {
     computePhotoGaps,
     countPhotoGaps,
+    markerGapState,
     maxRadius,
+    photoCoverage,
     photoFetchBounds,
     GAP_MISSING,
     GAP_PRESENT,
@@ -205,5 +207,40 @@ describe('Checkliste und Tooltip sagen dasselbe', () => {
         expect(objects.length - present).toBeGreaterThan(3);
         // Abstände nachrechnen (Plausibilität der Zufallslage)
         expect(Math.max(...objects.map((o) => distanceM(O.lat, O.lon, o.lat, o.lon)))).toBeLessThan(450);
+    });
+});
+
+describe('photoCoverage', () => {
+    const view = [11.33, 49.54, 11.35, 49.56];
+    const ok = (bbox) => ({ status: 'ok', manifest: { bbox } });
+    it('maßgeblich ist das Gebiet im Manifest, nicht das Weltgebiet der Registry', () => {
+        const pubs = [{ url: 'a/', bbox: [-180, -90, 180, 90] }];
+        expect(photoCoverage(pubs, new Map([['a/', ok([11.0, 49.4, 11.36, 49.57])]]), view)).toBe(true);
+        expect(photoCoverage(pubs, new Map([['a/', ok([13.0, 52.0, 13.1, 52.1])]]), view)).toBe(false);
+        // Leeres Verzeichnis (kein bbox im Manifest)
+        expect(photoCoverage(pubs, new Map([['a/', ok(null)]]), view)).toBe(false);
+    });
+    it('fehlendes oder ladendes Manifest zählt als „vielleicht“, Testverzeichnisse und fremde Gebiete nicht', () => {
+        expect(photoCoverage([{ url: 'a/', bbox: null }], new Map([['a/', { status: 'error' }]]), view)).toBe(true);
+        expect(photoCoverage([{ url: 'a/', bbox: null }], new Map(), view)).toBe(true);
+        expect(photoCoverage([{ url: 'a/', bbox: null }], new Map([['a/', { status: 'error', skipped: true }]]), view)).toBe(false);
+        expect(photoCoverage([{ url: 'a/', bbox: null, test: true }], new Map(), view)).toBe(false);
+        expect(photoCoverage([{ url: 'a/', bbox: [0, 0, 1, 1] }], new Map(), view)).toBe(false);
+        expect(photoCoverage(null, new Map(), view)).toBe(false);
+    });
+});
+
+describe('markerGapState', () => {
+    const states = new Map([['node:1', GAP_PRESENT], ['node:2', GAP_MISSING], ['node:3', GAP_PRESENT], ['node:4', GAP_UNKNOWN]]);
+    it('einzelner Marker: sein Zustand, sonst null', () => {
+        expect(markerGapState('node:2', {}, states)).toBe(GAP_MISSING);
+        expect(markerGapState('node:9', {}, states)).toBe(null);
+    });
+    it('Bündel: fehlt, sobald eines fehlt; vorhanden nur, wenn alle vorhanden', () => {
+        const cluster = (...ids) => ({ isHydrantCluster: true, clusterMembers: ids.map((id) => ({ type: 'node', id })) });
+        expect(markerGapState('node:1', cluster(1, 2), states)).toBe(GAP_MISSING);
+        expect(markerGapState('node:1', cluster(1, 3), states)).toBe(GAP_PRESENT);
+        expect(markerGapState('node:1', cluster(1, 4), states)).toBe(GAP_UNKNOWN);
+        expect(markerGapState('node:7', cluster(7, 8), states)).toBe(null);
     });
 });

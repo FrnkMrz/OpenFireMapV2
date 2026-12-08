@@ -309,6 +309,19 @@
             </div>
 
             <div id="hydrant-download-status" class="max-w-[min(22rem,calc(100vw-2.5rem))]"></div>
+
+            <!-- Zähler „Fehlende Fotos“ (photo-gaps-mode.js), nur im Modus; bewusst nicht in #status-box (Zoom und Datenstand) -->
+            <div id="photo-gap-counter" hidden
+                class="glass-panel rounded-2xl px-4 py-2.5 text-xs text-slate-300 border border-white/10 max-w-[min(22rem,calc(100vw-2rem))]">
+                <div class="flex items-center gap-2">
+                    <span class="ofm-gap-legend shrink-0" aria-hidden="true"></span>
+                    <span id="photo-gap-summary" class="font-semibold text-white"></span>
+                    <button id="photo-gap-expand" type="button" hidden aria-expanded="false" aria-controls="photo-gap-details"
+                        class="ml-auto shrink-0 rounded-lg px-2 py-1 text-blue-300 hover:bg-white/10 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                        data-i18n="photo_gaps_by_kind">Nach Art</button>
+                </div>
+                <ul id="photo-gap-details" hidden class="mt-1.5 pl-6 space-y-0.5"></ul>
+            </div>
         </div>
 
 
@@ -424,6 +437,17 @@
                 <a id="photos-beta" href="/help/object-photos/" target="_blank" rel="noopener"
                     data-i18n-aria-label="photos_beta_label" aria-label="Beta: Objektfotos werden noch getestet. Hilfe öffnen (neuer Tab)"
                     class="shrink-0 rounded-lg bg-amber-400 px-2.5 py-1.5 text-sm font-extrabold tracking-wider text-slate-900 hover:bg-amber-500 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-200">BETA</a>
+            </div>
+            <!-- Fehlende Fotos (Checkliste, Beta): nur sichtbar, wenn Objektfotos an sind (photo-gaps-mode.js) -->
+            <div id="photo-gaps-setting" hidden class="mt-1">
+                <button id="btn-photo-gaps" type="button" aria-pressed="false"
+                    class="photos-toggle w-full text-left px-3 py-2 rounded-xl text-sm transition-all hover:bg-white/5 flex items-center gap-2">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="8" stroke-dasharray="3 2.5" />
+                        <circle cx="12" cy="12" r="2.5" />
+                    </svg>
+                    <span data-i18n="photo_gaps_toggle">Fehlende Fotos zeigen</span>
+                </button>
             </div>
         </div>
 

@@ -3,7 +3,7 @@
   Datenschutzerklärung für openfiremap.org, Deutsch und Englisch auf einer Seite (Englisch unter #en).
   Statische Seite ohne Skript, lädt nichts von fremden Servern (CSP unten, Stil in src/legal.css).
 
-  Jede Aussage beschreibt den Code mit Stand 07.12.2026. Wer am Datenfluss etwas ändert (neuer Host im Browser, neue
+  Jede Aussage beschreibt den Code mit Stand 08.12.2026. Wer am Datenfluss etwas ändert (neuer Host im Browser, neue
   Kartenebene, neuer Speicherschlüssel, andere Speicherdauer, Standort, Upload), muss diese Seite im selben PR mitändern.
   Quellen im Code:
    - Hosting: .github/workflows/pages.yml (GitHub Pages, public/CNAME openfiremap.org). Der Kartenausschnitt steht im
@@ -11,7 +11,7 @@
      (src/js/ortsplan/wizard.js, blatt.js), die GitHub Pages beim Aufruf erhält.
    - Browser-Speicher: localStorage ofm_lang (i18n.js), ofm_status_lang (status/status.js, statistik/statistik.js), ofm_cache_hours (ui.js,
      cache.js), ofm_ep_health_v1 (api.js, Config.performance.endpointDemoteMs = 2 min), ofm_ortsplan_wizard (ortsplan/
-     wizard.js, ohne Ort und Texte), ofm_photos (photos/photos.js, Schalter Objektfotos); IndexedDB OFM_DB (cache.js, getCachePolicy: Dauern je Datenart); Service Worker
+     wizard.js, ohne Ort und Texte), ofm_photos (photos/photos.js, Schalter Objektfotos), ofm_photo_gaps (photos/photo-gaps-mode.js, Schalter Fehlende Fotos); IndexedDB OFM_DB (cache.js, getCachePolicy: Dauern je Datenart); Service Worker
      public/sw.js (nur eigene Dateien). Keine Cookies im Code.
    - Standort: ui.js locateUser() (nur auf Knopfdruck, Punkt 25 s, Linie zum nächsten Hydranten, nichts gespeichert);
      photos.js startPositionWatch() (nur nach einer Ortung in derselben Sitzung, solange ein Objektfoto groß offen ist:
@@ -25,7 +25,9 @@
    - Objektfotos: photos/photos.js mit photos/vendor/reader (open-object-photos), nur wenn ofm_photos = '1', ab
      Config.photos.minZoom; Registry Config.photos.registryUrl, Verzeichnisse laut Registry (CSP https://*.github.io),
      Abrufe ohne Cookies und Referrer, nur Manifest (Verzeichnisse ohne Gebiet bzw. mit Gebiet „überall“ unabhängig
-     vom Ausschnitt), Zellindex (feste ~100-m-Zelle), Bilder erst im Dialog.
+     vom Ausschnitt), Zellindex (feste ~100-m-Zelle), Bilder erst im Dialog. Modus „Fehlende Fotos“
+     (photos/photo-gaps-mode.js, nur wenn zusätzlich ofm_photo_gaps = '1'): Zellindizes aller Zellen mit Fotos im
+     Ausschnitt plus Rand (PhotoReader.photosInBounds, höchstens MAX_BOUNDS_CELLS), gleiche Hosts, keine Bilder.
    - Teilen: map.js (Web Share API bzw. Zwischenablage).
    - Schlauchleitungsrechner (/relay/, Prototyp, nur per Link): relay/app.js, src/js/water-supply/routing.js, elevation.js;
      Routing über brouter.de (Ausweichserver router.project-osrm.org), Ortssuche/Reverse-Geocoding über photon.komoot.io,
@@ -90,6 +92,7 @@
           <li>im localStorage, welche Overpass-Server zuletzt nicht geantwortet haben (<code>ofm_ep_health_v1</code>, nur Serveradresse und Zeitpunkt), damit sie nach einem Neuladen nicht zuerst gefragt werden; die Angabe wird nach 2 Minuten nicht mehr beachtet;</li>
           <li>im localStorage die zuletzt gewählten Ortsplan-Einstellungen (<code>ofm_ortsplan_wizard</code>: Papier, Maßstab, Anordnung u. a., ohne Ort und ohne Texte);</li>
           <li>im localStorage, ob Sie „Objektfotos“ eingeschaltet haben (<code>ofm_photos</code>), bis Sie es ändern oder löschen;</li>
+          <li>im localStorage, ob Sie „Fehlende Fotos zeigen“ eingeschaltet haben (<code>ofm_photo_gaps</code>), bis Sie es ändern oder löschen;</li>
           <li>in der IndexedDB (<code>OFM_DB</code>) bereits geladene Kartendaten aus OpenStreetMap für die Gegenden, die Sie angesehen haben, damit die Karte schneller lädt und öffentliche Server geschont werden. Wie lange sie verwendet werden, legt die Einstellung „Lokaler Cache“ fest (Aus, 1 Stunde bis 30 Tage). Ohne eigene Einstellung sind es je nach Datenart 2 bis 30 Tage, als Ersatz bei fehlender Verbindung länger (Gemeindegrenzen bis 120 Tage). Beim Speichern räumt die Webseite regelmäßig abgelaufene Einträge auf und begrenzt den Bestand auf die 500 jüngsten gültigen Einträge. Sie können den Bestand über die Browser-Einstellungen löschen. Mit „Aus“ wird nichts mehr gelesen oder geschrieben;</li>
           <li>über den Service Worker im Browser-Cache die Startseite und die Programmdateien dieser Webseite (Skripte, Stile, Schriften), damit sie schneller startet. Kartenbilder und Daten anderer Dienste legt er nicht ab.</li>
         </ul>
@@ -153,7 +156,8 @@
           (GitHub, Inc., USA). Ab Zoom 15 lädt Ihr Browser die Liste der Verzeichnisse (frnkmrz.github.io) und von den
           Verzeichnissen, deren Gebiet den Ausschnitt berührt oder die kein Gebiet angeben, eine Übersicht. Öffnen Sie die Details eines Objekts,
           für das die Übersicht Fotos meldet, lädt er die Fotoliste der festen Kachel (etwa 100 × 100 m) um das Objekt,
-          Bilder erst, wenn Sie „Fotos in der Nähe“ wählen. Die Abrufe gehen ohne Cookies und ohne Referrer; GitHub
+          Bilder erst, wenn Sie „Fotos in der Nähe“ wählen. Schalten Sie zusätzlich „Fehlende Fotos zeigen“ ein, lädt er
+          die Fotolisten aller Kacheln mit Fotos im Ausschnitt (ohne Bilder), um Objekte ohne Foto zu markieren. Die Abrufe gehen ohne Cookies und ohne Referrer; GitHub
           erhält Ihre IP-Adresse, Browserangaben und welche Dateien abgerufen werden, damit grob das Gebiet. Für die
           Fotos verantwortlich ist die jeweils genannte Feuerwehr, ihr Kontakt steht im Foto-Dialog („Problem melden“).
           Rechtsgrundlage ist Art. 6 Abs. 1 lit. a DSGVO (Ihre Einwilligung durch Einschalten, jederzeit durch Ausschalten
@@ -264,6 +268,7 @@
           <li>in localStorage which Overpass servers recently did not respond (<code>ofm_ep_health_v1</code>, only server address and time), so that they are not asked first after a reload; the entry is ignored after 2 minutes;</li>
           <li>in localStorage the town plan settings you chose last (<code>ofm_ortsplan_wizard</code>: paper, scale, layout etc., without place and without texts);</li>
           <li>in localStorage whether you switched on "Object photos" (<code>ofm_photos</code>), until you change or delete it;</li>
+          <li>in localStorage whether you switched on "Show missing photos" (<code>ofm_photo_gaps</code>), until you change or delete it;</li>
           <li>in IndexedDB (<code>OFM_DB</code>) map data from OpenStreetMap already loaded for the areas you viewed, so the map loads faster and public servers are spared. How long it is used depends on the "Local cache" setting (off, 1 hour to 30 days). Without your own setting it is 2 to 30 days depending on the kind of data, and longer as a fallback without a connection (municipal boundaries up to 120 days). When saving data, the website periodically removes expired entries and keeps up to the 500 newest valid entries. You can clear them in your browser settings. With "off" nothing is read or written any more;</li>
           <li>via the service worker, the start page and the program files of this website (scripts, styles, fonts) in the browser cache, so it starts faster. It does not store map images or data from other services.</li>
         </ul>
@@ -324,7 +329,8 @@
           (GitHub, Inc., USA). From zoom 15 your browser loads the list of directories (frnkmrz.github.io) and an overview
           from the directories whose area touches the map view or that state no area. When you open the details of an object for which the
           overview reports photos, it loads the photo list of the fixed tile (about 100 × 100 m) around the object, images
-          only when you choose "Photos nearby". Requests are sent without cookies and without referrer; GitHub receives
+          only when you choose "Photos nearby". If you also switch on "Show missing photos", it loads the photo lists of all
+          tiles with photos in the map view (without images) to mark objects without a photo. Requests are sent without cookies and without referrer; GitHub receives
           your IP address, browser details and which files are requested, and thus the rough area. The fire brigade named
           with each photo is responsible for it; its contact is shown in the photo dialog ("Report a problem"). Legal
           basis: Art. 6(1)(a) GDPR (your consent by switching it on, which you can withdraw at any time by switching it off).
@@ -390,7 +396,7 @@
           is the Bavarian Data Protection Authority (BayLDA), Promenade 18, 91522 Ansbach, Germany.
         </p>
       </section>
-      <p class="legal-meta">Stand / As of: 07.12.2026</p>
+      <p class="legal-meta">Stand / As of: 08.12.2026</p>
     </main>
   </body>
 </html>

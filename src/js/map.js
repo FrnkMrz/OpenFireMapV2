@@ -1562,6 +1562,8 @@ export function renderMarkers(elements, zoom, { isPartial = false } = {}) {
             }
         }
     }
+    // Modus „Fehlende Fotos“ (photo-gaps-mode.js) setzt die Zustände an neu gezeichneten Markern
+    if (typeof window !== 'undefined') window.dispatchEvent?.(new CustomEvent('ofm:markersrendered'));
 }
 
 export function renderBoundaries(elements, zoom) {

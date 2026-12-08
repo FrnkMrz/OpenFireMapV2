@@ -188,6 +188,59 @@
     box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
 }
 
+/* Modus „Fehlende Fotos“ (photo-gaps-mode.js)
+   - fehlt: violetter Ring mit weißem Innenrand (≥ 3:1 auf hellem und dunklem Untergrund, WCAG 1.4.11)
+   - vorhanden: blass, Symbole zusätzlich mit Haken (Form, nicht nur Deckkraft, WCAG 1.4.1)
+   Spezifität 0,2,0, damit die Ringe die Schatten von .hydrant-dot usw. ersetzen. */
+.leaflet-marker-icon.ofm-gap-missing {
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 5px #7c3aed;
+}
+
+.leaflet-marker-icon.ofm-gap-present:not(.icon-container) {
+    opacity: 0.35;
+}
+
+.icon-container.ofm-gap-present > svg {
+    opacity: 0.35;
+}
+
+.icon-container.ofm-gap-present::after {
+    content: '✓';
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #15803d;
+    border: 1.5px solid #fff;
+    color: #fff;
+    font: 700 9px/11px system-ui, sans-serif;
+    text-align: center;
+}
+
+/* Beispiel-Ring in der Zählerzeile */
+.ofm-gap-legend {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin: 0 3px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px #7c3aed;
+}
+
+@media (max-width: 768px) {
+    /* Phone: Dock ist display: contents; Zähler über dem Hydranten-Ladestatus (bottom: 92px) */
+    #photo-gap-counter {
+        position: absolute;
+        bottom: 150px;
+        right: 16px;
+        z-index: 1000;
+    }
+}
+
 /* TOOLTIPS & LABELS
    ========================================================================== */
 

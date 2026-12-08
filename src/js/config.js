@@ -146,6 +146,8 @@ export const Config = {
    * - refreshMs: Verzeichnisstand höchstens so lange behalten (neu veröffentlichte Fotos ändern Dateinamen)
    * - positionColor: Farbe von Aufnahmeort-Pfeil und Linie im Foto-Dialog
    * - helpPath: Hilfeseite hinter dem BETA-Zeichen am Schalter (Deutsch, sonst Englisch)
+   * - gapsStorageKey: Nutzereinstellung „Fehlende Fotos zeigen“ (Standard aus, nur wirksam mit „Objektfotos“)
+   * - gapsDebounceMs: so lange nach dem letzten Verschieben bzw. Zeichnen warten, bevor der Modus neu prüft
    */
   photos: {
     enabled: true,
@@ -159,6 +161,8 @@ export const Config = {
     positionColor: '#2563eb', // Aufnahmeort und Linie zum Objekt auf der Karte
     panPaddingPx: 40, // Abstand des Aufnahmeorts zum Kartenrand bzw. zum Dialog, wenn die Karte nachrückt
     helpPath: { de: '/help/object-photos/', en: '/help/en/object-photos/' },
+    gapsStorageKey: 'ofm_photo_gaps',
+    gapsDebounceMs: 300,
     // Foto-Link (?photo=…): so lange höchstens auf die Marker warten, damit der Dialog am Objekt hängt (20 × 500 ms)
     linkMarkerWaitSteps: 20,
     linkMarkerWaitMs: 500,

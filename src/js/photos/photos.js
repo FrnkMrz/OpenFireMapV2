@@ -66,6 +66,11 @@ function getReader() {
     return reader;
 }
 
+/** Leser für andere Module (Modus „Fehlende Fotos“): derselbe Zwischenspeicher wie Tooltip und Dialog. */
+export function getPhotoReader() {
+    return getReader();
+}
+
 /** Verzeichnisstand verwerfen (z. B. Bild nicht mehr vorhanden: neu veröffentlicht) und für den Ausschnitt neu laden. */
 function dropReader() {
     // Fehlen mehrere Bilder auf einmal, nur einmal neu laden (ein frischer Stand ist höchstens ein paar Sekunden alt)
@@ -584,10 +589,16 @@ function syncToggle() {
     btn.classList.toggle('active', on);
 }
 
+/** Andere Teile (Modus „Fehlende Fotos“) hören auf das Ein- und Ausschalten. */
+function notifyPhotosChange() {
+    window.dispatchEvent(new CustomEvent('ofm:photoschange', { detail: { on: isPhotosOn() } }));
+}
+
 function setPhotosOn(on) {
     sessionOn = false;
     writeLocalPreference(Config.photos.storageKey, on ? '1' : '0');
     syncToggle();
+    notifyPhotosChange();
     if (on) {
         showNotification(fill(t('photos_enabled_notice'), { z: Config.photos.minZoom }), 6000, 'info');
         loadPhotosForView();
@@ -620,6 +631,7 @@ export function initPhotos() {
         window.history.replaceState(null, '', window.location.pathname + window.location.hash);
         sessionOn = true;
         syncToggle();
+        notifyPhotosChange();
         openLinkedPhoto(link);
     } else {
         loadPhotosForView();
