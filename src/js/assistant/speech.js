@@ -294,9 +294,15 @@ export function createWorkerSpeechProvider({
       e.code = 'invalid_response';
       throw e;
     }
+    const toolCalls = Array.isArray(data.toolCalls)
+      ? data.toolCalls.filter((c) => c && typeof c.name === 'string')
+      : data.toolCall && typeof data.toolCall.name === 'string'
+        ? [data.toolCall]
+        : [];
     return {
       transcript: typeof data.transcript === 'string' ? data.transcript : '',
-      toolCall: data.toolCall && typeof data.toolCall.name === 'string' ? data.toolCall : null,
+      toolCall: toolCalls[0] || null,
+      toolCalls,
       refusal: typeof data.refusal === 'string' ? data.refusal : null,
       provider: typeof data.provider === 'string' ? data.provider : selectedProvider
     };
@@ -305,7 +311,7 @@ export function createWorkerSpeechProvider({
   /**
    * Sendet eine kurze Sprachaufnahme (kein GPS!) an POST /v1/voice.
    */
-  async function sendVoice({ blob, lang = 'de', zoom = null, activeLayer = null, signal } = {}) {
+  async function sendVoice({ blob, lang = 'de', zoom = null, activeLayer = null, history = [], signal } = {}) {
     if (!blob || blob.size === 0) {
       throw new Error('Leere Sprachaufnahme kann nicht gesendet werden.');
     }
@@ -320,6 +326,7 @@ export function createWorkerSpeechProvider({
     form.append('provider', selectedProvider);
     if (Number.isFinite(zoom)) form.append('zoom', String(Math.round(zoom)));
     if (typeof activeLayer === 'string' && activeLayer) form.append('layer', activeLayer);
+    if (Array.isArray(history) && history.length) form.append('history', JSON.stringify(history.slice(-2)));
 
     const res = await fetchImpl(`${baseUrl}/v1/voice`, {
       method: 'POST',
@@ -332,7 +339,7 @@ export function createWorkerSpeechProvider({
   /**
    * Sendet einen kurzen Textbefehl (z. B. korrigiertes Transkript, kein GPS!) an POST /v1/command.
    */
-  async function sendText({ text, lang = 'de', zoom = null, activeLayer = null, signal } = {}) {
+  async function sendText({ text, lang = 'de', zoom = null, activeLayer = null, history = [], signal } = {}) {
     const clean = typeof text === 'string' ? text.trim() : '';
     if (!clean) {
       throw new Error('Leerer Befehl kann nicht gesendet werden.');
@@ -345,7 +352,8 @@ export function createWorkerSpeechProvider({
         lang: String(lang || 'de'),
         provider: selectedProvider,
         zoom: Number.isFinite(zoom) ? Math.round(zoom) : undefined,
-        layer: typeof activeLayer === 'string' && activeLayer ? activeLayer : undefined
+        layer: typeof activeLayer === 'string' && activeLayer ? activeLayer : undefined,
+        history: Array.isArray(history) && history.length ? history.slice(-2) : undefined
       }),
       signal
     });

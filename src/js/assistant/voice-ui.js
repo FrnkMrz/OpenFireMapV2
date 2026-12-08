@@ -17,7 +17,8 @@
 import { State } from '../state.js';
 import { Config } from '../config.js';
 import { getPhotoGapStates, isPhotoGapsOn } from '../photos/photo-gaps-mode.js';
-import { ASSISTANT_DISCLAIMER_DE, dispatchToolCall } from './registry.js';
+import { ASSISTANT_DISCLAIMER_DE, dispatchToolSequence } from './registry.js';
+import { findObjects } from './find-objects.js';
 import { createVoiceRecorder, createWorkerSpeechProvider, VALID_VOICE_PROVIDERS } from './speech.js';
 
 const CONSENT_STORAGE_KEY = 'ofm_voice_consent_v1';
@@ -160,10 +161,58 @@ async function applyMapAction(mapAction, ctx = {}) {
   }
 }
 
+function waitForMarkersRendered(timeoutMs = 1500) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener('ofm:markersrendered', finish);
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(finish, timeoutMs);
+    window.addEventListener('ofm:markersrendered', finish, { once: true });
+  });
+}
+
+async function resolvePointSpec(spec, ctx) {
+  if (!spec || typeof spec !== 'object') return null;
+  if (spec.type === 'user_location') {
+    const pos = ctx.userLocation || ctx.mapCenter;
+    return pos ? { lat: pos.lat, lon: pos.lon, label: spec.label || 'Standort' } : null;
+  }
+  if (spec.type === 'coordinates' && Number.isFinite(spec.lat) && Number.isFinite(spec.lon)) {
+    return { lat: spec.lat, lon: spec.lon, label: spec.label || `${spec.lat.toFixed(5)}, ${spec.lon.toFixed(5)}` };
+  }
+  if (spec.type === 'query' && spec.query) {
+    const hit = await geocodeViaNominatim(spec.query, ctx);
+    return hit ? { lat: hit.lat, lon: hit.lon, label: spec.label || hit.label } : null;
+  }
+  if (spec.type === 'nearest_water_source') {
+    const found = findObjects({
+      elements: ctx.elements,
+      types: ['water_source'],
+      anchor: ctx.userLocation || ctx.mapCenter,
+      limit: 1
+    });
+    const first = found.matches[0];
+    return first ? { lat: first.lat, lon: first.lon, label: first.label } : null;
+  }
+  return null;
+}
+
 async function executeChipAction(chip) {
   if (!chip?.action) return;
   if (chip.action === 'focus_object' && State.map && chip.payload) {
     State.map.setView([chip.payload.lat, chip.payload.lon], Math.max(State.map.getZoom(), 18));
+  } else if (chip.action === 'start_relay' && chip.payload && Number.isFinite(chip.payload.lat)) {
+    const relayMod = await import('../water-supply/map-relay.js');
+    relayMod.openRelayFromWaterSource({
+      lat: chip.payload.lat,
+      lon: chip.payload.lon,
+      label: chip.payload.label
+    });
   } else if (chip.action === 'copy_text' && chip.payload?.text && navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(chip.payload.text);
   } else if (chip.action === 'open_url' && chip.payload?.url) {
@@ -228,6 +277,8 @@ export function initVoiceAssistant(options = {}) {
 
   let isRecording = false;
   let isBusy = false;
+  // Kurzzeit-Gedächtnis für Folgefragen (max. 2 eigene Befehle + Tool-Namen, niemals GPS!)
+  const recentHistory = [];
 
   const recorder =
     options.recorder ||
@@ -434,8 +485,54 @@ export function initVoiceAssistant(options = {}) {
     }
   }
 
+  function buildExecutionContext() {
+    const base = getCurrentMapContext();
+    return {
+      ...base,
+      async planWaterSupply(args) {
+        const from = await resolvePointSpec(args.from, base);
+        const to = await resolvePointSpec(args.to, base);
+        if (!from || !to) {
+          throw new Error('Start- oder Zielpunkt für die Schlauchleitung konnte nicht aufgelöst werden.');
+        }
+        const ws = await import('../water-supply/index.js');
+        return ws.planWaterSupply({
+          from,
+          to,
+          flowLpm: args.flowLpm,
+          lines: args.lines,
+          routeMode: args.routeMode,
+          pumpOutBar: args.pumpOutBar
+        });
+      },
+      async compareWaterSources(args) {
+        const target = await resolvePointSpec(args.target, base);
+        if (!target) {
+          throw new Error('Zielpunkt für den Wasserstellen-Vergleich konnte nicht aufgelöst werden.');
+        }
+        const ws = await import('../water-supply/index.js');
+        return ws.compareWaterSources({
+          target,
+          elements: base.elements,
+          maxCandidates: args.maxCandidates,
+          maxRadiusM: args.maxRadiusM,
+          flowLpm: args.flowLpm,
+          lines: args.lines,
+          routeMode: args.routeMode,
+          pumpOutBar: args.pumpOutBar
+        });
+      }
+    };
+  }
+
   async function handleWorkerPayload(payload) {
-    if (payload.refusal && !payload.toolCall) {
+    const calls = Array.isArray(payload.toolCalls) && payload.toolCalls.length
+      ? payload.toolCalls
+      : payload.toolCall
+        ? [payload.toolCall]
+        : [];
+
+    if (payload.refusal && !calls.length) {
       renderResultCard({
         transcript: payload.transcript,
         providerName: payload.provider,
@@ -445,15 +542,36 @@ export function initVoiceAssistant(options = {}) {
       return;
     }
 
-    if (!payload.toolCall) {
+    if (!calls.length) {
       renderStatusMessage('Kein passender Befehl erkannt. Bitte kurz wiederholen.', true);
       return;
     }
 
-    const ctx = getCurrentMapContext();
-    const dispatched = await dispatchToolCall(payload.toolCall, ctx);
-    if (dispatched.mapAction) {
-      await applyMapAction(dispatched.mapAction, ctx);
+    const totalSteps = calls.length;
+    let stepIndex = 0;
+
+    const dispatched = await dispatchToolSequence(calls, {
+      getContext: buildExecutionContext,
+      async onStepResult(step) {
+        stepIndex += 1;
+        if (!step.mapAction) return;
+        const ctx = getCurrentMapContext();
+        await applyMapAction(step.mapAction, ctx);
+        // Falls danach noch ein weiteres Tool folgt (z. B. erst Ortssprung, dann Hydrantensuche),
+        // kurz auf frisch geladene Marker warten
+        const movedMap =
+          step.mapAction.type === 'batch' &&
+          Array.isArray(step.mapAction.actions) &&
+          step.mapAction.actions.some((a) => a.type === 'goto_query' || a.type === 'set_photo_gaps_mode');
+        if (movedMap && stepIndex < totalSteps) {
+          await waitForMarkersRendered(1500);
+        }
+      }
+    });
+
+    if (payload.transcript || dispatched.tools.length) {
+      recentHistory.push({ text: payload.transcript || '', tools: dispatched.tools });
+      while (recentHistory.length > 2) recentHistory.shift();
     }
 
     renderResultCard({
@@ -475,7 +593,8 @@ export function initVoiceAssistant(options = {}) {
         text,
         lang: 'de',
         zoom: ctx.zoom,
-        activeLayer: ctx.activeLayer
+        activeLayer: ctx.activeLayer,
+        history: recentHistory
       });
       await handleWorkerPayload(payload);
     } catch (err) {
@@ -524,7 +643,8 @@ export function initVoiceAssistant(options = {}) {
         blob: rec.blob,
         lang: 'de',
         zoom: ctx.zoom,
-        activeLayer: ctx.activeLayer
+        activeLayer: ctx.activeLayer,
+        history: recentHistory
       });
       await handleWorkerPayload(payload);
     } catch (err) {

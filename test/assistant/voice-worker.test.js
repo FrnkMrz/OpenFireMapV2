@@ -131,6 +131,32 @@ describe('tools/voice-worker', () => {
     expect(matchInstantVoiceCommand('Welche BOS-Funkgruppe nehmen wir?')).toBeNull();
   });
 
+  it('unterstützt mehrere kombinierte Tool-Calls (toolCalls[]) und Kurzzeit-Verlauf (history)', async () => {
+    const aiRun = vi.fn().mockResolvedValueOnce({
+      tool_calls: [
+        { name: 'map_control', arguments: { gotoQuery: 'Weißenbach', layer: 'satellite' } },
+        { name: 'find_objects', arguments: { types: ['fire_hydrant'], minDiameterMm: 100, anchor: 'current_bbox' } }
+      ]
+    });
+
+    const req = new Request('http://localhost:8787/v1/command', {
+      method: 'POST',
+      headers: { Origin: 'http://localhost:5173', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: 'Springe nach Weißenbach, mach Satellit an und zeig alle Hydranten ab DN 100',
+        provider: 'cloudflare',
+        history: [{ text: 'Zeig mir alle Hydranten', tools: ['find_objects'] }]
+      })
+    });
+
+    const res = await handleWorkerRequest(req, { AI: { run: aiRun } });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.toolCalls).toHaveLength(2);
+    expect(body.toolCalls.map((c) => c.name)).toEqual(['map_control', 'find_objects']);
+    expect(aiRun.mock.calls[0][1].messages[1].content).toContain('Vorherige Befehle');
+  });
+
   it('filtert halluzinierte / unbekannte Tool-Namen heraus', async () => {
     const aiRun = vi.fn().mockResolvedValueOnce({
       tool_calls: [{ name: 'exec_shell', arguments: { cmd: 'rm -rf /' } }],

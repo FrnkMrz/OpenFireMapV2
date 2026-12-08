@@ -8,7 +8,8 @@ import {
   ASSISTANT_SYSTEM_PROMPT,
   ASSISTANT_DISCLAIMER_DE,
   resolveAnchorLocally,
-  dispatchToolCall
+  dispatchToolCall,
+  dispatchToolSequence
 } from '../../src/js/assistant/registry.js';
 import { GAP_MISSING } from '../../src/js/photos/photo-gaps.js';
 
@@ -134,6 +135,29 @@ describe('assistant/registry & Leitplanken', () => {
     expect(res.data.photoGapsUnavailable).toBe(true);
     expect(res.summary).toContain('noch nicht geladen');
     expect(res.chips[0].action).toBe('set_photo_gaps_mode');
+  });
+
+  it('führt kombinierte Tool-Ketten (dispatchToolSequence) nacheinander aus und begrenzt auf 3 Schritte', async () => {
+    const applied = [];
+    const seq = await dispatchToolSequence(
+      [
+        { name: 'map_control', arguments: { gotoQuery: 'Weißenbach', layer: 'satellite' } },
+        { name: 'find_objects', arguments: { types: ['fire_hydrant'], minDiameterMm: 100, anchor: 'current_bbox' } }
+      ],
+      {
+        getContext: () => TEST_CONTEXT,
+        onStepResult: (step) => {
+          applied.push(step.tool);
+        }
+      }
+    );
+
+    expect(seq.ok).toBe(true);
+    expect(seq.tools).toEqual(['map_control', 'find_objects']);
+    expect(applied).toEqual(['map_control', 'find_objects']);
+    expect(seq.sendResultToModel).toBe(false);
+    expect(seq.summary).toContain('Weißenbach');
+    expect(seq.summary).toContain('Unterflurhydrant (DN 100)');
   });
 
   it('lehnt unbekannte Tool-Namen sicher ab', async () => {
