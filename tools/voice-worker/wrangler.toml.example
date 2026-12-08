@@ -1,0 +1,24 @@
+# Beispiel-Konfiguration für den lokalen Test mit Wrangler.
+# Kopieren nach wrangler.toml (lokal) – keine Secrets oder Account-IDs committen!
+
+name = "openfiremap-voice-proxy"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# Option 2: Cloudflare Workers AI (Whisper + Tool-Calling im eigenen CF-Account)
+[ai]
+binding = "AI"
+
+[vars]
+DEFAULT_PROVIDER = "cloudflare"
+ALLOWED_ORIGINS = "https://openfiremap.org,http://localhost:5173"
+RATE_LIMIT_PER_MIN = "20"
+DAILY_LIMIT = "500"
+# Optional überschreibbar:
+# GEMINI_MODEL = "gemini-3.5-flash-lite"
+# CF_STT_MODEL = "@cf/openai/whisper-large-v3-turbo"
+# CF_LLM_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct"
+
+# Option 1 (Google Gemini Flash): Key ausschließlich als Secret setzen, nie hier eintragen!
+#   npx wrangler secret put GEMINI_API_KEY
+#   (oder lokal in tools/voice-worker/.dev.vars: GEMINI_API_KEY=...)

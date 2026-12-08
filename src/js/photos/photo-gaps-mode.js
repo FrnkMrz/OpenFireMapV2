@@ -49,6 +49,11 @@ export function isPhotoGapsOn() {
     return isPhotosOn() && readLocalPreference(Config.photos.gapsStorageKey) === '1';
 }
 
+/** Aktuelle Fotolücken-Zustände (Map<key, 'present'|'missing'|'unknown'>) für deterministische Suche/Filter. */
+export function getPhotoGapStates() {
+    return states;
+}
+
 function fill(text, vars) {
     return Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), text);
 }

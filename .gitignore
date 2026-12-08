@@ -50,3 +50,8 @@ playwright/.cache/
 /help/*/index.html
 /help/*/*/index.html
 /public/help/active-languages.json
+
+# Lokale Voice-Worker-Konfiguration & Secrets (nie committen)
+tools/voice-worker/wrangler.toml
+tools/voice-worker/.dev.vars
+tools/voice-worker/.wrangler/

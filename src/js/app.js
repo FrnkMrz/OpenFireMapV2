@@ -94,6 +94,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (State.map) {
       const exportModule = await import('./export.js');
       exportModule.initSelectionLogic();
+
+      // 5b) Voice-First-Prototyp nur bei explizitem ?voice=1 lazy laden (Standard: aus, 0 Overhead)
+      if (new URLSearchParams(window.location.search).get('voice') === '1') {
+        const voiceModule = await import('./assistant/voice-ui.js');
+        voiceModule.initVoiceAssistant();
+      }
     } else {
       const msg = 'Karte wurde nicht initialisiert (State.map ist leer).';
       console.error('[OpenFireMapV2]', msg);

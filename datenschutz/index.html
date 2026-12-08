@@ -11,7 +11,7 @@
      (src/js/ortsplan/wizard.js, blatt.js), die GitHub Pages beim Aufruf erhält.
    - Browser-Speicher: localStorage ofm_lang (i18n.js), ofm_status_lang (status/status.js, statistik/statistik.js), ofm_cache_hours (ui.js,
      cache.js), ofm_ep_health_v1 (api.js, Config.performance.endpointDemoteMs = 2 min), ofm_ortsplan_wizard (ortsplan/
-     wizard.js, ohne Ort und Texte), ofm_photos (photos/photos.js, Schalter Objektfotos), ofm_photo_gaps (photos/photo-gaps-mode.js, Schalter Fehlende Fotos); IndexedDB OFM_DB (cache.js, getCachePolicy: Dauern je Datenart); Service Worker
+     wizard.js, ohne Ort und Texte), ofm_photos (photos/photos.js, Schalter Objektfotos), ofm_photo_gaps (photos/photo-gaps-mode.js, Schalter Fehlende Fotos); sessionStorage ofm_voice_consent_v1 (assistant/voice-ui.js, Einwilligung nur bei ?voice=1); IndexedDB OFM_DB (cache.js, getCachePolicy: Dauern je Datenart); Service Worker
      public/sw.js (nur eigene Dateien). Keine Cookies im Code.
    - Standort: ui.js locateUser() (nur auf Knopfdruck, Punkt 25 s, Linie zum nächsten Hydranten, nichts gespeichert);
      photos.js startPositionWatch() (nur nach einer Ortung in derselben Sitzung, solange ein Objektfoto groß offen ist:
@@ -35,6 +35,10 @@
      Höhenkacheln über s3.amazonaws.com (Mapzen Terrarium Open Data), Kartenbibliothek von unpkg.com; DIN-A4-Export lokal im Browser.
    - Kachelserver tiles.openfiremap.org: Worker im privaten Pipeline-Repo (Statistik über Cloudflare Analytics Engine,
      Felder wie im Abschnitt beschrieben, Client-Schlüssel = gekürzter SHA-256 aus IP, UTC-Tag und geheimem Salz).
+   - Sprachbedienung (Testfunktion, standardmäßig aus, nur per ?voice=1): assistant/voice-ui.js, assistant/speech.js;
+     speichert Einwilligung je Sitzung in sessionStorage (ofm_voice_consent_v1), überträgt kurze Sprachaufnahme
+     (max. 15 s / 1 MB) oder korrigierten Text samt Sprache/Zoom/Ebene ohne GPS-Koordinaten an den konfigurierten
+     Proxy (Standard http://localhost:8787); Ortssprünge nutzen Nominatim (Config.nominatimUrl).
 -->
 <html lang="de">
   <head>
@@ -94,6 +98,7 @@
           <li>im localStorage die zuletzt gewählten Ortsplan-Einstellungen (<code>ofm_ortsplan_wizard</code>: Papier, Maßstab, Anordnung u. a., ohne Ort und ohne Texte);</li>
           <li>im localStorage, ob Sie „Objektfotos“ eingeschaltet haben (<code>ofm_photos</code>), bis Sie es ändern oder löschen;</li>
           <li>im localStorage, ob Sie „Fehlende Fotos zeigen“ eingeschaltet haben (<code>ofm_photo_gaps</code>), bis Sie es ändern oder löschen;</li>
+          <li>im sessionStorage, ob Sie der optionalen Sprachbedienung für diese Sitzung zugestimmt haben (<code>ofm_voice_consent_v1</code>, nur bei explizitem Testaufruf mit <code>?voice=1</code>; wird beim Schließen des Tabs gelöscht);</li>
           <li>in der IndexedDB (<code>OFM_DB</code>) bereits geladene Kartendaten aus OpenStreetMap für die Gegenden, die Sie angesehen haben, damit die Karte schneller lädt und öffentliche Server geschont werden. Wie lange sie verwendet werden, legt die Einstellung „Lokaler Cache“ fest (Aus, 1 Stunde bis 30 Tage). Ohne eigene Einstellung sind es je nach Datenart 2 bis 30 Tage, als Ersatz bei fehlender Verbindung länger (Gemeindegrenzen bis 120 Tage). Beim Speichern räumt die Webseite regelmäßig abgelaufene Einträge auf und begrenzt den Bestand auf die 500 jüngsten gültigen Einträge. Sie können den Bestand über die Browser-Einstellungen löschen. Mit „Aus“ wird nichts mehr gelesen oder geschrieben;</li>
           <li>über den Service Worker im Browser-Cache die Startseite und die Programmdateien dieser Webseite (Skripte, Stile, Schriften), damit sie schneller startet. Kartenbilder und Daten anderer Dienste legt er nicht ab.</li>
         </ul>
@@ -193,6 +198,19 @@
           Terrarium-Höhenkacheln sowie <strong>unpkg</strong> (unpkg.com) zum Laden der Kartenbibliothek (MapLibre GL, PMTiles).
           Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der gewünschten Planungsfunktion).
         </p>
+        <p>
+          <strong>Sprachbedienung (Testfunktion, standardmäßig aus, nur bei <code>?voice=1</code>):</strong> Ohne diesen
+          URL-Parameter wird kein Sprachmodul geladen und kein Mikrofon angesprochen. Erst nach explizitem Aufruf mit
+          <code>?voice=1</code>, aktivem Klick auf den Mikrofon-Knopf und einmaliger Einwilligung in der laufenden Sitzung
+          (<code>ofm_voice_consent_v1</code>) überträgt Ihr Browser eine kurze Sprachaufnahme (höchstens 15 Sekunden bzw.
+          1 MB) oder einen korrigierten Kurzbefehl zusammen mit Sprache, Zoomstufe und aktiver Ebene – jedoch ohne
+          GPS-Koordinaten – an den konfigurierten Test-Proxy (Standard: lokaler Entwicklungsserver
+          <code>http://localhost:8787</code>). Der Proxy protokolliert weder Audio noch Eingabetext und leitet die Anfrage
+          je nach gewähltem Test-Anbieter (Cloudflare Workers AI oder Google Gemini) zur Spracherkennung und
+          Werkzeugauswahl weiter; die eigentliche Kartensuche und Anzeige laufen anschließend lokal im Browser.
+          Ortssprünge nutzen dabei Nominatim (siehe Abschnitt 6). Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1
+          lit. a DSGVO).
+        </p>
 
         <h2>8. Kachelserver für Einbindungen (tiles.openfiremap.org)</h2>
         <p>
@@ -270,6 +288,7 @@
           <li>in localStorage the town plan settings you chose last (<code>ofm_ortsplan_wizard</code>: paper, scale, layout etc., without place and without texts);</li>
           <li>in localStorage whether you switched on "Object photos" (<code>ofm_photos</code>), until you change or delete it;</li>
           <li>in localStorage whether you switched on "Show missing photos" (<code>ofm_photo_gaps</code>), until you change or delete it;</li>
+          <li>in sessionStorage whether you consented to the optional voice control for the current session (<code>ofm_voice_consent_v1</code>, only when explicitly opened with <code>?voice=1</code>; cleared when the tab closes);</li>
           <li>in IndexedDB (<code>OFM_DB</code>) map data from OpenStreetMap already loaded for the areas you viewed, so the map loads faster and public servers are spared. How long it is used depends on the "Local cache" setting (off, 1 hour to 30 days). Without your own setting it is 2 to 30 days depending on the kind of data, and longer as a fallback without a connection (municipal boundaries up to 120 days). When saving data, the website periodically removes expired entries and keeps up to the 500 newest valid entries. You can clear them in your browser settings. With "off" nothing is read or written any more;</li>
           <li>via the service worker, the start page and the program files of this website (scripts, styles, fonts) in the browser cache, so it starts faster. It does not store map images or data from other services.</li>
         </ul>
@@ -364,6 +383,17 @@
           <strong>Amazon S3</strong> (s3.amazonaws.com, Amazon Web Services, Inc., USA) for open Terrarium elevation tiles,
           and <strong>unpkg</strong> (unpkg.com) to load the map library (MapLibre GL, PMTiles).
           Legal basis: Art. 6(1)(f) GDPR (legitimate interest in providing the requested planning feature).
+        </p>
+        <p>
+          <strong>Voice control (opt-in test feature, off by default, only with <code>?voice=1</code>):</strong> Without
+          this URL parameter, no voice module is loaded and the microphone is never accessed. Only after explicitly opening
+          the map with <code>?voice=1</code>, clicking the microphone button and giving one-time session consent
+          (<code>ofm_voice_consent_v1</code>) does your browser transmit a short audio recording (at most 15 seconds / 1 MB)
+          or an edited short text command together with language, zoom level and active layer — without GPS coordinates —
+          to the configured test proxy (default: local dev server <code>http://localhost:8787</code>). The proxy does not
+          log audio or prompts and forwards the request to the selected test provider (Cloudflare Workers AI or Google
+          Gemini) for transcription and tool selection; map filtering and rendering then run locally in your browser.
+          Place jumps use Nominatim (see section 6). Legal basis: your consent (Art. 6(1)(a) GDPR).
         </p>
 
         <h2>8. Tile server for embedding (tiles.openfiremap.org)</h2>
