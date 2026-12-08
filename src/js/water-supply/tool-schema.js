@@ -119,3 +119,97 @@ export function formatPlanSummary(plan) {
 
   return lines.join('\n');
 }
+
+/** JSON-Schema-Tool-Definition für den deterministischen Vergleich mehrerer Wasserentnahmestellen. */
+export const COMPARE_WATER_SOURCES_TOOL_SCHEMA = Object.freeze({
+  name: 'compare_water_sources',
+  description:
+    'Vergleicht die nächsten 3–5 Wasserentnahmestellen (Hydranten, Saugstellen, Löschwasserteiche, Zisternen) rund um ein Ziel anhand echter Wege-Routen, Höhenprofile und FwDV-Hydraulik. Stellt rechnerische Pumpenanzahl, Schlauchlänge, Höhenmeter und bekannte OSM-Attribute nebeneinander, ohne eine taktische Empfehlung auszusprechen.',
+  parameters: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['target'],
+    properties: {
+      target: {
+        type: 'object',
+        description: 'Zielpunkt (Übungsobjekt / Einsatzplanung). Nutze `user_location`, wenn der Nutzer „hier“ sagt.',
+        required: ['type'],
+        properties: {
+          type: { type: 'string', enum: ['user_location', 'query', 'coordinates'] },
+          query: { type: 'string', description: 'Orts-/Adressangabe bei type="query"' },
+          lat: { type: 'number', description: 'Nur bei type="coordinates"' },
+          lon: { type: 'number', description: 'Nur bei type="coordinates"' },
+          label: { type: 'string' }
+        }
+      },
+      maxCandidates: {
+        type: 'integer',
+        description: 'Anzahl der nächsten Wasserstellen im Vergleich (Standard: 5, maximal: 8).',
+        minimum: 1,
+        maximum: 8
+      },
+      maxRadiusM: {
+        type: 'number',
+        description: 'Suchradius um das Ziel in Metern (Standard: 2500).',
+        minimum: 100,
+        maximum: 10000
+      },
+      flowLpm: {
+        type: 'number',
+        description: 'Gewünschter Gesamtförderstrom in l/min (Standard: 800).',
+        minimum: 100,
+        maximum: 3200
+      },
+      lines: {
+        type: 'integer',
+        description: 'Anzahl paralleler B-Leitungen: 1 = Einfach-B (Standard), 2 = Doppel-B.',
+        minimum: 1,
+        maximum: 4
+      },
+      routeMode: {
+        type: 'string',
+        enum: ['tracks', 'sw', 'direct'],
+        description: '"tracks" = Feld- & Waldwege (Standard), "sw" = Schlauchwagen, "direct" = Luftlinie.'
+      },
+      pumpOutBar: {
+        type: 'number',
+        description: 'Pumpenausgangsdruck in bar (Standard: 8.0).',
+        minimum: 4,
+        maximum: 15
+      }
+    }
+  }
+});
+
+/**
+ * Formatiert das Ergebnis von `compareWaterSources()` deterministisch als kompakten deutschen Text
+ * (direkt nutzbar im Fast-Path ohne zweiten LLM-Aufruf).
+ *
+ * @param {Awaited<ReturnType<import('./compare.js').compareWaterSources>>} comparison
+ * @returns {string}
+ */
+export function formatComparisonSummary(comparison) {
+  const { target, assumptions, results } = comparison;
+  if (!results.length) {
+    return `Keine Wasserentnahmestellen im Umkreis von ${assumptions.maxRadiusM} m um ${target.label} gefunden.`;
+  }
+  const lineLabel = assumptions.lines === 1 ? 'Einfach-B' : assumptions.lines === 2 ? 'Doppel-B' : `${assumptions.lines}× B`;
+  const lines = [
+    `Wasserstellen-Vergleich für ${target.label} (${lineLabel}, ${assumptions.flowLpm} l/min, ${assumptions.pumpOutBar} bar):`
+  ];
+  for (let i = 0; i < results.length; i++) {
+    const { source, airDistanceM, plan, error } = results[i];
+    const dn = source.diameterMm != null ? `DN ${source.diameterMm}` : 'DN unbekannt';
+    if (!plan) {
+      lines.push(`${i + 1}. ${source.label} [${dn}, Luftlinie ${airDistanceM} m] – Berechnung fehlgeschlagen (${error})`);
+      continue;
+    }
+    const s = plan.stats;
+    const sign = s.netElevationChangeM > 0 ? '+' : '';
+    lines.push(
+      `${i + 1}. ${source.label} [${dn}]: ${s.pumpCount} Pumpe(n), ${s.totalDistanceM} m (${s.hosesWithReserve} B inkl. Res.), ${sign}${s.netElevationChangeM} Hm (↑ ${s.totalAscentM} m)`
+    );
+  }
+  lines.push(`Hinweis: ${comparison.disclaimer}`);
+  return lines.join('\n');
+}

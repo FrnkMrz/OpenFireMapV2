@@ -3,14 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const { planWaterSupplyMock, reverseGeocodePlaceMock, geocodePlaceMock } = vi.hoisted(() => ({
+const { planWaterSupplyMock, compareWaterSourcesMock, reverseGeocodePlaceMock, geocodePlaceMock } = vi.hoisted(() => ({
   planWaterSupplyMock: vi.fn(),
+  compareWaterSourcesMock: vi.fn(),
   reverseGeocodePlaceMock: vi.fn(),
   geocodePlaceMock: vi.fn()
 }));
 
 vi.mock('../../src/js/water-supply/index.js', () => ({
   planWaterSupply: planWaterSupplyMock,
+  compareWaterSources: compareWaterSourcesMock,
   reverseGeocodePlace: reverseGeocodePlaceMock,
   geocodePlace: geocodePlaceMock
 }));
@@ -136,8 +138,10 @@ describe('water-supply/map-relay.js', () => {
     State.lang = 'de';
 
     planWaterSupplyMock.mockReset();
+    compareWaterSourcesMock.mockReset();
     reverseGeocodePlaceMock.mockReset();
     geocodePlaceMock.mockReset();
+    State.cachedPoiElements = [];
   });
 
   afterEach(() => {
@@ -320,6 +324,84 @@ describe('water-supply/map-relay.js', () => {
     expect(panel.querySelector('.ofm-relay-results').hidden).toBe(true);
     const [layerGroup] = globalThis.L.layerGroup.mock.results.map((r) => r.value);
     expect(layerGroup._items).toHaveLength(2);
+  });
+
+  it('vergleicht nahe Wasserstellen per Button und übernimmt gewählten Kandidaten direkt auf die Karte', async () => {
+    const planB = {
+      from: { lat: 49.546, lon: 11.37, label: 'Saugstelle Weiher' },
+      to: { lat: 49.548, lon: 11.372, label: 'Kersbach' },
+      direction: { compassDe: 'Nordost' },
+      route: {
+        mode: 'tracks',
+        source: 'BRouter',
+        points: [
+          { lat: 49.546, lon: 11.37 },
+          { lat: 49.548, lon: 11.372 }
+        ]
+      },
+      elevation: { source: 'Terrarium' },
+      profile: [
+        { lat: 49.546, lon: 11.37, distanceM: 0, elevationM: 380 },
+        { lat: 49.548, lon: 11.372, distanceM: 300, elevationM: 385 }
+      ],
+      stats: {
+        totalDistanceM: 300,
+        netElevationChangeM: 5,
+        totalAscentM: 5,
+        minElevationM: 380,
+        maxElevationM: 385,
+        endElevationM: 385,
+        hosesExact: 15,
+        hosesWithReserve: 17,
+        pumpCount: 1,
+        boosterCount: 0,
+        endPressureBar: 6.8
+      },
+      pumps: [
+        { index: 1, label: 'P1', role: 'source', distanceM: 0, elevationM: 380, outletBar: 8, lat: 49.546, lon: 11.37 }
+      ],
+      alternativeDoubleB: null,
+      warnings: [],
+      disclaimer: 'Richtwert nach FwDV.'
+    };
+
+    compareWaterSourcesMock.mockResolvedValue({
+      target: { lat: 49.548, lon: 11.372, label: 'Kersbach' },
+      candidatesCount: 1,
+      evaluatedCount: 1,
+      results: [
+        {
+          source: { id: 'node/99', lat: 49.546, lon: 11.37, diameterMm: null, label: 'Saugstelle Weiher' },
+          airDistanceM: 260,
+          plan: planB,
+          error: null
+        }
+      ],
+      disclaimer: 'Vergleich ohne taktische Empfehlung.'
+    });
+
+    State.cachedPoiElements = [
+      { type: 'node', id: 99, lat: 49.546, lon: 11.37, tags: { emergency: 'suction_point', name: 'Weiher' } }
+    ];
+
+    openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: 'Hydrant A' });
+    const panel = document.getElementById('ofm-relay-panel');
+    panel.querySelector('#ofm-relay-to').value = '49.548, 11.372';
+    panel.querySelector('#ofm-relay-compare-btn').click();
+
+    await vi.waitFor(() => {
+      expect(panel.querySelector('.ofm-relay-compare').hidden).toBe(false);
+    });
+
+    expect(compareWaterSourcesMock).toHaveBeenCalledTimes(1);
+    expect(panel.textContent).toContain('Saugstelle Weiher');
+    expect(panel.textContent).toContain('DN unbekannt');
+
+    // Klick auf Vergleichszeile übernimmt Quelle sofort auf die Karte (ohne neuen planWaterSupply-Aufruf)
+    panel.querySelector('.ofm-relay-compare-row').click();
+    expect(panel.querySelector('#ofm-relay-from').value).toBe('Saugstelle Weiher');
+    expect(panel.querySelector('.ofm-relay-results').hidden).toBe(false);
+    expect(planWaterSupplyMock).not.toHaveBeenCalled();
   });
 
   it('erlaubt BRouter, OSRM, Photon und Terrarium-S3 in index.html CSP connect-src', () => {

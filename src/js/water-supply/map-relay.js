@@ -12,7 +12,7 @@
  */
 
 import { State } from '../state.js';
-import { geocodePlace, planWaterSupply, reverseGeocodePlace } from './index.js';
+import { compareWaterSources, geocodePlace, planWaterSupply, reverseGeocodePlace } from './index.js';
 
 const TEXTS = {
   de: {
@@ -45,7 +45,15 @@ const TEXTS = {
     switchDoubleB: 'Auf Doppel-B umschalten',
     openFull: 'Vollbild / DIN-A4 (/relay/)',
     notFound: (q) => `Ort nicht gefunden: „${q}“`,
-    needBoth: 'Bitte zuerst ein Ziel auf der Karte anklicken oder eingeben.'
+    needBoth: 'Bitte zuerst ein Ziel auf der Karte anklicken oder eingeben.',
+    compareBtn: 'Wasserstellen vergleichen',
+    comparing: (done, total) => (total ? `Vergleiche Wasserstellen (${done}/${total}) …` : 'Suche nahe Wasserstellen …'),
+    compareHeading: 'Vergleich naher Wasserentnahmestellen',
+    compareDone: (evalCount, total) => `${evalCount} von ${total} Wasserstellen verglichen (Klick zum Anzeigen).`,
+    compareEmpty: 'Keine Wasserentnahmestellen im aktuellen Kartenausschnitt geladen — bitte näher heranzoomen.',
+    compareUnknownDn: 'DN unbekannt',
+    comparePumps: (n) => (n === 1 ? '1 Pumpe' : `${n} Pumpen`),
+    compareFailed: 'Berechnung fehlgeschlagen'
   },
   en: {
     title: 'Hose Relay (Long-Distance Supply)',
@@ -77,7 +85,15 @@ const TEXTS = {
     switchDoubleB: 'Switch to Double B',
     openFull: 'Full page / A4 (/relay/)',
     notFound: (q) => `Place not found: “${q}”`,
-    needBoth: 'Please click a target on the map or enter an address first.'
+    needBoth: 'Please click a target on the map or enter an address first.',
+    compareBtn: 'Compare water sources',
+    comparing: (done, total) => (total ? `Comparing water sources (${done}/${total}) …` : 'Finding nearby water sources …'),
+    compareHeading: 'Nearby water sources comparison',
+    compareDone: (evalCount, total) => `Compared ${evalCount} of ${total} water sources (click to display).`,
+    compareEmpty: 'No water sources loaded in the current map view — please zoom in closer.',
+    compareUnknownDn: 'DN unknown',
+    comparePumps: (n) => (n === 1 ? '1 pump' : `${n} pumps`),
+    compareFailed: 'Calculation failed'
   }
 };
 
@@ -138,6 +154,7 @@ function bindDraggable(marker, kind) {
       ui.toInput.value = tempLabel;
     }
     ui.results.hidden = true;
+    ui.compareBox.hidden = true;
     drawSelectionMarkers();
     setStatus(txt().resolving);
     const resolved = await reverseGeocodePlace(lat, lng, { lang: State.lang === 'de' ? 'de' : 'en' });
@@ -394,9 +411,11 @@ async function runPlan() {
   const gen = ++generation;
   if (!ui) return;
   ui.calcBtn.disabled = true;
+  ui.compareBtn.disabled = true;
   // Vorherige Ergebnisse und alte Route/Verstärker sofort invalidieren,
   // damit bei geänderten Parametern oder Fehler keine veralteten Pumpen stehen bleiben.
   ui.results.hidden = true;
+  ui.compareBox.hidden = true;
   drawSelectionMarkers();
   setStatus(txt().computing);
   try {
@@ -423,7 +442,119 @@ async function runPlan() {
     if (gen !== generation) return;
     setStatus(err.message || String(err), true);
   } finally {
-    if (gen === generation && ui) ui.calcBtn.disabled = false;
+    if (gen === generation && ui) {
+      ui.calcBtn.disabled = false;
+      ui.compareBtn.disabled = false;
+    }
+  }
+}
+
+function renderComparison(comparison) {
+  const L10N = txt();
+  const rows = [];
+  for (let i = 0; i < comparison.results.length; i++) {
+    const entry = comparison.results[i];
+    const dnText = entry.source.diameterMm != null ? `DN ${entry.source.diameterMm}` : L10N.compareUnknownDn;
+
+    if (!entry.plan) {
+      rows.push(
+        el(
+          'li',
+          { class: 'ofm-relay-compare-item is-error' },
+          el('div', { class: 'ofm-relay-compare-top' }, el('strong', {}, `${i + 1}. ${entry.source.label}`), el('span', { class: 'ofm-relay-compare-dn' }, dnText)),
+          el('div', { class: 'ofm-relay-compare-meta' }, `${L10N.compareFailed} (${entry.error})`)
+        )
+      );
+      continue;
+    }
+
+    const s = entry.plan.stats;
+    const sign = s.netElevationChangeM > 0 ? '+' : '';
+    const btn = el(
+      'button',
+      { type: 'button', class: 'ofm-relay-compare-row' },
+      el(
+        'div',
+        { class: 'ofm-relay-compare-top' },
+        el('strong', {}, `${i + 1}. ${entry.source.label}`),
+        el('span', { class: 'ofm-relay-compare-dn' }, dnText)
+      ),
+      el(
+        'div',
+        { class: 'ofm-relay-compare-meta' },
+        `${L10N.comparePumps(s.pumpCount)} · ${s.totalDistanceM} m · ${s.hosesWithReserve} B · ${sign}${s.netElevationChangeM} Hm`
+      )
+    );
+    btn.addEventListener('click', () => {
+      for (const other of ui.compareList.querySelectorAll('.ofm-relay-compare-row')) {
+        other.classList.remove('is-active');
+      }
+      btn.classList.add('is-active');
+      selectedFrom = {
+        lat: entry.source.lat,
+        lon: entry.source.lon,
+        label: entry.source.label
+      };
+      ui.fromInput.value = selectedFrom.label;
+      renderResult(entry.plan);
+      setStatus(`${entry.plan.route.source} · ${entry.plan.elevation.source}`);
+    });
+    rows.push(el('li', { class: 'ofm-relay-compare-item' }, btn));
+  }
+
+  ui.compareList.replaceChildren(...rows);
+  ui.compareDisclaimer.textContent = comparison.disclaimer;
+  ui.compareBox.hidden = false;
+}
+
+async function runCompare() {
+  const gen = ++generation;
+  if (!ui) return;
+  const L10N = txt();
+  ui.calcBtn.disabled = true;
+  ui.compareBtn.disabled = true;
+  ui.results.hidden = true;
+  ui.compareBox.hidden = true;
+  drawSelectionMarkers();
+  setStatus(L10N.comparing(0, 0));
+
+  try {
+    const toPt = await resolveTargetInput();
+    if (gen !== generation) return;
+    if (!toPt) throw new Error(L10N.needBoth);
+    selectedTo = toPt;
+    ui.toInput.value = selectedTo.label;
+    drawSelectionMarkers();
+
+    const comparison = await compareWaterSources({
+      target: selectedTo,
+      sources: State.cachedPoiElements || [],
+      flowLpm: Number(ui.flowSelect.value),
+      lines: Number(ui.linesSelect.value),
+      routeMode: ui.routeSelect.value,
+      pumpOutBar: Number(ui.pressureSelect.value),
+      lang: State.lang === 'de' ? 'de' : 'en',
+      onProgress: ({ completed, total }) => {
+        if (gen === generation) setStatus(L10N.comparing(completed, total));
+      }
+    });
+    if (gen !== generation) return;
+
+    if (!comparison.candidatesCount) {
+      setStatus(L10N.compareEmpty, true);
+      return;
+    }
+
+    renderComparison(comparison);
+    setStatus(L10N.compareDone(comparison.evaluatedCount, comparison.candidatesCount));
+  } catch (err) {
+    if (gen !== generation) return;
+    setStatus(err.message || String(err), true);
+  } finally {
+    if (gen === generation && ui) {
+      ui.calcBtn.disabled = false;
+      ui.compareBtn.disabled = false;
+    }
   }
 }
 
@@ -462,6 +593,8 @@ function buildPanel() {
   );
 
   const calcBtn = el('button', { type: 'submit', class: 'ofm-relay-btn-primary' }, L10N.calc);
+  const compareBtn = el('button', { type: 'button', class: 'ofm-relay-btn-secondary', id: 'ofm-relay-compare-btn' }, L10N.compareBtn);
+  compareBtn.addEventListener('click', runCompare);
   const closeBtn = el('button', { type: 'button', class: 'ofm-relay-close', 'aria-label': L10N.close }, '×');
   closeBtn.addEventListener('click', closeRelayPanel);
 
@@ -482,7 +615,8 @@ function buildPanel() {
       el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-route' }, L10N.route), routeSelect),
       el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-pressure' }, L10N.pressure), pressureSelect)
     ),
-    el('div', { class: 'ofm-relay-actions' }, calcBtn, el('a', { href: './relay/', target: '_blank', rel: 'noopener noreferrer', class: 'ofm-relay-link' }, L10N.openFull))
+    el('div', { class: 'ofm-relay-actions' }, calcBtn, compareBtn),
+    el('div', { class: 'ofm-relay-actions-sub' }, el('a', { href: './relay/', target: '_blank', rel: 'noopener noreferrer', class: 'ofm-relay-link' }, L10N.openFull))
   );
 
   form.addEventListener('submit', (e) => {
@@ -496,6 +630,15 @@ function buildPanel() {
   }
 
   const status = el('div', { class: 'ofm-relay-status', role: 'status', 'aria-live': 'polite' });
+  const compareList = el('ul', { class: 'ofm-relay-compare-list' });
+  const compareDisclaimer = el('p', { class: 'ofm-relay-disclaimer' });
+  const compareBox = el(
+    'div',
+    { class: 'ofm-relay-compare', hidden: '' },
+    el('h3', {}, L10N.compareHeading),
+    compareList,
+    compareDisclaimer
+  );
   const kpis = el('div', { class: 'ofm-relay-kpis' });
   const tip = el('div', { class: 'ofm-relay-tip', hidden: '' });
   const warnings = el('ul', { class: 'ofm-relay-warnings', hidden: '' });
@@ -521,6 +664,7 @@ function buildPanel() {
     el('div', { class: 'ofm-relay-head' }, el('h2', {}, L10N.title), closeBtn),
     form,
     status,
+    compareBox,
     results
   );
 
@@ -528,7 +672,27 @@ function buildPanel() {
   L.DomEvent.disableClickPropagation(panel);
   L.DomEvent.disableScrollPropagation(panel);
 
-  ui = { fromInput, toInput, flowSelect, linesSelect, routeSelect, pressureSelect, calcBtn, status, kpis, tip, warnings, chart, pumps, disclaimer, results };
+  ui = {
+    fromInput,
+    toInput,
+    flowSelect,
+    linesSelect,
+    routeSelect,
+    pressureSelect,
+    calcBtn,
+    compareBtn,
+    status,
+    compareBox,
+    compareList,
+    compareDisclaimer,
+    kpis,
+    tip,
+    warnings,
+    chart,
+    pumps,
+    disclaimer,
+    results
+  };
   return panel;
 }
 
@@ -560,6 +724,7 @@ export function openRelayFromWaterSource(source) {
   ui.fromInput.value = selectedFrom.label;
   ui.toInput.value = '';
   ui.results.hidden = true;
+  ui.compareBox.hidden = true;
   drawSelectionMarkers();
   setStatus(txt().pickHint);
 
@@ -574,6 +739,7 @@ export function openRelayFromWaterSource(source) {
       selectedTo = { lat, lon: lng, label: tempLabel };
       ui.toInput.value = tempLabel;
       ui.results.hidden = true;
+      ui.compareBox.hidden = true;
       drawSelectionMarkers();
       setStatus(txt().resolving);
       const resolved = await reverseGeocodePlace(lat, lng, { lang: State.lang === 'de' ? 'de' : 'en' });

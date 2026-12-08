@@ -831,6 +831,95 @@ html.ofm-mobile-ui #data-info-popover {
 .ofm-relay-btn-primary:hover { background: #b91c1c; }
 .ofm-relay-btn-primary:disabled { opacity: 0.6; cursor: wait; }
 
+.ofm-relay-btn-secondary {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    border-radius: 0.4rem;
+    padding: 0.4rem 0.65rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ofm-relay-btn-secondary:hover { background: #dbeafe; }
+.ofm-relay-btn-secondary:disabled { opacity: 0.6; cursor: wait; }
+
+.ofm-relay-actions-sub {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.ofm-relay-compare {
+    margin-top: 0.55rem;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 0.55rem;
+}
+
+.ofm-relay-compare h3 {
+    margin: 0 0 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #334155;
+}
+
+.ofm-relay-compare-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.ofm-relay-compare-item.is-error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 0.4rem;
+    padding: 0.35rem 0.45rem;
+    font-size: 0.74rem;
+    color: #991b1b;
+}
+
+.ofm-relay-compare-row {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.4rem;
+    padding: 0.38rem 0.5rem;
+    font-size: 0.74rem;
+    cursor: pointer;
+}
+
+.ofm-relay-compare-row:hover { border-color: #2563eb; background: #eff6ff; }
+.ofm-relay-compare-row.is-active {
+    border-color: #2563eb;
+    background: #eff6ff;
+    box-shadow: inset 3px 0 0 #2563eb;
+}
+
+.ofm-relay-compare-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem;
+}
+
+.ofm-relay-compare-dn {
+    font-size: 0.68rem;
+    color: #475569;
+    white-space: nowrap;
+}
+
+.ofm-relay-compare-meta {
+    font-size: 0.71rem;
+    color: #334155;
+}
+
 .ofm-relay-link {
     font-size: 0.75rem;
     color: #1d4ed8;
