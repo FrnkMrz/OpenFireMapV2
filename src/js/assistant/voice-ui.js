@@ -74,6 +74,14 @@ function getCurrentMapContext() {
   };
 }
 
+const LAYER_BUTTON_IDS = {
+  basemap: 'btn-ofm',
+  ofm: 'btn-ofm',
+  satellite: 'btn-satellite',
+  topo: 'btn-topo',
+  osm: 'btn-osm'
+};
+
 async function applyMapAction(mapAction) {
   if (!mapAction || !State.map) return;
 
@@ -89,14 +97,21 @@ async function applyMapAction(mapAction) {
         if (hit && Number.isFinite(hit.lat) && Number.isFinite(hit.lon)) {
           State.map.setView([hit.lat, hit.lon], 16);
         }
+      } else if (act.type === 'set_layer' && act.layer) {
+        const btnId = LAYER_BUTTON_IDS[act.layer];
+        const btn = btnId ? document.getElementById(btnId) : null;
+        if (btn) btn.click();
       } else if (act.type === 'zoom_delta' && Number.isInteger(act.delta)) {
         State.map.setZoom(State.map.getZoom() + act.delta);
       } else if (act.type === 'set_hydrant_radius') {
         const toggle = document.getElementById('hydrant-radius-toggle');
         if (toggle && Boolean(toggle.checked) !== Boolean(act.enabled)) toggle.click();
       } else if (act.type === 'set_photo_gaps_mode') {
-        const toggle = document.getElementById('photo-gaps-toggle');
-        if (toggle && Boolean(toggle.checked) !== Boolean(act.enabled)) toggle.click();
+        const btn = document.getElementById('btn-photo-gaps');
+        if (btn) {
+          const isActive = btn.getAttribute('aria-pressed') === 'true' || btn.classList.contains('active');
+          if (isActive !== Boolean(act.enabled)) btn.click();
+        }
       }
     }
   }
@@ -111,8 +126,11 @@ async function executeChipAction(chip) {
   } else if (chip.action === 'open_url' && chip.payload?.url) {
     window.open(chip.payload.url, '_blank', 'noopener,noreferrer');
   } else if (chip.action === 'set_photo_gaps_mode') {
-    const toggle = document.getElementById('photo-gaps-toggle');
-    if (toggle && Boolean(toggle.checked) !== Boolean(chip.payload?.enabled)) toggle.click();
+    const btn = document.getElementById('btn-photo-gaps');
+    if (btn) {
+      const isActive = btn.getAttribute('aria-pressed') === 'true' || btn.classList.contains('active');
+      if (isActive !== Boolean(chip.payload?.enabled)) btn.click();
+    }
   }
 }
 
@@ -323,7 +341,7 @@ export function initVoiceAssistant(options = {}) {
     const input = document.createElement('input');
     input.type = 'text';
     input.value = transcript || '';
-    input.placeholder = 'Befehl korrigieren …';
+    input.placeholder = transcript ? 'Befehl korrigieren …' : 'Sprachbefehl erkannt (hier optional tippen) …';
     input.setAttribute('aria-label', 'Verstandener Befehl');
     input.style.cssText =
       'flex:1;min-width:0;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;color:#0f172a;';

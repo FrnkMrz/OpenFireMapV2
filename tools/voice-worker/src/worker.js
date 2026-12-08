@@ -244,8 +244,12 @@ export async function runCloudflareAiProvider({ audioBytes, text, context, env }
 
   if (audioBytes && !transcript) {
     const sttModel = env.CF_STT_MODEL || DEFAULT_CF_STT_MODEL;
+    // whisper-large-v3-turbo erwartet Base64-String; älteres @cf/openai/whisper ein Byte-Array
+    const audioPayload = sttModel.includes('v3-turbo')
+      ? arrayBufferToBase64(audioBytes)
+      : [...new Uint8Array(audioBytes)];
     const sttRes = await env.AI.run(sttModel, {
-      audio: [...new Uint8Array(audioBytes)],
+      audio: audioPayload,
       language: context.lang || 'de'
     });
     transcript = typeof sttRes?.text === 'string' ? sttRes.text.trim() : '';

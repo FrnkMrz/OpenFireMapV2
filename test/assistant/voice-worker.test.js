@@ -95,6 +95,7 @@ describe('tools/voice-worker', () => {
     expect(body.transcript).toBe('Mach Satellit an');
     expect(body.toolCall).toEqual({ name: 'map_control', arguments: { layer: 'satellite' } });
     expect(aiRun).toHaveBeenCalledTimes(2);
+    expect(typeof aiRun.mock.calls[0][1].audio).toBe('string');
   });
 
   it('filtert halluzinierte / unbekannte Tool-Namen heraus', async () => {
