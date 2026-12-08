@@ -98,7 +98,7 @@ const TEXTS = {
   }
 };
 
-const currentLang = () => ((State.lang || getLang()) === 'de' ? 'de' : 'en');
+const currentLang = () => (State.lang || getLang()) === 'de' ? 'de' : 'en';
 const txt = () => (currentLang() === 'de' ? TEXTS.de : TEXTS.en);
 
 let panelEl = null;

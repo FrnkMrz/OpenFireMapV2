@@ -1670,7 +1670,7 @@ function createAndAddMarker(id, lat, lon, type, tags, mode, zoom, isStation, isD
         const relayBtnHtml = !isStation && !isDefib
             ? `<div class="ofm-relay-row px-2 pb-2"><button type="button" data-ofm-relay="1"`
               + ` class="w-full flex items-center justify-center gap-1.5 rounded-lg bg-slate-100 hover:bg-red-50 text-slate-800 hover:text-red-700 border border-slate-300 text-xs font-semibold px-2 py-1 focus:outline-hidden focus:ring-2 focus:ring-red-300">`
-              + `<span>${(State.lang || getLang()) === 'de' ? 'Schlauchleitung von hier' : 'Hose relay from here'}</span></button></div>`
+              + `<span>${getLang() === 'de' ? 'Schlauchleitung von hier' : 'Hose relay from here'}</span></button></div>`
             : '';
         const tooltipHtml = generateTooltip(tags, clusterMembers) + relayBtnHtml;
         // Objektfotos: Kontext für den Knopf „Fotos in der Nähe“ (photos.js ergänzt den Tooltip beim Öffnen)
