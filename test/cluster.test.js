@@ -154,6 +154,19 @@ describe('clusterFireStations', () => {
         expect(result).toHaveLength(2);
     });
 
+    it('ändert die Eingabe nicht und bleibt bei wiederholtem Aufruf stabil', () => {
+        // Früher wurde der Master im Cache auf den Mittelpunkt gesetzt: Jedes Neuzeichnen schob ihn weiter zum Nachbarn
+        const s1 = makeStation(1, 49.4500, 11.0800, { name: 'A', extra: 'x' });
+        const s2 = makeStation(2, 49.4504, 11.0800, { phone: '112' });
+        const first = clusterFireStations([s1, s2]);
+        const second = clusterFireStations([s1, s2]);
+        expect(s1.lat).toBe(49.45);
+        expect(s1.tags.phone).toBeUndefined();
+        expect(first[0]).not.toBe(s1);
+        expect(second[0].lat).toBe(first[0].lat);
+        expect(second[0].tags.phone).toBe('112');
+    });
+
     it('berechnet Mittelpunkt bei Merge', () => {
         const s1 = makeStation(1, 49.4500, 11.0800, { name: 'A', extra: 'x' });
         const s2 = makeStation(2, 49.4504, 11.0800);

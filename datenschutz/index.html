@@ -28,6 +28,7 @@
      vom Ausschnitt), Zellindex (feste ~100-m-Zelle), Bilder erst im Dialog. Modus „Fehlende Fotos“
      (photos/photo-gaps-mode.js, nur wenn zusätzlich ofm_photo_gaps = '1'): Zellindizes aller Zellen mit Fotos im
      Ausschnitt plus Rand (PhotoReader.photosInBounds, höchstens MAX_BOUNDS_CELLS), gleiche Hosts, keine Bilder.
+     GPX/CSV im Modus (export.js über photoStatesForExport): dieselben Abrufe für den Export-Bereich, nur im Browser.
    - Teilen: map.js (Web Share API bzw. Zwischenablage).
    - Schlauchleitungsrechner (/relay/, Prototyp, nur per Link): relay/app.js, src/js/water-supply/routing.js, elevation.js;
      Routing über brouter.de (Ausweichserver router.project-osrm.org), Ortssuche/Reverse-Geocoding über photon.komoot.io,
@@ -157,7 +158,7 @@
           Verzeichnissen, deren Gebiet den Ausschnitt berührt oder die kein Gebiet angeben, eine Übersicht. Öffnen Sie die Details eines Objekts,
           für das die Übersicht Fotos meldet, lädt er die Fotoliste der festen Kachel (etwa 100 × 100 m) um das Objekt,
           Bilder erst, wenn Sie „Fotos in der Nähe“ wählen. Schalten Sie zusätzlich „Fehlende Fotos zeigen“ ein, lädt er
-          die Fotolisten aller Kacheln mit Fotos im Ausschnitt (ohne Bilder), um Objekte ohne Foto zu markieren. Die Abrufe gehen ohne Cookies und ohne Referrer; GitHub
+          die Fotolisten aller Kacheln mit Fotos im Ausschnitt (ohne Bilder), um Objekte ohne Foto zu markieren, beim Export als GPX oder CSV ebenso für den Export-Bereich. Die Abrufe gehen ohne Cookies und ohne Referrer; GitHub
           erhält Ihre IP-Adresse, Browserangaben und welche Dateien abgerufen werden, damit grob das Gebiet. Für die
           Fotos verantwortlich ist die jeweils genannte Feuerwehr, ihr Kontakt steht im Foto-Dialog („Problem melden“).
           Rechtsgrundlage ist Art. 6 Abs. 1 lit. a DSGVO (Ihre Einwilligung durch Einschalten, jederzeit durch Ausschalten
@@ -330,7 +331,7 @@
           from the directories whose area touches the map view or that state no area. When you open the details of an object for which the
           overview reports photos, it loads the photo list of the fixed tile (about 100 × 100 m) around the object, images
           only when you choose "Photos nearby". If you also switch on "Show missing photos", it loads the photo lists of all
-          tiles with photos in the map view (without images) to mark objects without a photo. Requests are sent without cookies and without referrer; GitHub receives
+          tiles with photos in the map view (without images) to mark objects without a photo, and likewise for the export area when you export GPX or CSV. Requests are sent without cookies and without referrer; GitHub receives
           your IP address, browser details and which files are requested, and thus the rough area. The fire brigade named
           with each photo is responsible for it; its contact is shown in the photo dialog ("Report a problem"). Legal
           basis: Art. 6(1)(a) GDPR (your consent by switching it on, which you can withdraw at any time by switching it off).

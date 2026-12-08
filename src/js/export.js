@@ -22,6 +22,8 @@ import { getHydrantMarkerType, getWaterMarkerKind } from "./marker-symbols.js";
 import { jsPDF } from "jspdf";
 import { applyPrintTone, monochromeToneFor } from "./print-tone.js";
 import { tileRectToBounds } from "./basemap-export-plan.js";
+import { photoStatesForExport, photoGapKey } from "./photos/photo-gaps-mode.js";
+import { GAP_MISSING, GAP_PRESENT, GAP_UNKNOWN, combineGapStates } from "./photos/photo-gaps.js";
 
 // Ebene des Exports = gewählte Ebene. Vektor-Ebenen (z. B. "ofm") zeichnet basemap-ofm.js; ihre Raster-Ebene
 // "exportLayer" dient als Untergrund außerhalb der Datei und als Rückfall, wenn das Zeichnen scheitert.
@@ -132,6 +134,12 @@ function distanceMeters(a, b) {
  * - Merge: fehlende Tags in den Master übernehmen
  * - Position: geometrischer Mittelpunkt aller Cluster-Mitglieder
  */
+/**
+ * Ursprüngliche OSM-Objekte je zusammengefasster Wache (für den Fotostand: Fotos liegen an den echten Positionen,
+ * nicht am Mittelpunkt des Clusters).
+ */
+const clusterMembers = new WeakMap();
+
 function preprocessElementsForExport(
   rawElements,
   radiusM = EXPORT_FIRE_STATION_CLUSTER_RADIUS_M,
@@ -179,6 +187,7 @@ function preprocessElementsForExport(
     let sumLat = masterPos.lat;
     let sumLon = masterPos.lon;
     let count = 1;
+    const members = [master];
 
     for (let j = i + 1; j < fireStations.length; j++) {
       const cand = fireStations[j];
@@ -191,6 +200,7 @@ function preprocessElementsForExport(
       if (distanceMeters(masterPos, candPos) < radiusM) {
         processed.add(candKey);
         mergeMissingTags(merged.tags, cand.tags || {});
+        members.push(cand);
         sumLat += candPos.lat;
         sumLon += candPos.lon;
         count++;
@@ -208,6 +218,7 @@ function preprocessElementsForExport(
     // Für way/relation-Objekte erwartet der Rest oft center.* (zur Sicherheit beides).
     merged.center = { lat: avgLat, lon: avgLon };
 
+    clusterMembers.set(merged, members);
     clustered.push(merged);
   }
 
@@ -532,6 +543,73 @@ function exportablePointsInBounds(elements, bounds) {
   });
 }
 
+/**
+ * Fotostand für GPX/CSV (Modus „Fehlende Fotos“, ui.js entscheidet, ob er angeboten wird).
+ * Ohne options.photoCheck: null, alles wie bisher. Mit options.onlyMissing bleiben nur Objekte, deren Foto sicher
+ * fehlt; „nicht prüfbar“ fällt heraus (ein Ladefehler darf nie als Lücke erscheinen) und wird in der Meldung gezählt.
+ * @returns {Promise<{points:object[], states:Map<string,string>|null, unknown:number}>}
+ */
+async function applyPhotoStates(points, bounds, options = {}) {
+  if (!options.photoCheck) return { points, states: null, unknown: 0 };
+  // Wachen-Cluster: an den echten Positionen der Mitglieder prüfen, nicht am Mittelpunkt (der kann weiter als der
+  // Radius von jedem Foto entfernt liegen). Das Rechteck umfasst darum auch Mitglieder knapp außerhalb der Auswahl.
+  const membersOf = (element) => clusterMembers.get(element) ?? [element];
+  const elements = points.flatMap(({ element }) => membersOf(element));
+  const box = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
+  for (const el of elements) {
+    const pos = getElementLatLon(el);
+    if (!pos) continue;
+    box[0] = Math.min(box[0], pos.lon);
+    box[1] = Math.min(box[1], pos.lat);
+    box[2] = Math.max(box[2], pos.lon);
+    box[3] = Math.max(box[3], pos.lat);
+  }
+  const raw = await photoStatesForExport(elements, box);
+  const states = new Map();
+  for (const { element } of points) {
+    const state = combineGapStates(membersOf(element).map((m) => raw.get(photoGapKey(m))));
+    if (state) states.set(photoGapKey(element), state);
+  }
+  if (!options.onlyMissing) return { points, states, unknown: 0 };
+  let unknown = 0;
+  const missing = points.filter(({ element }) => {
+    const state = states.get(photoGapKey(element));
+    if (state === GAP_UNKNOWN) unknown++;
+    return state === GAP_MISSING;
+  });
+  return { points: missing, states, unknown };
+}
+
+/**
+ * Nichts zu exportieren nach dem Filter „Nur Objekte ohne Foto“. Sind Objekte nicht prüfbar (Zellindex oder
+ * Verzeichnis nicht geladen), ist das keine Entwarnung: dann Warnung statt „Im Bereich fehlt kein Foto“.
+ */
+function notifyNothingMissing(unknown) {
+  if (unknown) {
+    showNotification(`${t("photo_gaps_error")} · ${t("photo_gaps_unknown").replaceAll("{n}", String(unknown))}`, 5000, "warning");
+  } else {
+    showNotification(t("export_no_missing"), 4000, "info");
+  }
+}
+
+/** Erfolgsmeldung, mit Hinweis auf nicht prüfbare Objekte (nicht im Export). */
+function listExportSuccess(count, key, unknown) {
+  let text = `${count} ${t(key) || t("gpx_success")}`;
+  if (unknown) text += ` · ${t("photo_gaps_unknown").replaceAll("{n}", String(unknown))}`;
+  showNotification(text, unknown ? 5000 : 3000, "success");
+}
+
+/** Text des Fotostands je Objekt (GPX-Beschreibung); leer für Arten ohne Fotos (z. B. Löschteich). */
+function photoStateText(state) {
+  if (state === GAP_MISSING) return t("marker_photo_missing");
+  if (state === GAP_PRESENT) return t("marker_photo_present");
+  if (state === GAP_UNKNOWN) return t("marker_photo_unknown");
+  return "";
+}
+
+/** CSV-Spalte Foto_Status (feste deutsche Werte wie die übrigen Spalten). */
+const CSV_PHOTO_STATE = { [GAP_MISSING]: "fehlt", [GAP_PRESENT]: "vorhanden", [GAP_UNKNOWN]: "nicht prüfbar" };
+
 function downloadExportBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -552,15 +630,20 @@ function downloadExportBlob(blob, filename) {
  * WICHTIG: Für Konsistenz mit der Karte werden Feuerwachen vorab geclustert (150 m),
  * Hydranten/AED/Wasserstellen bleiben 1:1.
  */
-export async function exportAsGPX() {
+export async function exportAsGPX(options = {}) {
   try {
     const bounds = State.selection.finalBounds || State.map.getBounds();
     assertExportArea(bounds);
     const elementsForExport = await loadElementsForListExport(bounds);
-    const pointsToExport = exportablePointsInBounds(elementsForExport, bounds);
+    const allPoints = exportablePointsInBounds(elementsForExport, bounds);
 
-    if (pointsToExport.length === 0) {
+    if (allPoints.length === 0) {
       showNotification(t("no_objects"), 3000, 'warning');
+      return;
+    }
+    const { points: pointsToExport, states, unknown } = await applyPhotoStates(allPoints, bounds, options);
+    if (pointsToExport.length === 0) {
+      notifyNothingMissing(unknown);
       return;
     }
 
@@ -572,7 +655,7 @@ export async function exportAsGPX() {
       '<gpx version="1.1" creator="OpenFireMap V2" xmlns="http://www.topografix.com/GPX/1/1">\n';
     gpx += `  <metadata><name>${escapeXML(displayTitle || "Hydranten Export")}</name><copyright author="OpenStreetMap contributors"><license>https://www.openstreetmap.org/copyright</license></copyright><time>${new Date().toISOString()}</time></metadata>\n`;
 
-    pointsToExport.forEach(({ tags, isStation, isDefib, lat, lon }) => {
+    pointsToExport.forEach(({ element, tags, isStation, isDefib, lat, lon }) => {
       const tagName = String(tags.name ?? "");
       let name = tagName || (isStation ? t("station") : isDefib ? t("defib") : t("hydrant"));
       if (!tagName && tags["fire_hydrant:type"]) {
@@ -584,6 +667,12 @@ export async function exportAsGPX() {
         name = `${isStation ? "Wache" : "H"} ${tags.ref}`;
 
       let desc = [];
+      // Im Modus „Fehlende Fotos“: Fotostand und OSM-Link zuerst (zum Abgehen draußen)
+      if (states) {
+        const stateText = photoStateText(states.get(photoGapKey(element)));
+        if (stateText) desc.push(stateText);
+        if (element.id) desc.push(`https://www.openstreetmap.org/${element.type || "node"}/${element.id}`);
+      }
       for (const [k, v] of Object.entries(tags)) {
         desc.push(`${k}: ${v}`);
       }
@@ -600,7 +689,7 @@ export async function exportAsGPX() {
     const blob = new Blob([gpx], { type: "application/gpx+xml" });
     downloadExportBlob(blob, `${filename}.gpx`);
 
-    showNotification(`${pointsToExport.length} ${t("gpx_success")}`, 3000, 'success');
+    listExportSuccess(pointsToExport.length, "gpx_success", unknown);
     toggleExportMenu();
   } catch (e) {
     console.error("GPX Fehler:", e);
@@ -639,15 +728,20 @@ export function getCsvSubtype(tags, isStation, isDefib) {
  * Exportiert alle relevanten Punkte im ausgewählten Ausschnitt als CSV-Tabelle.
  * UTF-8 BOM für Excel-Kompatibilität, Semikolon als Trennzeichen.
  */
-export async function exportAsCSV() {
+export async function exportAsCSV(options = {}) {
   try {
     const bounds = State.selection.finalBounds || State.map.getBounds();
     assertExportArea(bounds);
     const elementsForExport = await loadElementsForListExport(bounds);
-    const pointsToExport = exportablePointsInBounds(elementsForExport, bounds);
+    const allPoints = exportablePointsInBounds(elementsForExport, bounds);
 
-    if (pointsToExport.length === 0) {
+    if (allPoints.length === 0) {
       showNotification(t("no_objects"), 3000, 'warning');
+      return;
+    }
+    const { points: pointsToExport, states, unknown } = await applyPhotoStates(allPoints, bounds, options);
+    if (pointsToExport.length === 0) {
+      notifyNothingMissing(unknown);
       return;
     }
 
@@ -671,6 +765,7 @@ export async function exportAsCSV() {
       "Betreiber",
       "OSM_ID",
       "OSM_URL",
+      ...(states ? ["Foto_Status"] : []),
       "Datenquelle",
       "Datenlizenz"
     ];
@@ -712,6 +807,7 @@ export async function exportAsCSV() {
         operator,
         osmId,
         osmUrl,
+        ...(states ? [CSV_PHOTO_STATE[states.get(photoGapKey(el))] ?? ""] : []),
         "OpenStreetMap contributors",
         "ODbL — https://www.openstreetmap.org/copyright"
       ];
@@ -723,7 +819,7 @@ export async function exportAsCSV() {
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     downloadExportBlob(blob, `${filename}.csv`);
 
-    showNotification(`${pointsToExport.length} ${t("csv_success") || t("gpx_success")}`, 3000, 'success');
+    listExportSuccess(pointsToExport.length, "csv_success", unknown);
     toggleExportMenu();
   } catch (e) {
     console.error("CSV Fehler:", e);

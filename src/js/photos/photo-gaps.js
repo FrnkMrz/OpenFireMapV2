@@ -104,6 +104,20 @@ export function computePhotoGaps({ objects, photos, bounds, failedCells = [], fa
 }
 
 /**
+ * Gemeinsamer Zustand mehrerer OSM-Objekte, die der Export zu einem zusammenfasst (Wachen-Cluster, 150 m):
+ * Ein Foto bei einem Mitglied genügt; „fehlt“ nur, wenn es bei allen sicher fehlt. Ohne Zustand (Art ohne Fotos)
+ * bleibt das Ergebnis undefined.
+ * @param {(string|undefined)[]} list
+ */
+export function combineGapStates(list) {
+    const known = (list ?? []).filter(Boolean);
+    if (known.length === 0) return undefined;
+    if (known.includes(GAP_PRESENT)) return GAP_PRESENT;
+    if (known.includes(GAP_UNKNOWN)) return GAP_UNKNOWN;
+    return GAP_MISSING;
+}
+
+/**
  * Zähler für die Anzeige („23 von 41 ohne Foto“), gesamt und je Art. Mit view zählen nur Objekte darin
  * (der sichtbare Ausschnitt, nicht der Pufferring).
  * @param {{key:string, kind:string|null, lat:number, lon:number}[]} objects
@@ -158,4 +172,24 @@ export function markerGapState(id, entry, states) {
     if (list.includes(GAP_MISSING)) return GAP_MISSING;
     if (list.every((s) => s === GAP_PRESENT)) return GAP_PRESENT;
     return list.some(Boolean) ? GAP_UNKNOWN : null;
+}
+
+/**
+ * Lädt die Manifeste für ein Rechteck (PhotoReader.loadManifestsFor) und wiederholt den Aufruf, solange ein
+ * betroffenes Verzeichnis danach keinen Eintrag hat. Das passiert, wenn der Aufruf ein noch laufendes Laden einer
+ * anderen, inzwischen abgebrochenen Abfrage übernommen hat: Der Leser verwirft den Eintrag dann, ohne neu zu laden.
+ * Ohne Wiederholung gälte das Verzeichnis als ausgefallen und seine Objekte als „nicht prüfbar“.
+ * @param {{loadManifestsFor:Function, publishers:object[]|null, manifests:Map, includeTest?:boolean}} reader
+ * @param {[number, number, number, number]} bounds
+ * @param {AbortSignal} [signal]
+ */
+export async function loadManifestsForBounds(reader, bounds, signal, attempts = 3) {
+    for (let i = 0; i < attempts; i++) {
+        await reader.loadManifestsFor(bounds, signal);
+        signal?.throwIfAborted();
+        const open = (reader.publishers ?? []).some((p) =>
+            (reader.includeTest || !p.test) && (!p.bbox || bboxIntersects(p.bbox, bounds)) && !reader.manifests.has(p.url)
+        );
+        if (!open) return;
+    }
 }

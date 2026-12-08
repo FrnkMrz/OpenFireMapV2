@@ -1052,58 +1052,50 @@ function clusterFireStations(rawElements, radiusMeters = 150) {
             continue;
         }
 
-        // Aggregation für sauberen Mittelpunkt bei mehreren Kandidaten
-        let sumLat = masterPos.lat;
-        let sumLon = masterPos.lon;
-        let count = 1;
-
-        // Master bekommt garantiert ein tags-Objekt
-        master.tags = master.tags || {};
-
-        // Kandidaten durchsuchen (nur die übrigen Wachen)
+        // Kandidaten im Umkreis sammeln (nur die übrigen Wachen)
+        const members = [];
         for (const cand of fireStations) {
             if (!cand || cand === master || processed.has(osmKey(cand))) continue;
-
             const candPos = getElementLatLon(cand);
-            if (!candPos) continue;
-
-            if (distanceMeters(masterPos, candPos) < radiusMeters) {
+            if (candPos && distanceMeters(masterPos, candPos) < radiusMeters) {
                 // Kandidat gehört zum Cluster -> wird nicht als eigener Marker gerendert
                 processed.add(osmKey(cand));
-
-                // Merge: Fehlende Tags in den Master kopieren
-                if (cand.tags) {
-                    for (const [k, v] of Object.entries(cand.tags)) {
-                        // Nur "fehlend" ergänzen. Leere Strings zählen als fehlend.
-                        if (master.tags[k] === undefined || master.tags[k] === '') {
-                            master.tags[k] = v;
-                        }
-                    }
-                }
-
-                // Mittelpunkt updaten (inkrementell)
-                sumLat += candPos.lat;
-                sumLon += candPos.lon;
-                count += 1;
+                members.push({ cand, candPos });
             }
         }
 
-        // Master-Position auf Cluster-Mittelpunkt setzen
-        const newLat = sumLat / count;
-        const newLon = sumLon / count;
-
-        master.lat = newLat;
-        master.lon = newLon;
-
-        // Falls es ein center-Objekt gibt (z.B. Way/Relation), ziehen wir es nach.
-        if (master.center && typeof master.center === 'object') {
-            master.center.lat = newLat;
-            master.center.lon = newLon;
+        if (members.length === 0) {
+            processed.add(osmKey(master));
+            clustered.push(master);
+            continue;
         }
 
-        // Master als verarbeitet markieren (Kandidaten sind es schon).
+        // Eigenes Objekt für den Cluster: Die Elemente im Cache bleiben unverändert. Früher wurde der Master selbst
+        // auf den Mittelpunkt gesetzt; bei jedem Neuzeichnen wanderte er so weiter zum Nachbarn, und Prüfungen an
+        // den echten Positionen (Fehlende Fotos, Export) sahen den verschobenen Punkt.
+        const merged = { ...master, tags: { ...(master.tags || {}) } };
+        let sumLat = masterPos.lat;
+        let sumLon = masterPos.lon;
+        for (const { cand, candPos } of members) {
+            // Merge: Fehlende Tags in den Master kopieren. Leere Strings zählen als fehlend.
+            for (const [k, v] of Object.entries(cand.tags || {})) {
+                if (merged.tags[k] === undefined || merged.tags[k] === '') merged.tags[k] = v;
+            }
+            sumLat += candPos.lat;
+            sumLon += candPos.lon;
+        }
+
+        // Position auf den Cluster-Mittelpunkt setzen
+        const count = members.length + 1;
+        merged.lat = sumLat / count;
+        merged.lon = sumLon / count;
+        // Falls es ein center-Objekt gibt (z.B. Way/Relation), ziehen wir es nach.
+        if (master.center && typeof master.center === 'object') {
+            merged.center = { ...master.center, lat: merged.lat, lon: merged.lon };
+        }
+
         processed.add(osmKey(master));
-        clustered.push(master);
+        clustered.push(merged);
     }
 
     // Schritt D: Zusammenfügen

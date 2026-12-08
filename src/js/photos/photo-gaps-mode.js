@@ -26,6 +26,7 @@ import {
     GAP_PRESENT,
     computePhotoGaps,
     countPhotoGaps,
+    loadManifestsForBounds,
     markerGapState,
     maxRadius,
     photoCoverage,
@@ -52,10 +53,15 @@ function fill(text, vars) {
     return Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), text);
 }
 
-/** Fotografierbare Objekte aus den geladenen Daten ({ key, kind, lat, lon }). */
-function collectObjects() {
+/** Schlüssel eines OSM-Elements wie in den Zuständen (type:id). */
+export function photoGapKey(el) {
+    return `${el?.type || 'node'}:${el?.id}`;
+}
+
+/** Fotografierbare Objekte aus OSM-Elementen ({ key, kind, lat, lon }). */
+function toObjects(elements) {
     const out = [];
-    for (const el of State.cachedPoiElements || []) {
+    for (const el of elements || []) {
         const tags = el?.tags || {};
         const kind = photoKindFor({
             isStation: tags.amenity === 'fire_station' || tags.building === 'fire_station',
@@ -65,9 +71,14 @@ function collectObjects() {
         if (!kind) continue;
         const pos = getElementLatLon(el);
         if (!pos) continue;
-        out.push({ key: `${el.type || 'node'}:${el.id}`, kind, lat: pos.lat, lon: pos.lon });
+        out.push({ key: photoGapKey(el), kind, lat: pos.lat, lon: pos.lon });
     }
     return out;
+}
+
+/** Fotografierbare Objekte aus den geladenen Daten. */
+function collectObjects() {
+    return toObjects(State.cachedPoiElements);
 }
 
 function viewBox() {
@@ -182,8 +193,7 @@ export async function refresh() {
     }
     try {
         const reader = getPhotoReader();
-        await reader.loadManifestsFor(bounds, ctrl.signal);
-        ctrl.signal.throwIfAborted();
+        await loadManifestsForBounds(reader, bounds, ctrl.signal);
         if (!photoCoverage(reader.publishers, reader.manifests, bounds)) {
             setStatus('none');
             return;
@@ -210,6 +220,50 @@ export async function refresh() {
     } finally {
         if (abort === ctrl) abort = null;
     }
+}
+
+// --- Export (GPX/CSV) ------------------------------------------------------------------------
+
+/** Kann der Export den Fotostand mitliefern? Nur im Modus und ab Config.photos.minZoom (darunter ist nichts geprüft). */
+export function photoGapsExportAvailable() {
+    return isPhotoGapsOn() && !!State.map && State.map.getZoom() >= Config.photos.minZoom;
+}
+
+/**
+ * Zustand je Objekt für einen Export-Bereich (eigene Prüfung, die Auswahl kann vom Ausschnitt abweichen).
+ * Wirft einen Fehler mit übersetztem Text, wenn keine Feuerwehr dort Fotos sammelt, der Bereich zu viele Zellen hat
+ * oder das Laden scheitert: Der Export soll dann abbrechen statt alles als „ohne Foto“ auszugeben.
+ * @param {object[]} elements  OSM-Elemente des Exports
+ * @param {[number, number, number, number]} box  Export-Bereich [west, süd, ost, nord]
+ * @returns {Promise<Map<string, 'present'|'missing'|'unknown'>>}  Schlüssel photoGapKey()
+ */
+export async function photoStatesForExport(elements, box, signal) {
+    const bounds = photoFetchBounds(box, maxRadius(Config.photos.radiusM) + 1);
+    const reader = getPhotoReader();
+    const fail = (key, err) => {
+        if (err?.name === 'AbortError') throw err;
+        throw new Error(t(key), { cause: err });
+    };
+    try {
+        await loadManifestsForBounds(reader, bounds, signal);
+    } catch (err) {
+        fail('photo_gaps_error', err);
+    }
+    if (!photoCoverage(reader.publishers, reader.manifests, bounds)) fail('photo_gaps_no_publisher');
+    let res;
+    try {
+        res = await reader.photosInBounds(bounds, { signal });
+    } catch (err) {
+        fail(err instanceof TooManyCellsError || err?.name === 'TooManyCellsError' ? 'photo_gaps_too_many' : 'photo_gaps_error', err);
+    }
+    return computePhotoGaps({
+        objects: toObjects(elements),
+        photos: res.photos,
+        bounds,
+        failedCells: res.failedCells,
+        failedPublishers: res.failedPublishers,
+        radiusM: Config.photos.radiusM
+    });
 }
 
 // --- Schalter ---------------------------------------------------------------------------------

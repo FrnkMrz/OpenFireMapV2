@@ -1,8 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { Config } from '../src/js/config.js';
 import {
+    combineGapStates,
     computePhotoGaps,
     countPhotoGaps,
+    loadManifestsForBounds,
     markerGapState,
     maxRadius,
     photoCoverage,
@@ -242,5 +244,94 @@ describe('markerGapState', () => {
         expect(markerGapState('node:1', cluster(1, 3), states)).toBe(GAP_PRESENT);
         expect(markerGapState('node:1', cluster(1, 4), states)).toBe(GAP_UNKNOWN);
         expect(markerGapState('node:7', cluster(7, 8), states)).toBe(null);
+    });
+});
+
+describe('loadManifestsForBounds', () => {
+    const base = 'https://ff-test.github.io/fotos/';
+    const manifest = {
+        format: 'open-object-photos/1', publisher: 'FF Test', contact: 'x@example.org', license: 'CC0-1.0',
+        zoom: 18, bbox: VIEW, cells: {}
+    };
+    // Manifest-Abruf, der erst auf release() antwortet und bei Abbruch mit AbortError endet
+    function slowFetch() {
+        const calls = [];
+        const fetch = (url, { signal } = {}) => new Promise((resolve, reject) => {
+            const call = { url, release: () => resolve({ ok: true, status: 200, json: async () => manifest }) };
+            calls.push(call);
+            signal?.addEventListener('abort', () => reject(new DOMException('abgebrochen', 'AbortError')), { once: true });
+        });
+        return { fetch, calls };
+    }
+
+    it('lädt neu, wenn ein übernommenes Laden einer abgebrochenen Abfrage verworfen wurde (Codex #332)', async () => {
+        const { fetch, calls } = slowFetch();
+        const reader = new PhotoReader({ publishers: [{ name: 'FF Test', url: base }], fetch });
+        const first = new AbortController();
+        const firstRun = reader.loadManifestsFor(BOUNDS, first.signal);
+        await Promise.resolve();
+        expect(calls).toHaveLength(1);
+
+        // Zweite Prüfung startet, bricht die erste ab und übernimmt deren laufendes Laden
+        const second = new AbortController();
+        first.abort();
+        const run = loadManifestsForBounds(reader, BOUNDS, second.signal);
+        await firstRun;
+        await vi.waitFor(() => expect(calls).toHaveLength(2));
+        calls[1].release();
+        await run;
+        expect(reader.manifests.get(base)?.status).toBe('ok');
+
+        // Ohne Wiederholung bliebe das Verzeichnis ohne Eintrag (so meldete es photosInBounds als ausgefallen)
+        const { fetch: fetch2 } = slowFetch();
+        const plain = new PhotoReader({ publishers: [{ name: 'FF Test', url: base }], fetch: fetch2 });
+        const a = new AbortController();
+        const aRun = plain.loadManifestsFor(BOUNDS, a.signal);
+        await Promise.resolve();
+        a.abort();
+        await plain.loadManifestsFor(BOUNDS, new AbortController().signal);
+        await aRun;
+        expect(plain.manifests.has(base)).toBe(false);
+    });
+
+    it('ruft nur einmal auf, wenn alle Manifeste da sind, und übergeht Testverzeichnisse und fremde Gebiete', async () => {
+        const fetch = async () => ({ ok: true, status: 200, json: async () => manifest });
+        const reader = new PhotoReader({
+            publishers: [
+                { name: 'FF Test', url: base },
+                { name: 'Test', url: 'https://t.github.io/x/', test: true },
+                { name: 'Fern', url: 'https://f.github.io/x/', bbox: [0, 0, 1, 1] }
+            ],
+            fetch
+        });
+        const spy = vi.spyOn(reader, 'loadManifestsFor');
+        await loadManifestsForBounds(reader, BOUNDS);
+        expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    it('gibt nach drei Versuchen auf und bricht mit dem Signal ab', async () => {
+        const reader = { publishers: [{ url: base, bbox: null }], manifests: new Map(), loadManifestsFor: vi.fn(async () => {}) };
+        await loadManifestsForBounds(reader, BOUNDS);
+        expect(reader.loadManifestsFor).toHaveBeenCalledTimes(3);
+        const ctrl = new AbortController();
+        reader.loadManifestsFor = vi.fn(async () => ctrl.abort());
+        await expect(loadManifestsForBounds(reader, BOUNDS, ctrl.signal)).rejects.toThrow();
+        expect(reader.loadManifestsFor).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('combineGapStates (Wachen-Cluster im Export)', () => {
+    it('ein Foto bei einem Mitglied genügt', () => {
+        expect(combineGapStates([GAP_MISSING, GAP_PRESENT])).toBe(GAP_PRESENT);
+        expect(combineGapStates([GAP_UNKNOWN, GAP_PRESENT])).toBe(GAP_PRESENT);
+    });
+    it('„fehlt“ nur, wenn es bei allen sicher fehlt', () => {
+        expect(combineGapStates([GAP_MISSING, GAP_MISSING])).toBe(GAP_MISSING);
+        expect(combineGapStates([GAP_MISSING, GAP_UNKNOWN])).toBe(GAP_UNKNOWN);
+    });
+    it('ohne Zustand bleibt es offen', () => {
+        expect(combineGapStates([undefined])).toBeUndefined();
+        expect(combineGapStates([])).toBeUndefined();
+        expect(combineGapStates([undefined, GAP_MISSING])).toBe(GAP_MISSING);
     });
 });
