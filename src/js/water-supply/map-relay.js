@@ -331,15 +331,18 @@ function renderElevationSvg(plan) {
   ui.chart.replaceChildren(svg);
 }
 
-function resolveExportTileUrl() {
+function resolveExportBasemap() {
   const key = State.activeLayerKey && Config.layers[State.activeLayerKey] ? State.activeLayerKey : 'ofm';
   let cfg = Config.layers[key];
   if (cfg?.vector) {
     cfg = Config.layers[cfg.exportLayer || 'voyager'];
   }
-  if (!cfg?.url) return undefined;
+  if (!cfg?.url) return { tileUrl: undefined, tileAttribution: undefined };
   const sub = Array.isArray(cfg.subdomains) && cfg.subdomains.length ? cfg.subdomains[0] : 'a';
-  return String(cfg.url).replace('{s}', sub).replace('{r}', '');
+  return {
+    tileUrl: String(cfg.url).replace('{s}', sub).replace('{r}', ''),
+    tileAttribution: cfg.textAttr || ''
+  };
 }
 
 function buildPlanFilename(plan, ext) {
@@ -372,17 +375,26 @@ async function exportPlanAsPng() {
   setStatus(L10N.exportingPng);
   try {
     const { renderPlanToA4PngBlob } = await import('../../../relay/export-a4.js');
-    const blob = await renderPlanToA4PngBlob(plan, { tileUrl: resolveExportTileUrl() });
+    const blob = await renderPlanToA4PngBlob(plan, resolveExportBasemap());
     if (gen !== generation) return;
     const filename = buildPlanFilename(plan, 'png');
     const file = typeof File === 'function' ? new File([blob], filename, { type: 'image/png' }) : null;
 
+    let shared = false;
     if (file && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({
-        title: `${plan.from.label} → ${plan.to.label}`,
-        files: [file]
-      });
-    } else {
+      try {
+        await navigator.share({
+          title: `${plan.from.label} → ${plan.to.label}`,
+          files: [file]
+        });
+        shared = true;
+      } catch (shareErr) {
+        // Nutzer hat Teilen-Dialog bewusst abgebrochen -> kein Zwangs-Download
+        if (shareErr?.name === 'AbortError') return;
+        // Bei abgelaufener User-Activation (NotAllowedError) sanft auf direkten Download zurückfallen
+      }
+    }
+    if (!shared) {
       triggerBlobDownload(blob, filename);
     }
     if (gen === generation && ui) setStatus(L10N.exportedPng(filename));
@@ -411,7 +423,7 @@ async function exportPlanAsPdf() {
       import('../../../relay/export-a4.js'),
       import('jspdf')
     ]);
-    const blob = await renderPlanToA4PngBlob(plan, { tileUrl: resolveExportTileUrl() });
+    const blob = await renderPlanToA4PngBlob(plan, resolveExportBasemap());
     if (gen !== generation) return;
     const dataUrl = await new Promise((resolve, reject) => {
       const reader = new FileReader();

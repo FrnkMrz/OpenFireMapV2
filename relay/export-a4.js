@@ -79,7 +79,7 @@ function drawBadge(ctx, x, y, text, fill) {
   ctx.restore();
 }
 
-async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplate = BAYERN_TILE_URL) {
+async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplate = BAYERN_TILE_URL, tileAttribution = '') {
   ctx.save();
   roundRect(ctx, x, y, w, h, 10);
   ctx.fillStyle = '#f3f0ea';
@@ -245,6 +245,16 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
   const endPt = toCanvas(plan.to);
   drawBadge(ctx, endPt.cx, endPt.cy, 'Z', '#16a34a');
 
+  const attrLabel = tileAttribution || 'Karte: © Bayerische Vermessungsverwaltung (OpenData)';
+  ctx.font = '11px system-ui, -apple-system, sans-serif';
+  const attrW = Math.min(w - 16, Math.ceil(ctx.measureText(attrLabel).width) + 20);
+  ctx.fillStyle = 'rgba(255,255,255,0.88)';
+  ctx.fillRect(x + w - attrW, y + h - 24, attrW, 24);
+  ctx.fillStyle = '#334155';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(attrLabel, x + w - 10, y + h - 12);
+
   ctx.restore();
   ctx.save();
   roundRect(ctx, x, y, w, h, 10);
@@ -344,10 +354,10 @@ function drawElevationSection(ctx, plan, x, y, w, h) {
  * Erzeugt das technische Feuerwehr-DIN-A4-Datenblatt als PNG-Blob.
  *
  * @param {Awaited<ReturnType<import('../src/planner.js').planWaterSupply>>} plan
- * @param {{ map?: any, tileUrl?: string }} [options]
+ * @param {{ map?: any, tileUrl?: string, tileAttribution?: string }} [options]
  * @returns {Promise<Blob>}
  */
-export async function renderPlanToA4PngBlob(plan, { map, tileUrl } = {}) {
+export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttribution } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = A4_W;
   canvas.height = A4_H;
@@ -410,7 +420,7 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl } = {}) {
   ctx.stroke();
 
   // 1. Kartenausschnitt
-  await drawMapSection(ctx, plan, M, 142, W, 554, map, tileUrl);
+  await drawMapSection(ctx, plan, M, 142, W, 554, map, tileUrl, tileAttribution);
 
   // 2. KPI-Leiste (4 technische Kennzahlen)
   const kpiY = 716;
@@ -578,12 +588,14 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl } = {}) {
   ctx.lineTo(A4_W - M, footY);
   ctx.stroke();
 
+  const mapCredits = tileAttribution ? ` · Hintergrund: ${tileAttribution}` : '';
   ctx.fillStyle = '#475569';
   ctx.font = '11.5px system-ui, -apple-system, sans-serif';
   ctx.fillText(
-    `Daten & Lizenzen: Kartendaten © OpenStreetMap-Mitwirkende (ODbL 1.0) · Routing: ${plan.route.source} · Höhen: ${plan.elevation.source} (Open Data)`,
+    `Daten & Lizenzen: Kartendaten © OpenStreetMap-Mitwirkende (ODbL 1.0)${mapCredits} · Routing: ${plan.route.source} · Höhen: ${plan.elevation.source}`,
     M,
-    footY + 22
+    footY + 22,
+    W
   );
   ctx.fillText(plan.disclaimer, M, footY + 42);
 
