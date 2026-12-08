@@ -201,7 +201,7 @@ export function timelineRows(rows) {
 
 /**
  * Rhythmus und letzter Lauf: Die fünf DACHLiLu-Länder entstehen in einem gemeinsamen, täglich geprüften Build,
- * alle übrigen Länder einzeln einmal pro Woche. "Letzter Lauf" ist die letzte Veröffentlichung (Upload).
+ * die übrigen Länder einzeln (inzwischen fast alle täglich per Tagesdiffs). "Letzter Lauf" ist die letzte Veröffentlichung (Upload).
  * Optional zusätzlich: manuell/bei Bedarf gebaute Dateien (OpenFireMap-Grundkarte PMTiles + Overlay-Kacheln).
  * metadata: die geprüfte metadata.json des DACHLiLu-Builds (oder null).
  */
