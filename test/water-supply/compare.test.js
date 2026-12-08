@@ -147,4 +147,57 @@ describe('water-supply/compare.js', () => {
     expect(COMPARE_WATER_SOURCES_TOOL_SCHEMA.name).toBe('compare_water_sources');
     expect(COMPARE_WATER_SOURCES_TOOL_SCHEMA.parameters.required).toEqual(['target']);
   });
+
+  it('berücksichtigt emergency=cistern konsistent als water_tank', () => {
+    const cistern = {
+      type: 'node',
+      id: 77,
+      lat: 49.541,
+      lon: 11.361,
+      tags: { emergency: 'cistern', 'water_tank:volume': '80', name: 'Zisterne Sportplatz' }
+    };
+    expect(isWaterSourceElement(cistern)).toBe(true);
+    const [src] = extractWaterSources([cistern]);
+    expect(src).toMatchObject({
+      id: 'node/77',
+      kind: 'water_tank',
+      volumeM3: 80,
+      label: 'Löschwasserbehälter 80 m³ (Zisterne Sportplatz)'
+    });
+  });
+
+  it('nutzt im Standardpfad (ohne elevationProvider) sampleElevationProfile mit shared tileProvider', async () => {
+    const tileCalls = [];
+    const mockTileProvider = vi.fn(async (z, x, y) => {
+      tileCalls.push({ z, x, y });
+      // Synthetische 256×256-Terrarium-Kachel mit konstanter Höhe (ca. 384 m)
+      const data = new Uint8ClampedArray(256 * 256 * 4);
+      for (let i = 0; i < data.length; i += 4) {
+        data[i] = 129; // R -> (129*256 + 128) - 32768 = 384 m
+        data[i + 1] = 128;
+        data[i + 2] = 0;
+        data[i + 3] = 255;
+      }
+      return { width: 256, height: 256, data };
+    });
+
+    const comparison = await compareWaterSources({
+      target: { lat: 49.55, lon: 11.36, label: 'Ziel' },
+      sources: [
+        { id: 's1', lat: 49.551, lon: 11.36, label: 'Hydrant 1' },
+        { id: 's2', lat: 49.552, lon: 11.36, label: 'Hydrant 2' }
+      ],
+      routeMode: 'direct',
+      tileProvider: mockTileProvider
+    });
+
+    expect(comparison.evaluatedCount).toBe(2);
+    expect(comparison.results.every((r) => r.plan != null && r.error == null)).toBe(true);
+    expect(tileCalls.length).toBeGreaterThan(0);
+    for (const c of tileCalls) {
+      expect(Number.isInteger(c.z)).toBe(true);
+      expect(Number.isInteger(c.x)).toBe(true);
+      expect(Number.isInteger(c.y)).toBe(true);
+    }
+  });
 });

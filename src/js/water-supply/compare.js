@@ -25,6 +25,7 @@ const WATER_EMERGENCY_TYPES = new Set([
   'fire_hydrant',
   'suction_point',
   'water_tank',
+  'cistern',
   'fire_water_pond'
 ]);
 
@@ -93,7 +94,7 @@ export function isWaterSourceElement(el) {
 
 function classifyKind(tags) {
   if (tags.emergency === 'suction_point') return 'suction_point';
-  if (tags.emergency === 'water_tank') return 'water_tank';
+  if (tags.emergency === 'water_tank' || tags.emergency === 'cistern') return 'water_tank';
   if (tags.emergency === 'fire_water_pond') return 'fire_water_pond';
   const fhType = String(tags['fire_hydrant:type'] || '').trim().toLowerCase();
   if (fhType === 'pillar') return 'pillar';
@@ -280,6 +281,7 @@ export async function compareWaterSources({
   pumpOutBar = 8.0,
   lang = 'de',
   fetchImpl,
+  tileProvider,
   elevationProvider,
   onProgress
 }) {
@@ -300,7 +302,9 @@ export async function compareWaterSources({
   });
 
   // Gemeinsamer Höhenkachel-Provider, damit Terrarium-Kacheln über alle Kandidaten gecacht bleiben.
-  const sharedElevationProvider = elevationProvider || createTerrariumTileProvider({ fetchImpl });
+  // Wichtig: `createTerrariumTileProvider()` ist ein `(z, x, y)`-Tile-Loader (`tileProvider`),
+  // kein `elevationProvider` – `sampleElevationProfile()` bleibt das Standard-Profil-Sampling.
+  const sharedTileProvider = tileProvider || (elevationProvider ? undefined : createTerrariumTileProvider({ fetchImpl }));
 
   const evaluated = [];
   for (let i = 0; i < candidates.length; i++) {
@@ -314,7 +318,8 @@ export async function compareWaterSources({
         routeMode,
         pumpOutBar,
         fetchImpl,
-        elevationProvider: sharedElevationProvider
+        tileProvider: sharedTileProvider,
+        elevationProvider
       });
       evaluated.push({ source, airDistanceM, plan, error: null });
     } catch (err) {
