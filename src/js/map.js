@@ -19,6 +19,8 @@ import { updateDataStatus, setDeltaRetryHandler } from './data-status.js';
 import { getHydrantMarkerType, getMarkerSvg, getWaterMarkerKind } from './marker-symbols.js';
 import { DEFAULT_BASEMAP_TILE_ERROR_CONFIG, monitorTileErrors } from './tile-error-monitor.js';
 import { photoKindFor, decorateMarkerTooltip, openPhotoDialogFor, photoKeyboardHint } from './photos/photos.js';
+import { filterPoiElements } from './water-filter.js';
+import { updateWaterFilterCount } from './water-filter-ui.js';
 
 let activeBaseTileLayer = null;
 // Ebene "OpenFireMap" (Vektor, basemap-ofm.js): Vektor-Ebene, Fremdkarte darunter und deren Umschalter bei Kartenbewegung
@@ -1438,6 +1440,11 @@ export function drawLineToNearest() {
  * Es werden nur Marker entfernt/hinzugefügt, die sich tatsächlich geändert haben.
  */
 export function renderMarkers(elements, zoom, { isPartial = false } = {}) {
+    // Optionaler Wasserstellen-Filter (Art, „Ohne Durchmesser“-Audit, Mindest-DN).
+    // Bei inaktivem Filter No-Op ohne Mehraufwand.
+    const filteredElements = filterPoiElements(elements, State.waterFilter);
+    updateWaterFilterCount(elements);
+
     // ------------------------------------------------------------
     // Pre-Processing: intelligentes Clustering NUR für Feuerwehrwachen
     // ------------------------------------------------------------
@@ -1445,7 +1452,7 @@ export function renderMarkers(elements, zoom, { isPartial = false } = {}) {
     // - alle nachfolgenden Logiken (Zoom-Filter, Diffing, Tooltip, etc.) unverändert bleiben
     // - nur amenity=fire_station betroffen ist
     // - Hydranten/Defis/Wasserstellen/Sirenen etc. exakt so bleiben, wie sie aus Overpass kommen
-    const preprocessedElements = clusterFireStations(elements, 150);
+    const preprocessedElements = clusterFireStations(filteredElements, 150);
 
     // POI-Clustering: Hydranten/Wasserstellen < 5m auf Z17/Z18 bündeln
     const displayElements = clusterPOIs(preprocessedElements, zoom, 5);
