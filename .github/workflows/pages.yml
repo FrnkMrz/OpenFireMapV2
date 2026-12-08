@@ -71,6 +71,39 @@ jobs:
       # --------------------------------------------------------------------
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Bei PRs ist HEAD der Merge-Commit (Basis + PR); mit Tiefe 2 ist
+          # HEAD^1 (Basis) da und der nächste Schritt sieht genau die Änderungen des PRs.
+          fetch-depth: 2
+
+      # --------------------------------------------------------------------
+      # PR ändert nur planning/? Dann Prüfungen und Build überspringen.
+      #
+      # WARUM:
+      # - Notizen in planning/ fließen weder in den Build noch in Tests,
+      #   trotzdem dauerte jeder solche PR ~10 min (E2E).
+      # - Der Job selbst läuft weiter und endet grün: "build" ist Pflicht-Check,
+      #   ein Pfadfilter auf den ganzen Workflow ließe ihn nie melden.
+      #
+      # WICHTIG:
+      # - Nur bei pull_request. Push auf main baut immer (Deploy braucht das Artefakt).
+      # - Nur planning/, nicht alle *.md: help/content/**/*.md wird gebaut.
+      # - --no-renames: Eine aus src/ nach planning/ verschobene Datei zählt auch
+      #   mit ihrem alten Pfad, wird also nicht übersprungen.
+      # --------------------------------------------------------------------
+      - name: Detect planning-only PR
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: |
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          echo "Geänderte Dateien:"
+          echo "$files"
+          if [ -n "$files" ] && ! echo "$files" | grep -qv '^planning/'; then
+            echo "planning_only=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Nur planning/ geändert – Prüfungen und Build werden übersprungen."
+          else
+            echo "planning_only=false" >> "$GITHUB_OUTPUT"
+          fi
 
       # --------------------------------------------------------------------
       # Node.js Umgebung einrichten
@@ -78,6 +111,7 @@ jobs:
       # - npm Cache aktivieren für schnellere Builds
       # --------------------------------------------------------------------
       - name: Setup Node.js
+        if: steps.changes.outputs.planning_only != 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: "22"
@@ -88,6 +122,7 @@ jobs:
       # - npm ci ist reproduzierbar (nutzt package-lock.json)
       # --------------------------------------------------------------------
       - name: Install dependencies
+        if: steps.changes.outputs.planning_only != 'true'
         run: npm ci
 
       # --------------------------------------------------------------------
@@ -97,30 +132,38 @@ jobs:
       # Dev-Abhängigkeiten werden nur gemeldet, damit ein neues Advisory in Tooling
       # (Vite, Vitest, ...) nicht jedes Deployment blockiert.
       - name: Security Check (runtime dependencies)
+        if: steps.changes.outputs.planning_only != 'true'
         run: npm audit --omit=dev --audit-level=high
 
       - name: Security Check (dev dependencies, report only)
+        if: steps.changes.outputs.planning_only != 'true'
         run: npm audit --audit-level=high || echo '::warning::npm audit meldet High/Critical in Dev-Abhängigkeiten'
 
       - name: Run Linter
+        if: steps.changes.outputs.planning_only != 'true'
         run: npm run lint
 
       - name: Run Tests with Coverage
+        if: steps.changes.outputs.planning_only != 'true'
         run: npm run test:coverage
 
       - name: Cache Playwright browsers
+        if: steps.changes.outputs.planning_only != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ hashFiles('package-lock.json') }}
 
       - name: Install Playwright Browsers
+        if: steps.changes.outputs.planning_only != 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Run E2E Tests (Playwright)
+        if: steps.changes.outputs.planning_only != 'true'
         run: npx playwright test
 
       - name: Check i18n
+        if: steps.changes.outputs.planning_only != 'true'
         run: npm run i18n:check
 
       # --------------------------------------------------------------------
@@ -129,6 +172,7 @@ jobs:
       # - baut Tailwind CSS nach docs/assets/css/
       # --------------------------------------------------------------------
       - name: Build project
+        if: steps.changes.outputs.planning_only != 'true'
         env:
           VITE_RASTER_MANIFEST_URL: ${{ vars.VITE_RASTER_MANIFEST_URL || 'https://raster-pilot.openfiremap.org/manifest.json' }}
         run: npm run build
@@ -139,6 +183,7 @@ jobs:
       # - hier: kompletter docs/-Ordner
       # --------------------------------------------------------------------
       - name: Upload Pages artifact
+        if: steps.changes.outputs.planning_only != 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: docs
