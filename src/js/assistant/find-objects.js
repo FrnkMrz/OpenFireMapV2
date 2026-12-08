@@ -255,8 +255,38 @@ export function findObjects({
     matched.sort((a, b) => a.label.localeCompare(b.label, 'de') || a.key.localeCompare(b.key));
   }
 
+  let limited = matched;
+  if (matched.length > clampedLimit) {
+    // Vor dem Abschneiden je vorhandener Kategorie den jeweils nächsten Treffer sichern,
+    // damit z. B. 20 nahe Hydranten keine Saugstelle oder Zisterne verdrängen.
+    const picked = [];
+    const pickedKeys = new Set();
+    const seenCategories = new Set();
+    for (const m of matched) {
+      if (picked.length >= clampedLimit) break;
+      if (!seenCategories.has(m.category)) {
+        seenCategories.add(m.category);
+        picked.push(m);
+        pickedKeys.add(m.key);
+      }
+    }
+    for (const m of matched) {
+      if (picked.length >= clampedLimit) break;
+      if (!pickedKeys.has(m.key)) {
+        picked.push(m);
+        pickedKeys.add(m.key);
+      }
+    }
+    if (validAnchor) {
+      picked.sort((a, b) => (a.distanceM ?? Infinity) - (b.distanceM ?? Infinity) || a.key.localeCompare(b.key));
+    } else {
+      picked.sort((a, b) => a.label.localeCompare(b.label, 'de') || a.key.localeCompare(b.key));
+    }
+    limited = picked;
+  }
+
   return {
-    matches: matched.slice(0, clampedLimit),
+    matches: limited,
     totalMatched: matched.length,
     truncated: matched.length > clampedLimit,
     anchor: validAnchor,

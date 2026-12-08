@@ -498,8 +498,16 @@ export async function dispatchToolCall(toolCall, context = {}) {
       }
       const plan = await context.planWaterSupply(args);
       const chips = [
-        { id: 'export-a4', label: 'DIN-A4 Export', action: 'export_relay_a4', payload: {} }
+        { id: 'open-relay-full', label: 'DIN-A4 / Vollbild (/relay/)', action: 'open_url', payload: { url: '/relay/' } }
       ];
+      if (plan.from && Number.isFinite(plan.from.lat) && Number.isFinite(plan.from.lon)) {
+        chips.unshift({
+          id: 'open-relay-panel',
+          label: 'Auf Karte öffnen',
+          action: 'start_relay',
+          payload: { lat: plan.from.lat, lon: plan.from.lon, label: plan.from.label }
+        });
+      }
       if (plan.alternativeDoubleB) {
         chips.unshift({
           id: 'switch-double-b',
@@ -512,8 +520,8 @@ export async function dispatchToolCall(toolCall, context = {}) {
         ok: true,
         tool: name,
         summary: formatPlanSummary(plan),
-        chips,
-        mapAction: { type: 'show_water_supply_plan', plan },
+        chips: chips.slice(0, 3),
+        mapAction: null,
         data: plan,
         sendResultToModel: false
       };
@@ -532,14 +540,22 @@ export async function dispatchToolCall(toolCall, context = {}) {
         };
       }
       const comparison = await context.compareWaterSources(args);
+      const bestSource = comparison.results.find((r) => r?.source && Number.isFinite(r.source.lat))?.source || null;
       return {
         ok: true,
         tool: name,
         summary: formatComparisonSummary(comparison),
-        chips: comparison.results.length
-          ? [{ id: 'open-compare', label: 'Vergleich öffnen', action: 'show_water_comparison', payload: {} }]
+        chips: bestSource
+          ? [
+              {
+                id: 'open-compare-relay',
+                label: 'Schlauchleitung starten',
+                action: 'start_relay',
+                payload: { lat: bestSource.lat, lon: bestSource.lon, label: bestSource.label }
+              }
+            ]
           : [],
-        mapAction: { type: 'show_water_comparison', comparison },
+        mapAction: null,
         data: comparison,
         sendResultToModel: false
       };

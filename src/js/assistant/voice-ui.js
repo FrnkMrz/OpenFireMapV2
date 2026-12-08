@@ -164,7 +164,7 @@ function showMapHighlights(matches = []) {
 }
 
 async function applyMapAction(mapAction, ctx = {}) {
-  if (!mapAction || !State.map) return;
+  if (!mapAction || !State.map) return { movedTo: null };
 
   if (mapAction.type === 'highlight_objects') {
     if (Array.isArray(mapAction.matches) && mapAction.matches.length) {
@@ -173,15 +173,17 @@ async function applyMapAction(mapAction, ctx = {}) {
     if (mapAction.focus) {
       State.map.setView([mapAction.focus.lat, mapAction.focus.lon], Math.max(State.map.getZoom(), 17));
     }
-    return;
+    return { movedTo: null };
   }
 
+  let movedTo = null;
   if (mapAction.type === 'batch' && Array.isArray(mapAction.actions)) {
     for (const act of mapAction.actions) {
       if (act.type === 'goto_query' && act.query) {
         const hit = await geocodeViaNominatim(act.query, ctx);
         if (hit) {
           State.map.setView([hit.lat, hit.lon], Config.searchZoom || 16);
+          movedTo = { lat: hit.lat, lon: hit.lon };
         } else {
           throw new Error(`Ort „${act.query}“ wurde nicht gefunden.`);
         }
@@ -206,20 +208,43 @@ async function applyMapAction(mapAction, ctx = {}) {
       }
     }
   }
+  return { movedTo };
 }
 
-function waitForMarkersRendered(timeoutMs = 1500) {
+function isDestinationDataReady(targetLat, targetLon) {
+  if (State.isFetchingData) return false;
+  if (State.activeFetchBounds && typeof State.activeFetchBounds.contains === 'function') {
+    if (State.activeFetchBounds.contains([targetLat, targetLon])) return true;
+  }
+  const b = State.map?.getBounds?.();
+  if (!b || !Array.isArray(State.cachedElements)) return false;
+  return State.cachedElements.some((el) => {
+    const lat = Number.isFinite(el?.lat) ? el.lat : el?.center?.lat;
+    const lon = Number.isFinite(el?.lon) ? el.lon : el?.center?.lon;
+    return Number.isFinite(lat) && Number.isFinite(lon) && b.contains([lat, lon]);
+  });
+}
+
+function waitForDestinationData(targetLat, targetLon, timeoutMs = 6000) {
   return new Promise((resolve) => {
     let settled = false;
-    const finish = () => {
+    const finish = (ready) => {
       if (settled) return;
       settled = true;
-      window.removeEventListener('ofm:markersrendered', finish);
+      window.removeEventListener('ofm:markersrendered', onRendered);
+      clearInterval(pollId);
       clearTimeout(timer);
-      resolve();
+      resolve(ready);
     };
-    const timer = setTimeout(finish, timeoutMs);
-    window.addEventListener('ofm:markersrendered', finish, { once: true });
+    const check = () => {
+      if (isDestinationDataReady(targetLat, targetLon)) finish(true);
+    };
+    const onRendered = () => check();
+    const pollId = setInterval(check, 200);
+    const timer = setTimeout(() => finish(isDestinationDataReady(targetLat, targetLon)), timeoutMs);
+    window.addEventListener('ofm:markersrendered', onRendered);
+    // Mindestens 250 ms warten, damit map.js seinen debounced Fetch am neuen Ort starten kann
+    setTimeout(check, 250);
   });
 }
 
@@ -249,7 +274,7 @@ async function resolvePointSpec(spec, ctx) {
   return null;
 }
 
-async function executeChipAction(chip) {
+async function executeChipAction(chip, { onRerunRelay } = {}) {
   if (!chip?.action) return;
   if (chip.action === 'focus_object' && State.map && chip.payload) {
     State.map.setView([chip.payload.lat, chip.payload.lon], Math.max(State.map.getZoom(), 18));
@@ -260,6 +285,8 @@ async function executeChipAction(chip) {
       lon: chip.payload.lon,
       label: chip.payload.label
     });
+  } else if (chip.action === 'rerun_relay' && typeof onRerunRelay === 'function') {
+    await onRerunRelay(chip.payload);
   } else if (chip.action === 'copy_text' && chip.payload?.text && navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(chip.payload.text);
   } else if (chip.action === 'open_url' && chip.payload?.url) {
@@ -575,7 +602,14 @@ export function initVoiceAssistant(options = {}) {
         btn.style.cssText =
           'padding:4px 9px;border-radius:9999px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;cursor:pointer;font-size:12px;';
         btn.addEventListener('click', () => {
-          void executeChipAction(chip);
+          void executeChipAction(chip, {
+            onRerunRelay: (relayArgs) =>
+              handleWorkerPayload({
+                transcript: 'Doppel-B testen',
+                provider: providerName || provider,
+                toolCalls: [{ name: 'plan_water_supply', arguments: relayArgs }]
+              })
+          });
         });
         chipRow.appendChild(btn);
       }
@@ -656,15 +690,16 @@ export function initVoiceAssistant(options = {}) {
         stepIndex += 1;
         if (!step.mapAction) return;
         const ctx = getCurrentMapContext();
-        await applyMapAction(step.mapAction, ctx);
+        const applied = await applyMapAction(step.mapAction, ctx);
         // Falls danach noch ein weiteres Tool folgt (z. B. erst Ortssprung, dann Hydrantensuche),
-        // kurz auf frisch geladene Marker warten
-        const movedMap =
-          step.mapAction.type === 'batch' &&
-          Array.isArray(step.mapAction.actions) &&
-          step.mapAction.actions.some((a) => a.type === 'goto_query' || a.type === 'set_photo_gaps_mode');
-        if (movedMap && stepIndex < totalSteps) {
-          await waitForMarkersRendered(1500);
+        // auf echte Kartendaten am Zielort warten statt auf veralteten Daten zu suchen.
+        if (applied?.movedTo && stepIndex < totalSteps) {
+          const ready = await waitForDestinationData(applied.movedTo.lat, applied.movedTo.lon, 6000);
+          if (!ready) {
+            throw new Error(
+              'Kartendaten am Zielort laden noch – bitte kurz warten und die Suche erneut starten.'
+            );
+          }
         }
       }
     });
