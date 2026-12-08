@@ -18,7 +18,7 @@ import { State } from '../state.js';
 import { Config } from '../config.js';
 import { getPhotoGapStates, isPhotoGapsOn } from '../photos/photo-gaps-mode.js';
 import { ASSISTANT_DISCLAIMER_DE, dispatchToolSequence } from './registry.js';
-import { findObjects } from './find-objects.js';
+import { findObjects, selectDiverseTopMatches } from './find-objects.js';
 import { createVoiceRecorder, createWorkerSpeechProvider, VALID_VOICE_PROVIDERS } from './speech.js';
 
 const CONSENT_STORAGE_KEY = 'ofm_voice_consent_v1';
@@ -484,7 +484,7 @@ export function initVoiceAssistant(options = {}) {
     card.append(title, info, actions);
   }
 
-  function renderResultCard({ transcript, providerName, summary, chips = [], autoHideMs = AUTO_HIDE_RESULT_MS }) {
+  function renderResultCard({ transcript, providerName, summary, chips = [], matches = [], autoHideMs = AUTO_HIDE_RESULT_MS }) {
     cancelAutoHide();
     card.hidden = false;
     card.replaceChildren();
@@ -542,6 +542,26 @@ export function initVoiceAssistant(options = {}) {
     summaryEl.style.cssText = 'margin:0;white-space:pre-line;color:#0f172a;font-size:13px;';
     summaryEl.textContent = summary;
     card.appendChild(summaryEl);
+
+    if (Array.isArray(matches) && matches.length > 1) {
+      const list = document.createElement('div');
+      list.style.cssText = 'display:flex;flex-direction:column;gap:4px;margin-top:8px;';
+      for (const m of selectDiverseTopMatches(matches, 5)) {
+        const itemBtn = document.createElement('button');
+        itemBtn.type = 'button';
+        const dist = m.distanceM != null ? `${m.distanceM} m ${m.compassDe}` : '';
+        itemBtn.textContent = dist ? `${m.label} · ${dist}` : m.label;
+        itemBtn.style.cssText =
+          'text-align:left;padding:5px 8px;border-radius:8px;border:1px solid #e2e8f0;background:#f8fafc;color:#0f172a;cursor:pointer;font-size:12px;';
+        itemBtn.addEventListener('click', () => {
+          if (State.map && Number.isFinite(m.lat) && Number.isFinite(m.lon)) {
+            State.map.setView([m.lat, m.lon], Math.max(State.map.getZoom(), 18));
+          }
+        });
+        list.appendChild(itemBtn);
+      }
+      card.appendChild(list);
+    }
 
     if (chips.length) {
       const chipRow = document.createElement('div');
@@ -653,11 +673,13 @@ export function initVoiceAssistant(options = {}) {
     }
 
     const onlyMapControl = dispatched.tools.length > 0 && dispatched.tools.every((t) => t === 'map_control');
+    const findStep = [...dispatched.steps].reverse().find((s) => s.tool === 'find_objects' && s.data?.matches?.length);
     renderResultCard({
       transcript: payload.transcript,
       providerName: payload.provider,
       summary: dispatched.summary,
       chips: dispatched.chips,
+      matches: findStep ? findStep.data.matches : [],
       autoHideMs: onlyMapControl ? AUTO_HIDE_MAP_ACTION_MS : AUTO_HIDE_RESULT_MS
     });
   }

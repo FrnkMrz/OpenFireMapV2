@@ -137,6 +137,21 @@ describe('assistant/find-objects', () => {
     expect(res.matches.map((m) => m.key)).toEqual(['node:2', 'node:1']);
   });
 
+  it('listet bei water_source-Übersicht je Kategorie die nächste Stelle mit Entfernung und ehrlichem Gewässer-Hinweis', () => {
+    const res = findObjects({
+      elements: SAMPLE_ELEMENTS,
+      types: ['water_source'],
+      anchor: ANCHOR
+    });
+
+    const summary = formatFindObjectsSummary(res, { types: ['water_source'] });
+    expect(summary).toContain('Wasserentnahmestellen gefunden');
+    expect(summary).toContain('Überflurhydrant');
+    expect(summary).toContain('Saugstelle (Pegnitz-Steg)');
+    expect(summary).toContain('Löschwasserbehälter (100 m³)');
+    expect(summary).toContain('Allgemeine Flüsse/Seen');
+  });
+
   it('meldet ehrlich, wenn keine Treffer vorliegen', () => {
     const res = findObjects({
       elements: SAMPLE_ELEMENTS,

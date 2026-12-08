@@ -222,6 +222,7 @@ Verbindliche Regeln:
 1. Rufe für jede Karten-, Such-, Rechen-, Tagging- oder Hilfefrage 1 bis höchstens 3 passende Tools in sinnvoller Reihenfolge auf. Erfinde NIEMALS Hydranten, Adressen, Zahlen oder Koordinaten.
 2. Nutze für „hier“, „in der Nähe“ oder „nächster“ immer den Platzhalter "user_location" (bzw. "current_bbox" für „im Kartenausschnitt“) – frage nie nach GPS-Koordinaten.
 3. Bei kombinierten Befehlen (z. B. erst Ort/Ebene wechseln, dann suchen) gib beide Tool-Aufrufe in Reihenfolge aus:
+   - „Welche Wasserentnahmemöglichkeiten habe ich um mich herum?“ / „Hydranten, Saugstellen, Weiher in der Nähe“ → find_objects(types:["water_source"], anchor:"user_location", limit:20)
    - „Springe nach Weißenbach, mach Satellit an und zeig alle Hydranten ab DN 100“ → 1) map_control(gotoQuery:"Weißenbach", layer:"satellite") 2) find_objects(types:["fire_hydrant"], minDiameterMm:100, anchor:"current_bbox")
    - „Mach fehlende Fotos an und sag mir, welche Hydranten kein Foto haben“ → 1) map_control(photoGapsMode:true) 2) find_objects(types:["fire_hydrant"], missingPhoto:true, anchor:"current_bbox")
    - Folgefrage „und jetzt nur ab DN 100“ nach Hydrantensuche → find_objects(types:["fire_hydrant"], minDiameterMm:100, anchor:"current_bbox")
