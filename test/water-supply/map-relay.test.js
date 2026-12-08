@@ -1,0 +1,338 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const { planWaterSupplyMock, reverseGeocodePlaceMock, geocodePlaceMock } = vi.hoisted(() => ({
+  planWaterSupplyMock: vi.fn(),
+  reverseGeocodePlaceMock: vi.fn(),
+  geocodePlaceMock: vi.fn()
+}));
+
+vi.mock('../../src/js/water-supply/index.js', () => ({
+  planWaterSupply: planWaterSupplyMock,
+  reverseGeocodePlace: reverseGeocodePlaceMock,
+  geocodePlace: geocodePlaceMock
+}));
+
+import { State } from '../../src/js/state.js';
+import {
+  closeRelayPanel,
+  isRelayPanelOpen,
+  openRelayFromWaterSource
+} from '../../src/js/water-supply/map-relay.js';
+
+function createMockLeafletMap() {
+  const listeners = new Map();
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const layers = new Set();
+
+  return {
+    _listeners: listeners,
+    _layers: layers,
+    _container: container,
+    getContainer: () => container,
+    on: vi.fn((event, handler) => {
+      if (!listeners.has(event)) listeners.set(event, new Set());
+      listeners.get(event).add(handler);
+    }),
+    off: vi.fn((event, handler) => {
+      listeners.get(event)?.delete(handler);
+    }),
+    emit(event, payload) {
+      for (const fn of listeners.get(event) || []) fn(payload);
+    },
+    hasLayer: vi.fn((layer) => layers.has(layer)),
+    removeLayer: vi.fn((layer) => {
+      layers.delete(layer);
+    }),
+    fitBounds: vi.fn(),
+    panTo: vi.fn()
+  };
+}
+
+function createMockLeafletGlobal() {
+  const makeLayerGroup = () => {
+    const items = [];
+    const group = {
+      _items: items,
+      addTo(map) {
+        map._layers.add(group);
+        return group;
+      },
+      clearLayers() {
+        items.length = 0;
+      },
+      addLayer(item) {
+        items.push(item);
+      }
+    };
+    return group;
+  };
+
+  const makeMarker = (coords, opts = {}) => {
+    const markerListeners = new Map();
+    const marker = {
+      _coords: coords,
+      _opts: opts,
+      addTo(group) {
+        group.addLayer(marker);
+        return marker;
+      },
+      bindTooltip() {
+        return marker;
+      },
+      bindPopup(content) {
+        marker._popupContent = content;
+        return marker;
+      },
+      on(ev, fn) {
+        markerListeners.set(ev, fn);
+        return marker;
+      },
+      getLatLng() {
+        return { lat: coords[0], lng: coords[1] };
+      }
+    };
+    return marker;
+  };
+
+  const makePolyline = (coords, opts = {}) => {
+    const line = {
+      _coords: coords,
+      _opts: opts,
+      addTo(group) {
+        group.addLayer(line);
+        return line;
+      },
+      getBounds() {
+        return { _coords: coords };
+      }
+    };
+    return line;
+  };
+
+  return {
+    layerGroup: vi.fn(makeLayerGroup),
+    divIcon: vi.fn((opts) => ({ _divIcon: opts })),
+    marker: vi.fn(makeMarker),
+    polyline: vi.fn(makePolyline),
+    DomEvent: {
+      disableClickPropagation: vi.fn(),
+      disableScrollPropagation: vi.fn()
+    }
+  };
+}
+
+describe('water-supply/map-relay.js', () => {
+  let mockMap;
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    mockMap = createMockLeafletMap();
+    globalThis.L = createMockLeafletGlobal();
+    State.map = mockMap;
+    State.lang = 'de';
+
+    planWaterSupplyMock.mockReset();
+    reverseGeocodePlaceMock.mockReset();
+    geocodePlaceMock.mockReset();
+  });
+
+  afterEach(() => {
+    closeRelayPanel();
+    State.map = null;
+    delete globalThis.L;
+  });
+
+  it('öffnet das Panel ab einem Wasserentnahmepunkt und setzt P1 + Picking-Modus', () => {
+    expect(isRelayPanelOpen()).toBe(false);
+
+    openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: 'Überflurhydrant DN 100' });
+
+    expect(isRelayPanelOpen()).toBe(true);
+    const panel = document.getElementById('ofm-relay-panel');
+    expect(panel).not.toBeNull();
+    expect(panel.querySelector('#ofm-relay-from').value).toBe('Überflurhydrant DN 100');
+    expect(mockMap.getContainer().classList.contains('ofm-relay-picking')).toBe(true);
+    expect(mockMap.on).toHaveBeenCalledWith('click', expect.any(Function));
+  });
+
+  it('rendert englische Beschriftungen bei State.lang !== de', () => {
+    State.lang = 'en';
+    openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: 'Pillar Hydrant' });
+
+    const panel = document.getElementById('ofm-relay-panel');
+    expect(panel.textContent).toContain('Hose Relay (Long-Distance Supply)');
+    expect(panel.textContent).toContain('Calculate');
+  });
+
+  it('setzt Ziel (Z) per Kartenklick, berechnet Route/Hydraulik und zeigt KPIs, Pumpen & Profil', async () => {
+    reverseGeocodePlaceMock.mockResolvedValue('Kersbach');
+    planWaterSupplyMock.mockResolvedValue({
+      from: { lat: 49.5421, lon: 11.3605, label: 'Hydrant A' },
+      to: { lat: 49.548, lon: 11.372, label: 'Kersbach' },
+      direction: { compassDe: 'Nordost' },
+      route: {
+        mode: 'tracks',
+        points: [
+          { lat: 49.5421, lon: 11.3605 },
+          { lat: 49.545, lon: 11.366 },
+          { lat: 49.548, lon: 11.372 }
+        ]
+      },
+      profile: [
+        { lat: 49.5421, lon: 11.3605, distanceM: 0, elevationM: 360 },
+        { lat: 49.545, lon: 11.366, distanceM: 500, elevationM: 385 },
+        { lat: 49.548, lon: 11.372, distanceM: 1000, elevationM: 410 }
+      ],
+      stats: {
+        totalDistanceM: 1000,
+        netElevationChangeM: 50,
+        totalAscentM: 50,
+        maxElevationM: 410,
+        endElevationM: 410,
+        hosesExact: 50,
+        hosesWithReserve: 55,
+        pumpCount: 3,
+        boosterCount: 2,
+        endPressureBar: 6.2
+      },
+      pumps: [
+        { index: 1, label: 'P1', role: 'source', distanceM: 0, elevationM: 360, outletBar: 8, lat: 49.5421, lon: 11.3605 },
+        { index: 2, label: 'P2', role: 'booster', distanceM: 360, hosesFromPrevious: 18, hosesFromStart: 18, elevationM: 378, inletBar: 1.8, outletBar: 8, lat: 49.5442, lon: 11.3645 },
+        { index: 3, label: 'P3', role: 'booster', distanceM: 720, hosesFromPrevious: 18, hosesFromStart: 36, elevationM: 396, inletBar: 1.9, outletBar: 8, lat: 49.5464, lon: 11.3688 }
+      ],
+      alternativeDoubleB: {
+        lines: 2,
+        pumpCount: 2,
+        pumpsSaved: 1,
+        hosesWithReserve: 110
+      },
+      warnings: [],
+      disclaimer: 'Richtwert nach FwDV.'
+    });
+
+    openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: 'Hydrant A' });
+    mockMap.emit('click', { latlng: { lat: 49.548, lng: 11.372 } });
+
+    await vi.waitFor(() => {
+      expect(planWaterSupplyMock).toHaveBeenCalledTimes(1);
+    });
+
+    const panel = document.getElementById('ofm-relay-panel');
+    await vi.waitFor(() => {
+      expect(panel.querySelector('.ofm-relay-results').hidden).toBe(false);
+    });
+
+    expect(panel.textContent).toContain('1000 m');
+    expect(panel.textContent).toContain('P2');
+    expect(panel.textContent).toContain('P3');
+    expect(panel.textContent).toContain('Tipp Doppel-B');
+    expect(panel.querySelector('.ofm-relay-chart svg')).not.toBeNull();
+    expect(mockMap.fitBounds).toHaveBeenCalledTimes(1);
+  });
+
+  it('schließt das Panel sauber über closeRelayPanel() und Escape-Taste', () => {
+    openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: 'Hydrant A' });
+    expect(isRelayPanelOpen()).toBe(true);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    expect(isRelayPanelOpen()).toBe(false);
+    expect(document.getElementById('ofm-relay-panel')).toBeNull();
+    expect(mockMap.getContainer().classList.contains('ofm-relay-picking')).toBe(false);
+    expect(mockMap.off).toHaveBeenCalledWith('click', expect.any(Function));
+  });
+
+  it('übergibt OSM-/Photon-Labels als sicheres DOM-Textelement an bindPopup (kein HTML-Sink)', () => {
+    const malicious = '<img src=x onerror="alert(1)"><a href="https://evil.test">Click</a>';
+    openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: malicious });
+
+    const [p1Marker] = globalThis.L.marker.mock.results.map((r) => r.value);
+    expect(p1Marker._popupContent).toBeInstanceOf(HTMLElement);
+    expect(p1Marker._popupContent.textContent).toBe(malicious);
+    expect(p1Marker._popupContent.querySelector('a, img')).toBeNull();
+  });
+
+  it('invalidiert vorherige Ergebnisse und alte Routen-Overlays, wenn eine Neuberechnung fehlschlägt', async () => {
+    reverseGeocodePlaceMock.mockResolvedValue('Kersbach');
+    planWaterSupplyMock
+      .mockResolvedValueOnce({
+        from: { lat: 49.5421, lon: 11.3605, label: 'Hydrant A' },
+        to: { lat: 49.548, lon: 11.372, label: 'Kersbach' },
+        direction: { compassDe: 'Nordost' },
+        route: {
+          mode: 'tracks',
+          source: 'BRouter',
+          points: [
+            { lat: 49.5421, lon: 11.3605 },
+            { lat: 49.548, lon: 11.372 }
+          ]
+        },
+        elevation: { source: 'Terrarium' },
+        profile: [
+          { lat: 49.5421, lon: 11.3605, distanceM: 0, elevationM: 360 },
+          { lat: 49.548, lon: 11.372, distanceM: 1000, elevationM: 410 }
+        ],
+        stats: {
+          totalDistanceM: 1000,
+          netElevationChangeM: 50,
+          totalAscentM: 50,
+          minElevationM: 360,
+          maxElevationM: 410,
+          endElevationM: 410,
+          hosesExact: 50,
+          hosesWithReserve: 55,
+          pumpCount: 3,
+          boosterCount: 2,
+          endPressureBar: 6.2
+        },
+        pumps: [
+          { index: 1, label: 'P1', role: 'source', distanceM: 0, elevationM: 360, outletBar: 8, lat: 49.5421, lon: 11.3605 },
+          { index: 2, label: 'P2', role: 'booster', distanceM: 360, hosesFromPrevious: 18, hosesFromStart: 18, elevationM: 378, inletBar: 1.8, outletBar: 8, lat: 49.5442, lon: 11.3645 }
+        ],
+        alternativeDoubleB: null,
+        warnings: [],
+        disclaimer: 'Richtwert nach FwDV.'
+      })
+      .mockRejectedValueOnce(new Error('Terrarium-Kachel nicht erreichbar'));
+
+    openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: 'Hydrant A' });
+    mockMap.emit('click', { latlng: { lat: 49.548, lng: 11.372 } });
+
+    const panel = document.getElementById('ofm-relay-panel');
+    await vi.waitFor(() => {
+      expect(panel.querySelector('.ofm-relay-results').hidden).toBe(false);
+    });
+
+    // Parameter ändern -> Neuberechnung schlägt fehl
+    const flowSelect = panel.querySelector('#ofm-relay-flow');
+    flowSelect.value = '1200';
+    flowSelect.dispatchEvent(new Event('change'));
+
+    await vi.waitFor(() => {
+      expect(panel.querySelector('.ofm-relay-status').textContent).toContain('Terrarium-Kachel nicht erreichbar');
+    });
+
+    // Veraltete KPIs/Pumpen sind ausgeblendet, und auf der Karte liegen nur noch P1 + Z (keine alte Route/P2)
+    expect(panel.querySelector('.ofm-relay-results').hidden).toBe(true);
+    const [layerGroup] = globalThis.L.layerGroup.mock.results.map((r) => r.value);
+    expect(layerGroup._items).toHaveLength(2);
+  });
+
+  it('erlaubt BRouter, OSRM, Photon und Terrarium-S3 in index.html CSP connect-src', () => {
+    const html = readFileSync(resolve(__dirname, '../../index.html'), 'utf8');
+    const match = html.match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"/i);
+    expect(match).not.toBeNull();
+    const connectSrc = match[1]
+      .split(';')
+      .map((s) => s.trim())
+      .find((s) => s.startsWith('connect-src'));
+    expect(connectSrc).toContain('https://brouter.de');
+    expect(connectSrc).toContain('https://router.project-osrm.org');
+    expect(connectSrc).toContain('https://photon.komoot.io');
+    expect(connectSrc).toContain('https://s3.amazonaws.com');
+  });
+});
