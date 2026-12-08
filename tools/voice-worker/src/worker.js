@@ -1,0 +1,381 @@
+/**
+ * ==========================================================================================
+ * DATEI: tools/voice-worker/src/worker.js
+ * ZWECK: Schlanker Cloudflare-Worker-Proxy für den OpenFireMap Voice-First-Assistenten.
+ * ==========================================================================================
+ * Unterstützt beide Test-Optionen hinter demselben Vertrag:
+ *   - Option 1 ('gemini'):     Google Gemini Flash (natives Audio + Tool-Calling in 1 Request)
+ *   - Option 2 ('cloudflare'): Cloudflare Workers AI (Whisper + Tool-Calling im eigenen CF-Account)
+ *
+ * Sicherheits- & Datenschutz-Leitplanken:
+ *   - System-Prompt & Tool-Schemas liegen fest serverseitig (Single Source of Truth aus registry.js).
+ *   - Kein Logging von Audio, Transkripten oder Nutzereingaben.
+ *   - Strikte CORS-Allowlist, Größenlimits (1 MB Audio / 400 Zeichen Text), Rate-Limit & Tagescap.
+ *   - Keine Secrets oder Betriebsdaten im Repo (API-Key nur als Wrangler-Secret).
+ */
+
+import {
+  ASSISTANT_SYSTEM_PROMPT,
+  ASSISTANT_TOOL_SCHEMAS,
+  ASSISTANT_TOOL_NAMES
+} from '../../../src/js/assistant/registry.js';
+
+const MAX_AUDIO_BYTES = 1_000_000;
+const MAX_TEXT_CHARS = 400;
+const DEFAULT_ALLOWED_ORIGINS = ['https://openfiremap.org', 'http://localhost:5173'];
+const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+const DEFAULT_CF_STT_MODEL = '@cf/openai/whisper-large-v3-turbo';
+const DEFAULT_CF_LLM_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
+
+// Einfache In-Memory-Schutzgrenzen pro Worker-Isolate (für lokalen Test / Erstbetrieb;
+// für produktiven Mehr-Isolate-Betrieb per Cloudflare Rate Limiting Binding ergänzen).
+const ipHits = new Map();
+let dailyCount = { day: '', count: 0 };
+
+function resetDailyIfNeeded(now = Date.now()) {
+  const day = new Date(now).toISOString().slice(0, 10);
+  if (dailyCount.day !== day) {
+    dailyCount = { day, count: 0 };
+  }
+}
+
+export function checkRateLimits({ ip, now = Date.now(), perMinute = 20, perDay = 500 }) {
+  resetDailyIfNeeded(now);
+  if (dailyCount.count >= perDay) {
+    return { allowed: false, reason: 'daily_limit' };
+  }
+  const key = ip || 'unknown';
+  const windowStart = now - 60_000;
+  const recent = (ipHits.get(key) || []).filter((ts) => ts > windowStart);
+  if (recent.length >= perMinute) {
+    ipHits.set(key, recent);
+    return { allowed: false, reason: 'ip_rate_limit' };
+  }
+  recent.push(now);
+  ipHits.set(key, recent);
+  dailyCount.count += 1;
+  return { allowed: true };
+}
+
+export function resetRateLimitsForTests() {
+  ipHits.clear();
+  dailyCount = { day: '', count: 0 };
+}
+
+function getAllowedOrigins(env) {
+  if (typeof env?.ALLOWED_ORIGINS === 'string' && env.ALLOWED_ORIGINS.trim()) {
+    return env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
+  }
+  return DEFAULT_ALLOWED_ORIGINS;
+}
+
+function corsHeaders(request, env) {
+  const origin = request.headers.get('Origin') || '';
+  const allowed = getAllowedOrigins(env);
+  const allowOrigin = allowed.includes(origin) ? origin : '';
+  const headers = {
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    Vary: 'Origin'
+  };
+  if (allowOrigin) {
+    headers['Access-Control-Allow-Origin'] = allowOrigin;
+  }
+  return headers;
+}
+
+function jsonResponse(body, status, request, env) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...corsHeaders(request, env)
+    }
+  });
+}
+
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+/** Konvertiert JSON-Schema-Tools in Gemini-`functionDeclarations` (ohne additionalProperties). */
+function stripAdditionalProperties(node) {
+  if (!node || typeof node !== 'object') return node;
+  if (Array.isArray(node)) return node.map(stripAdditionalProperties);
+  const copy = {};
+  for (const [k, v] of Object.entries(node)) {
+    if (k === 'additionalProperties') continue;
+    copy[k] = stripAdditionalProperties(v);
+  }
+  return copy;
+}
+
+function toGeminiTools() {
+  return [
+    {
+      functionDeclarations: ASSISTANT_TOOL_SCHEMAS.map((t) => ({
+        name: t.name,
+        description: t.description,
+        parameters: stripAdditionalProperties(t.parameters)
+      }))
+    }
+  ];
+}
+
+function toOpenAiStyleTools() {
+  return ASSISTANT_TOOL_SCHEMAS.map((t) => ({
+    type: 'function',
+    function: {
+      name: t.name,
+      description: t.description,
+      parameters: t.parameters
+    }
+  }));
+}
+
+function sanitizeToolCall(rawCall) {
+  if (!rawCall || typeof rawCall.name !== 'string') return null;
+  if (!ASSISTANT_TOOL_NAMES.includes(rawCall.name)) return null;
+  let args = rawCall.arguments ?? rawCall.args ?? {};
+  if (typeof args === 'string') {
+    try {
+      args = JSON.parse(args);
+    } catch {
+      args = {};
+    }
+  }
+  if (!args || typeof args !== 'object' || Array.isArray(args)) {
+    args = {};
+  }
+  return { name: rawCall.name, arguments: args };
+}
+
+function buildContextLine({ lang = 'de', zoom = null, layer = null }) {
+  const parts = [`Sprache: ${lang}`];
+  if (Number.isFinite(zoom)) parts.push(`Zoom: ${zoom}`);
+  if (layer) parts.push(`Aktive Ebene: ${layer}`);
+  return `Kartenkontext (${parts.join(', ')}). Keine GPS-Koordinaten vorhanden.`;
+}
+
+/**
+ * Option 1: Google Gemini Flash (natives Audio + Tool-Calling in 1 Request).
+ */
+export async function runGeminiProvider({ audioBytes, mimeType, text, context, env, fetchImpl = fetch }) {
+  if (!env?.GEMINI_API_KEY) {
+    throw Object.assign(new Error('GEMINI_API_KEY ist im Worker nicht konfiguriert.'), { status: 503 });
+  }
+  const model = env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+  const parts = [{ text: buildContextLine(context) }];
+
+  if (audioBytes) {
+    parts.push({
+      inlineData: {
+        mimeType: mimeType || 'audio/webm',
+        data: arrayBufferToBase64(audioBytes)
+      }
+    });
+    parts.push({
+      text: 'Höre dir den kurzen deutschen Feuerwehr-Sprachbefehl an und rufe genau EIN passendes Tool auf (oder lehne kurz in 1 Satz ab, falls außerhalb von OpenFireMap).'
+    });
+  } else {
+    parts.push({ text });
+  }
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const res = await fetchImpl(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': env.GEMINI_API_KEY
+    },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: ASSISTANT_SYSTEM_PROMPT }] },
+      contents: [{ role: 'user', parts }],
+      tools: toGeminiTools(),
+      generationConfig: {
+        temperature: 0.1,
+        maxOutputTokens: 350
+      }
+    })
+  });
+
+  if (!res.ok) {
+    throw Object.assign(new Error(`Gemini-API Fehler (HTTP ${res.status}).`), { status: 502 });
+  }
+
+  const data = await res.json();
+  const candidateParts = data?.candidates?.[0]?.content?.parts || [];
+  let toolCall = null;
+  const textParts = [];
+
+  for (const part of candidateParts) {
+    if (part.functionCall && !toolCall) {
+      toolCall = sanitizeToolCall({ name: part.functionCall.name, arguments: part.functionCall.args });
+    }
+    if (typeof part.text === 'string' && part.text.trim()) {
+      textParts.push(part.text.trim());
+    }
+  }
+
+  return {
+    provider: 'gemini',
+    transcript: text || '',
+    toolCall,
+    refusal: !toolCall ? textParts.join(' ').slice(0, 300) || 'Befehl konnte keinem Werkzeug zugeordnet werden.' : null
+  };
+}
+
+/**
+ * Option 2: Cloudflare Workers AI (Whisper + Tool-Calling direkt im eigenen CF-Account).
+ */
+export async function runCloudflareAiProvider({ audioBytes, text, context, env }) {
+  if (!env?.AI || typeof env.AI.run !== 'function') {
+    throw Object.assign(new Error('Cloudflare AI-Binding (env.AI) ist nicht konfiguriert.'), { status: 503 });
+  }
+
+  let transcript = typeof text === 'string' ? text.trim() : '';
+
+  if (audioBytes && !transcript) {
+    const sttModel = env.CF_STT_MODEL || DEFAULT_CF_STT_MODEL;
+    const sttRes = await env.AI.run(sttModel, {
+      audio: [...new Uint8Array(audioBytes)],
+      language: context.lang || 'de'
+    });
+    transcript = typeof sttRes?.text === 'string' ? sttRes.text.trim() : '';
+    if (!transcript) {
+      return {
+        provider: 'cloudflare',
+        transcript: '',
+        toolCall: null,
+        refusal: 'Keine Sprache erkannt – bitte kurz wiederholen.'
+      };
+    }
+  }
+
+  const llmModel = env.CF_LLM_MODEL || DEFAULT_CF_LLM_MODEL;
+  const llmRes = await env.AI.run(llmModel, {
+    messages: [
+      { role: 'system', content: ASSISTANT_SYSTEM_PROMPT },
+      { role: 'user', content: `${buildContextLine(context)}\nNutzerbefehl: ${transcript}` }
+    ],
+    tools: toOpenAiStyleTools(),
+    max_tokens: 350,
+    temperature: 0.1
+  });
+
+  const rawCalls = llmRes?.tool_calls || llmRes?.choices?.[0]?.message?.tool_calls || [];
+  let toolCall = null;
+  if (Array.isArray(rawCalls) && rawCalls.length > 0) {
+    const first = rawCalls[0];
+    toolCall = sanitizeToolCall({
+      name: first?.name || first?.function?.name,
+      arguments: first?.arguments ?? first?.function?.arguments
+    });
+  }
+
+  const fallbackText =
+    typeof llmRes?.response === 'string'
+      ? llmRes.response.trim()
+      : typeof llmRes?.choices?.[0]?.message?.content === 'string'
+        ? llmRes.choices[0].message.content.trim()
+        : '';
+
+  return {
+    provider: 'cloudflare',
+    transcript,
+    toolCall,
+    refusal: !toolCall ? fallbackText.slice(0, 300) || 'Befehl konnte keinem Werkzeug zugeordnet werden.' : null
+  };
+}
+
+export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch } = {}) {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders(request, env) });
+  }
+
+  if (request.method !== 'POST') {
+    return jsonResponse({ error: 'Method Not Allowed' }, 405, request, env);
+  }
+
+  const origin = request.headers.get('Origin') || '';
+  if (origin && !getAllowedOrigins(env).includes(origin)) {
+    return jsonResponse({ error: 'Origin not allowed' }, 403, request, env);
+  }
+
+  const ip = request.headers.get('CF-Connecting-IP') || 'local';
+  const limit = checkRateLimits({
+    ip,
+    perMinute: Number(env.RATE_LIMIT_PER_MIN) || 20,
+    perDay: Number(env.DAILY_LIMIT) || 500
+  });
+  if (!limit.allowed) {
+    return jsonResponse({ error: 'Rate limit exceeded', reason: limit.reason }, 429, request, env);
+  }
+
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, '');
+
+  let provider = env.DEFAULT_PROVIDER === 'gemini' ? 'gemini' : 'cloudflare';
+  let audioBytes = null;
+  let mimeType = 'audio/webm';
+  let text = '';
+  const context = { lang: 'de', zoom: null, layer: null };
+
+  try {
+    if (path === '/v1/voice') {
+      const form = await request.formData();
+      const audio = form.get('audio');
+      if (!audio || typeof audio.arrayBuffer !== 'function') {
+        return jsonResponse({ error: 'Audio-Feld fehlt.' }, 400, request, env);
+      }
+      audioBytes = await audio.arrayBuffer();
+      if (audioBytes.byteLength === 0 || audioBytes.byteLength > MAX_AUDIO_BYTES) {
+        return jsonResponse({ error: 'Audio leer oder größer als 1 MB.' }, 400, request, env);
+      }
+      mimeType = audio.type || 'audio/webm';
+      const reqProvider = String(form.get('provider') || '').trim().toLowerCase();
+      if (reqProvider === 'gemini' || reqProvider === 'cloudflare') provider = reqProvider;
+      context.lang = String(form.get('lang') || 'de').slice(0, 8);
+      const z = Number(form.get('zoom'));
+      if (Number.isFinite(z)) context.zoom = Math.round(z);
+      const l = form.get('layer');
+      if (typeof l === 'string' && l.trim()) context.layer = l.trim().slice(0, 32);
+    } else if (path === '/v1/command') {
+      const body = await request.json();
+      text = typeof body?.text === 'string' ? body.text.trim().slice(0, MAX_TEXT_CHARS) : '';
+      if (!text) {
+        return jsonResponse({ error: 'Textbefehl fehlt.' }, 400, request, env);
+      }
+      const reqProvider = String(body?.provider || '').trim().toLowerCase();
+      if (reqProvider === 'gemini' || reqProvider === 'cloudflare') provider = reqProvider;
+      context.lang = String(body?.lang || 'de').slice(0, 8);
+      if (Number.isFinite(body?.zoom)) context.zoom = Math.round(body.zoom);
+      if (typeof body?.layer === 'string' && body.layer.trim()) context.layer = body.layer.trim().slice(0, 32);
+    } else {
+      return jsonResponse({ error: 'Not Found' }, 404, request, env);
+    }
+
+    const result =
+      provider === 'gemini'
+        ? await runGeminiProvider({ audioBytes, mimeType, text, context, env, fetchImpl })
+        : await runCloudflareAiProvider({ audioBytes, text, context, env });
+
+    return jsonResponse(result, 200, request, env);
+  } catch (err) {
+    const status = Number.isInteger(err?.status) ? err.status : 500;
+    return jsonResponse({ error: err?.message || 'Interner Fehler im Sprach-Proxy.' }, status, request, env);
+  }
+}
+
+export default {
+  fetch(request, env) {
+    return handleWorkerRequest(request, env);
+  }
+};

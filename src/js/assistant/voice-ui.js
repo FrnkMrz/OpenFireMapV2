@@ -1,0 +1,475 @@
+/**
+ * ==========================================================================================
+ * DATEI: assistant/voice-ui.js
+ * ZWECK: Minimalistische 1-Knopf-Sprachbedienung (Voice-First, lazy-loaded hinter ?voice=1).
+ * ==========================================================================================
+ * Leitprinzip „Simplicity / weniger ist mehr“:
+ * - Kein Chat-Fenster, kein Chat-Verlauf, kein Tippen nötig.
+ * - Ein einziger schlichter Mikrofon-Knopf; beim ersten Klick klare Einwilligung.
+ * - Nach der Aufnahme: 1-Zeilen-Transkript (optional korrigierbar) + kompakte deterministische
+ *   Ergebniskarte (Fast-Path) + bis zu 3 Aktions-Chips, während die Karte sofort mitzieht.
+ *
+ * Aktivierung zum Testen (Standard aus, 0 Einfluss auf normale Nutzer):
+ *   ?voice=1&voice_endpoint=http://localhost:8787&voice_provider=cloudflare
+ *   ?voice=1&voice_endpoint=http://localhost:8787&voice_provider=gemini
+ */
+
+import { State } from '../state.js';
+import { geocodePlace } from '../water-supply/routing.js';
+import { ASSISTANT_DISCLAIMER_DE, dispatchToolCall } from './registry.js';
+import { createVoiceRecorder, createWorkerSpeechProvider, VALID_VOICE_PROVIDERS } from './speech.js';
+
+const CONSENT_STORAGE_KEY = 'ofm_voice_consent_v1';
+const DEFAULT_LOCAL_ENDPOINT = 'http://localhost:8787';
+
+/**
+ * Liest die Feature-Flag-Konfiguration aus den URL-Parametern.
+ * Gibt `null` zurück, wenn `?voice=1` nicht gesetzt ist.
+ *
+ * @param {string} [search]
+ */
+export function parseVoiceFlagConfig(search = globalThis.window?.location?.search || '') {
+  const params = new URLSearchParams(search);
+  if (params.get('voice') !== '1') return null;
+
+  const rawEndpoint = (params.get('voice_endpoint') || DEFAULT_LOCAL_ENDPOINT).trim();
+  // Nur http(s)-URLs zulassen
+  if (!/^https?:\/\/[^/\s]+/i.test(rawEndpoint)) return null;
+
+  const rawProvider = (params.get('voice_provider') || 'cloudflare').trim().toLowerCase();
+  const provider = VALID_VOICE_PROVIDERS.includes(rawProvider) ? rawProvider : 'cloudflare';
+
+  return { endpoint: rawEndpoint, provider };
+}
+
+function getCurrentMapContext() {
+  const map = State.map;
+  let mapCenter = null;
+  let mapBounds = null;
+  let zoom = null;
+
+  if (map && typeof map.getCenter === 'function') {
+    const c = map.getCenter();
+    if (c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) {
+      mapCenter = { lat: c.lat, lon: c.lng };
+    }
+  }
+  if (map && typeof map.getBounds === 'function') {
+    const b = map.getBounds();
+    if (b && typeof b.getWest === 'function') {
+      mapBounds = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+    }
+  }
+  if (map && typeof map.getZoom === 'function') {
+    zoom = map.getZoom();
+  }
+
+  return {
+    elements: Array.isArray(State.cachedElements) ? State.cachedElements : [],
+    userLocation: State.userLocation || null,
+    mapCenter,
+    mapBounds,
+    zoom,
+    activeLayer: State.activeLayerKey || null
+  };
+}
+
+async function applyMapAction(mapAction) {
+  if (!mapAction || !State.map) return;
+
+  if (mapAction.type === 'highlight_objects' && mapAction.focus) {
+    State.map.setView([mapAction.focus.lat, mapAction.focus.lon], Math.max(State.map.getZoom(), 17));
+    return;
+  }
+
+  if (mapAction.type === 'batch' && Array.isArray(mapAction.actions)) {
+    for (const act of mapAction.actions) {
+      if (act.type === 'goto_query' && act.query) {
+        const hit = await geocodePlace(act.query);
+        if (hit && Number.isFinite(hit.lat) && Number.isFinite(hit.lon)) {
+          State.map.setView([hit.lat, hit.lon], 16);
+        }
+      } else if (act.type === 'zoom_delta' && Number.isInteger(act.delta)) {
+        State.map.setZoom(State.map.getZoom() + act.delta);
+      } else if (act.type === 'set_hydrant_radius') {
+        const toggle = document.getElementById('hydrant-radius-toggle');
+        if (toggle && Boolean(toggle.checked) !== Boolean(act.enabled)) toggle.click();
+      } else if (act.type === 'set_photo_gaps_mode') {
+        const toggle = document.getElementById('photo-gaps-toggle');
+        if (toggle && Boolean(toggle.checked) !== Boolean(act.enabled)) toggle.click();
+      }
+    }
+  }
+}
+
+async function executeChipAction(chip) {
+  if (!chip?.action) return;
+  if (chip.action === 'focus_object' && State.map && chip.payload) {
+    State.map.setView([chip.payload.lat, chip.payload.lon], Math.max(State.map.getZoom(), 18));
+  } else if (chip.action === 'copy_text' && chip.payload?.text && navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(chip.payload.text);
+  } else if (chip.action === 'open_url' && chip.payload?.url) {
+    window.open(chip.payload.url, '_blank', 'noopener,noreferrer');
+  } else if (chip.action === 'set_photo_gaps_mode') {
+    const toggle = document.getElementById('photo-gaps-toggle');
+    if (toggle && Boolean(toggle.checked) !== Boolean(chip.payload?.enabled)) toggle.click();
+  }
+}
+
+function createMicSvg() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '22');
+  svg.setAttribute('height', '22');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+
+  const path1 = document.createElementNS(ns, 'path');
+  path1.setAttribute('d', 'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z');
+  const path2 = document.createElementNS(ns, 'path');
+  path2.setAttribute('d', 'M19 10v2a7 7 0 0 1-14 0v-2');
+  const line = document.createElementNS(ns, 'line');
+  line.setAttribute('x1', '12');
+  line.setAttribute('x2', '12');
+  line.setAttribute('y1', '19');
+  line.setAttribute('y2', '22');
+
+  svg.append(path1, path2, line);
+  return svg;
+}
+
+/**
+ * Initialisiert die minimalistische 1-Knopf-Sprachbedienung (nur bei ?voice=1).
+ *
+ * @param {object} [options]
+ * @param {string} [options.endpoint]
+ * @param {'cloudflare'|'gemini'} [options.provider]
+ * @param {HTMLElement} [options.mountPoint=document.body]
+ * @param {ReturnType<typeof createVoiceRecorder>} [options.recorder]
+ * @param {ReturnType<typeof createWorkerSpeechProvider>} [options.speechProvider]
+ */
+export function initVoiceAssistant(options = {}) {
+  const flag = parseVoiceFlagConfig();
+  const endpoint = options.endpoint || flag?.endpoint;
+  const provider = options.provider || flag?.provider || 'cloudflare';
+  if (!endpoint) return null;
+
+  const mountPoint = options.mountPoint || document.body;
+  if (!mountPoint || document.getElementById('ofm-voice-root')) return null;
+
+  const recorder = options.recorder || createVoiceRecorder();
+  const speechProvider =
+    options.speechProvider || createWorkerSpeechProvider({ endpoint, provider });
+
+  let isRecording = false;
+  let isBusy = false;
+
+  const root = document.createElement('div');
+  root.id = 'ofm-voice-root';
+  root.style.cssText =
+    'position:fixed;right:16px;bottom:34px;z-index:1200;display:flex;flex-direction:column;align-items:flex-end;gap:10px;font-family:system-ui,-apple-system,sans-serif;';
+
+  const card = document.createElement('div');
+  card.id = 'ofm-voice-card';
+  card.hidden = true;
+  card.setAttribute('role', 'status');
+  card.setAttribute('aria-live', 'polite');
+  card.style.cssText =
+    'width:min(340px,calc(100vw - 32px));background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:14px;padding:12px 14px;box-shadow:0 10px 28px rgba(15,23,42,0.18);font-size:13px;line-height:1.45;';
+
+  const micBtn = document.createElement('button');
+  micBtn.id = 'ofm-voice-btn';
+  micBtn.type = 'button';
+  micBtn.setAttribute('aria-label', 'Sprachbefehl starten');
+  micBtn.setAttribute('aria-pressed', 'false');
+  micBtn.title = `Sprachbefehl (${provider})`;
+  micBtn.style.cssText =
+    'width:52px;height:52px;border-radius:9999px;border:none;background:#b91c1c;color:#ffffff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px rgba(185,28,28,0.35);transition:transform 0.15s ease,background 0.15s ease;';
+  micBtn.appendChild(createMicSvg());
+
+  root.append(card, micBtn);
+  mountPoint.appendChild(root);
+
+  function hasConsent() {
+    try {
+      return window.sessionStorage?.getItem(CONSENT_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function grantConsent() {
+    try {
+      window.sessionStorage?.setItem(CONSENT_STORAGE_KEY, '1');
+    } catch {
+      // ignorieren (z. B. privater Modus)
+    }
+  }
+
+  function setButtonVisual(state) {
+    if (state === 'recording') {
+      micBtn.style.background = '#dc2626';
+      micBtn.style.transform = 'scale(1.08)';
+      micBtn.setAttribute('aria-pressed', 'true');
+      micBtn.setAttribute('aria-label', 'Aufnahme stoppen');
+    } else if (state === 'busy') {
+      micBtn.style.background = '#475569';
+      micBtn.style.transform = 'scale(1)';
+      micBtn.setAttribute('aria-pressed', 'false');
+      micBtn.setAttribute('aria-label', 'Verarbeite Sprachbefehl …');
+    } else {
+      micBtn.style.background = '#b91c1c';
+      micBtn.style.transform = 'scale(1)';
+      micBtn.setAttribute('aria-pressed', 'false');
+      micBtn.setAttribute('aria-label', 'Sprachbefehl starten');
+    }
+  }
+
+  function renderStatusMessage(text, isError = false) {
+    card.hidden = false;
+    card.replaceChildren();
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;gap:8px;';
+
+    const msg = document.createElement('p');
+    msg.style.cssText = `margin:0;color:${isError ? '#b91c1c' : '#334155'};`;
+    msg.textContent = text;
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = '×';
+    closeBtn.setAttribute('aria-label', 'Schließen');
+    closeBtn.style.cssText = 'border:none;background:none;font-size:18px;line-height:1;cursor:pointer;color:#64748b;padding:0 2px;';
+    closeBtn.addEventListener('click', () => {
+      card.hidden = true;
+    });
+
+    row.append(msg, closeBtn);
+    card.appendChild(row);
+  }
+
+  function renderConsentCard() {
+    card.hidden = false;
+    card.replaceChildren();
+
+    const title = document.createElement('strong');
+    title.textContent = `Sprachbedienung (Test · ${provider})`;
+    title.style.cssText = 'display:block;margin-bottom:6px;font-size:13px;';
+
+    const info = document.createElement('p');
+    info.style.cssText = 'margin:0 0 8px 0;color:#334155;font-size:12px;';
+    info.textContent =
+      'Deine kurze Sprachaufnahme wird ohne GPS-Koordinaten an den Test-Proxy übertragen und nicht gespeichert. ' +
+      ASSISTANT_DISCLAIMER_DE;
+
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.textContent = 'Abbrechen';
+    cancelBtn.style.cssText =
+      'padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;cursor:pointer;font-size:12px;';
+    cancelBtn.addEventListener('click', () => {
+      card.hidden = true;
+    });
+
+    const okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.textContent = 'Verstanden & sprechen';
+    okBtn.style.cssText =
+      'padding:5px 10px;border-radius:8px;border:none;background:#b91c1c;color:#ffffff;cursor:pointer;font-size:12px;font-weight:600;';
+    okBtn.addEventListener('click', () => {
+      grantConsent();
+      void startRecordingFlow();
+    });
+
+    actions.append(cancelBtn, okBtn);
+    card.append(title, info, actions);
+  }
+
+  function renderResultCard({ transcript, providerName, summary, chips = [] }) {
+    card.hidden = false;
+    card.replaceChildren();
+
+    const header = document.createElement('div');
+    header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;';
+
+    const badge = document.createElement('span');
+    badge.textContent = `Sprache · ${providerName || provider}`;
+    badge.style.cssText =
+      'font-size:11px;font-weight:600;color:#475569;background:#f1f5f9;padding:2px 7px;border-radius:9999px;';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = '×';
+    closeBtn.setAttribute('aria-label', 'Schließen');
+    closeBtn.style.cssText = 'border:none;background:none;font-size:18px;line-height:1;cursor:pointer;color:#64748b;padding:0 2px;';
+    closeBtn.addEventListener('click', () => {
+      card.hidden = true;
+    });
+
+    header.append(badge, closeBtn);
+    card.appendChild(header);
+
+    // 1-Zeilen-Transkript (editierbar als schlanker Korrektur-Fallback)
+    const form = document.createElement('form');
+    form.style.cssText = 'display:flex;gap:6px;margin-bottom:8px;';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = transcript || '';
+    input.placeholder = 'Befehl korrigieren …';
+    input.setAttribute('aria-label', 'Verstandener Befehl');
+    input.style.cssText =
+      'flex:1;min-width:0;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;color:#0f172a;';
+    form.appendChild(input);
+    form.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const edited = input.value.trim();
+      if (edited) void runTextCommand(edited);
+    });
+    card.appendChild(form);
+
+    const summaryEl = document.createElement('p');
+    summaryEl.style.cssText = 'margin:0;white-space:pre-line;color:#0f172a;font-size:13px;';
+    summaryEl.textContent = summary;
+    card.appendChild(summaryEl);
+
+    if (chips.length) {
+      const chipRow = document.createElement('div');
+      chipRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;';
+      for (const chip of chips) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = chip.label;
+        btn.style.cssText =
+          'padding:4px 9px;border-radius:9999px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;cursor:pointer;font-size:12px;';
+        btn.addEventListener('click', () => {
+          void executeChipAction(chip);
+        });
+        chipRow.appendChild(btn);
+      }
+      card.appendChild(chipRow);
+    }
+  }
+
+  async function handleWorkerPayload(payload) {
+    if (payload.refusal && !payload.toolCall) {
+      renderResultCard({
+        transcript: payload.transcript,
+        providerName: payload.provider,
+        summary: payload.refusal,
+        chips: []
+      });
+      return;
+    }
+
+    if (!payload.toolCall) {
+      renderStatusMessage('Kein passender Befehl erkannt. Bitte kurz wiederholen.', true);
+      return;
+    }
+
+    const ctx = getCurrentMapContext();
+    const dispatched = await dispatchToolCall(payload.toolCall, ctx);
+    if (dispatched.mapAction) {
+      await applyMapAction(dispatched.mapAction);
+    }
+
+    renderResultCard({
+      transcript: payload.transcript,
+      providerName: payload.provider,
+      summary: dispatched.summary,
+      chips: dispatched.chips
+    });
+  }
+
+  async function runTextCommand(text) {
+    if (isBusy) return;
+    isBusy = true;
+    setButtonVisual('busy');
+    renderStatusMessage('Führe Befehl aus …');
+    try {
+      const ctx = getCurrentMapContext();
+      const payload = await speechProvider.sendText({
+        text,
+        lang: 'de',
+        zoom: ctx.zoom,
+        activeLayer: ctx.activeLayer
+      });
+      await handleWorkerPayload(payload);
+    } catch (err) {
+      renderStatusMessage(err?.message || 'Fehler bei der Befehlsausführung.', true);
+    } finally {
+      isBusy = false;
+      setButtonVisual('idle');
+    }
+  }
+
+  async function startRecordingFlow() {
+    if (isBusy || isRecording) return;
+    try {
+      await recorder.start();
+      isRecording = true;
+      setButtonVisual('recording');
+      renderStatusMessage('Höre zu … tippe erneut auf das Mikrofon zum Senden.');
+    } catch (err) {
+      isRecording = false;
+      setButtonVisual('idle');
+      renderStatusMessage(err?.message || 'Mikrofon konnte nicht gestartet werden.', true);
+    }
+  }
+
+  async function stopRecordingFlow() {
+    if (!isRecording) return;
+    isRecording = false;
+    isBusy = true;
+    setButtonVisual('busy');
+    renderStatusMessage('Verarbeite Sprachbefehl …');
+
+    try {
+      const rec = await recorder.stop();
+      if (!rec) {
+        card.hidden = true;
+        return;
+      }
+      const ctx = getCurrentMapContext();
+      const payload = await speechProvider.sendVoice({
+        blob: rec.blob,
+        lang: 'de',
+        zoom: ctx.zoom,
+        activeLayer: ctx.activeLayer
+      });
+      await handleWorkerPayload(payload);
+    } catch (err) {
+      renderStatusMessage(err?.message || 'Sprachbefehl konnte nicht verarbeitet werden.', true);
+    } finally {
+      isBusy = false;
+      setButtonVisual('idle');
+    }
+  }
+
+  micBtn.addEventListener('click', () => {
+    if (isBusy) return;
+    if (isRecording) {
+      void stopRecordingFlow();
+      return;
+    }
+    if (!hasConsent()) {
+      renderConsentCard();
+      return;
+    }
+    void startRecordingFlow();
+  });
+
+  return {
+    destroy() {
+      recorder.cancel();
+      root.remove();
+    }
+  };
+}
