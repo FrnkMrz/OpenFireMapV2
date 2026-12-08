@@ -774,7 +774,7 @@ function applyUrlParams() {
   }
   if (selectedFrom) {
     drawSelectionMarkers();
-    if (map && mapReady) {
+    if (map) {
       map.jumpTo({ center: [selectedFrom.lon, selectedFrom.lat], zoom: 16 });
     }
     setStatus('Start aus der Hauptkarte übernommen – jetzt Ziel (Z) auf der Karte anklicken oder eingeben.');
