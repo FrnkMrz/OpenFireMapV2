@@ -23,7 +23,7 @@ import {
 const MAX_AUDIO_BYTES = 1_000_000;
 const MAX_TEXT_CHARS = 400;
 const DEFAULT_ALLOWED_ORIGINS = ['https://openfiremap.org', 'http://localhost:5173'];
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const DEFAULT_CF_STT_MODEL = '@cf/openai/whisper-large-v3-turbo';
 const DEFAULT_CF_LLM_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 

@@ -22,7 +22,7 @@ describe('tools/voice-worker', () => {
   it('Option 1 (gemini): sendet Audio nativ als inlineData + Tool-Schemas in 1 Request und parst functionCall', async () => {
     const fetchImpl = vi.fn(async (url, init) => {
       const payload = JSON.parse(init.body);
-      expect(url).toContain('gemini-2.5-flash:generateContent');
+      expect(url).toContain('gemini-3.5-flash-lite:generateContent');
       expect(init.headers['x-goog-api-key']).toBe('test-secret');
       expect(payload.tools[0].functionDeclarations.length).toBe(6);
       expect(payload.contents[0].parts.some((p) => p.inlineData?.mimeType === 'audio/webm')).toBe(true);
