@@ -2,6 +2,8 @@
 
 Stand: 2026-12-08 · Status: **Zukunftsnotiz / Konzept** (noch nicht umgesetzt; Vorarbeiten für das erste Tool `plan_water_supply` existieren bereits in `src/js/water-supply/` und `/relay/`).
 
+Verlauf: erste Fassung #326, nachgeschärft in #327 (Datenschutz-Grenzen, Einsatz-Abgrenzung, Reihenfolge „erst ohne KI“).
+
 > **Leitprinzip: Kein „AI-Slop“.**  
 > Kein aufgeklebtes Chat-Fenster, das Textwände ausspuckt oder Hydranten rät. Der Assistent ist eine **präzise Sprach- und Hilfeschnittstelle für echte, deterministische Kartendaten**: kurz, schnell, nachprüfbar, datenschutzfreundlich und komplett per CI testbar.
 
