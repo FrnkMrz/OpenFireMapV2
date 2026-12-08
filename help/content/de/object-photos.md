@@ -57,6 +57,35 @@ Ein Link der Form `openfiremap.org/?photo=…#18/…` öffnet die Karte am Aufna
 - Der Link-Teil verschwindet sofort aus der Adresszeile. Neu laden oder Teilen öffnet das Foto nicht noch einmal.
 - Ist das Foto nicht mehr veröffentlicht, zeigt die Karte nur die Stelle.
 
+## Fehlende Fotos finden {#fehlende-fotos}
+
+Für Feuerwehren, die ihr Gebiet fotografieren: Der Schalter **„Fehlende Fotos zeigen“** macht die Karte zur Checkliste. Er steht im Menü der Kartenebenen direkt unter „Objektfotos“ und erscheint nur, wenn Objektfotos an sind.
+
+:::figure photo-gaps frame=browser spots=counter,missing,present
+Rollhofen mit „Fehlende Fotos zeigen“: Zähler (1), Hydrant ohne Foto (2), Hydrant mit Foto (3).
+:::
+
+- **Foto fehlt:** Das Symbol bleibt kräftig und bekommt einen lila Ring.
+- **Foto vorhanden:** Das Symbol wird blass und trägt einen grünen Haken. Es bleibt zur Orientierung sichtbar.
+- **Nicht prüfbar:** Das Symbol bleibt unverändert. Das passiert, wenn ein Teil der Fotoliste nicht geladen werden konnte. Ein Ladefehler erscheint nie als „Foto fehlt“.
+- **Zähler:** Unten rechts steht zum Beispiel „Fehlende Fotos: 24 von 55“, gezählt im sichtbaren Ausschnitt. **Nach Art** klappt ihn auf (Hydranten, Ansaugpunkte, Zisternen, Defibrillatoren, Wachen). Nicht prüfbare Objekte nennt er extra.
+- Mit Screenreader hängt an jedem Symbol „Foto fehlt“ oder „Foto vorhanden“.
+
+Geprüft wird ab Zoomstufe 15, darunter zeigt der Zähler nur einen Hinweis. Wo keine Feuerwehr Fotos sammelt, sagt er „Hier sammelt noch keine Feuerwehr Objektfotos“, und kein Symbol wird markiert.
+
+**Wann gilt ein Objekt als fotografiert?** Nach derselben Regel wie „Fotos in der Nähe“: Ein Foto derselben Art liegt höchstens 30 m entfernt (Feuerwachen 60 m). Checkliste und Infofenster sagen deshalb immer dasselbe. Stehen zwei Hydranten dicht beieinander, kann ein einziges Foto beide als fotografiert zählen. Wer es genau wissen will, öffnet am Objekt „Fotos in der Nähe“.
+
+**Abhaken gibt es nicht.** Ein Objekt wird erst blass, wenn die Feuerwehr das neue Foto geprüft und veröffentlicht hat. Bis dahin steht es weiter als „Foto fehlt“ auf der Karte.
+
+### Liste zum Abgehen {#fehlende-fotos-export}
+
+Ist der Schalter an, bietet der Export als **GPX** oder **CSV** ab Zoomstufe 15 den Haken **„Nur Objekte ohne Foto“** (vorgewählt). So kommt die Liste aufs Handy oder Navigationsgerät.
+
+- **GPX** enthält dann nur Objekte, deren Foto sicher fehlt. Die Beschreibung jedes Wegpunkts beginnt mit „Foto fehlt“ und dem Link zu OpenStreetMap.
+- **CSV** hat eine zusätzliche Spalte `Foto_Status` mit „fehlt“, „vorhanden“ oder „nicht prüfbar“. Ohne Haken stehen alle Objekte darin.
+- Nicht prüfbare Objekte kommen nicht in die Liste; die Meldung nach dem Export nennt ihre Zahl.
+- Klappt die Prüfung nicht (keine Feuerwehr im Gebiet, Ausschnitt zu groß, Ladefehler), bricht der Export mit einer Meldung ab, statt alles als „ohne Foto“ auszugeben. Fehlt im Bereich kein Foto, gibt es keine Datei, sondern die Meldung „Im Bereich fehlt kein Foto“.
+
 ## Bekannte Probleme {#probleme}
 
 - Stehen zwei Objekte dicht beieinander, kann ein Foto beim falschen Objekt erscheinen. Das GPS im Handy ist oft nur auf 5 bis 10 m genau.
@@ -68,7 +97,7 @@ Fehler bitte über die Kontaktdaten unter „Info & Recht“ in der Karte melden
 
 ## Datenschutz {#datenschutz}
 
-Solange der Schalter aus ist, lädt die Karte nichts von den Fotoverzeichnissen. Ist er an, holt sie ab Zoomstufe 15 die Übersicht der Verzeichnisse und die Liste der Fotos rund um den Kartenausschnitt, Bilder erst beim Öffnen. Deine Position wird dabei nicht übertragen. Der rote Punkt im Kompass entsteht nur in deinem Browser und geht nirgends hin. Mehr dazu in der [Datenschutzerklärung](/datenschutz/).
+Solange der Schalter aus ist, lädt die Karte nichts von den Fotoverzeichnissen. Ist er an, holt sie ab Zoomstufe 15 die Übersicht der Verzeichnisse und die Liste der Fotos rund um den Kartenausschnitt, Bilder erst beim Öffnen. Deine Position wird dabei nicht übertragen. Der rote Punkt im Kompass entsteht nur in deinem Browser und geht nirgends hin. Mit „Fehlende Fotos zeigen“ holt sie die Fotolisten für den ganzen Ausschnitt, beim Export als GPX oder CSV für den Export-Bereich. Auch das sind nur Listen, keine Bilder, und ohne deine Position. Mehr dazu in der [Datenschutzerklärung](/datenschutz/).
 
 ## Als Feuerwehr mitmachen {#mitmachen}
 

@@ -56,6 +56,35 @@ A link of the form `openfiremap.org/?photo=…#18/…` opens the map where the p
 - The link part disappears from the address bar at once. Reloading or sharing does not open the photo again.
 - If the photo is no longer published, the map only shows the spot.
 
+## Finding missing photos {#fehlende-fotos}
+
+For fire brigades photographing their area: the switch **“Show missing photos”** turns the map into a checklist. It sits in the map layers menu right below “Object photos” and only appears when object photos are on.
+
+:::figure photo-gaps frame=browser spots=counter,missing,present
+Rollhofen with “Show missing photos”: counter (1), hydrant without a photo (2), hydrant with a photo (3).
+:::
+
+- **Photo missing:** the symbol stays bold and gets a purple ring.
+- **Photo available:** the symbol fades and carries a green tick. It stays visible for orientation.
+- **Not checkable:** the symbol stays unchanged. This happens when part of the photo list could not be loaded. A loading error never shows up as “photo missing”.
+- **Counter:** at the bottom right it says, for example, “Missing photos: 24 of 55”, counted in the visible area. **By type** expands it (hydrants, suction points, water tanks, defibrillators, fire stations). Objects that could not be checked are listed separately.
+- With a screen reader, each symbol ends with “photo missing” or “photo available”.
+
+The check runs from zoom level 15; below that the counter only shows a hint. Where no fire brigade collects photos, it says “No fire brigade collects object photos here yet” and no symbol is marked.
+
+**When does an object count as photographed?** By the same rule as “Photos nearby”: a photo of the same type lies at most 30 m away (fire stations 60 m). The checklist and the info window therefore always agree. If two hydrants stand close together, a single photo can count for both. To be sure, open “Photos nearby” on the object.
+
+**There is no ticking off.** An object only fades once the fire brigade has reviewed and published the new photo. Until then it stays on the map as “photo missing”.
+
+### List for the walk {#fehlende-fotos-export}
+
+With the switch on, exporting as **GPX** or **CSV** offers the option **“Only objects without a photo”** (preselected) from zoom level 15. That puts the list on your phone or navigation device.
+
+- **GPX** then contains only objects whose photo is definitely missing. Each waypoint's description starts with “photo missing” and the link to OpenStreetMap.
+- **CSV** gets an extra column `Foto_Status` with “fehlt” (missing), “vorhanden” (available) or “nicht prüfbar” (not checkable); like the other headings, it is in German. Without the option, all objects are included.
+- Objects that could not be checked are left out; the message after the export gives their number.
+- If the check fails (no fire brigade in the area, area too large, loading error), the export stops with a message instead of listing everything as “without a photo”. If no photo is missing in the area, there is no file, just the message “No photos are missing in this area”.
+
 ## Known problems {#probleme}
 
 - If two objects are close together, a photo can appear at the wrong one. Phone GPS is often only accurate to 5 to 10 m.
@@ -67,7 +96,7 @@ Please report errors using the contact details under “Info & Legal” in the m
 
 ## Privacy {#datenschutz}
 
-While the switch is off, the map loads nothing from the photo directories. When it is on, from zoom level 15 it fetches the list of directories and the list of photos around the map view; images only when you open them. Your position is not transmitted. The red dot in the compass is created only in your browser and goes nowhere. More in the [privacy policy](/datenschutz/#en).
+While the switch is off, the map loads nothing from the photo directories. When it is on, from zoom level 15 it fetches the list of directories and the list of photos around the map view; images only when you open them. Your position is not transmitted. The red dot in the compass is created only in your browser and goes nowhere. With “Show missing photos” it fetches the photo lists for the whole view, and when exporting GPX or CSV for the export area. These are lists only, no images, and without your position. More in the [privacy policy](/datenschutz/#en).
 
 ## Joining as a fire brigade {#mitmachen}
 
