@@ -445,6 +445,31 @@ a.topic:hover { color: var(--ink); border-color: var(--ink); transform: translat
 .sym-foot { margin-top: 0; padding-top: 0; border-top: 0; }
 .sym-foot a { color: var(--ink-2); }
 
+/* ---------- OSM-Tag-Helfer auf /symbols/ ---------- */
+.th-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 20px; align-items: start; }
+.th-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--paper); }
+.th-field { display: grid; gap: 5px; }
+.th-field[hidden] { display: none; }
+.th-field:first-child { grid-column: 1 / -1; }
+.th-field label { font-size: .85rem; font-weight: 600; color: var(--ink-2); }
+.th-field input, .th-field select { font: inherit; font-size: .92rem; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; }
+.th-field input:focus, .th-field select:focus { outline: 2px solid var(--water); outline-offset: 1px; }
+.th-preview { display: grid; gap: 14px; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--paper); position: sticky; top: 88px; }
+.th-preview-head { display: flex; align-items: center; gap: 14px; }
+.th-preview-head h3 { font-size: 1.2rem; margin: 0; }
+.th-code { margin: 0; padding: 14px; border-radius: 10px; background: var(--mist); border: 1px solid var(--line); font-size: .86rem; line-height: 1.55; overflow-x: auto; white-space: pre; }
+.th-warnings { margin: 0; padding: 10px 14px 10px 26px; background: #fef3c7; border-left: 3px solid #f59e0b; border-radius: 8px; font-size: .85rem; color: #78350f; }
+.th-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.th-status { margin: 0; min-height: 1.2em; font-size: .85rem; color: var(--ink-2); }
+.th-help-link { font-size: .88rem; color: var(--water); text-decoration: underline; }
+@media (max-width: 900px) {
+  .th-layout { grid-template-columns: minmax(0, 1fr); }
+  .th-preview { position: static; }
+}
+@media (max-width: 600px) {
+  .th-form { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ---------- Responsiv ---------- */
 @media (max-width: 1080px) {
   .nav { display: none; }
