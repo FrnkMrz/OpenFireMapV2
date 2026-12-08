@@ -10,7 +10,7 @@ import { readLocalPreference } from './local-preferences.js';
 import { Config } from './config.js';
 import { defaultLayerFor, resolveLayer } from './default-layer.js';
 import { getElementLatLon } from './geometry.js';
-import { t } from './i18n.js';
+import { t, getLang } from './i18n.js';
 import { fetchBoundaryData, fetchOSMData, retryPoiDelta } from './api.js';
 import { isPipelineEligible, lon2tile, lat2tile, computeQueryZoom, isBoundaryElement } from './pipeline.js';
 import { showNotification, announceStatus } from './ui.js';
@@ -19,8 +19,6 @@ import { updateDataStatus, setDeltaRetryHandler } from './data-status.js';
 import { getHydrantMarkerType, getMarkerSvg, getWaterMarkerKind } from './marker-symbols.js';
 import { DEFAULT_BASEMAP_TILE_ERROR_CONFIG, monitorTileErrors } from './tile-error-monitor.js';
 import { photoKindFor, decorateMarkerTooltip, openPhotoDialogFor, photoKeyboardHint } from './photos/photos.js';
-import { filterPoiElements } from './water-filter.js';
-import { updateWaterFilterCount } from './water-filter-ui.js';
 
 let activeBaseTileLayer = null;
 // Ebene "OpenFireMap" (Vektor, basemap-ofm.js): Vektor-Ebene, Fremdkarte darunter und deren Umschalter bei Kartenbewegung
@@ -1440,11 +1438,6 @@ export function drawLineToNearest() {
  * Es werden nur Marker entfernt/hinzugefügt, die sich tatsächlich geändert haben.
  */
 export function renderMarkers(elements, zoom, { isPartial = false } = {}) {
-    // Optionaler Wasserstellen-Filter (Art, „Ohne Durchmesser“-Audit, Mindest-DN).
-    // Bei inaktivem Filter No-Op ohne Mehraufwand.
-    const filteredElements = filterPoiElements(elements, State.waterFilter);
-    updateWaterFilterCount(elements);
-
     // ------------------------------------------------------------
     // Pre-Processing: intelligentes Clustering NUR für Feuerwehrwachen
     // ------------------------------------------------------------
@@ -1452,7 +1445,7 @@ export function renderMarkers(elements, zoom, { isPartial = false } = {}) {
     // - alle nachfolgenden Logiken (Zoom-Filter, Diffing, Tooltip, etc.) unverändert bleiben
     // - nur amenity=fire_station betroffen ist
     // - Hydranten/Defis/Wasserstellen/Sirenen etc. exakt so bleiben, wie sie aus Overpass kommen
-    const preprocessedElements = clusterFireStations(filteredElements, 150);
+    const preprocessedElements = clusterFireStations(elements, 150);
 
     // POI-Clustering: Hydranten/Wasserstellen < 5m auf Z17/Z18 bündeln
     const displayElements = clusterPOIs(preprocessedElements, zoom, 5);
@@ -1677,7 +1670,7 @@ function createAndAddMarker(id, lat, lon, type, tags, mode, zoom, isStation, isD
         const relayBtnHtml = !isStation && !isDefib
             ? `<div class="ofm-relay-row px-2 pb-2"><button type="button" data-ofm-relay="1"`
               + ` class="w-full flex items-center justify-center gap-1.5 rounded-lg bg-slate-100 hover:bg-red-50 text-slate-800 hover:text-red-700 border border-slate-300 text-xs font-semibold px-2 py-1 focus:outline-hidden focus:ring-2 focus:ring-red-300">`
-              + `<span>${State.lang === 'de' ? 'Schlauchleitung von hier' : 'Hose relay from here'}</span></button></div>`
+              + `<span>${getLang() === 'de' ? 'Schlauchleitung von hier' : 'Hose relay from here'}</span></button></div>`
             : '';
         const tooltipHtml = generateTooltip(tags, clusterMembers) + relayBtnHtml;
         // Objektfotos: Kontext für den Knopf „Fotos in der Nähe“ (photos.js ergänzt den Tooltip beim Öffnen)

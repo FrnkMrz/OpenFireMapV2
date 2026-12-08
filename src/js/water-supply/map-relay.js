@@ -12,6 +12,7 @@
  */
 
 import { State } from '../state.js';
+import { getLang } from '../i18n.js';
 import { compareWaterSources, geocodePlace, planWaterSupply, reverseGeocodePlace } from './index.js';
 
 const TEXTS = {
@@ -97,7 +98,8 @@ const TEXTS = {
   }
 };
 
-const txt = () => (State.lang === 'de' ? TEXTS.de : TEXTS.en);
+const currentLang = () => (State.lang || getLang()) === 'de' ? 'de' : 'en';
+const txt = () => (currentLang() === 'de' ? TEXTS.de : TEXTS.en);
 
 let panelEl = null;
 let relayLayer = null;
@@ -157,7 +159,7 @@ function bindDraggable(marker, kind) {
     ui.compareBox.hidden = true;
     drawSelectionMarkers();
     setStatus(txt().resolving);
-    const resolved = await reverseGeocodePlace(lat, lng, { lang: State.lang === 'de' ? 'de' : 'en' });
+    const resolved = await reverseGeocodePlace(lat, lng, { lang: currentLang() });
     if (gen !== generation) return;
     if (kind === 'from') {
       selectedFrom.label = resolved;
@@ -402,7 +404,7 @@ async function resolveTargetInput() {
 
   const center = State.map?.getCenter?.();
   const bias = center ? { lat: center.lat, lon: center.lng } : undefined;
-  const hits = await geocodePlace(raw, { bias, limit: 1, lang: State.lang === 'de' ? 'de' : 'en' });
+  const hits = await geocodePlace(raw, { bias, limit: 1, lang: currentLang() });
   if (!hits.length) throw new Error(txt().notFound(raw));
   return hits[0];
 }
@@ -533,7 +535,7 @@ async function runCompare() {
       lines: Number(ui.linesSelect.value),
       routeMode: ui.routeSelect.value,
       pumpOutBar: Number(ui.pressureSelect.value),
-      lang: State.lang === 'de' ? 'de' : 'en',
+      lang: currentLang(),
       onProgress: ({ completed, total }) => {
         if (gen === generation) setStatus(L10N.comparing(completed, total));
       }
@@ -742,7 +744,7 @@ export function openRelayFromWaterSource(source) {
       ui.compareBox.hidden = true;
       drawSelectionMarkers();
       setStatus(txt().resolving);
-      const resolved = await reverseGeocodePlace(lat, lng, { lang: State.lang === 'de' ? 'de' : 'en' });
+      const resolved = await reverseGeocodePlace(lat, lng, { lang: currentLang() });
       if (gen !== generation) return;
       selectedTo.label = resolved;
       ui.toInput.value = resolved;

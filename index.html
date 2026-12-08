@@ -235,20 +235,22 @@
         <!-- Status-Dock unten rechts (Desktop: vertikale Stapelung ohne Überlappung; Mobile: display: contents via CSS) -->
         <div id="desktop-status-dock">
             <div id="status-box"
-                class="glass-panel p-4 rounded-2xl text-xs text-slate-400 font-mono border border-white/5">
-                <div class="flex justify-between gap-4"><span data-i18n="zoom_info">ZOOM</span><span id="zoom-val"
-                        class="text-white font-bold">14.0</span></div>
-                <div class="flex justify-between gap-4"><span data-i18n="data_info">DATEN</span><span id="data-status"
-                        class="text-green-400 transition-colors duration-200">AKTUELL</span></div>
-                <div id="data-info-row" class="justify-between items-center gap-2 pt-1.5 mt-1.5 border-t border-white/5 font-sans">
+                class="glass-panel px-3 py-1.5 rounded-xl text-xs text-slate-400 font-mono border border-white/10 flex items-center gap-2.5">
+                <span class="flex items-center gap-1"><span class="text-[10px] text-slate-400" data-i18n="zoom_info">ZOOM</span><span id="zoom-val"
+                        class="text-white font-bold">14.0</span></span>
+                <span class="text-white/15" aria-hidden="true">·</span>
+                <span class="flex items-center gap-1"><span class="sr-only" data-i18n="data_info">DATEN</span><span id="data-status"
+                        class="text-green-400 font-semibold transition-colors duration-200">AKTUELL</span></span>
+                <span id="data-info-row" class="items-center font-sans border-l border-white/10 pl-2">
                     <button id="data-info-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="data-info-popover"
-                        class="text-xs text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-1 focus:outline-hidden focus:underline cursor-pointer">
-                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        data-i18n-aria-label="data_info_details" data-i18n-title="data_info_details" aria-label="Datenstand-Details" title="Datenstand-Details"
+                        class="text-blue-400 hover:text-blue-300 transition-colors flex items-center focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded cursor-pointer">
+                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        <span data-i18n="data_info_details">Datenstand-Details</span>
+                        <span class="sr-only" data-i18n="data_info_details">Datenstand-Details</span>
                     </button>
-                </div>
+                </span>
             </div>
 
             <!-- Detail-Popover für Datenstand & Herkunft (Desktop und Phone) -->
@@ -448,38 +450,6 @@
                     </svg>
                     <span data-i18n="photo_gaps_toggle">Fehlende Fotos zeigen</span>
                 </button>
-            </div>
-            <!-- Wasserstellen-Filter (Art, „Ohne Durchmesser“-Audit, Mindest-DN) -->
-            <div id="water-filter-section" class="border-t border-white/10 mt-3 pt-3 space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                    <span id="water-filter-heading" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Wasserstellen-Filter</span>
-                    <div class="flex items-center gap-1.5">
-                        <span id="water-filter-count" hidden class="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-sky-500/20 text-sky-200"></span>
-                        <button id="water-filter-reset" type="button" hidden
-                            class="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-300 rounded">Zurücksetzen</button>
-                    </div>
-                </div>
-                <label class="block">
-                    <span id="water-filter-kind-label" class="sr-only">Art</span>
-                    <select id="water-filter-kind"
-                        class="w-full rounded-xl bg-slate-800/90 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:outline-hidden focus:ring-2 focus:ring-sky-400">
-                        <option value="all">Alle Wasserstellen</option>
-                        <option value="pillar">Überflurhydranten</option>
-                        <option value="underground">Unterflurhydranten</option>
-                        <option value="water_open">Saugstellen / Teiche / Behälter</option>
-                    </select>
-                </label>
-                <label class="block">
-                    <span id="water-filter-dn-label" class="sr-only">Durchmesser (DN)</span>
-                    <select id="water-filter-diameter"
-                        class="w-full rounded-xl bg-slate-800/90 border border-white/10 px-2.5 py-1.5 text-xs text-white focus:outline-hidden focus:ring-2 focus:ring-sky-400">
-                        <option value="all">Alle Durchmesser</option>
-                        <option value="missing">Ohne Durchmesser (Audit)</option>
-                        <option value="80">Mindestens DN 80</option>
-                        <option value="100">Mindestens DN 100</option>
-                        <option value="150">Mindestens DN 150</option>
-                    </select>
-                </label>
             </div>
         </div>
 

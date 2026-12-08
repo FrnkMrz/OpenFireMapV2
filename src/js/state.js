@@ -70,12 +70,6 @@ export const State = {
     // Welcher Hintergrund ist gerade an? (setBaseLayer setzt ihn beim Start nach Ort, default-layer.js)
     activeLayerKey: 'ofm',
 
-    // --- WASSERSTELLEN-FILTER (Art & Durchmesser / „ohne Durchmesser“-Audit) ---
-    waterFilter: {
-        kind: 'all',
-        diameter: 'all'
-    },
-
     // --- EXPORT EINSTELLUNGEN ---
     // Hier merken wir uns, was der Nutzer im Export-Menü eingestellt hat.
     exportFormat: 'free',       // 'free' (Frei), 'a4l' (DIN A4 Quer), 'a4p' (DIN A4 Hoch)
