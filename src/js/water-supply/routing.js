@@ -281,6 +281,7 @@ export const DEFAULT_REVERSE_MAX_DISTANCE_M = 50;
 export async function reverseGeocodePlace(lat, lon, options = {}) {
   const fallback = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
   const maxDistanceM = options.maxDistanceM ?? DEFAULT_REVERSE_MAX_DISTANCE_M;
+  const timeoutMs = options.timeoutMs ?? 2500;
   try {
     const fetchImpl = options.fetchImpl ?? globalThis.fetch;
     const params = new URLSearchParams({
@@ -289,7 +290,11 @@ export async function reverseGeocodePlace(lat, lon, options = {}) {
       lang: options.lang ?? 'de'
     });
     const base = options.reverseUrl ?? DEFAULT_PHOTON_REVERSE_URL;
-    const res = await fetchImpl(`${base}?${params.toString()}`);
+    const fetchOpts =
+      timeoutMs > 0 && typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+        ? { signal: AbortSignal.timeout(timeoutMs) }
+        : undefined;
+    const res = await fetchImpl(`${base}?${params.toString()}`, fetchOpts);
     if (!res.ok) return fallback;
     const data = await res.json();
     const first = data?.features?.[0];

@@ -81,13 +81,22 @@ function addMarker(pt, label, cls, popupText, draggableKind = null) {
     marker.on('dragend', async () => {
       const gen = ++planGeneration;
       const { lat, lng } = marker.getLngLat();
+      const tempLabel = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      if (draggableKind === 'from') {
+        selectedFrom = { lat, lon: lng, label: tempLabel };
+        fromInput.value = tempLabel;
+      } else {
+        selectedTo = { lat, lon: lng, label: tempLabel };
+        toInput.value = tempLabel;
+      }
+      setStatus('Löse Ortsnamen auf …');
       const label = await reverseGeocodePlace(lat, lng);
       if (gen !== planGeneration) return;
       if (draggableKind === 'from') {
-        selectedFrom = { lat, lon: lng, label };
+        selectedFrom.label = label;
         fromInput.value = label;
       } else {
-        selectedTo = { lat, lon: lng, label };
+        selectedTo.label = label;
         toInput.value = label;
       }
       if (selectedFrom && selectedTo) runPlan();
@@ -180,6 +189,9 @@ async function initMap() {
   });
 
   map.on('click', async (e) => {
+    // Klick direkt auf einen bestehenden Marker (z. B. Popup öffnen) nicht als neuen Kartenpunkt werten
+    if (e.originalEvent?.target?.closest?.('.maplibregl-marker')) return;
+
     const gen = ++planGeneration;
     const { lat, lng } = e.lngLat;
     const tempLabel = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
@@ -198,9 +210,14 @@ async function initMap() {
       fromInput.value = resolved;
       drawSelectionMarkers();
     } else {
+      // Ziel sofort synchron setzen und anzeigen, damit der 2. Klick unmittelbar sichtbar reagiert
+      selectedTo = { lat, lon: lng, label: tempLabel };
+      toInput.value = tempLabel;
+      drawSelectionMarkers();
+      setStatus('Ziel gesetzt – ermittle Ortsnamen und berechne Schlauchleitung …');
       const resolved = await reverseGeocodePlace(lat, lng);
       if (gen !== planGeneration) return;
-      selectedTo = { lat, lon: lng, label: resolved };
+      selectedTo.label = resolved;
       toInput.value = resolved;
       drawSelectionMarkers();
       runPlan();
