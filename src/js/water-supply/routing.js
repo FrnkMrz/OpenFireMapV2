@@ -18,6 +18,8 @@ export const DEFAULT_BROUTER_URL = 'https://brouter.de/brouter';
 export const DEFAULT_OSRM_BASE_URL = 'https://router.project-osrm.org/route/v1/foot';
 export const DEFAULT_PHOTON_URL = 'https://photon.komoot.io/api/';
 export const DEFAULT_PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse';
+export const DEFAULT_NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
+export const DEFAULT_NOMINATIM_REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse';
 
 /** Eigenes BRouter-Profil: Lange Wegstrecke über Feld-/Waldwege & Pfade (zu Fuß verlegbar). */
 export const BROUTER_PROFILE_TRACKS = `---context:global
@@ -229,11 +231,38 @@ function formatPhotonFeature(f, fallback) {
   return parts.join(', ') || fallback;
 }
 
+function formatNominatimAddress(addr, name, fallback) {
+  const a = addr ?? {};
+  const road = a.road || a.pedestrian || a.footway || a.residential || a.path || a.track;
+  const streetPart = [road, a.house_number].filter(Boolean).join(' ');
+  const locality = a.village || a.suburb || a.town || a.city || a.hamlet || a.municipality;
+  const primary = streetPart || name;
+  const parts = [primary, locality].filter((v, idx, arr) => v && arr.indexOf(v) === idx);
+  return parts.join(', ') || fallback;
+}
+
+function buildFetchOpts(timeoutMs, headers) {
+  const opts = {};
+  if (timeoutMs > 0 && typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    opts.signal = AbortSignal.timeout(timeoutMs);
+  }
+  if (headers) opts.headers = headers;
+  return Object.keys(opts).length ? opts : undefined;
+}
+
+function isInsideNominatimBbox(lat, lon, bbox) {
+  if (!Array.isArray(bbox) || bbox.length < 4) return false;
+  const [south, north, west, east] = bbox.map(Number);
+  if (![south, north, west, east].every(Number.isFinite)) return false;
+  return lat >= south && lat <= north && lon >= west && lon <= east;
+}
+
 /**
- * Sucht eine Adresse oder einen Ortsnamen über Photon (OSM-Geocoder).
+ * Sucht eine Adresse oder einen Ortsnamen über Photon (OSM-Geocoder) mit automatischem
+ * Nominatim-Fallback, falls Photon langsam oder nicht erreichbar ist.
  *
  * @param {string} query - Suchbegriff, z. B. "Am Schulhaus 1, Rollhofen"
- * @param {{ bias?: { lat: number, lon: number }, limit?: number, lang?: string, photonUrl?: string, fetchImpl?: typeof fetch }} [options]
+ * @param {{ bias?: { lat: number, lon: number }, limit?: number, lang?: string, timeoutMs?: number, photonUrl?: string, nominatimSearchUrl?: string, fetchImpl?: typeof fetch }} [options]
  * @returns {Promise<Array<{ lat: number, lon: number, label: string }>>}
  */
 export async function geocodePlace(query, options = {}) {
@@ -241,79 +270,155 @@ export async function geocodePlace(query, options = {}) {
   if (!trimmed) return [];
 
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
-  const params = new URLSearchParams({
-    q: trimmed,
-    limit: String(options.limit ?? 5),
-    lang: options.lang ?? 'de'
-  });
-  if (options.bias && Number.isFinite(options.bias.lat) && Number.isFinite(options.bias.lon)) {
-    params.set('lat', String(options.bias.lat));
-    params.set('lon', String(options.bias.lon));
+  const limit = options.limit ?? 5;
+  const lang = options.lang ?? 'de';
+  const timeoutMs = options.timeoutMs ?? 2500;
+
+  let photonErr;
+  try {
+    const params = new URLSearchParams({
+      q: trimmed,
+      limit: String(limit),
+      lang
+    });
+    if (options.bias && Number.isFinite(options.bias.lat) && Number.isFinite(options.bias.lon)) {
+      params.set('lat', String(options.bias.lat));
+      params.set('lon', String(options.bias.lon));
+    }
+
+    const base = options.photonUrl ?? DEFAULT_PHOTON_URL;
+    const res = await fetchImpl(`${base}?${params.toString()}`, buildFetchOpts(timeoutMs));
+    if (!res.ok) throw new Error(`Photon HTTP ${res.status}`);
+    const data = await res.json();
+    const features = Array.isArray(data?.features) ? data.features : [];
+
+    return features
+      .filter((f) => Array.isArray(f?.geometry?.coordinates) && f.geometry.coordinates.length >= 2)
+      .map((f) => {
+        const [lon, lat] = f.geometry.coordinates;
+        return { lat, lon, label: formatPhotonFeature(f, trimmed) };
+      });
+  } catch (err) {
+    photonErr = err;
   }
 
-  const base = options.photonUrl ?? DEFAULT_PHOTON_URL;
-  const res = await fetchImpl(`${base}?${params.toString()}`);
-  if (!res.ok) throw new Error(`Geocoding fehlgeschlagen (HTTP ${res.status}).`);
-  const data = await res.json();
-  const features = Array.isArray(data?.features) ? data.features : [];
-
-  return features
-    .filter((f) => Array.isArray(f?.geometry?.coordinates) && f.geometry.coordinates.length >= 2)
-    .map((f) => {
-      const [lon, lat] = f.geometry.coordinates;
-      return { lat, lon, label: formatPhotonFeature(f, trimmed) };
+  // Ausweichserver: Nominatim (OpenStreetMap Foundation)
+  try {
+    const params = new URLSearchParams({
+      format: 'jsonv2',
+      addressdetails: '1',
+      limit: String(limit),
+      q: trimmed
     });
+    const base = options.nominatimSearchUrl ?? DEFAULT_NOMINATIM_SEARCH_URL;
+    const res = await fetchImpl(
+      `${base}?${params.toString()}`,
+      buildFetchOpts(Math.max(timeoutMs, 3500), { 'Accept-Language': lang })
+    );
+    if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return [];
+    return rows
+      .filter((r) => Number.isFinite(Number(r?.lat)) && Number.isFinite(Number(r?.lon)))
+      .map((r) => ({
+        lat: Number(r.lat),
+        lon: Number(r.lon),
+        label: formatNominatimAddress(r.address, r.name, r.display_name || trimmed)
+      }));
+  } catch (nomErr) {
+    throw new Error(`Geocoding fehlgeschlagen (${photonErr?.message || 'Photon'} / ${nomErr.message}).`, {
+      cause: nomErr
+    });
+  }
 }
 
 export const DEFAULT_REVERSE_MAX_DISTANCE_M = 50;
 
 /**
- * Löst eine GPS-Position (lat, lon) über Photon Reverse-Geocoding in einen lesbaren
- * Straßen-/Ortsnamen auf – jedoch nur, wenn der nächste Treffer höchstens `maxDistanceM` (Standard: 50 m)
- * entfernt liegt. Bei größerem Abstand (z. B. im Wald oder auf dem Feld) bleibt die GPS-Koordinate
- * die maßgebliche Angabe (optional mit „(bei <Ort>)“ zur groben Orientierung).
+ * Löst eine GPS-Position (lat, lon) über Photon Reverse-Geocoding (mit automatischem
+ * Nominatim-Fallback) in einen lesbaren Straßen-/Ortsnamen auf – jedoch nur, wenn der
+ * nächste Treffer höchstens `maxDistanceM` (Standard: 50 m) entfernt liegt oder den
+ * Klickpunkt direkt umfasst. Bei größerem Abstand (z. B. im Wald oder auf dem Feld)
+ * bleibt die GPS-Koordinate die maßgebliche Angabe (optional mit „(bei <Ort>)“).
  *
  * @param {number} lat
  * @param {number} lon
- * @param {{ lang?: string, maxDistanceM?: number, reverseUrl?: string, fetchImpl?: typeof fetch }} [options]
+ * @param {{ lang?: string, maxDistanceM?: number, timeoutMs?: number, reverseUrl?: string, nominatimReverseUrl?: string, fetchImpl?: typeof fetch }} [options]
  * @returns {Promise<string>}
  */
 export async function reverseGeocodePlace(lat, lon, options = {}) {
   const fallback = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
   const maxDistanceM = options.maxDistanceM ?? DEFAULT_REVERSE_MAX_DISTANCE_M;
-  const timeoutMs = options.timeoutMs ?? 2500;
+  const timeoutMs = options.timeoutMs ?? 1800;
+  const lang = options.lang ?? 'de';
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+
+  // 1. Versuch: Photon Reverse-Geocoding (schneller Timeout, damit Fallback zügig greift)
   try {
-    const fetchImpl = options.fetchImpl ?? globalThis.fetch;
     const params = new URLSearchParams({
       lat: String(lat),
       lon: String(lon),
-      lang: options.lang ?? 'de'
+      lang
     });
     const base = options.reverseUrl ?? DEFAULT_PHOTON_REVERSE_URL;
-    const fetchOpts =
-      timeoutMs > 0 && typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
-        ? { signal: AbortSignal.timeout(timeoutMs) }
-        : undefined;
-    const res = await fetchImpl(`${base}?${params.toString()}`, fetchOpts);
+    const res = await fetchImpl(`${base}?${params.toString()}`, buildFetchOpts(timeoutMs));
+    if (res.ok) {
+      const data = await res.json();
+      const first = data?.features?.[0];
+      if (first) {
+        const coords = first.geometry?.coordinates;
+        const featLon = Array.isArray(coords) ? coords[0] : NaN;
+        const featLat = Array.isArray(coords) ? coords[1] : NaN;
+        const distM =
+          Number.isFinite(featLat) && Number.isFinite(featLon)
+            ? haversineDistanceM({ lat, lon }, { lat: featLat, lon: featLon })
+            : Infinity;
+
+        if (distM <= maxDistanceM) {
+          return formatPhotonFeature(first, fallback);
+        }
+
+        const p = first.properties ?? {};
+        const locality = p.district || p.village || p.town || p.city || p.locality;
+        return locality ? `${fallback} (bei ${locality})` : fallback;
+      }
+    }
+  } catch {
+    // Fallback auf Nominatim weiter unten
+  }
+
+  // 2. Versuch (Ausweichserver): Nominatim Reverse-Geocoding
+  try {
+    const params = new URLSearchParams({
+      format: 'jsonv2',
+      lat: String(lat),
+      lon: String(lon),
+      zoom: '18',
+      addressdetails: '1'
+    });
+    const base = options.nominatimReverseUrl ?? DEFAULT_NOMINATIM_REVERSE_URL;
+    const res = await fetchImpl(
+      `${base}?${params.toString()}`,
+      buildFetchOpts(Math.max(timeoutMs, 3500), { 'Accept-Language': lang })
+    );
     if (!res.ok) return fallback;
     const data = await res.json();
-    const first = data?.features?.[0];
-    if (!first) return fallback;
+    if (!data || data.error) return fallback;
 
-    const coords = first.geometry?.coordinates;
-    const featLon = Array.isArray(coords) ? coords[0] : NaN;
-    const featLat = Array.isArray(coords) ? coords[1] : NaN;
+    const featLat = Number(data.lat);
+    const featLon = Number(data.lon);
     const distM =
       Number.isFinite(featLat) && Number.isFinite(featLon)
         ? haversineDistanceM({ lat, lon }, { lat: featLat, lon: featLon })
         : Infinity;
+    const inside = isInsideNominatimBbox(lat, lon, data.boundingbox);
+    const addr = data.address ?? {};
 
-    if (distM <= maxDistanceM) {
-      return formatPhotonFeature(first, fallback);
+    if (distM <= maxDistanceM || inside) {
+      return formatNominatimAddress(addr, data.name, fallback);
     }
 
-    const p = first.properties ?? {};
-    const locality = p.district || p.village || p.town || p.city || p.locality;
+    const locality = addr.village || addr.suburb || addr.town || addr.city || addr.hamlet || addr.municipality;
     return locality ? `${fallback} (bei ${locality})` : fallback;
   } catch {
     return fallback;

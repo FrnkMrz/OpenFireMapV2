@@ -180,4 +180,24 @@ describe('planner & tool-schema', () => {
     const bareLabel = await reverseGeocodePlace(49.5421, 11.3605, { fetchImpl: bareFetch });
     expect(bareLabel).toBe('49.54210, 11.36050');
   });
+
+  it('reverseGeocodePlace fällt bei Photon-Timeout automatisch auf Nominatim zurück', async () => {
+    const fallbackFetch = async (url) => {
+      if (url.includes('photon.komoot.io')) {
+        throw new Error('The operation timed out.');
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          lat: '49.5468',
+          lon: '11.3387',
+          boundingbox: ['49.5465', '49.5471', '11.3384', '11.3390'],
+          address: { road: 'Schnaittacher Weg', house_number: '5', village: 'Rollhofen' }
+        })
+      };
+    };
+
+    const label = await reverseGeocodePlace(49.5468, 11.3387, { fetchImpl: fallbackFetch });
+    expect(label).toBe('Schnaittacher Weg 5, Rollhofen');
+  });
 });
