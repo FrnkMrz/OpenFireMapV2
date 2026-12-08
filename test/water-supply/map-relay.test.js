@@ -238,7 +238,11 @@ describe('water-supply/map-relay.js', () => {
     expect(panel.querySelector('.ofm-relay-chart svg')).not.toBeNull();
     expect(mockMap.fitBounds).toHaveBeenCalledTimes(1);
 
-    // Vollbild-/DIN-A4-Link übergibt Start, Ziel, Hintergrundkarte und Parameter per URL-Fragment an /relay/
+    // Direkte Export-Buttons (PNG teilen + PDF DIN A4) direkt im Ergebnis-Panel sichtbar
+    expect(panel.querySelector('#ofm-relay-export-png')).not.toBeNull();
+    expect(panel.querySelector('#ofm-relay-export-pdf')).not.toBeNull();
+
+    // Vollbild-Link als 3. Option übergibt Start, Ziel, Hintergrundkarte und Parameter per URL-Fragment an /relay/
     const fullHref = panel.querySelector('.ofm-relay-link').getAttribute('href');
     expect(fullHref).toContain('./relay/#');
     expect(fullHref).toContain('from=49.54210%2C11.36050');

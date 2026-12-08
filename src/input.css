@@ -849,7 +849,35 @@ html.ofm-mobile-ui #data-info-popover {
 .ofm-relay-actions-sub {
     display: flex;
     justify-content: flex-end;
+    margin-top: 0.25rem;
 }
+
+.ofm-relay-export-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+    margin-top: 0.55rem;
+}
+
+.ofm-relay-export-btn {
+    padding: 0.42rem 0.55rem;
+    border-radius: 0.4rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    cursor: pointer;
+}
+
+.ofm-relay-export-btn:hover { background: #e2e8f0; }
+.ofm-relay-export-btn.is-primary {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #ffffff;
+}
+.ofm-relay-export-btn.is-primary:hover { background: #1e40af; }
+.ofm-relay-export-btn:disabled { opacity: 0.6; cursor: wait; }
 
 .ofm-relay-compare {
     margin-top: 0.55rem;

@@ -79,7 +79,7 @@ function drawBadge(ctx, x, y, text, fill) {
   ctx.restore();
 }
 
-async function drawMapSection(ctx, plan, x, y, w, h, mapInstance) {
+async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplate = BAYERN_TILE_URL) {
   ctx.save();
   roundRect(ctx, x, y, w, h, 10);
   ctx.fillStyle = '#f3f0ea';
@@ -204,10 +204,11 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance) {
   const minTileY = Math.floor(originY / TILE_SIZE);
   const maxTileY = Math.floor((originY + h) / TILE_SIZE);
 
+  const tileTpl = tileUrlTemplate || BAYERN_TILE_URL;
   const jobs = [];
   for (let tx = minTileX; tx <= maxTileX; tx++) {
     for (let ty = minTileY; ty <= maxTileY; ty++) {
-      const url = BAYERN_TILE_URL.replace('{z}', String(zoom)).replace('{x}', String(tx)).replace('{y}', String(ty));
+      const url = tileTpl.replace('{z}', String(zoom)).replace('{x}', String(tx)).replace('{y}', String(ty));
       jobs.push(
         loadTileImage(url).then((img) => {
           if (img) ctx.drawImage(img, x + tx * TILE_SIZE - originX, y + ty * TILE_SIZE - originY, TILE_SIZE, TILE_SIZE);
@@ -343,10 +344,10 @@ function drawElevationSection(ctx, plan, x, y, w, h) {
  * Erzeugt das technische Feuerwehr-DIN-A4-Datenblatt als PNG-Blob.
  *
  * @param {Awaited<ReturnType<import('../src/planner.js').planWaterSupply>>} plan
- * @param {{ map?: any }} [options]
+ * @param {{ map?: any, tileUrl?: string }} [options]
  * @returns {Promise<Blob>}
  */
-export async function renderPlanToA4PngBlob(plan, { map } = {}) {
+export async function renderPlanToA4PngBlob(plan, { map, tileUrl } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = A4_W;
   canvas.height = A4_H;
@@ -409,7 +410,7 @@ export async function renderPlanToA4PngBlob(plan, { map } = {}) {
   ctx.stroke();
 
   // 1. Kartenausschnitt
-  await drawMapSection(ctx, plan, M, 142, W, 554, map);
+  await drawMapSection(ctx, plan, M, 142, W, 554, map, tileUrl);
 
   // 2. KPI-Leiste (4 technische Kennzahlen)
   const kpiY = 716;
