@@ -814,8 +814,17 @@ function setSelectIfValid(selectEl, value) {
   }
 }
 
+function readRelayParams() {
+  // Bevorzugt URL-Fragment (#..., verlässt nie den Browser), mit Fallback auf Query-String (?...)
+  const hashRaw = window.location.hash ? window.location.hash.slice(1) : '';
+  if (hashRaw && hashRaw.includes('=')) {
+    return new URLSearchParams(hashRaw);
+  }
+  return new URLSearchParams(window.location.search);
+}
+
 function applyUrlParams() {
-  const params = new URLSearchParams(window.location.search);
+  const params = readRelayParams();
   setSelectIfValid(flowSelect, params.get('flow'));
   setSelectIfValid(linesSelect, params.get('lines'));
   setSelectIfValid(modeSelect, params.get('route'));
@@ -823,6 +832,7 @@ function applyUrlParams() {
 
   const fromCoords = parseCoordParam(params.get('from'));
   const toCoords = parseCoordParam(params.get('to'));
+  const toQuery = (params.get('toQuery') || '').trim();
 
   if (fromCoords) {
     const label = (params.get('fromLabel') || '').trim() || `${fromCoords.lat.toFixed(5)}, ${fromCoords.lon.toFixed(5)}`;
@@ -833,9 +843,12 @@ function applyUrlParams() {
     const label = (params.get('toLabel') || '').trim() || `${toCoords.lat.toFixed(5)}, ${toCoords.lon.toFixed(5)}`;
     selectedTo = { ...toCoords, label };
     toInput.value = label;
+  } else if (toQuery) {
+    selectedTo = null;
+    toInput.value = toQuery;
   }
 
-  if (selectedFrom && selectedTo) {
+  if (selectedFrom && (selectedTo || toQuery)) {
     runPlan();
     return true;
   }
@@ -850,7 +863,7 @@ function applyUrlParams() {
   return false;
 }
 
-const initialLayerParam = new URLSearchParams(window.location.search).get('layer');
+const initialLayerParam = readRelayParams().get('layer');
 setStatus('Lade Grundkarte …');
 initMap(initialLayerParam || 'ofm').then(() => {
   const handled = applyUrlParams();
