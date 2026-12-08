@@ -15,7 +15,7 @@
  */
 
 import { State } from '../state.js';
-import { geocodePlace } from '../water-supply/routing.js';
+import { Config } from '../config.js';
 import { ASSISTANT_DISCLAIMER_DE, dispatchToolCall } from './registry.js';
 import { createVoiceRecorder, createWorkerSpeechProvider, VALID_VOICE_PROVIDERS } from './speech.js';
 
@@ -89,6 +89,35 @@ const LAYER_BUTTON_IDS = {
   dark: 'btn-dark'
 };
 
+async function geocodeViaNominatim(query, ctx = {}) {
+  const params = new URLSearchParams({
+    format: 'json',
+    limit: '1',
+    'accept-language': 'de',
+    q: query
+  });
+  // Aktuellen Kartenausschnitt als weichen Hinweis (viewbox, bounded=0) mitgeben,
+  // damit z. B. „Weißenbach“ in der eigenen Region bevorzugt wird
+  if (Array.isArray(ctx.mapBounds) && ctx.mapBounds.length === 4) {
+    const [w, s, e, n] = ctx.mapBounds;
+    const padLon = Math.max(0.5, (e - w) * 4);
+    const padLat = Math.max(0.3, (n - s) * 4);
+    params.set('viewbox', `${(w - padLon).toFixed(4)},${(n + padLat).toFixed(4)},${(e + padLon).toFixed(4)},${(s - padLat).toFixed(4)}`);
+    params.set('bounded', '0');
+  }
+
+  const res = await fetch(`${Config.nominatimUrl}/search?${params.toString()}`, {
+    signal: AbortSignal.timeout(5000)
+  });
+  if (!res.ok) throw new Error(`Ortssuche fehlgeschlagen (HTTP ${res.status}).`);
+  const data = await res.json();
+  if (!Array.isArray(data) || !data.length) return null;
+  const lat = Number(data[0].lat);
+  const lon = Number(data[0].lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  return { lat, lon, label: data[0].display_name || query };
+}
+
 async function applyMapAction(mapAction, ctx = {}) {
   if (!mapAction || !State.map) return;
 
@@ -100,14 +129,11 @@ async function applyMapAction(mapAction, ctx = {}) {
   if (mapAction.type === 'batch' && Array.isArray(mapAction.actions)) {
     for (const act of mapAction.actions) {
       if (act.type === 'goto_query' && act.query) {
-        const hits = await geocodePlace(act.query, {
-          bias: ctx.mapCenter || ctx.userLocation || undefined,
-          limit: 1,
-          lang: 'de'
-        });
-        const hit = hits[0];
-        if (hit && Number.isFinite(hit.lat) && Number.isFinite(hit.lon)) {
-          State.map.setView([hit.lat, hit.lon], 16);
+        const hit = await geocodeViaNominatim(act.query, ctx);
+        if (hit) {
+          State.map.setView([hit.lat, hit.lon], Config.searchZoom || 16);
+        } else {
+          throw new Error(`Ort „${act.query}“ wurde nicht gefunden.`);
         }
       } else if (act.type === 'set_layer' && act.layer) {
         const btnId = LAYER_BUTTON_IDS[act.layer];
