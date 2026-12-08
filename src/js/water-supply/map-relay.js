@@ -137,6 +137,8 @@ function bindDraggable(marker, kind) {
       selectedTo = { lat, lon: lng, label: tempLabel };
       ui.toInput.value = tempLabel;
     }
+    ui.results.hidden = true;
+    drawSelectionMarkers();
     setStatus(txt().resolving);
     const resolved = await reverseGeocodePlace(lat, lng, { lang: State.lang === 'de' ? 'de' : 'en' });
     if (gen !== generation) return;
@@ -152,6 +154,12 @@ function bindDraggable(marker, kind) {
   });
 }
 
+function textPopup(text) {
+  const node = document.createElement('span');
+  node.textContent = String(text ?? '');
+  return node;
+}
+
 function drawSelectionMarkers() {
   clearRelayLayer();
   if (!relayLayer) return;
@@ -161,7 +169,7 @@ function drawSelectionMarkers() {
       draggable: true,
       zIndexOffset: 900
     })
-      .bindPopup(selectedFrom.label)
+      .bindPopup(textPopup(selectedFrom.label))
       .addTo(relayLayer);
     bindDraggable(m, 'from');
   }
@@ -171,7 +179,7 @@ function drawSelectionMarkers() {
       draggable: true,
       zIndexOffset: 900
     })
-      .bindPopup(selectedTo.label)
+      .bindPopup(textPopup(selectedTo.label))
       .addTo(relayLayer);
     bindDraggable(m, 'to');
   }
@@ -282,7 +290,7 @@ function renderResult(plan) {
       draggable: isSource,
       zIndexOffset: 900
     })
-      .bindPopup(popup)
+      .bindPopup(textPopup(popup))
       .addTo(relayLayer);
     if (isSource) bindDraggable(m, 'from');
   }
@@ -292,7 +300,7 @@ function renderResult(plan) {
     draggable: true,
     zIndexOffset: 900
   })
-    .bindPopup(`Z: ${plan.to.label} (${plan.stats.endElevationM} m · ≈ ${plan.stats.endPressureBar} bar)`)
+    .bindPopup(textPopup(`Z: ${plan.to.label} (${plan.stats.endElevationM} m · ≈ ${plan.stats.endPressureBar} bar)`))
     .addTo(relayLayer);
   bindDraggable(targetMarker, 'to');
 
@@ -386,6 +394,10 @@ async function runPlan() {
   const gen = ++generation;
   if (!ui) return;
   ui.calcBtn.disabled = true;
+  // Vorherige Ergebnisse und alte Route/Verstärker sofort invalidieren,
+  // damit bei geänderten Parametern oder Fehler keine veralteten Pumpen stehen bleiben.
+  ui.results.hidden = true;
+  drawSelectionMarkers();
   setStatus(txt().computing);
   try {
     const toPt = await resolveTargetInput();
@@ -393,6 +405,7 @@ async function runPlan() {
     if (!selectedFrom || !toPt) throw new Error(txt().needBoth);
     selectedTo = toPt;
     ui.toInput.value = selectedTo.label;
+    drawSelectionMarkers();
 
     const plan = await planWaterSupply({
       from: selectedFrom,
@@ -560,6 +573,7 @@ export function openRelayFromWaterSource(source) {
       const tempLabel = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
       selectedTo = { lat, lon: lng, label: tempLabel };
       ui.toInput.value = tempLabel;
+      ui.results.hidden = true;
       drawSelectionMarkers();
       setStatus(txt().resolving);
       const resolved = await reverseGeocodePlace(lat, lng, { lang: State.lang === 'de' ? 'de' : 'en' });

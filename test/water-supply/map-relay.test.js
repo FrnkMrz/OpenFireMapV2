@@ -83,7 +83,8 @@ function createMockLeafletGlobal() {
       bindTooltip() {
         return marker;
       },
-      bindPopup() {
+      bindPopup(content) {
+        marker._popupContent = content;
         return marker;
       },
       on(ev, fn) {
@@ -243,6 +244,82 @@ describe('water-supply/map-relay.js', () => {
     expect(document.getElementById('ofm-relay-panel')).toBeNull();
     expect(mockMap.getContainer().classList.contains('ofm-relay-picking')).toBe(false);
     expect(mockMap.off).toHaveBeenCalledWith('click', expect.any(Function));
+  });
+
+  it('übergibt OSM-/Photon-Labels als sicheres DOM-Textelement an bindPopup (kein HTML-Sink)', () => {
+    const malicious = '<img src=x onerror="alert(1)"><a href="https://evil.test">Click</a>';
+    openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: malicious });
+
+    const [p1Marker] = globalThis.L.marker.mock.results.map((r) => r.value);
+    expect(p1Marker._popupContent).toBeInstanceOf(HTMLElement);
+    expect(p1Marker._popupContent.textContent).toBe(malicious);
+    expect(p1Marker._popupContent.querySelector('a, img')).toBeNull();
+  });
+
+  it('invalidiert vorherige Ergebnisse und alte Routen-Overlays, wenn eine Neuberechnung fehlschlägt', async () => {
+    reverseGeocodePlaceMock.mockResolvedValue('Kersbach');
+    planWaterSupplyMock
+      .mockResolvedValueOnce({
+        from: { lat: 49.5421, lon: 11.3605, label: 'Hydrant A' },
+        to: { lat: 49.548, lon: 11.372, label: 'Kersbach' },
+        direction: { compassDe: 'Nordost' },
+        route: {
+          mode: 'tracks',
+          source: 'BRouter',
+          points: [
+            { lat: 49.5421, lon: 11.3605 },
+            { lat: 49.548, lon: 11.372 }
+          ]
+        },
+        elevation: { source: 'Terrarium' },
+        profile: [
+          { lat: 49.5421, lon: 11.3605, distanceM: 0, elevationM: 360 },
+          { lat: 49.548, lon: 11.372, distanceM: 1000, elevationM: 410 }
+        ],
+        stats: {
+          totalDistanceM: 1000,
+          netElevationChangeM: 50,
+          totalAscentM: 50,
+          minElevationM: 360,
+          maxElevationM: 410,
+          endElevationM: 410,
+          hosesExact: 50,
+          hosesWithReserve: 55,
+          pumpCount: 3,
+          boosterCount: 2,
+          endPressureBar: 6.2
+        },
+        pumps: [
+          { index: 1, label: 'P1', role: 'source', distanceM: 0, elevationM: 360, outletBar: 8, lat: 49.5421, lon: 11.3605 },
+          { index: 2, label: 'P2', role: 'booster', distanceM: 360, hosesFromPrevious: 18, hosesFromStart: 18, elevationM: 378, inletBar: 1.8, outletBar: 8, lat: 49.5442, lon: 11.3645 }
+        ],
+        alternativeDoubleB: null,
+        warnings: [],
+        disclaimer: 'Richtwert nach FwDV.'
+      })
+      .mockRejectedValueOnce(new Error('Terrarium-Kachel nicht erreichbar'));
+
+    openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: 'Hydrant A' });
+    mockMap.emit('click', { latlng: { lat: 49.548, lng: 11.372 } });
+
+    const panel = document.getElementById('ofm-relay-panel');
+    await vi.waitFor(() => {
+      expect(panel.querySelector('.ofm-relay-results').hidden).toBe(false);
+    });
+
+    // Parameter ändern -> Neuberechnung schlägt fehl
+    const flowSelect = panel.querySelector('#ofm-relay-flow');
+    flowSelect.value = '1200';
+    flowSelect.dispatchEvent(new Event('change'));
+
+    await vi.waitFor(() => {
+      expect(panel.querySelector('.ofm-relay-status').textContent).toContain('Terrarium-Kachel nicht erreichbar');
+    });
+
+    // Veraltete KPIs/Pumpen sind ausgeblendet, und auf der Karte liegen nur noch P1 + Z (keine alte Route/P2)
+    expect(panel.querySelector('.ofm-relay-results').hidden).toBe(true);
+    const [layerGroup] = globalThis.L.layerGroup.mock.results.map((r) => r.value);
+    expect(layerGroup._items).toHaveLength(2);
   });
 
   it('erlaubt BRouter, OSRM, Photon und Terrarium-S3 in index.html CSP connect-src', () => {
