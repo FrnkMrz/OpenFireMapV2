@@ -24,6 +24,7 @@ async function getExport() {
 }
 // Wir importieren die Karten-Funktion zum Wechseln des Hintergrunds
 import { setBaseLayer, clearDistanceLine, drawLineToNearest, shareMap, moveMapTo } from './map.js';
+import { photoGapsExportAvailable } from './photos/photo-gaps-mode.js';
 
 // ...
 
@@ -59,10 +60,18 @@ function openTitleConfirmation(exportFnName) {
         return;
     }
 
+    // GPX/CSV im Modus „Fehlende Fotos“: Haken „Nur Objekte ohne Foto“ (bei jedem Öffnen wieder an), Fotostand in der Datei
+    const isListExport = exportFnName === 'exportAsGPX' || exportFnName === 'exportAsCSV';
+    const photoCheck = isListExport && photoGapsExportAvailable();
+    const onlyMissingRow = document.getElementById('export-only-missing-row');
+    const onlyMissing = document.getElementById('export-only-missing');
+    if (onlyMissingRow) onlyMissingRow.hidden = !photoCheck;
+    if (onlyMissing) onlyMissing.checked = true;
+
     // Lazy: Die eigentliche Export-Funktion wird erst bei "OK" geladen
     pendingExportAction = async () => {
         const m = await getExport();
-        m[exportFnName]();
+        m[exportFnName](photoCheck ? { photoCheck: true, onlyMissing: onlyMissing?.checked !== false } : undefined);
     };
 
     // 1. Export-Menü schließen

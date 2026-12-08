@@ -159,3 +159,23 @@ export function markerGapState(id, entry, states) {
     if (list.every((s) => s === GAP_PRESENT)) return GAP_PRESENT;
     return list.some(Boolean) ? GAP_UNKNOWN : null;
 }
+
+/**
+ * Lädt die Manifeste für ein Rechteck (PhotoReader.loadManifestsFor) und wiederholt den Aufruf, solange ein
+ * betroffenes Verzeichnis danach keinen Eintrag hat. Das passiert, wenn der Aufruf ein noch laufendes Laden einer
+ * anderen, inzwischen abgebrochenen Abfrage übernommen hat: Der Leser verwirft den Eintrag dann, ohne neu zu laden.
+ * Ohne Wiederholung gälte das Verzeichnis als ausgefallen und seine Objekte als „nicht prüfbar“.
+ * @param {{loadManifestsFor:Function, publishers:object[]|null, manifests:Map, includeTest?:boolean}} reader
+ * @param {[number, number, number, number]} bounds
+ * @param {AbortSignal} [signal]
+ */
+export async function loadManifestsForBounds(reader, bounds, signal, attempts = 3) {
+    for (let i = 0; i < attempts; i++) {
+        await reader.loadManifestsFor(bounds, signal);
+        signal?.throwIfAborted();
+        const open = (reader.publishers ?? []).some((p) =>
+            (reader.includeTest || !p.test) && (!p.bbox || bboxIntersects(p.bbox, bounds)) && !reader.manifests.has(p.url)
+        );
+        if (!open) return;
+    }
+}

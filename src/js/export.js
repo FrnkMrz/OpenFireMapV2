@@ -22,6 +22,8 @@ import { getHydrantMarkerType, getWaterMarkerKind } from "./marker-symbols.js";
 import { jsPDF } from "jspdf";
 import { applyPrintTone, monochromeToneFor } from "./print-tone.js";
 import { tileRectToBounds } from "./basemap-export-plan.js";
+import { photoStatesForExport, photoGapKey } from "./photos/photo-gaps-mode.js";
+import { GAP_MISSING, GAP_PRESENT, GAP_UNKNOWN } from "./photos/photo-gaps.js";
 
 // Ebene des Exports = gewählte Ebene. Vektor-Ebenen (z. B. "ofm") zeichnet basemap-ofm.js; ihre Raster-Ebene
 // "exportLayer" dient als Untergrund außerhalb der Datei und als Rückfall, wenn das Zeichnen scheitert.
@@ -532,6 +534,44 @@ function exportablePointsInBounds(elements, bounds) {
   });
 }
 
+/**
+ * Fotostand für GPX/CSV (Modus „Fehlende Fotos“, ui.js entscheidet, ob er angeboten wird).
+ * Ohne options.photoCheck: null, alles wie bisher. Mit options.onlyMissing bleiben nur Objekte, deren Foto sicher
+ * fehlt; „nicht prüfbar“ fällt heraus (ein Ladefehler darf nie als Lücke erscheinen) und wird in der Meldung gezählt.
+ * @returns {Promise<{points:object[], states:Map<string,string>|null, unknown:number}>}
+ */
+async function applyPhotoStates(points, bounds, options = {}) {
+  if (!options.photoCheck) return { points, states: null, unknown: 0 };
+  const box = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()];
+  const states = await photoStatesForExport(points.map((p) => p.element), box);
+  if (!options.onlyMissing) return { points, states, unknown: 0 };
+  let unknown = 0;
+  const missing = points.filter(({ element }) => {
+    const state = states.get(photoGapKey(element));
+    if (state === GAP_UNKNOWN) unknown++;
+    return state === GAP_MISSING;
+  });
+  return { points: missing, states, unknown };
+}
+
+/** Erfolgsmeldung, mit Hinweis auf nicht prüfbare Objekte (nicht im Export). */
+function listExportSuccess(count, key, unknown) {
+  let text = `${count} ${t(key) || t("gpx_success")}`;
+  if (unknown) text += ` · ${t("photo_gaps_unknown").replaceAll("{n}", String(unknown))}`;
+  showNotification(text, unknown ? 5000 : 3000, "success");
+}
+
+/** Text des Fotostands je Objekt (GPX-Beschreibung); leer für Arten ohne Fotos (z. B. Löschteich). */
+function photoStateText(state) {
+  if (state === GAP_MISSING) return t("marker_photo_missing");
+  if (state === GAP_PRESENT) return t("marker_photo_present");
+  if (state === GAP_UNKNOWN) return t("marker_photo_unknown");
+  return "";
+}
+
+/** CSV-Spalte Foto_Status (feste deutsche Werte wie die übrigen Spalten). */
+const CSV_PHOTO_STATE = { [GAP_MISSING]: "fehlt", [GAP_PRESENT]: "vorhanden", [GAP_UNKNOWN]: "nicht prüfbar" };
+
 function downloadExportBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -552,15 +592,20 @@ function downloadExportBlob(blob, filename) {
  * WICHTIG: Für Konsistenz mit der Karte werden Feuerwachen vorab geclustert (150 m),
  * Hydranten/AED/Wasserstellen bleiben 1:1.
  */
-export async function exportAsGPX() {
+export async function exportAsGPX(options = {}) {
   try {
     const bounds = State.selection.finalBounds || State.map.getBounds();
     assertExportArea(bounds);
     const elementsForExport = await loadElementsForListExport(bounds);
-    const pointsToExport = exportablePointsInBounds(elementsForExport, bounds);
+    const allPoints = exportablePointsInBounds(elementsForExport, bounds);
 
-    if (pointsToExport.length === 0) {
+    if (allPoints.length === 0) {
       showNotification(t("no_objects"), 3000, 'warning');
+      return;
+    }
+    const { points: pointsToExport, states, unknown } = await applyPhotoStates(allPoints, bounds, options);
+    if (pointsToExport.length === 0) {
+      showNotification(t("export_no_missing"), 4000, 'info');
       return;
     }
 
@@ -572,7 +617,7 @@ export async function exportAsGPX() {
       '<gpx version="1.1" creator="OpenFireMap V2" xmlns="http://www.topografix.com/GPX/1/1">\n';
     gpx += `  <metadata><name>${escapeXML(displayTitle || "Hydranten Export")}</name><copyright author="OpenStreetMap contributors"><license>https://www.openstreetmap.org/copyright</license></copyright><time>${new Date().toISOString()}</time></metadata>\n`;
 
-    pointsToExport.forEach(({ tags, isStation, isDefib, lat, lon }) => {
+    pointsToExport.forEach(({ element, tags, isStation, isDefib, lat, lon }) => {
       const tagName = String(tags.name ?? "");
       let name = tagName || (isStation ? t("station") : isDefib ? t("defib") : t("hydrant"));
       if (!tagName && tags["fire_hydrant:type"]) {
@@ -584,6 +629,12 @@ export async function exportAsGPX() {
         name = `${isStation ? "Wache" : "H"} ${tags.ref}`;
 
       let desc = [];
+      // Im Modus „Fehlende Fotos“: Fotostand und OSM-Link zuerst (zum Abgehen draußen)
+      if (states) {
+        const stateText = photoStateText(states.get(photoGapKey(element)));
+        if (stateText) desc.push(stateText);
+        if (element.id) desc.push(`https://www.openstreetmap.org/${element.type || "node"}/${element.id}`);
+      }
       for (const [k, v] of Object.entries(tags)) {
         desc.push(`${k}: ${v}`);
       }
@@ -600,7 +651,7 @@ export async function exportAsGPX() {
     const blob = new Blob([gpx], { type: "application/gpx+xml" });
     downloadExportBlob(blob, `${filename}.gpx`);
 
-    showNotification(`${pointsToExport.length} ${t("gpx_success")}`, 3000, 'success');
+    listExportSuccess(pointsToExport.length, "gpx_success", unknown);
     toggleExportMenu();
   } catch (e) {
     console.error("GPX Fehler:", e);
@@ -639,15 +690,20 @@ export function getCsvSubtype(tags, isStation, isDefib) {
  * Exportiert alle relevanten Punkte im ausgewählten Ausschnitt als CSV-Tabelle.
  * UTF-8 BOM für Excel-Kompatibilität, Semikolon als Trennzeichen.
  */
-export async function exportAsCSV() {
+export async function exportAsCSV(options = {}) {
   try {
     const bounds = State.selection.finalBounds || State.map.getBounds();
     assertExportArea(bounds);
     const elementsForExport = await loadElementsForListExport(bounds);
-    const pointsToExport = exportablePointsInBounds(elementsForExport, bounds);
+    const allPoints = exportablePointsInBounds(elementsForExport, bounds);
 
-    if (pointsToExport.length === 0) {
+    if (allPoints.length === 0) {
       showNotification(t("no_objects"), 3000, 'warning');
+      return;
+    }
+    const { points: pointsToExport, states, unknown } = await applyPhotoStates(allPoints, bounds, options);
+    if (pointsToExport.length === 0) {
+      showNotification(t("export_no_missing"), 4000, 'info');
       return;
     }
 
@@ -671,6 +727,7 @@ export async function exportAsCSV() {
       "Betreiber",
       "OSM_ID",
       "OSM_URL",
+      ...(states ? ["Foto_Status"] : []),
       "Datenquelle",
       "Datenlizenz"
     ];
@@ -712,6 +769,7 @@ export async function exportAsCSV() {
         operator,
         osmId,
         osmUrl,
+        ...(states ? [CSV_PHOTO_STATE[states.get(photoGapKey(el))] ?? ""] : []),
         "OpenStreetMap contributors",
         "ODbL — https://www.openstreetmap.org/copyright"
       ];
@@ -723,7 +781,7 @@ export async function exportAsCSV() {
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     downloadExportBlob(blob, `${filename}.csv`);
 
-    showNotification(`${pointsToExport.length} ${t("csv_success") || t("gpx_success")}`, 3000, 'success');
+    listExportSuccess(pointsToExport.length, "csv_success", unknown);
     toggleExportMenu();
   } catch (e) {
     console.error("CSV Fehler:", e);
