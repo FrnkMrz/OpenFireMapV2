@@ -109,7 +109,7 @@ function renderCadence() {
         ...stat(t('cad_oldest'), dash(c.eu.oldestMs, f.dt)))),
     h('article', { class: 'st-cad' },
       h('h3', {}, t('cad_basemap_t')),
-      h('p', {}, h('span', { class: 'st-pill st-pill-manual' }, t('cad_basemap_pill'))),
+      h('p', {}, h('span', { class: 'st-pill' }, t('cad_basemap_pill'))),
       h('p', { class: 'st-muted' }, t('cad_basemap_d')),
       h('dl', { class: 'st-stats' },
         ...stat(t('cad_built'), dash(c.basemap.builtMs, f.dt)),
