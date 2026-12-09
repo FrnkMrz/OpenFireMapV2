@@ -197,7 +197,7 @@ Without servers and accounts there is little to attack. What remains is protecte
 ### In the browser {#sicherheit-browser}
 
 - **Content Security Policy:** scripts only come from openfiremap.org itself, with no inline scripts. Connections and images are only allowed to the services listed above. A test makes sure every service in the configuration is in the policy, and only those. The help pages also allow no inline styles.
-- **Permissions Policy:** camera, microphone, payments, USB and motion sensors are switched off. Only the page itself may ask for your location, and only when you press the button.
+- **Device access only on request:** the map asks for your location only when you press **My location**. It does not use the camera, payments, USB or motion sensors. Only the voice prototype uses the microphone, and only with `?voice=1` in the address, after you click the microphone button and give your consent. Your browser also asks you before allowing any of this.
 - **External data escaped:** everything from OpenStreetMap is third-party input. Names and tags are escaped before display so no injected HTML can run. The GPX export escapes XML special characters.
 - **Strict checks of pipeline files:** manifest, file names and coverage are verified before the app trusts them.
 - **HTTPS only:** the site and all services are encrypted. External links open with `rel="noopener"`.
