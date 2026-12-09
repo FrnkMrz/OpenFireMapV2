@@ -12,11 +12,11 @@ import { planVectorBlocks, blockCamera } from "./basemap-export-plan.js";
 // Die Leaflet-Anbindung importiert "leaflet"; vite.config.mjs lenkt das auf das globale window.L um (kein zweites Leaflet im Bundle)
 import "@maplibre/maplibre-gl-leaflet";
 import { Config } from "./config.js";
+import { loadBasemapManifest } from "./basemap-manifest.js";
 
-const BASEMAP_PATH_RE = /^(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.pmtiles$/i;
+export { loadBasemapManifest };
 
 let protocol = null;
-let manifestPromise = null;
 
 function ensureProtocol() {
   if (protocol) return protocol;
@@ -40,22 +40,6 @@ async function readBounds(pmtilesUrl) {
   } catch {
     return null;
   }
-}
-
-/** Liest die Zeigerdatei der Basiskarte; null, wenn sie fehlt oder ungültig ist. */
-export function loadBasemapManifest() {
-  if (!manifestPromise) {
-    const url = `${Config.pipeline.url}/${Config.ortsplan.basemapManifest}`;
-    manifestPromise = fetch(url, { signal: AbortSignal.timeout(Config.ortsplan.manifestTimeoutMs) })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((m) => (typeof m?.file === "string" && BASEMAP_PATH_RE.test(m.file) ? m : null))
-      .catch(() => null)
-      .then((m) => {
-        if (!m) manifestPromise = null; // nächster Versuch beim nächsten Wählen der Ebene
-        return m;
-      });
-  }
-  return manifestPromise;
 }
 
 const iconsPromises = new Map();

@@ -4,14 +4,15 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol } from 'pmtiles';
 import { formatPlanSummary, geocodePlace, planWaterSupply, reverseGeocodePlace } from '../src/js/water-supply/index.js';
 import { Config } from '../src/js/config.js';
-import { loadBasemapManifest } from '../src/js/basemap-ofm.js';
+import { loadBasemapManifest } from '../src/js/basemap-manifest.js';
 import { buildFireStyle } from '../src/js/basemap-style.js';
 import { rasterizeIcons } from '../src/js/basemap-icons.js';
 import { renderMapImageDataUrl, renderPlanToA4PngBlob } from './export-a4.js';
 
 const ROLLHOFEN_CENTER = { lat: 49.542, lon: 11.365 };
 const PIPELINE_URL = Config.pipeline.url;
-const GLYPHS_URL = new URL('/ortsplan-fonts/{fontstack}/{range}.pbf', window.location.origin).href;
+// Platzhalter {fontstack} und {range} dürfen nicht URL-kodiert werden (MapLibre ersetzt sie wörtlich)
+const GLYPHS_URL = `${window.location.origin}/ortsplan-fonts/{fontstack}/{range}.pbf`;
 
 /** Beispielstrecke zum schnellen Testen. */
 const PRESETS = {
@@ -215,7 +216,7 @@ async function initMap(initialLayerKey = 'ofm') {
     style,
     center: [ROLLHOFEN_CENTER.lon, ROLLHOFEN_CENTER.lat],
     zoom: 13.5,
-    preserveDrawingBuffer: true
+    canvasContextAttributes: { preserveDrawingBuffer: true }
   });
 
   map.addControl(new maplibregl.NavigationControl(), 'top-right');
