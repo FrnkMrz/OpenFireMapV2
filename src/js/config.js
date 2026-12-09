@@ -449,4 +449,16 @@ export const Config = {
     hydrantStatusSuccessDurationMs: 1600,
    cacheTtlMs: 5 * 60 * 1000, // 5 Minuten
   },
+
+  /**
+   * Opt-in Sprachbedienung (?voice=1, Prototyp):
+   * Feste Allowlist erlaubter Proxy-Endpunkte (verhindert Datenabfluss über präparierte Links).
+   * http://localhost:8787 wird nur auf localhost/127.0.0.1 zugelassen.
+   */
+  voice: {
+    allowedEndpoints: [
+      "https://openfiremap-voice-proxy.aedjaeger.workers.dev",
+    ],
+    localDevEndpoint: "http://localhost:8787",
+  },
 };

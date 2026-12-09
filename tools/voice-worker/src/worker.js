@@ -22,9 +22,11 @@ import {
 } from '../../../src/js/assistant/registry.js';
 
 const MAX_AUDIO_BYTES = 1_000_000;
+const MAX_UPLOAD_BODY_BYTES = 1_100_000; // Content-Length-Obergrenze vor formData()
 const MAX_TEXT_CHARS = 400;
 const MAX_HISTORY_ITEMS = 2;
-const DEFAULT_ALLOWED_ORIGINS = ['https://openfiremap.org', 'http://localhost:5173'];
+const DEFAULT_ALLOWED_ORIGINS = ['https://openfiremap.org'];
+const DEFAULT_ALLOWED_PROVIDERS = ['cloudflare'];
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const DEFAULT_CF_STT_MODEL = '@cf/openai/whisper-large-v3-turbo';
 const DEFAULT_CF_LLM_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
@@ -71,6 +73,16 @@ function getAllowedOrigins(env) {
     return env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
   }
   return DEFAULT_ALLOWED_ORIGINS;
+}
+
+function getAllowedProviders(env) {
+  if (typeof env?.ALLOWED_PROVIDERS === 'string' && env.ALLOWED_PROVIDERS.trim()) {
+    const list = env.ALLOWED_PROVIDERS.split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter((p) => p === 'cloudflare' || p === 'gemini');
+    if (list.length) return list;
+  }
+  return DEFAULT_ALLOWED_PROVIDERS;
 }
 
 function corsHeaders(request, env) {
@@ -434,19 +446,23 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
     return jsonResponse({ error: 'Method Not Allowed' }, 405, request, env);
   }
 
+  const allowedOrigins = getAllowedOrigins(env);
   const origin = request.headers.get('Origin') || '';
-  if (origin && !getAllowedOrigins(env).includes(origin)) {
+  if (origin && !allowedOrigins.includes(origin)) {
     return jsonResponse({ error: 'Origin not allowed' }, 403, request, env);
   }
 
   // Optionales Test-Secret (VOICE_TEST_TOKEN): Wenn gesetzt, lehnt der Worker alle
   // Anfragen ohne passendes X-Voice-Token sofort mit 401 ab – bevor KI-Aufrufe entstehen.
+  // Ist kein Token gesetzt, ist ein erlaubter Origin zwingend erforderlich (kein offener curl-Zugang).
   const expectedToken = typeof env?.VOICE_TEST_TOKEN === 'string' ? env.VOICE_TEST_TOKEN.trim() : '';
   if (expectedToken) {
     const provided = (request.headers.get('X-Voice-Token') || '').trim();
     if (!timingSafeEqual(provided, expectedToken)) {
       return jsonResponse({ error: 'Unauthorized' }, 401, request, env);
     }
+  } else if (!origin) {
+    return jsonResponse({ error: 'Origin required' }, 403, request, env);
   }
 
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
@@ -462,7 +478,8 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '');
 
-  let provider = env.DEFAULT_PROVIDER === 'gemini' ? 'gemini' : 'cloudflare';
+  const allowedProviders = getAllowedProviders(env);
+  let provider = allowedProviders.includes(env.DEFAULT_PROVIDER) ? env.DEFAULT_PROVIDER : allowedProviders[0];
   let audioBytes = null;
   let mimeType = 'audio/webm';
   let text = '';
@@ -470,6 +487,10 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
 
   try {
     if (path === '/v1/voice') {
+      const contentLength = Number(request.headers.get('Content-Length'));
+      if (Number.isFinite(contentLength) && contentLength > MAX_UPLOAD_BODY_BYTES) {
+        return jsonResponse({ error: 'Sprachaufnahme ist zu groß (maximal 1 MB).' }, 413, request, env);
+      }
       const form = await request.formData();
       const audio = form.get('audio');
       if (!audio || typeof audio.arrayBuffer !== 'function') {
@@ -481,7 +502,10 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
       }
       mimeType = audio.type || 'audio/webm';
       const reqProvider = String(form.get('provider') || '').trim().toLowerCase();
-      if (reqProvider === 'gemini' || reqProvider === 'cloudflare') provider = reqProvider;
+      if (reqProvider && !allowedProviders.includes(reqProvider)) {
+        return jsonResponse({ error: 'Angeforderter Anbieter ist nicht freigeschaltet.' }, 400, request, env);
+      }
+      if (reqProvider) provider = reqProvider;
       context.lang = String(form.get('lang') || 'de').slice(0, 8);
       const z = Number(form.get('zoom'));
       if (Number.isFinite(z)) context.zoom = Math.round(z);
@@ -502,7 +526,10 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
         return jsonResponse({ error: 'Textbefehl fehlt.' }, 400, request, env);
       }
       const reqProvider = String(body?.provider || '').trim().toLowerCase();
-      if (reqProvider === 'gemini' || reqProvider === 'cloudflare') provider = reqProvider;
+      if (reqProvider && !allowedProviders.includes(reqProvider)) {
+        return jsonResponse({ error: 'Angeforderter Anbieter ist nicht freigeschaltet.' }, 400, request, env);
+      }
+      if (reqProvider) provider = reqProvider;
       context.lang = String(body?.lang || 'de').slice(0, 8);
       if (Number.isFinite(body?.zoom)) context.zoom = Math.round(body.zoom);
       if (typeof body?.layer === 'string' && body.layer.trim()) context.layer = body.layer.trim().slice(0, 32);
@@ -519,7 +546,14 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
     return jsonResponse(result, 200, request, env);
   } catch (err) {
     const status = Number.isInteger(err?.status) ? err.status : 500;
-    return jsonResponse({ error: err?.message || 'Interner Fehler im Sprach-Proxy.' }, status, request, env);
+    // Keine internen Anbieter-Fehlermeldungen 1:1 nach außen geben
+    const safeError =
+      status === 503
+        ? 'Sprachdienst ist derzeit nicht konfiguriert.'
+        : status === 502
+          ? 'Sprachdienst vorübergehend nicht erreichbar.'
+          : 'Interner Fehler im Sprach-Proxy.';
+    return jsonResponse({ error: safeError }, status, request, env);
   }
 }
 

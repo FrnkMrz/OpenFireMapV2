@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { State } from '../../src/js/state.js';
-import { parseVoiceFlagConfig, initVoiceAssistant } from '../../src/js/assistant/voice-ui.js';
+import { parseVoiceFlagConfig, isAllowedVoiceEndpoint, initVoiceAssistant } from '../../src/js/assistant/voice-ui.js';
 
 describe('assistant/voice-ui', () => {
   let instance = null;
@@ -32,20 +32,33 @@ describe('assistant/voice-ui', () => {
     instance = null;
   });
 
-  it('parst Feature-Flag ?voice=1 sauber und bleibt ohne Flag inaktiv', () => {
-    expect(parseVoiceFlagConfig('')).toBeNull();
-    expect(parseVoiceFlagConfig('?voice=0')).toBeNull();
-    expect(parseVoiceFlagConfig('?voice=1')).toEqual({
+  it('parst Feature-Flag ?voice=1 mit fester Endpoint-Allowlist (S2) und erlaubt localhost nur auf localhost', () => {
+    expect(parseVoiceFlagConfig('', 'openfiremap.org')).toBeNull();
+    expect(parseVoiceFlagConfig('?voice=0', 'openfiremap.org')).toBeNull();
+    // Fremder Host (z. B. präparierter github.io-Link) wird strikt abgelehnt
+    expect(parseVoiceFlagConfig('?voice=1&voice_endpoint=https://attacker.github.io/x', 'openfiremap.org')).toBeNull();
+    expect(parseVoiceFlagConfig('?voice=1&voice_endpoint=javascript:alert(1)', 'localhost')).toBeNull();
+    // localhost:8787 nur auf localhost erlaubt, nicht auf openfiremap.org
+    expect(parseVoiceFlagConfig('?voice=1&voice_endpoint=http://localhost:8787', 'openfiremap.org')).toBeNull();
+    expect(parseVoiceFlagConfig('?voice=1', 'localhost')).toEqual({
       endpoint: 'http://localhost:8787',
       provider: 'cloudflare',
       token: ''
     });
-    expect(parseVoiceFlagConfig('?voice=1&voice_endpoint=http://localhost:8787&voice_provider=gemini&voice_token=abc')).toEqual({
+    expect(
+      parseVoiceFlagConfig('?voice=1&voice_endpoint=http://localhost:8787&voice_provider=gemini&voice_token=abc', 'localhost')
+    ).toEqual({
       endpoint: 'http://localhost:8787',
       provider: 'gemini',
       token: 'abc'
     });
-    expect(parseVoiceFlagConfig('?voice=1&voice_endpoint=javascript:alert(1)')).toBeNull();
+    // Erlaubter Produktiv-Endpunkt auf openfiremap.org
+    expect(isAllowedVoiceEndpoint('https://openfiremap-voice-proxy.aedjaeger.workers.dev', 'openfiremap.org')).toBe(true);
+    expect(parseVoiceFlagConfig('?voice=1', 'openfiremap.org')).toEqual({
+      endpoint: 'https://openfiremap-voice-proxy.aedjaeger.workers.dev',
+      provider: 'cloudflare',
+      token: ''
+    });
   });
 
   it('zeigt beim ersten Klick die Einwilligung und führt nach Bestätigung Aufnahme + Fast-Path-Tool aus', async () => {
@@ -80,10 +93,11 @@ describe('assistant/voice-ui', () => {
     expect(btn).not.toBeNull();
     expect(card.hidden).toBe(true);
 
-    // 1. Klick -> Einwilligungskarte (noch keine Aufnahme!)
+    // 1. Klick -> Einwilligungskarte nennt den Proxy-Host (noch keine Aufnahme!)
     btn.click();
     expect(card.hidden).toBe(false);
     expect(card.textContent).toContain('ohne GPS-Koordinaten');
+    expect(card.textContent).toContain('localhost:8787');
     expect(recorder.start).not.toHaveBeenCalled();
 
     // Einwilligung bestätigen -> Aufnahme startet
