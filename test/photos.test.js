@@ -221,7 +221,11 @@ describe('CSP', () => {
         const sources = (name) => (csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(name)) ?? '').split(/\s+/);
         const expected = Config.photos.allowedHosts.map((h) => `https://${h}`).sort();
         for (const name of ['img-src', 'connect-src']) {
-            expect(sources(name).filter((s) => s.includes('github.io')).sort()).toEqual(expected);
+            // Quellen mit Platzhalter (*.github.io) gelten ebenfalls als GitHub Pages und fallen so im Vergleich auf
+            const isGithubPages = (src) => {
+                try { return new URL(src.replace('*.', 'wildcard.')).hostname.endsWith('.github.io'); } catch { return false; }
+            };
+            expect(sources(name).filter(isGithubPages).sort()).toEqual(expected);
         }
         expect(Config.photos.allowedHosts).toContain(new URL(Config.photos.registryUrl).hostname);
     });
