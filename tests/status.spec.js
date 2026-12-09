@@ -83,12 +83,16 @@ test.describe('Pipeline-Statusseite', () => {
         await expect(card).toContainText('Deutschland, Österreich, Schweiz, Luxemburg, Liechtenstein');
         const dach = card.locator('article').first();
         const eu = card.locator('article').nth(1);
+        const basemap = card.locator('article').nth(2);
         await expect(dach).toContainText('19.10.2026 05:59');                 // Upload des gemeinsamen Builds
         await expect(eu).toContainText('19.10.2026 01:00');                   // neueste Länder-Datei (Malta)
         await expect(eu).toContainText('18.10.2026 01:00');                   // älteste Länder-Datei
+        await expect(basemap).toContainText('Automatisch aktualisiert');
+        await expect(basemap).toContainText('manueller Auftrag ist im Regelbetrieb nicht nötig');
         await page.click('.st-lang button[data-lang="en"]');
         await expect(card).toContainText('Checked daily');
         await expect(card).toContainText('Usually daily');
+        await expect(basemap).toContainText('Updated automatically');
         await expect(dach).toContainText('Oct 19, 2026 05:59');
     });
 
