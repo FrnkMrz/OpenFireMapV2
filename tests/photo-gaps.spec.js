@@ -18,7 +18,7 @@ const H2 = node(202, 40.7128, -74.0048, { emergency: 'fire_hydrant', name: 'H2' 
 const H3 = node(203, 40.7111, -74.006, { emergency: 'fire_hydrant', name: 'H3' });
 const DEFIB = node(204, 40.7124, -74.0054, { emergency: 'defibrillator' });
 const PHOTO = { id: 'b1b2c3d4e5f60718', kind: 'fire_hydrant', lat: 40.71285, lon: -74.00602, w: 640, h: 480, date: '2026-12-06' };
-const BASE = 'https://ff-test.github.io/fotos/';
+const BASE = 'https://ff-rollhofen.github.io/e2e-fotos/';
 const PHOTO_CELL = cellKey(cellOf(PHOTO.lat, PHOTO.lon, 18));
 const FAILED_CELL = cellKey(cellOf(H3.lat, H3.lon, 18));
 // Zwei Wachen 140 m auseinander (der Export fasst sie zu einer zusammen, Mittelpunkt 70 m von beiden), je ein Foto 5 m

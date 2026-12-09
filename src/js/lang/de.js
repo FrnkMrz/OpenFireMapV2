@@ -326,7 +326,7 @@ export const strings = {
     photos_map_hint_position: "Der Punkt auf der Karte zeigt den Aufnahmeort.",
     photos_keyboard_hint: "Fotos in der Nähe verfügbar: Taste F öffnet sie.",
     photos_beta_label: "Beta: Objektfotos werden noch getestet. Hilfe öffnen (neuer Tab)",
-  relay_from_here: "Schlauchleitung von hier",
-  relay_keyboard_hint: "Taste S: Schlauchleitung von hier starten."
+    relay_from_here: "Schlauchleitung von hier",
+    relay_keyboard_hint: "Taste S: Schlauchleitung von hier starten."
 };
 export default strings;

@@ -318,6 +318,15 @@ export function registerDialog(ref, { close, modal = true, keepActive = [], trig
     syncDialogs();
 }
 
+/**
+ * Ist außer `ref` gerade ein anderer registrierter Dialog sichtbar? Prüft die Sichtbarkeit direkt (nicht den
+ * Stand des MutationObservers), damit ein Klick im selben Takt wie das Öffnen schon richtig zählt.
+ */
+export function isOtherDialogOpen(ref = null) {
+    const el = ref ? resolveElement(ref) : null;
+    return registeredDialogs.some(d => d.el !== el && isVisible(d.el));
+}
+
 export function unregisterDialog(ref) {
     const el = resolveElement(ref);
     if (!el) return;

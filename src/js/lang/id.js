@@ -255,7 +255,7 @@ export const strings = {
     photos_map_hint_position: "Titik di peta menunjukkan lokasi pengambilan foto.",
     photos_keyboard_hint: "Ada foto terdekat: tekan F untuk membukanya.",
     photos_beta_label: "Beta: foto objek masih diuji. Buka bantuan (tab baru)",
-  relay_from_here: "Hose relay from here",
-  relay_keyboard_hint: "Press S: start hose relay from here."
+    relay_from_here: "Jalur selang dari sini",
+    relay_keyboard_hint: "Tekan S: mulai jalur selang dari sini."
 };
 export default strings;

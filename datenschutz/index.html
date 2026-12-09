@@ -23,7 +23,8 @@
      api.js geocodeNominatim(), export.js fetchLocationTitle() (Aufruf ui.js beim Titel-Dialog), ortsplan/wizard.js
      (reverse), Pipeline Config.pipeline.url, Raster Config.rasterExport.manifestUrl und overlay/index.html.
    - Objektfotos: photos/photos.js mit photos/vendor/reader (open-object-photos), nur wenn ofm_photos = '1', ab
-     Config.photos.minZoom; Registry Config.photos.registryUrl, Verzeichnisse laut Registry (CSP https://*.github.io),
+     Config.photos.minZoom; Registry Config.photos.registryUrl, Verzeichnisse laut Registry, aber nur auf Config.photos.allowedHosts (= CSP img-src/connect-src; photos.js
+     revalidatingFetch lehnt andere Hosts ab),
      Abrufe ohne Cookies und Referrer, nur Manifest (Verzeichnisse ohne Gebiet bzw. mit Gebiet „überall“ unabhängig
      vom Ausschnitt), Zellindex (feste ~100-m-Zelle), Bilder erst im Dialog. Modus „Fehlende Fotos“
      (photos/photo-gaps-mode.js, nur wenn zusätzlich ofm_photo_gaps = '1'): Zellindizes aller Zellen mit Fotos im

@@ -257,7 +257,7 @@ export const strings = {
     photos_map_hint_position: "El punto en el mapa muestra el lugar de la toma.",
     photos_keyboard_hint: "Fotos cercanas disponibles: pulse F para abrirlas.",
     photos_beta_label: "Beta: las fotos de objetos aún están en pruebas. Abrir ayuda (nueva pestaña)",
-  relay_from_here: "Hose relay from here",
-  relay_keyboard_hint: "Press S: start hose relay from here."
+    relay_from_here: "Línea de mangueras desde aquí",
+    relay_keyboard_hint: "Pulse S: iniciar la línea de mangueras desde aquí."
 };
 export default strings;

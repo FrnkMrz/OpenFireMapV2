@@ -14,9 +14,12 @@
 import { State } from '../state.js';
 import { Config } from '../config.js';
 import { getLang } from '../i18n.js';
-import { registerDialog, unregisterDialog } from '../ui.js';
+import { isOtherDialogOpen, registerDialog, unregisterDialog } from '../ui.js';
 import { compareWaterSources, geocodePlace, planWaterSupply, reverseGeocodePlace } from './index.js';
 
+// Bewusst nur Deutsch und Englisch (wie /relay/ und /overlay/): Fachbegriffe der Wasserförderung über lange
+// Wegstrecken (B-Schläuche, Verstärkerpumpen, Doppel-B) folgen deutscher Feuerwehrnorm, andere Sprachen sehen Englisch.
+// Der Knopf im Tooltip und der Tastaturhinweis kommen dagegen aus den Sprachdateien (relay_from_here, relay_keyboard_hint).
 const TEXTS = {
   de: {
     title: 'Schlauchleitung (Lange Wegstrecke)',
@@ -880,11 +883,11 @@ function buildPanel() {
  * @param {{ lat: number, lon: number, label?: string }} source
  */
 function hasOtherOpenOverlay() {
-  for (const id of ['layer-menu', 'export-menu', 'legal-menu', 'photo-dialog', 'mobile-menu']) {
-    const node = document.getElementById(id);
-    if (node && !node.hidden && !node.classList.contains('hidden')) return true;
-  }
-  return false;
+  // Registrierte Dialoge (Ebenen, Export, Titel, Info & Recht, Datenstand, Foto) kennt ui.js selbst
+  if (isOtherDialogOpen(panelEl)) return true;
+  // Das mobile Menü (mobile-ui.js) ist nicht bei registerDialog() angemeldet
+  const mobileMenu = document.getElementById('mobile-menu');
+  return !!mobileMenu && !mobileMenu.hidden && !mobileMenu.classList.contains('hidden');
 }
 
 export function openRelayFromWaterSource(source) {

@@ -255,7 +255,7 @@ export const strings = {
     photos_map_hint_position: "Haritadaki nokta çekim yerini gösterir.",
     photos_keyboard_hint: "Yakında fotoğraflar var: açmak için F tuşuna basın.",
     photos_beta_label: "Beta: nesne fotoğrafları hâlâ test ediliyor. Yardımı aç (yeni sekme)",
-  relay_from_here: "Hose relay from here",
-  relay_keyboard_hint: "Press S: start hose relay from here."
+    relay_from_here: "Buradan hortum hattı",
+    relay_keyboard_hint: "S tuşu: buradan hortum hattını başlatın."
 };
 export default strings;

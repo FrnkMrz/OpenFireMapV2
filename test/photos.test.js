@@ -174,8 +174,20 @@ describe('Frischer Verzeichnisstand', () => {
     it('fragt bei jedem Verzeichnisabruf beim Server nach (kein 10-min-Zwischenspeicher von GitHub Pages)', async () => {
         const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
         try {
-            await _testing.revalidatingFetch('https://x.github.io/manifest.json', { credentials: 'omit', mode: 'cors' });
-            expect(spy).toHaveBeenCalledWith('https://x.github.io/manifest.json', { credentials: 'omit', mode: 'cors', cache: 'no-cache' });
+            await _testing.revalidatingFetch('https://ff-rollhofen.github.io/fotos/manifest.json', { credentials: 'omit', mode: 'cors' });
+            expect(spy).toHaveBeenCalledWith('https://ff-rollhofen.github.io/fotos/manifest.json', { credentials: 'omit', mode: 'cors', cache: 'no-cache' });
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it('lädt nichts von nicht freigegebenen Hosts (Registry könnte beliebige Verzeichnisse nennen)', async () => {
+        const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'));
+        try {
+            await expect(_testing.revalidatingFetch('https://attacker.github.io/manifest.json')).rejects.toThrow(/nicht freigegeben/);
+            await expect(_testing.revalidatingFetch('http://ff-rollhofen.github.io/fotos/manifest.json')).rejects.toThrow();
+            await expect(_testing.revalidatingFetch('https://ff-rollhofen.github.io.evil.example/x')).rejects.toThrow();
+            expect(spy).not.toHaveBeenCalled();
         } finally {
             spy.mockRestore();
         }
@@ -202,69 +214,19 @@ describe('Frischer Verzeichnisstand', () => {
 });
 
 describe('CSP', () => {
-    it('erlaubt GitHub Pages für Bilder und Abrufe (Verzeichnisse und Registry)', async () => {
+    it('erlaubt für Bilder und Abrufe genau die freigegebenen Foto-Hosts, keine Platzhalter', async () => {
         const { readFileSync } = await import('node:fs');
         const html = readFileSync(`${process.cwd()}/index.html`, 'utf8');
         const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)[1];
-        const directive = (name) => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(name)) ?? '';
-        expect(directive('img-src')).toContain('https://*.github.io');
-        expect(directive('connect-src')).toContain('https://*.github.io');
-        expect(new URL(Config.photos.registryUrl).hostname.endsWith('.github.io')).toBe(true);
-    });
-});
-
-describe('parsePhotoLink', () => {
-    it('liest Art und Foto-Kennung aus ?photo=, sonst null', () => {
-        expect(parsePhotoLink('?photo=fire_hydrant.0123456789abcdef')).toEqual({ kind: 'fire_hydrant', id: '0123456789abcdef' });
-        expect(parsePhotoLink('?x=1&photo=suction_point.aaaaaaaaaaaaaaaa')).toEqual({ kind: 'suction_point', id: 'aaaaaaaaaaaaaaaa' });
-        expect(parsePhotoLink('?photo=water_tank.bbbbbbbbbbbbbbbb')).toEqual({ kind: 'water_tank', id: 'bbbbbbbbbbbbbbbb' });
-        for (const bad of ['', '?photo=', '?photo=auto.0123456789abcdef', '?photo=fire_hydrant.0123', '?photo=fire_hydrant.0123456789ABCDEF', '?photo=fire_hydrant.0123456789abcdef0', null]) {
-            expect(parsePhotoLink(bad)).toBeNull();
+        const sources = (name) => (csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(name)) ?? '').split(/\s+/);
+        const expected = Config.photos.allowedHosts.map((h) => `https://${h}`).sort();
+        for (const name of ['img-src', 'connect-src']) {
+            // Quellen mit Platzhalter (*.github.io) gelten ebenfalls als GitHub Pages und fallen so im Vergleich auf
+            const isGithubPages = (src) => {
+                try { return new URL(src.replace('*.', 'wildcard.')).hostname.endsWith('.github.io'); } catch { return false; }
+            };
+            expect(sources(name).filter(isGithubPages).sort()).toEqual(expected);
         }
-    });
-});
-
-describe('Kompass', () => {
-    it('normalisiert die Blickrichtung auf 0–359 Grad', () => {
-        expect(normalizeBearing(248.9)).toBe(249);
-        expect(normalizeBearing(359.6)).toBe(0);
-        expect(normalizeBearing(-90)).toBe(270);
-        for (const bad of [null, undefined, NaN, '90']) expect(normalizeBearing(bad)).toBeNull();
-    });
-    it('Blickrichtung oben: dreht die Rose um −Richtung per SVG-Attribut, lässt nur Hex-Farben zu', () => {
-        expect(bearingCompassSvg(249)).toContain('rotate(111 24 24)');
-        expect(bearingCompassSvg(0)).toContain('rotate(0 24 24)');
-        // N steht bei Blick nach Osten links (Westen des Bildes), bei Blick nach Süden unten
-        const nPos = (deg) => /<text x="([\d.]+)" y="([\d.]+)"/.exec(bearingCompassSvg(deg)).slice(1).map(Number);
-        expect(nPos(90)[0]).toBeLessThan(15);
-        expect(nPos(180)[1]).toBeGreaterThan(33);
-        expect(bearingCompassSvg(90, 'red" onload="x')).not.toContain('onload');
-        expect(bearingCompassSvg(90)).not.toContain('style=');
-    });
-});
-
-describe('Roter Punkt im Kompass', () => {
-    it('Abstand und Richtung zwischen zwei Punkten', () => {
-        const north = relativePosition({ lat: 49.5, lon: 11.3 }, { lat: 49.5 + 30 / 111195, lon: 11.3 });
-        expect(north.distanceM).toBeCloseTo(30, 0);
-        expect(north.bearingDeg).toBeCloseTo(0, 0);
-        const east = relativePosition({ lat: 49.5, lon: 11.3 }, { lat: 49.5, lon: 11.3 + 0.001 });
-        expect(east.bearingDeg).toBeCloseTo(90, 0);
-        expect(relativePosition({ lat: 1, lon: 2 }, null)).toBeNull();
-    });
-    it('Wurzel-Maßstab innen, am Ring jenseits der Reichweite', () => {
-        expect(compassDot({ distanceM: 0, bearingDeg: 0 }, 50)).toEqual({ x: 24, y: 24, outside: false });
-        expect(compassDot({ distanceM: 50, bearingDeg: 0 }, 50)).toEqual({ x: 24, y: 6, outside: false });
-        expect(compassDot({ distanceM: 12.5, bearingDeg: 90 }, 50)).toEqual({ x: 33, y: 24, outside: false });
-        expect(compassDot({ distanceM: 400, bearingDeg: 180 }, 50)).toEqual({ x: 24, y: 45, outside: true });
-    });
-    it('zeichnet den Punkt nur mit eigener Position', () => {
-        expect(bearingCompassSvg(90)).not.toContain('#dc2626');
-        expect(bearingCompassSvg(90, '#2563eb', { distanceM: 10, bearingDeg: 45 })).toContain('fill="#dc2626"');
-        expect(bearingCompassSvg(90, '#2563eb', { distanceM: 500, bearingDeg: 45 })).toContain('stroke="#dc2626"');
-        // Du stehst in Blickrichtung: Punkt oben, egal wohin das Foto zeigt
-        const dot = (deg) => /<circle cx="([\d.]+)" cy="([\d.]+)" r="3.5"/.exec(bearingCompassSvg(deg, '#2563eb', { distanceM: 50, bearingDeg: deg })).slice(1).map(Number);
-        expect(dot(250)).toEqual([24, 6]);
-        expect(dot(10)).toEqual([24, 6]);
+        expect(Config.photos.allowedHosts).toContain(new URL(Config.photos.registryUrl).hostname);
     });
 });

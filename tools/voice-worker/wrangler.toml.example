@@ -13,8 +13,9 @@ binding = "AI"
 DEFAULT_PROVIDER = "cloudflare"
 # Für Produktion nur "cloudflare"; zum lokalen Testen mit Gemini auf "cloudflare,gemini" erweitern
 ALLOWED_PROVIDERS = "cloudflare"
-# Für Produktion nur "https://openfiremap.org"; für lokalen Test zusätzlich ",http://localhost:5173"
-ALLOWED_ORIGINS = "https://openfiremap.org,http://localhost:5173"
+# Produktion: nur die Karte. Für den lokalen Test (npm run dev) in der eigenen wrangler.toml erweitern auf
+# ALLOWED_ORIGINS = "https://openfiremap.org,http://localhost:5173"
+ALLOWED_ORIGINS = "https://openfiremap.org"
 RATE_LIMIT_PER_MIN = "20"
 DAILY_LIMIT = "500"
 # Optional überschreibbar:
@@ -25,3 +26,12 @@ DAILY_LIMIT = "500"
 # Option 1 (Google Gemini Flash): Key ausschließlich als Secret setzen, nie hier eintragen!
 #   npx wrangler secret put GEMINI_API_KEY
 #   (oder lokal in tools/voice-worker/.dev.vars: GEMINI_API_KEY=...)
+
+# Minutenlimit je IP über alle Isolates eines Standorts (Workers Rate Limiting, Wrangler ab 4.36).
+# Ohne dieses Binding zählt der Worker nur je Isolate. period nur 10 oder 60; namespace_id frei wählbare Zahl im Konto.
+[[ratelimits]]
+name = "VOICE_RATE_LIMITER"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 20
+  period = 60

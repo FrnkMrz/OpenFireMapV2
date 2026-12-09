@@ -33,8 +33,10 @@ const DEFAULT_CF_LLM_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const WHISPER_FIRE_PROMPT =
   'Feuerwehr, OpenFireMap, Unterflurhydrant, Überflurhydrant, Wandhydrant, Saugstelle, Löschwasserteich, Löschwasserbehälter, Zisterne, DN 80, DN 100, DN 150, Doppel-B, Schlauchleitung, BayernAtlas, Defibrillator, fehlende Fotos.';
 
-// Einfache In-Memory-Schutzgrenzen pro Worker-Isolate (für lokalen Test / Erstbetrieb;
-// für produktiven Mehr-Isolate-Betrieb per Cloudflare Rate Limiting Binding ergänzen).
+// Schutzgrenzen: Mit Binding VOICE_RATE_LIMITER (Workers Rate Limiting, [[ratelimits]] in wrangler.toml) zählt das
+// Minutenlimit je IP über alle Isolates eines Cloudflare-Standorts (laut Cloudflare je Standort, nicht weltweit, und
+// nur ungefähr). Zusätzlich bleiben die In-Memory-Grenzen je Isolate (Minutenlimit als Rückfallebene ohne Binding,
+// Tagesbudget). Ein weltweit verbindliches Tagesbudget bräuchte ein Durable Object; bis dahin schützt der Token.
 const ipHits = new Map();
 let dailyCount = { day: '', count: 0 };
 
@@ -470,6 +472,17 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
   }
 
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
+  if (env.VOICE_RATE_LIMITER && typeof env.VOICE_RATE_LIMITER.limit === 'function') {
+    let shared;
+    try {
+      shared = await env.VOICE_RATE_LIMITER.limit({ key: `ip:${ip}` });
+    } catch {
+      shared = null; // Binding gestört: nicht blockieren, die In-Memory-Grenzen greifen weiter
+    }
+    if (shared && shared.success === false) {
+      return jsonResponse({ error: 'Rate limit exceeded', reason: 'ip_rate_limit' }, 429, request, env);
+    }
+  }
   const limit = checkRateLimits({
     ip,
     perMinute: Number(env.RATE_LIMIT_PER_MIN) || 20,
