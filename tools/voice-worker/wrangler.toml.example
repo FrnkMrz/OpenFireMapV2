@@ -11,6 +11,9 @@ binding = "AI"
 
 [vars]
 DEFAULT_PROVIDER = "cloudflare"
+# Für Produktion nur "cloudflare"; zum lokalen Testen mit Gemini auf "cloudflare,gemini" erweitern
+ALLOWED_PROVIDERS = "cloudflare"
+# Für Produktion nur "https://openfiremap.org"; für lokalen Test zusätzlich ",http://localhost:5173"
 ALLOWED_ORIGINS = "https://openfiremap.org,http://localhost:5173"
 RATE_LIMIT_PER_MIN = "20"
 DAILY_LIMIT = "500"

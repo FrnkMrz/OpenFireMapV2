@@ -32,6 +32,7 @@ Spalte „ohne KI“: Was davon als normale Kartenfunktion zuerst gebaut wird.
 - *„Wo ist der nächste Unterflurhydrant mit mindestens DN 100?“* → Karte zoomt hin, zeigt Entfernung + Richtung + ggf. direkt das `open-object-photos`-Foto. **Ohne KI:** Filter nach Art und Durchmesser.
 - *„Zeig mir alle Saugstellen und Löschwasserteiche im Umkreis von 2 km.“* → Filtert und hebt Treffer hervor. **Ohne KI:** Ebenen-/Radius-Filter.
 - *„Springe zu Musterstraße 1 in Musterdorf und schalte Satellit + 100-m-Radius an.“* → Steuert Geocoding & Layer in einem Schritt. **Ohne KI:** gibt es heute schon (Suche, Ebenenmenü).
+- *„Teile meine aktuelle Position als Karte.“* → Erzeugt ein kompaktes Kartenbild (PNG) der aktuellen Position samt Link zur Geoposition zum direkten Verschicken über den Teilen-Dialog (z. B. WhatsApp). **Ohne KI:** bestehender Karten-Export + `navigator.share({ files, url, text })` (noch als 1-Klick-Aktion zu bauen).
 
 Zielgruppe ist **Übung, Einsatzvorbereitung und Datenpflege**, nicht der laufende Einsatz (siehe Abschnitt 5).
 

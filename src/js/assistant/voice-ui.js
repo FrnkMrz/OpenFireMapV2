@@ -28,24 +28,79 @@ const AUTO_HIDE_RESULT_MS = 8500;
 const HIGHLIGHT_DURATION_MS = 15000;
 
 /**
+ * Prüft, ob ein Proxy-Endpunkt in der festen Allowlist aus Config.voice steht.
+ * `http://localhost:8787` ist ausschließlich beim lokalen Entwickeln (localhost / 127.0.0.1) zulässig.
+ */
+export function isAllowedVoiceEndpoint(rawEndpoint, hostname = globalThis.window?.location?.hostname || '') {
+  if (typeof rawEndpoint !== 'string' || !rawEndpoint.trim()) return false;
+  let parsed;
+  try {
+    parsed = new URL(rawEndpoint.trim());
+  } catch {
+    return false;
+  }
+  const normalized = parsed.origin;
+  const allowlist = Array.isArray(Config.voice?.allowedEndpoints) ? Config.voice.allowedEndpoints : [];
+  if (allowlist.some((allowed) => {
+    try {
+      return new URL(allowed).origin === normalized;
+    } catch {
+      return false;
+    }
+  })) {
+    return true;
+  }
+  const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1';
+  if (isLocalHost && Config.voice?.localDevEndpoint) {
+    try {
+      return new URL(Config.voice.localDevEndpoint).origin === normalized;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/**
  * Liest die Feature-Flag-Konfiguration aus den URL-Parametern.
- * Gibt `null` zurück, wenn `?voice=1` nicht gesetzt ist.
+ * Gibt `null` zurück, wenn `?voice=1` nicht gesetzt oder der Endpunkt nicht in der Allowlist ist.
  *
  * @param {string} [search]
+ * @param {string} [hostname]
  */
-export function parseVoiceFlagConfig(search = globalThis.window?.location?.search || '') {
+export function parseVoiceFlagConfig(
+  search = globalThis.window?.location?.search || '',
+  hostname = globalThis.window?.location?.hostname || ''
+) {
   const params = new URLSearchParams(search);
   if (params.get('voice') !== '1') return null;
 
-  const rawEndpoint = (params.get('voice_endpoint') || DEFAULT_LOCAL_ENDPOINT).trim();
-  // Nur http(s)-URLs zulassen
-  if (!/^https?:\/\/[^/\s]+/i.test(rawEndpoint)) return null;
+  const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1';
+  const fallbackEndpoint = isLocalHost
+    ? (Config.voice?.localDevEndpoint || DEFAULT_LOCAL_ENDPOINT)
+    : (Config.voice?.allowedEndpoints?.[0] || '');
+  const rawEndpoint = (params.get('voice_endpoint') || fallbackEndpoint).trim();
+  if (!isAllowedVoiceEndpoint(rawEndpoint, hostname)) return null;
 
+  const normalizedEndpoint = new URL(rawEndpoint).origin;
   const rawProvider = (params.get('voice_provider') || 'cloudflare').trim().toLowerCase();
   const provider = VALID_VOICE_PROVIDERS.includes(rawProvider) ? rawProvider : 'cloudflare';
   const token = (params.get('voice_token') || '').trim();
 
-  return { endpoint: rawEndpoint, provider, token };
+  return { endpoint: normalizedEndpoint, provider, token };
+}
+
+/** Entfernt `voice_token` nach dem Einlesen aus der Adresszeile, damit es nicht im Verlauf bleibt. */
+function stripVoiceTokenFromUrl() {
+  try {
+    if (!globalThis.window?.history?.replaceState || !globalThis.window?.location) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('voice_token')) return;
+    url.searchParams.delete('voice_token');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  } catch {
+    // ignorieren
+  }
 }
 
 function getCurrentMapContext() {
@@ -346,6 +401,7 @@ export function initVoiceAssistant(options = {}) {
   const provider = options.provider || flag?.provider || 'cloudflare';
   const token = options.token ?? flag?.token ?? '';
   if (!endpoint) return null;
+  if (flag?.token) stripVoiceTokenFromUrl();
 
   const mountPoint = options.mountPoint || document.body;
   if (!mountPoint || document.getElementById('ofm-voice-root')) return null;
@@ -481,10 +537,17 @@ export function initVoiceAssistant(options = {}) {
     title.textContent = `Sprachbedienung (Test · ${provider})`;
     title.style.cssText = 'display:block;margin-bottom:6px;font-size:13px;';
 
+    let endpointHost = endpoint;
+    try {
+      endpointHost = new URL(endpoint).host;
+    } catch {
+      // Fallback bleibt endpoint
+    }
+
     const info = document.createElement('p');
     info.style.cssText = 'margin:0 0 8px 0;color:#334155;font-size:12px;';
     info.textContent =
-      'Deine kurze Sprachaufnahme wird ohne GPS-Koordinaten an den Test-Proxy übertragen und nicht gespeichert. ' +
+      `Deine kurze Sprachaufnahme wird ohne GPS-Koordinaten an den Proxy „${endpointHost}“ übertragen und dort nicht gespeichert. ` +
       ASSISTANT_DISCLAIMER_DE;
 
     const actions = document.createElement('div');
