@@ -461,7 +461,7 @@ export const Config = {
    */
   voice: {
     allowedEndpoints: [
-      "https://openfiremap-voice-proxy.aedjaeger.workers.dev",
+      "https://voice.openfiremap.org",
     ],
     localDevEndpoint: "http://localhost:8787",
   },

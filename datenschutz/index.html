@@ -43,7 +43,7 @@
    - Sprachbedienung (Testfunktion, standardmäßig aus, nur per ?voice=1): assistant/voice-ui.js, assistant/speech.js;
      speichert Einwilligung je Sitzung in sessionStorage (ofm_voice_consent_v1), überträgt kurze Sprachaufnahme
      (max. 15 s / 1 MB) oder korrigierten Text samt Sprache/Zoom/Ebene ohne GPS-Koordinaten ausschließlich an einen
-     Endpunkt der festen Allowlist (Config.voice.allowedEndpoints: Cloudflare Worker openfiremap-voice-proxy.aedjaeger.workers.dev;
+     Endpunkt der festen Allowlist (Config.voice.allowedEndpoints: Cloudflare Worker voice.openfiremap.org;
      http://localhost:8787 nur lokal auf localhost); Ortssprünge nutzen Nominatim (Config.nominatimUrl).
 -->
 <html lang="de">
@@ -219,7 +219,7 @@
           (<code>ofm_voice_consent_v1</code>) überträgt Ihr Browser eine kurze Sprachaufnahme (höchstens 15 Sekunden bzw.
           1 MB) oder einen korrigierten Kurzbefehl zusammen mit Sprache, Zoomstufe und aktiver Ebene – jedoch ohne
           GPS-Koordinaten – ausschließlich an einen freigegebenen Test-Proxy aus der festen Allowlist (auf openfiremap.org
-          standardmäßig der Cloudflare-Worker <code>openfiremap-voice-proxy.aedjaeger.workers.dev</code> bei Cloudflare, Inc.;
+          standardmäßig der Cloudflare-Worker <code>voice.openfiremap.org</code> bei Cloudflare, Inc.;
           bei lokaler Entwicklung <code>http://localhost:8787</code>). Der Proxy protokolliert weder Audio noch Eingabetext und leitet die Anfrage
           je nach gewähltem Test-Anbieter (Cloudflare Workers AI oder Google Gemini) zur Spracherkennung und
           Werkzeugauswahl weiter; die eigentliche Kartensuche und Anzeige laufen anschließend lokal im Browser.
@@ -412,7 +412,7 @@
           (<code>ofm_voice_consent_v1</code>) does your browser transmit a short audio recording (at most 15 seconds / 1 MB)
           or an edited short text command together with language, zoom level and active layer — without GPS coordinates —
           to an approved test proxy from the fixed allowlist (on openfiremap.org, by default the Cloudflare Worker
-          <code>openfiremap-voice-proxy.aedjaeger.workers.dev</code> hosted by Cloudflare, Inc.; during local development
+          <code>voice.openfiremap.org</code> hosted by Cloudflare, Inc.; during local development
           <code>http://localhost:8787</code>). The proxy does not
           log audio or prompts and forwards the request to the selected test provider (Cloudflare Workers AI or Google
           Gemini) for transcription and tool selection; map filtering and rendering then run locally in your browser.
