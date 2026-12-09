@@ -257,7 +257,7 @@ export const strings = {
     photos_map_hint_position: "地図上の点は撮影地点を示します。",
     photos_keyboard_hint: "近くの写真があります：Fキーで開きます。",
     photos_beta_label: "ベータ版：対象物の写真はまだテスト中です。ヘルプを開く（新しいタブ）",
-  relay_from_here: "Hose relay from here",
-  relay_keyboard_hint: "Press S: start hose relay from here."
+    relay_from_here: "ここからホース延長",
+    relay_keyboard_hint: "Sキー：ここからホース延長を開始します。"
 };
 export default strings;

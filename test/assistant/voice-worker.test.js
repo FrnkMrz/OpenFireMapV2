@@ -268,4 +268,37 @@ describe('tools/voice-worker', () => {
     expect((await handleWorkerRequest(makeReq(), env)).status).toBe(200);
     expect((await handleWorkerRequest(makeReq(), env)).status).toBe(429);
   });
+
+  describe('Rate-Limiting-Binding (VOICE_RATE_LIMITER)', () => {
+    const makeReq = () => new Request('http://localhost:8787/v1/command', {
+      method: 'POST',
+      headers: { Origin: 'https://openfiremap.org', 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.7' },
+      body: JSON.stringify({ text: 'Zoom rein', provider: 'cloudflare' })
+    });
+
+    it('lehnt mit 429 ab, wenn das Binding success:false meldet, bevor ein KI-Aufruf entsteht', async () => {
+      const aiRun = vi.fn();
+      const limit = vi.fn().mockResolvedValue({ success: false });
+      const res = await handleWorkerRequest(makeReq(), { AI: { run: aiRun }, VOICE_RATE_LIMITER: { limit } });
+      expect(res.status).toBe(429);
+      expect(limit).toHaveBeenCalledWith({ key: 'ip:203.0.113.7' });
+      expect(aiRun).not.toHaveBeenCalled();
+    });
+
+    it('lässt durch, wenn das Binding success:true meldet oder ausfällt', async () => {
+      const aiRun = vi.fn().mockResolvedValue({ tool_calls: [{ name: 'map_control', arguments: { zoomDelta: 1 } }] });
+      const ok = await handleWorkerRequest(makeReq(), { AI: { run: aiRun }, VOICE_RATE_LIMITER: { limit: vi.fn().mockResolvedValue({ success: true }) } });
+      expect(ok.status).toBe(200);
+      const broken = await handleWorkerRequest(makeReq(), { AI: { run: aiRun }, VOICE_RATE_LIMITER: { limit: vi.fn().mockRejectedValue(new Error('down')) } });
+      expect(broken.status).toBe(200);
+    });
+  });
+
+  it('wrangler.toml.example erlaubt in Produktion nur openfiremap.org als Origin', async () => {
+    const { readFileSync } = await import('node:fs');
+    const toml = readFileSync(`${process.cwd()}/tools/voice-worker/wrangler.toml.example`, 'utf8');
+    const line = toml.split('\n').find((l) => l.startsWith('ALLOWED_ORIGINS'));
+    expect(line).toBe('ALLOWED_ORIGINS = "https://openfiremap.org"');
+    expect(toml).toMatch(/^\[\[ratelimits\]\]$/m);
+  });
 });

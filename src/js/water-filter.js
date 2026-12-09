@@ -9,6 +9,10 @@
  * - Konservatives DN-Parsing (wiederverwendet `parseDiameterMm` aus `water-supply/compare.js`).
  * - Ehrliche Datenlage: Hydranten ohne DN werden bei „Mind. DN X“ NICHT angezeigt (nie raten)
  *   und lassen sich über „Ohne Durchmesser“ gezielt für die OSM-Datenpflege hervorheben.
+ *
+ * Stand v0.12: Die Oberfläche wurde in #341 bewusst entfernt (Praxistest). Das Modul bleibt als reine Logik für
+ * spätere Sprachbefehle (planning/ki-assistent-plan.md), ist aber noch nirgends eingebunden; getestet in
+ * test/water-filter.test.js.
  * ==========================================================================================
  */
 

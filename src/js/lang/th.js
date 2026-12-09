@@ -257,7 +257,7 @@ export const strings = {
     photos_map_hint_position: "จุดบนแผนที่แสดงจุดที่ถ่าย",
     photos_keyboard_hint: "มีภาพใกล้เคียง: กด F เพื่อเปิด",
     photos_beta_label: "เบต้า: รูปภาพวัตถุยังอยู่ระหว่างการทดสอบ เปิดความช่วยเหลือ (แท็บใหม่)",
-  relay_from_here: "Hose relay from here",
-  relay_keyboard_hint: "Press S: start hose relay from here."
+    relay_from_here: "แนวสายดับเพลิงจากที่นี่",
+    relay_keyboard_hint: "กด S: เริ่มแนวสายดับเพลิงจากที่นี่"
 };
 export default strings;

@@ -255,7 +255,7 @@ export const strings = {
     photos_map_hint_position: "मानचित्र पर बिंदु फ़ोटो का स्थान दिखाता है।",
     photos_keyboard_hint: "आस-पास फ़ोटो उपलब्ध हैं: खोलने के लिए F दबाएँ।",
     photos_beta_label: "बीटा: वस्तु फ़ोटो का अभी परीक्षण हो रहा है। सहायता खोलें (नया टैब)",
-  relay_from_here: "Hose relay from here",
-  relay_keyboard_hint: "Press S: start hose relay from here."
+    relay_from_here: "यहाँ से होज़ लाइन",
+    relay_keyboard_hint: "S दबाएँ: यहाँ से होज़ लाइन शुरू करें।"
 };
 export default strings;

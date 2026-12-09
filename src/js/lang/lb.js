@@ -257,7 +257,7 @@ export const strings = {
     photos_map_hint_position: "De Punkt op der Kaart weist d’Plaz vun der Opnam.",
     photos_keyboard_hint: "Fotoen an der Géigend: Tast F mécht se op.",
     photos_beta_label: "Beta: Objetsfotoe ginn nach getest. Hëllef opmaachen (neien Tab)",
-  relay_from_here: "Hose relay from here",
-  relay_keyboard_hint: "Press S: start hose relay from here."
+    relay_from_here: "Schlauchleitung vun hei",
+    relay_keyboard_hint: "Tast S: Schlauchleitung vun hei starten."
 };
 export default strings;

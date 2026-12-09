@@ -255,7 +255,7 @@ export const strings = {
     photos_map_hint_position: "মানচিত্রের বিন্দু ছবির স্থান দেখায়।",
     photos_keyboard_hint: "কাছাকাছি ছবি আছে: খুলতে F চাপুন।",
     photos_beta_label: "বিটা: বস্তুর ছবি এখনও পরীক্ষাধীন। সাহায্য খুলুন (নতুন ট্যাব)",
-  relay_from_here: "Hose relay from here",
-  relay_keyboard_hint: "Press S: start hose relay from here."
+    relay_from_here: "এখান থেকে হোস লাইন",
+    relay_keyboard_hint: "S চাপুন: এখান থেকে হোস লাইন শুরু করুন।"
 };
 export default strings;

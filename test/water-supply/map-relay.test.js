@@ -298,6 +298,36 @@ describe('water-supply/map-relay.js', () => {
     State.selection = { active: false };
   });
 
+  it('ignoriert Kartenklicks, solange ein anderer registrierter Dialog offen ist (R1, z. B. Info & Recht)', () => {
+    openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: 'Hydrant A' });
+    const legal = document.createElement('div');
+    legal.id = 'legal-modal';
+    document.body.appendChild(legal);
+    registerDialog(legal, { modal: true, close: () => legal.classList.add('hidden') });
+
+    mockMap.emit('click', { latlng: { lat: 49.548, lng: 11.372 } });
+    expect(reverseGeocodePlaceMock).not.toHaveBeenCalled();
+
+    legal.classList.add('hidden');
+    reverseGeocodePlaceMock.mockResolvedValue({ label: 'Ziel' });
+    mockMap.emit('click', { latlng: { lat: 49.548, lng: 11.372 } });
+    expect(reverseGeocodePlaceMock).toHaveBeenCalledTimes(1);
+
+    unregisterDialog(legal);
+    legal.remove();
+  });
+
+  it('ignoriert Kartenklicks bei offenem mobilen Menü (nicht bei registerDialog angemeldet)', () => {
+    openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: 'Hydrant A' });
+    const menu = document.createElement('div');
+    menu.id = 'mobile-menu';
+    document.body.appendChild(menu);
+
+    mockMap.emit('click', { latlng: { lat: 49.548, lng: 11.372 } });
+    expect(reverseGeocodePlaceMock).not.toHaveBeenCalled();
+    menu.remove();
+  });
+
   it('schließt das Panel sauber über closeRelayPanel() und Escape-Taste', () => {
     openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: 'Hydrant A' });
     expect(isRelayPanelOpen()).toBe(true);
@@ -475,6 +505,7 @@ describe('water-supply/map-relay.js', () => {
     expect(connectSrc).toContain('https://brouter.de');
     expect(connectSrc).toContain('https://router.project-osrm.org');
     expect(connectSrc).toContain('https://photon.komoot.io');
-    expect(connectSrc).toContain('https://s3.amazonaws.com');
+    expect(connectSrc).toContain('https://s3.amazonaws.com/elevation-tiles-prod/');
+    expect(connectSrc.split(/\s+/)).not.toContain('https://s3.amazonaws.com');
   });
 });

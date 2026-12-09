@@ -257,7 +257,7 @@ export const strings = {
     photos_map_hint_position: "Punktet på kartet viser fotostedet.",
     photos_keyboard_hint: "Bilder i nærheten finnes: trykk F for å åpne dem.",
     photos_beta_label: "Beta: objektbilder testes fortsatt. Åpne hjelp (ny fane)",
-  relay_from_here: "Hose relay from here",
-  relay_keyboard_hint: "Press S: start hose relay from here."
+    relay_from_here: "Slangeutlegg herfra",
+    relay_keyboard_hint: "Trykk S: start slangeutlegg herfra."
 };
 export default strings;

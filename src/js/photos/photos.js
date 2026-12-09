@@ -51,7 +51,27 @@ export function isPhotosOn() {
  * deren Dateien es nicht mehr gibt. Unverändert antwortet GitHub mit 304 (ohne Inhalt). Bilder heißen nach ihrer
  * Prüfsumme und dürfen weiter zwischengespeichert werden.
  */
-const revalidatingFetch = (url, init = {}) => fetch(url, { ...init, cache: 'no-cache' });
+const revalidatingFetch = (url, init = {}) => {
+    if (!isAllowedPhotoUrl(url)) {
+        return Promise.reject(new Error(`Objektfotos: Host nicht freigegeben (${safeHost(url)})`));
+    }
+    return fetch(url, { ...init, cache: 'no-cache' });
+};
+
+function safeHost(url) {
+    try { return new URL(url).host; } catch { return 'ungültige URL'; }
+}
+
+/**
+ * Nur https-Adressen auf den freigegebenen Hosts (Config.photos.allowedHosts, gleich der CSP) laden. Die Registry
+ * darf beliebige Verzeichnisse nennen; ein noch nicht freigegebener Host gilt wie ein ausgefallenes Verzeichnis.
+ */
+export function isAllowedPhotoUrl(url) {
+    let parsed;
+    try { parsed = new URL(url); } catch { return false; }
+    const hosts = Array.isArray(Config.photos?.allowedHosts) ? Config.photos.allowedHosts : [];
+    return parsed.protocol === 'https:' && hosts.includes(parsed.hostname.toLowerCase());
+}
 
 /**
  * Leser der Fotoverzeichnisse. Er merkt sich Manifeste und Zellindizes; nach refreshMs (oder nach einem fehlenden

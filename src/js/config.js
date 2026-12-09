@@ -137,7 +137,10 @@ export const Config = {
   /**
    * Objektfotos (open-object-photos, Beta): Fotos von Hydranten, Ansaugpunkten, Zisternen, Defibrillatoren und Wachen aus den Verzeichnissen der Wehren.
    * - enabled: Notbremse (false = Schalter ausgeblendet, nichts wird geladen)
-   * - registryUrl: Liste der Verzeichnisse; jedes Verzeichnis liegt auf GitHub Pages (CSP: https://*.github.io)
+   * - registryUrl: Liste der Verzeichnisse; jedes Verzeichnis liegt auf GitHub Pages
+   * - allowedHosts: Hosts, von denen Registry, Verzeichnisse und Bilder geladen werden dürfen. Muss exakt zu
+   *   img-src/connect-src in index.html passen (test/photos.test.js prüft das). Neue Wehr in der Registry =
+   *   Host hier und in der CSP ergänzen, sonst werden ihre Fotos nicht geladen.
    * - storageKey: Nutzereinstellung „Objektfotos“ (Standard aus, '1' = an)
    * - minZoom: erst ab dieser Zoomstufe werden Manifeste geladen
    * - radiusM: Suchradius je Art um den Marker (Wachen sind groß, der Marker sitzt in der Mitte)
@@ -152,6 +155,7 @@ export const Config = {
   photos: {
     enabled: true,
     registryUrl: 'https://frnkmrz.github.io/open-object-photos/registry/publishers.json',
+    allowedHosts: ['frnkmrz.github.io', 'ff-rollhofen.github.io'],
     storageKey: 'ofm_photos',
     minZoom: 15,
     radiusM: { fire_hydrant: 30, suction_point: 30, water_tank: 30, defibrillator: 30, fire_station: 60 },

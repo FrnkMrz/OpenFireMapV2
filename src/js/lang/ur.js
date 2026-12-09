@@ -255,7 +255,7 @@ export const strings = {
     photos_map_hint_position: "نقشے پر نقطہ تصویر کی جگہ دکھاتا ہے۔",
     photos_keyboard_hint: "قریبی تصاویر دستیاب ہیں: کھولنے کے لیے F دبائیں۔",
     photos_beta_label: "بیٹا: اشیاء کی تصاویر کی ابھی جانچ ہو رہی ہے۔ مدد کھولیں (نیا ٹیب)",
-  relay_from_here: "Hose relay from here",
-  relay_keyboard_hint: "Press S: start hose relay from here."
+    relay_from_here: "یہاں سے ہوز لائن",
+    relay_keyboard_hint: "S دبائیں: یہاں سے ہوز لائن شروع کریں۔"
 };
 export default strings;

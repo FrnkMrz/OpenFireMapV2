@@ -255,7 +255,7 @@ export const strings = {
     photos_map_hint_position: "Điểm trên bản đồ cho biết nơi chụp.",
     photos_keyboard_hint: "Có ảnh gần đây: nhấn F để mở.",
     photos_beta_label: "Beta: ảnh đối tượng vẫn đang được thử nghiệm. Mở trợ giúp (thẻ mới)",
-  relay_from_here: "Hose relay from here",
-  relay_keyboard_hint: "Press S: start hose relay from here."
+    relay_from_here: "Tuyến vòi từ đây",
+    relay_keyboard_hint: "Nhấn S: bắt đầu tuyến vòi từ đây."
 };
 export default strings;

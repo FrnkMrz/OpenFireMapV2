@@ -8,7 +8,7 @@ import { cellKey, cellOf } from '../src/js/photos/vendor/core/geo.js';
 
 const HYDRANT = { type: 'node', id: 101, lat: 40.7128, lon: -74.0060, tags: { emergency: 'fire_hydrant', name: 'Testhydrant' } };
 const PHOTO = { id: 'a1b2c3d4e5f60718', kind: 'fire_hydrant', lat: 40.71285, lon: -74.00602, w: 640, h: 480, date: '2026-12-06', bearing: 200 };
-const BASE = 'https://ff-test.github.io/fotos/';
+const BASE = 'https://ff-rollhofen.github.io/e2e-fotos/';
 const CELL = cellKey(cellOf(PHOTO.lat, PHOTO.lon, 18));
 // 1×1-PNG für Vorschau und Bild
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
