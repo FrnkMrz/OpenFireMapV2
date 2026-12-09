@@ -83,11 +83,18 @@ describe('assistant/voice-ui', () => {
       sendText: vi.fn()
     };
 
+    const tonePlayer = {
+      unlock: vi.fn(),
+      play: vi.fn(() => 0),
+      close: vi.fn()
+    };
+
     instance = initVoiceAssistant({
       endpoint: 'http://localhost:8787',
       provider: 'cloudflare',
       recorder,
-      speechProvider
+      speechProvider,
+      tonePlayer
     });
 
     const btn = document.getElementById('ofm-voice-btn');
@@ -102,14 +109,19 @@ describe('assistant/voice-ui', () => {
     expect(card.textContent).toContain('localhost:8787');
     expect(recorder.start).not.toHaveBeenCalled();
 
-    // Einwilligung bestätigen -> Aufnahme startet
+    // Einwilligung bestätigen -> Aufnahme startet inkl. Startton & Aufnahme-Klasse
     const okBtn = [...card.querySelectorAll('button')].find((b) => b.textContent.includes('Verstanden'));
     okBtn.click();
     await Promise.resolve();
     expect(recorder.start).toHaveBeenCalledTimes(1);
+    expect(tonePlayer.play).toHaveBeenCalledWith('start');
+    expect(btn.classList.contains('is-recording')).toBe(true);
+    expect(card.textContent).toContain('Aufnahme läuft');
 
-    // 2. Klick auf Mikrofon -> stoppt, sendet Audio, rendert Fast-Path-Ergebniskarte & bewegt Karte
+    // 2. Klick auf Mikrofon -> spielt Endeton, stoppt, sendet Audio, rendert Fast-Path-Ergebniskarte & bewegt Karte
     btn.click();
+    expect(tonePlayer.play).toHaveBeenCalledWith('stop');
+    expect(btn.classList.contains('is-recording')).toBe(false);
     await vi.waitFor(() => {
       expect(card.textContent).toContain('Unterflurhydrant (DN 100)');
     });

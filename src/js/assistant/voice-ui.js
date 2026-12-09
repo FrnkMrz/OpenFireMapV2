@@ -19,7 +19,12 @@ import { Config } from '../config.js';
 import { getPhotoGapStates, isPhotoGapsOn } from '../photos/photo-gaps-mode.js';
 import { ASSISTANT_DISCLAIMER_DE, dispatchToolSequence } from './registry.js';
 import { findObjects, selectDiverseTopMatches } from './find-objects.js';
-import { createVoiceRecorder, createWorkerSpeechProvider, VALID_VOICE_PROVIDERS } from './speech.js';
+import {
+  createVoiceRecorder,
+  createVoiceTonePlayer,
+  createWorkerSpeechProvider,
+  VALID_VOICE_PROVIDERS
+} from './speech.js';
 
 const CONSENT_STORAGE_KEY = 'ofm_voice_consent_v1';
 const DEFAULT_LOCAL_ENDPOINT = 'http://localhost:8787';
@@ -385,6 +390,34 @@ function createMicSvg() {
   return svg;
 }
 
+function createStopSvg() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '20');
+  svg.setAttribute('height', '20');
+  svg.setAttribute('fill', 'currentColor');
+  svg.setAttribute('aria-hidden', 'true');
+
+  const rect = document.createElementNS(ns, 'rect');
+  rect.setAttribute('x', '6');
+  rect.setAttribute('y', '6');
+  rect.setAttribute('width', '12');
+  rect.setAttribute('height', '12');
+  rect.setAttribute('rx', '2.5');
+
+  svg.append(rect);
+  return svg;
+}
+
+function vibrateShort(pattern) {
+  try {
+    globalThis.navigator?.vibrate?.(pattern);
+  } catch {
+    // ignorieren
+  }
+}
+
 /**
  * Initialisiert die minimalistische 1-Knopf-Sprachbedienung (nur bei ?voice=1).
  *
@@ -409,9 +442,19 @@ export function initVoiceAssistant(options = {}) {
   let isRecording = false;
   let isBusy = false;
   let autoHideTimer = null;
+  let recordingTimerId = null;
+  let recordingStartedAt = 0;
   let previewObjectUrl = null;
   // Kurzzeit-Gedächtnis für Folgefragen (max. 2 eigene Befehle + Tool-Namen, niemals GPS!)
   const recentHistory = [];
+  const tonePlayer = options.tonePlayer || createVoiceTonePlayer();
+
+  function stopRecordingTimer() {
+    if (recordingTimerId != null) {
+      clearInterval(recordingTimerId);
+      recordingTimerId = null;
+    }
+  }
 
   function revokePreviewUrl() {
     if (previewObjectUrl) {
@@ -496,22 +539,55 @@ export function initVoiceAssistant(options = {}) {
   }
 
   function setButtonVisual(state) {
+    micBtn.classList.toggle('is-recording', state === 'recording');
+    micBtn.classList.toggle('is-busy', state === 'busy');
     if (state === 'recording') {
       micBtn.style.background = '#dc2626';
       micBtn.style.transform = 'scale(1.08)';
       micBtn.setAttribute('aria-pressed', 'true');
       micBtn.setAttribute('aria-label', 'Aufnahme stoppen');
+      micBtn.replaceChildren(createStopSvg());
     } else if (state === 'busy') {
       micBtn.style.background = '#475569';
       micBtn.style.transform = 'scale(1)';
       micBtn.setAttribute('aria-pressed', 'false');
       micBtn.setAttribute('aria-label', 'Verarbeite Sprachbefehl …');
+      micBtn.replaceChildren(createMicSvg());
     } else {
       micBtn.style.background = '#b91c1c';
       micBtn.style.transform = 'scale(1)';
       micBtn.setAttribute('aria-pressed', 'false');
       micBtn.setAttribute('aria-label', 'Sprachbefehl starten');
+      micBtn.replaceChildren(createMicSvg());
     }
+  }
+
+  function renderRecordingCard() {
+    cancelAutoHide();
+    card.hidden = false;
+    card.replaceChildren();
+
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;';
+
+    const dot = document.createElement('span');
+    dot.className = 'ofm-voice-rec-dot';
+    dot.setAttribute('aria-hidden', 'true');
+
+    const elapsedSec = Math.max(0, Math.floor((Date.now() - recordingStartedAt) / 1000));
+    const mm = String(Math.floor(elapsedSec / 60));
+    const ss = String(elapsedSec % 60).padStart(2, '0');
+
+    const label = document.createElement('span');
+    label.style.cssText = 'font-weight:600;color:#b91c1c;';
+    label.textContent = `Aufnahme läuft … ${mm}:${ss}`;
+
+    const hint = document.createElement('span');
+    hint.style.cssText = 'margin-left:auto;font-size:11px;color:#64748b;';
+    hint.textContent = 'Zum Stoppen tippen';
+
+    row.append(dot, label, hint);
+    card.appendChild(row);
   }
 
   function renderStatusMessage(text, isError = false) {
@@ -898,12 +974,21 @@ export function initVoiceAssistant(options = {}) {
 
   async function startRecordingFlow() {
     if (isBusy || isRecording) return;
+    tonePlayer.unlock();
     try {
       await recorder.start();
       isRecording = true;
+      recordingStartedAt = Date.now();
+      tonePlayer.play('start');
+      vibrateShort(30);
       setButtonVisual('recording');
-      renderStatusMessage('Höre zu … tippe erneut auf das Mikrofon zum Senden.');
+      renderRecordingCard();
+      stopRecordingTimer();
+      recordingTimerId = setInterval(() => {
+        if (isRecording) renderRecordingCard();
+      }, 1000);
     } catch (err) {
+      stopRecordingTimer();
       isRecording = false;
       setButtonVisual('idle');
       renderStatusMessage(err?.message || 'Mikrofon konnte nicht gestartet werden.', true);
@@ -911,7 +996,13 @@ export function initVoiceAssistant(options = {}) {
   }
 
   async function processCompletedRecording(rec, recErr = null) {
+    const wasRecording = isRecording;
+    stopRecordingTimer();
     isRecording = false;
+    if (wasRecording) {
+      tonePlayer.play('stop');
+      vibrateShort([20, 35, 20]);
+    }
     if (recErr) {
       isBusy = false;
       setButtonVisual('idle');
@@ -948,7 +1039,10 @@ export function initVoiceAssistant(options = {}) {
 
   async function stopRecordingFlow() {
     if (!isRecording) return;
+    stopRecordingTimer();
     isRecording = false;
+    tonePlayer.play('stop');
+    vibrateShort([20, 35, 20]);
     isBusy = true;
     setButtonVisual('busy');
     renderStatusMessage('Verarbeite Sprachbefehl …');
@@ -965,6 +1059,8 @@ export function initVoiceAssistant(options = {}) {
 
   micBtn.addEventListener('click', () => {
     if (isBusy) return;
+    // Web Audio auf iOS Safari direkt synchron im Klick-Handler entsperren
+    tonePlayer.unlock();
     if (isRecording) {
       void stopRecordingFlow();
       return;
@@ -979,6 +1075,8 @@ export function initVoiceAssistant(options = {}) {
   return {
     destroy() {
       cancelAutoHide();
+      stopRecordingTimer();
+      tonePlayer.close();
       revokePreviewUrl();
       clearMapHighlights();
       recorder.cancel();
