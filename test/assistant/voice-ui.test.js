@@ -53,9 +53,11 @@ describe('assistant/voice-ui', () => {
       token: 'abc'
     });
     // Erlaubter Produktiv-Endpunkt auf openfiremap.org
-    expect(isAllowedVoiceEndpoint('https://openfiremap-voice-proxy.aedjaeger.workers.dev', 'openfiremap.org')).toBe(true);
+    expect(isAllowedVoiceEndpoint('https://voice.openfiremap.org', 'openfiremap.org')).toBe(true);
+    // Konto-Adressen auf workers.dev sind nicht freigegeben, nur die eigene Domain
+    expect(isAllowedVoiceEndpoint('https://openfiremap-voice-proxy.example.workers.dev', 'openfiremap.org')).toBe(false);
     expect(parseVoiceFlagConfig('?voice=1', 'openfiremap.org')).toEqual({
-      endpoint: 'https://openfiremap-voice-proxy.aedjaeger.workers.dev',
+      endpoint: 'https://voice.openfiremap.org',
       provider: 'cloudflare',
       token: ''
     });
@@ -113,5 +115,17 @@ describe('assistant/voice-ui', () => {
     });
     expect(speechProvider.sendVoice).toHaveBeenCalledTimes(1);
     expect(State.map.setView).toHaveBeenCalled();
+  });
+
+  it('jeder freigegebene Sprach-Endpunkt steht in connect-src der Karten-CSP', async () => {
+    const { readFileSync } = await import('node:fs');
+    const html = readFileSync(`${process.cwd()}/index.html`, 'utf8');
+    const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)[1];
+    const connectSrc = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('connect-src')).split(/\s+/);
+    const { Config } = await import('../../src/js/config.js');
+    for (const endpoint of Config.voice.allowedEndpoints) {
+      expect(connectSrc).toContain(new URL(endpoint).origin);
+    }
+    expect(connectSrc.some((s) => s.endsWith('.workers.dev'))).toBe(false);
   });
 });

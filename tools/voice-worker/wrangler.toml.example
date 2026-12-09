@@ -5,6 +5,14 @@ name = "openfiremap-voice-proxy"
 main = "src/worker.js"
 compatibility_date = "2026-12-01"
 
+# Eigene Domain der Karte (Config.voice.allowedEndpoints, CSP connect-src). Legt DNS-Eintrag und Zertifikat selbst an,
+# braucht die Zone openfiremap.org im selben Cloudflare-Konto. workers_dev = false schaltet die Konto-Adresse
+# <name>.<konto>.workers.dev ab; die Karte nutzt sie nicht.
+workers_dev = false
+routes = [
+  { pattern = "voice.openfiremap.org", custom_domain = true }
+]
+
 # Option 2: Cloudflare Workers AI (Whisper + Tool-Calling im eigenen CF-Account)
 [ai]
 binding = "AI"
