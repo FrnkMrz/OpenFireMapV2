@@ -144,7 +144,5 @@ The map is new and grows with experience from the field. What is missing, what g
 Already on the list:
 
 - **Level crossings by protection:** full barrier, half barrier, lights only or unprotected.
-- **Rescue points** in forests.
-- **Helipads** at hospitals.
 - **Hazard sites** such as biogas plants, chemical works and substations.
 - **Clearance heights and weight limits** at bridges and underpasses.
