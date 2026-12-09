@@ -218,4 +218,18 @@ describe('Nachtstil der Grundkarte', () => {
         expect(iconSvg(ONEWAY_ICON.id, true)).not.toBe(iconSvg(ONEWAY_ICON.id));
         expect(night.layers.find((l) => l.id === 'poi-hospital').paint['text-color']).toBe(NIGHT_COLORS.poiLabel);
     });
+
+    it('trennt Flur-/Waldnamen (kind_detail=locality) dezent von echten Ortschaften', () => {
+        const day = buildFireStyle({ pmtilesUrl: 'https://example.invalid/de.pmtiles', glyphsUrl: 'https://example.invalid/{fontstack}/{range}.pbf' });
+        const minor = day.layers.find((l) => l.id === 'places-locality-minor');
+        const main = day.layers.find((l) => l.id === 'places-locality');
+
+        expect(minor).toBeDefined();
+        expect(main).toBeDefined();
+        expect(minor.minzoom).toBe(13); // Leaflet-Zoom 14 (Z(14) = 13)
+        expect(minor.layout['text-font']).toEqual(['Noto Sans Italic']);
+        expect(minor.paint['text-color']).toBe(COLORS.subplaceLabel);
+        expect(JSON.stringify(minor.filter)).toContain('"locality"');
+        expect(JSON.stringify(main.filter)).toContain('"!"');
+    });
 });

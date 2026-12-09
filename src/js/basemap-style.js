@@ -476,9 +476,24 @@ function labelLayers(C, night = false) {
     layout: { "text-field": get("name"), "text-font": FONT_MEDIUM, "text-size": size([[13, 10.5], [16, 12.5]]), "text-transform": "uppercase", "text-letter-spacing": 0.08, "text-max-width": 8 },
     paint: { "text-color": C.subplaceLabel, ...halo(1.4) },
   });
+  // Unbewohnte Flur-, Wald- und Hügelnamen sowie Einzelhöfe (OSM place=locality / isolated_dwelling / farm / allotments)
+  // kommen in Protomaps v4 ebenfalls unter kind="locality", werden aber über kind_detail getrennt:
+  // kleiner, kursiv, gedimmt und erst ab Zoom 14, damit sie nicht wie echte Ortschaften wirken (z. B. „Dünnholz“).
+  const isMinorLocality = detailIn("locality", "isolated_dwelling", "farm", "allotments");
+  out.push({
+    id: "places-locality-minor", type: "symbol", source: SRC, "source-layer": "places", minzoom: Z(14),
+    filter: ["all", ["==", get("kind"), "locality"], isMinorLocality],
+    layout: {
+      "text-field": get("name"),
+      "text-font": FONT_ITALIC,
+      "text-size": size([[14, 10], [16, 11.5]]),
+      "text-max-width": 8,
+    },
+    paint: { "text-color": C.subplaceLabel, ...halo(1.2) },
+  });
   out.push({
     id: "places-locality", type: "symbol", source: SRC, "source-layer": "places",
-    filter: ["==", get("kind"), "locality"],
+    filter: ["all", ["==", get("kind"), "locality"], ["!", isMinorLocality]],
     layout: {
       "text-field": get("name"),
       "text-font": FONT_MEDIUM,
