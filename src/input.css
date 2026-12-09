@@ -1096,3 +1096,35 @@ html.ofm-mobile-ui #data-info-popover {
         max-height: 52vh;
     }
 }
+
+/* Voice-First KI-Assistent (?voice=1, lazy-loaded über assistant/voice-ui.js):
+   - Mobile / schmale Fenster (html.ofm-mobile-ui oder <= 768 px): unten rechts,
+     weil #status-box oben rechts und #mobile-locate-dock unten mittig sitzt.
+   - Desktop (ab 769 px ohne Mobile-UI): unten mittig, damit der Mikrofon-Knopf
+     nicht über #desktop-status-dock (#status-box) unten rechts liegt. */
+#ofm-voice-root {
+    position: fixed;
+    right: 16px;
+    bottom: 34px;
+    z-index: 1250;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    font-family: system-ui, -apple-system, sans-serif;
+    pointer-events: none;
+}
+
+#ofm-voice-root > * {
+    pointer-events: auto;
+}
+
+@media (min-width: 769px) {
+    html:not(.ofm-mobile-ui) #ofm-voice-root {
+        left: 50%;
+        right: auto;
+        bottom: 28px;
+        transform: translateX(-50%);
+        align-items: center;
+    }
+}

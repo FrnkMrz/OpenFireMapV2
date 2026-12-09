@@ -455,8 +455,6 @@ export function initVoiceAssistant(options = {}) {
 
   const root = document.createElement('div');
   root.id = 'ofm-voice-root';
-  root.style.cssText =
-    'position:fixed;right:16px;bottom:34px;z-index:1200;display:flex;flex-direction:column;align-items:flex-end;gap:10px;font-family:system-ui,-apple-system,sans-serif;';
 
   const card = document.createElement('div');
   card.id = 'ofm-voice-card';
