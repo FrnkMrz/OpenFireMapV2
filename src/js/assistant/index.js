@@ -20,6 +20,7 @@ export {
   MAP_CONTROL_TOOL_SCHEMA,
   OSM_TAG_HELPER_TOOL_SCHEMA,
   SEARCH_HELP_TOOL_SCHEMA,
+  SHARE_POSITION_CARD_TOOL_SCHEMA,
   resolveAnchorLocally,
   dispatchToolCall,
   dispatchToolSequence

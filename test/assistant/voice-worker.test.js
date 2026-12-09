@@ -63,7 +63,7 @@ describe('tools/voice-worker', () => {
       const payload = JSON.parse(init.body);
       expect(url).toContain('gemini-3.5-flash-lite:generateContent');
       expect(init.headers['x-goog-api-key']).toBe('test-secret');
-      expect(payload.tools[0].functionDeclarations.length).toBe(6);
+      expect(payload.tools[0].functionDeclarations.length).toBe(7);
       expect(payload.contents[0].parts.some((p) => p.inlineData?.mimeType === 'audio/webm')).toBe(true);
 
       return new Response(
@@ -172,6 +172,10 @@ describe('tools/voice-worker', () => {
     expect(matchInstantVoiceCommand('Fehlende Fotos aus')).toEqual({
       name: 'map_control',
       arguments: { photoGapsMode: false }
+    });
+    expect(matchInstantVoiceCommand('Teile meine aktuelle Position als Karte')).toEqual({
+      name: 'share_position_card',
+      arguments: { anchor: 'user_location' }
     });
     expect(matchInstantVoiceCommand('Springe zu Musterdorf und mach Satellit an')).toBeNull();
     expect(matchInstantVoiceCommand('Welche BOS-Funkgruppe nehmen wir?')).toBeNull();

@@ -29,7 +29,10 @@
      (photos/photo-gaps-mode.js, nur wenn zusätzlich ofm_photo_gaps = '1'): Zellindizes aller Zellen mit Fotos im
      Ausschnitt plus Rand (PhotoReader.photosInBounds, höchstens MAX_BOUNDS_CELLS), gleiche Hosts, keine Bilder.
      GPX/CSV im Modus (export.js über photoStatesForExport): dieselben Abrufe für den Export-Bereich, nur im Browser.
-   - Teilen: map.js (Web Share API bzw. Zwischenablage).
+   - Teilen: map.js (Web Share API bzw. Zwischenablage) und share-position-card.js (lokal erzeugtes PNG-Kartenbild mit
+     Koordinaten und Permalink; nutzt die Kacheln der aktiven Rasterebene bzw. bei aktiver OpenFireMap-Vektorkarte
+     ofm/ofm_night als Raster-Ersatz CARTO Voyager/Nacht über basemaps.cartocdn.com; Weitergabe per Web Share API,
+     Download oder Zwischenablage erst nach aktivem Klick).
    - Schlauchleitungsrechner (/relay/, Prototyp, nur per Link): relay/app.js, src/js/water-supply/routing.js, elevation.js;
      Routing über brouter.de (Ausweichserver router.project-osrm.org), Ortssuche/Reverse-Geocoding über photon.komoot.io,
      Höhenkacheln über s3.amazonaws.com/elevation-tiles-prod/ (Mapzen Terrarium Open Data); MapLibre GL, PMTiles und
@@ -130,7 +133,7 @@
           bedingt Ihre IP-Adresse, Browserangaben und der angezeigte Kartenausschnitt übertragen:
         </p>
         <ul>
-          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): Ebenen „Voyager (CARTO)“ (beim Start voreingestellt, wenn die Karte außerhalb von Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg aufgeht), „Druck (Hell)“ und „Nacht (Dunkel)“, außerdem die Karte der Overlay-Seite und die Ergänzung der OpenFireMap-Ebenen außerhalb ihres Gebiets (siehe unten);</li>
+          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): Ebenen „Voyager (CARTO)“ (beim Start voreingestellt, wenn die Karte außerhalb von Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg aufgeht), „Druck (Hell)“ und „Nacht (Dunkel)“, außerdem die Karte der Overlay-Seite, die Ergänzung der OpenFireMap-Ebenen außerhalb ihres Gebiets (siehe unten) sowie die Rasterkacheln für das Positions-Kartenbild bei aktiver OpenFireMap-Vektorkarte;</li>
           <li><strong>Esri</strong> (Esri Inc., USA; server.arcgisonline.com): Ebene „Satellit (Esri)“;</li>
           <li><strong>OpenTopoMap</strong> (opentopomap.org): Ebene „Topographisch (OSM)“;</li>
           <li><strong>OpenStreetMap Foundation</strong> (Vereinigtes Königreich; tile.openstreetmap.org): Ebene „OSM (Intl)“ und Overlay-Seite;</li>
@@ -142,7 +145,10 @@
           Beim Export (PNG, PDF) lädt der Browser die Kartenbilder der gewählten Ebene ebenso direkt vom jeweiligen
           Server; bei beiden OpenFireMap-Ebenen zeichnet er die Karte im hellen Stil aus derselben Datei von
           pipeline.openfiremap.org selbst und lädt Kartenbilder von „Voyager (CARTO)“ nur für Teile außerhalb
-          dieser Karte oder, falls das Zeichnen nicht möglich ist, für den ganzen Ausschnitt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer funktionierenden
+          dieser Karte oder, falls das Zeichnen nicht möglich ist, für den ganzen Ausschnitt. Wenn Sie ein
+          Positions-Kartenbild („Position als Karte teilen“) erstellen, während eine der OpenFireMap-Vektorebenen aktiv
+          ist, lädt der Browser dafür direkt Rasterkacheln von CARTO („Voyager (CARTO)“ bzw. „Nacht (Dunkel)“).
+          Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer funktionierenden
           Karte). Es gelten zusätzlich die Datenschutzhinweise der Anbieter.
         </p>
 
@@ -187,7 +193,10 @@
           PNG, PDF, GPX, CSV, Raster-ZIP und der Ortsplan entstehen vollständig in Ihrem Browser; es wird nichts
           hochgeladen. Die Daten dafür kommen von den Diensten in Abschnitt 4 bis 6, die Schriften des Ortsplans von
           dieser Webseite. Der Knopf „Kartenansicht teilen“ gibt einen Link mit dem Kartenausschnitt an den Teilen-Dialog Ihres
-          Geräts oder in die Zwischenablage; wohin er geht, entscheiden Sie.
+          Geräts oder in die Zwischenablage; wohin er geht, entscheiden Sie. Bei der Funktion „Position als Karte teilen“
+          erzeugt Ihr Browser lokal ein PNG-Kartenbild mit Koordinaten und Permalink (bei aktiver OpenFireMap-Vektorkarte
+          auf Basis von CARTO-Rasterkacheln, siehe Abschnitt 4); erst nach Ihrem Klick auf „Teilen“, „Kopieren“ oder
+          Speichern werden Bild, Koordinaten und Link an die gewählte Ziel-App, die Zwischenablage oder als Datei weitergegeben.
         </p>
         <p>
           <strong>Schlauchleitungsrechner (<code>/relay/</code> und über „Schlauchleitung von hier“ im Hydranten-/Wasserstellen-Tooltip):</strong> Die Hydraulik-Berechnung
@@ -236,7 +245,7 @@
           GitHub, Cloudflare, CARTO, Esri, (beim Schlauchleitungsrechner) Amazon Web Services sowie (nur bei explizitem Sprach-Test mit Anbieter Gemini) Google LLC sitzen in den USA. Bei ihnen findet eine Übermittlung in die USA statt,
           bei Cloudflare schon mit der Karte „OpenFireMap“, die beim Start in Deutschland, Österreich, der Schweiz,
           Liechtenstein und Luxemburg voreingestellt ist, bei CARTO mit der beim Start anderswo voreingestellten Karte,
-          wenn Sie eine CARTO-Ebene wählen oder der Ausschnitt über das Gebiet der OpenFireMap-Karte hinausragt, bei Esri nur, wenn Sie
+          wenn Sie eine CARTO-Ebene wählen, der Ausschnitt über das Gebiet der OpenFireMap-Karte hinausragt oder Sie bei aktiver OpenFireMap-Vektorkarte ein Positions-Kartenbild erstellen, bei Esri nur, wenn Sie
           die Ebene „Satellit (Esri)“ wählen, und bei Amazon Web Services nur, wenn Sie die Seite <code>/relay/</code> oder den Schlauchleitungsrechner auf der Karte nutzen.
           GitHub, Cloudflare und Amazon Web Services sind nach dem EU-US Data Privacy Framework zertifiziert. Die OpenStreetMap Foundation
           sitzt im Vereinigten Königreich, für das ein Angemessenheitsbeschluss der EU gilt.
@@ -321,7 +330,7 @@
           transmits your IP address, browser details and the visible map area:
         </p>
         <ul>
-          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): layers "Voyager (CARTO)" (preselected at start when the map opens outside Germany, Austria, Switzerland, Liechtenstein and Luxembourg), "Print (Light)" and "Night (Dark)", the map on the overlay page, and the map underneath the OpenFireMap layers outside their area (see below);</li>
+          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): layers "Voyager (CARTO)" (preselected at start when the map opens outside Germany, Austria, Switzerland, Liechtenstein and Luxembourg), "Print (Light)" and "Night (Dark)", the map on the overlay page, the map underneath the OpenFireMap layers outside their area (see below), and the raster tiles for the position map card when an OpenFireMap vector layer is active;</li>
           <li><strong>Esri</strong> (Esri Inc., USA; server.arcgisonline.com): layer "Satellite (Esri)";</li>
           <li><strong>OpenTopoMap</strong> (opentopomap.org): layer "Topographic (OSM)";</li>
           <li><strong>OpenStreetMap Foundation</strong> (United Kingdom; tile.openstreetmap.org): layer "OSM (Intl)" and overlay page;</li>
@@ -333,7 +342,9 @@
           For an export (PNG, PDF) your browser likewise loads the map images of the selected layer directly from the
           respective server; for both OpenFireMap layers it draws the map in the light style from the same file on
           pipeline.openfiremap.org and loads map images of "Voyager (CARTO)" only for parts outside this map or, if
-          drawing is not possible, for the whole area. Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a working map). The privacy policies
+          drawing is not possible, for the whole area. When you create a position map card ("Share position as map card")
+          while an OpenFireMap vector layer is active, your browser directly loads raster tiles from CARTO ("Voyager (CARTO)"
+          or "Night (Dark)"). Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a working map). The privacy policies
           of the providers also apply.
         </p>
 
@@ -376,7 +387,10 @@
           PNG, PDF, GPX, CSV, raster ZIP and the town plan are created entirely in your browser; nothing is uploaded.
           The data for them comes from the services in sections 4 to 6, the town plan fonts from this website. The
           "Share Map View" button passes a link with the map area to your device's share dialog or to the clipboard; you decide
-          where it goes.
+          where it goes. With "Share position as map card", your browser locally creates a PNG map card with coordinates and
+          a permalink (using CARTO raster tiles when an OpenFireMap vector layer is active, see section 4); image, coordinates
+          and link are only passed to your chosen share target, clipboard or file download after you actively click Share, Copy
+          or Save.
         </p>
         <p>
           <strong>Hose relay calculator (<code>/relay/</code> and via “Hose relay from here” in hydrant/water-point tooltips):</strong> The hydraulic calculation and
@@ -422,7 +436,7 @@
           GitHub, Cloudflare, CARTO, Esri, (for the hose relay calculator) Amazon Web Services and (only for the opt-in voice test with provider Gemini) Google LLC are based in the USA. Data is transferred to the USA with them: for Cloudflare
           already with the map "OpenFireMap", preselected at start in Germany, Austria, Switzerland, Liechtenstein and
           Luxembourg, for CARTO with the map preselected at start elsewhere, if you choose a CARTO layer or if the visible
-          area extends beyond the OpenFireMap map, for Esri only if you choose the layer "Satellite (Esri)", and for Amazon Web Services only when you use <code>/relay/</code> or the hose relay calculator on the map. GitHub,
+          area extends beyond the OpenFireMap map or if you create a position map card while an OpenFireMap vector layer is active, for Esri only if you choose the layer "Satellite (Esri)", and for Amazon Web Services only when you use <code>/relay/</code> or the hose relay calculator on the map. GitHub,
           Cloudflare and Amazon Web Services are certified under the EU-US Data Privacy Framework. The OpenStreetMap Foundation is based in the
           United Kingdom, which is covered by an EU adequacy decision.
         </p>

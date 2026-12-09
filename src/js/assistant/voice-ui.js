@@ -409,8 +409,20 @@ export function initVoiceAssistant(options = {}) {
   let isRecording = false;
   let isBusy = false;
   let autoHideTimer = null;
+  let previewObjectUrl = null;
   // Kurzzeit-Gedächtnis für Folgefragen (max. 2 eigene Befehle + Tool-Namen, niemals GPS!)
   const recentHistory = [];
+
+  function revokePreviewUrl() {
+    if (previewObjectUrl) {
+      try {
+        URL.revokeObjectURL(previewObjectUrl);
+      } catch {
+        // ignorieren
+      }
+      previewObjectUrl = null;
+    }
+  }
 
   function cancelAutoHide() {
     if (autoHideTimer != null) {
@@ -576,8 +588,17 @@ export function initVoiceAssistant(options = {}) {
     card.append(title, info, actions);
   }
 
-  function renderResultCard({ transcript, providerName, summary, chips = [], matches = [], autoHideMs = AUTO_HIDE_RESULT_MS }) {
+  function renderResultCard({
+    transcript,
+    providerName,
+    summary,
+    chips = [],
+    matches = [],
+    shareCard = null,
+    autoHideMs = AUTO_HIDE_RESULT_MS
+  }) {
     cancelAutoHide();
+    revokePreviewUrl();
     card.hidden = false;
     card.replaceChildren();
 
@@ -596,6 +617,7 @@ export function initVoiceAssistant(options = {}) {
     closeBtn.style.cssText = 'border:none;background:none;font-size:18px;line-height:1;cursor:pointer;color:#64748b;padding:0 2px;';
     closeBtn.addEventListener('click', () => {
       cancelAutoHide();
+      revokePreviewUrl();
       card.hidden = true;
     });
 
@@ -634,6 +656,50 @@ export function initVoiceAssistant(options = {}) {
     summaryEl.style.cssText = 'margin:0;white-space:pre-line;color:#0f172a;font-size:13px;';
     summaryEl.textContent = summary;
     card.appendChild(summaryEl);
+
+    if (shareCard?.blob && shareCard?.payload) {
+      previewObjectUrl = URL.createObjectURL(shareCard.blob);
+      const previewImg = document.createElement('img');
+      previewImg.src = previewObjectUrl;
+      previewImg.alt = shareCard.payload.title;
+      previewImg.style.cssText =
+        'display:block;width:100%;height:auto;border-radius:10px;border:1px solid #cbd5e1;margin-top:8px;';
+      card.appendChild(previewImg);
+
+      const shareRow = document.createElement('div');
+      shareRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;';
+
+      const shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.textContent = 'Teilen (WhatsApp / …)';
+      shareBtn.style.cssText =
+        'padding:6px 11px;border-radius:9999px;border:none;background:#15803d;color:#ffffff;font-weight:600;cursor:pointer;font-size:12px;';
+      shareBtn.addEventListener('click', () => {
+        void shareCard.shareNow().then((res) => {
+          if (res?.method === 'download') {
+            summaryEl.textContent = res.copied
+              ? 'PNG gespeichert und Geo-Link kopiert!'
+              : 'PNG gespeichert!';
+          }
+        });
+      });
+
+      const copyLinkBtn = document.createElement('button');
+      copyLinkBtn.type = 'button';
+      copyLinkBtn.textContent = 'Geo-Link kopieren';
+      copyLinkBtn.style.cssText =
+        'padding:6px 10px;border-radius:9999px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;cursor:pointer;font-size:12px;';
+      copyLinkBtn.addEventListener('click', () => {
+        if (navigator.clipboard?.writeText) {
+          void navigator.clipboard.writeText(shareCard.payload.shareText).then(() => {
+            summaryEl.textContent = 'Geo-Link in Zwischenablage kopiert!';
+          });
+        }
+      });
+
+      shareRow.append(shareBtn, copyLinkBtn);
+      card.appendChild(shareRow);
+    }
 
     if (Array.isArray(matches) && matches.length > 1) {
       const list = document.createElement('div');
@@ -747,12 +813,34 @@ export function initVoiceAssistant(options = {}) {
     const totalSteps = calls.length;
     let stepIndex = 0;
 
+    let preparedShareCard = null;
+
     const dispatched = await dispatchToolSequence(calls, {
       getContext: buildExecutionContext,
       async onStepResult(step) {
         stepIndex += 1;
         if (!step.mapAction) return;
         const ctx = getCurrentMapContext();
+        if (step.mapAction.type === 'prepare_position_card') {
+          const shareMod = await import('../share-position-card.js');
+          const sharePayload = shareMod.buildSharePositionPayload({
+            lat: step.mapAction.lat,
+            lon: step.mapAction.lon,
+            zoom: Math.max(16, ctx.zoom || 17),
+            layerKey: ctx.activeLayer || Config.defaultLayer,
+            source: step.mapAction.source,
+            elements: ctx.elements,
+            origin: window.location.origin
+          });
+          const { blob } = await shareMod.renderPositionCardPngBlob(sharePayload);
+          preparedShareCard = {
+            blob,
+            payload: sharePayload,
+            shareNow: () => shareMod.shareOrDownloadPositionCard({ blob, payload: sharePayload })
+          };
+          step.summary = `Positions-Karte bereit (${sharePayload.coordsLabel}). Tippe auf „Teilen“.`;
+          return;
+        }
         const applied = await applyMapAction(step.mapAction, ctx);
         // Falls danach noch ein weiteres Tool folgt (z. B. erst Ortssprung, dann Hydrantensuche),
         // auf echte Kartendaten am Zielort warten statt auf veralteten Daten zu suchen.
@@ -777,10 +865,13 @@ export function initVoiceAssistant(options = {}) {
     renderResultCard({
       transcript: payload.transcript,
       providerName: payload.provider,
-      summary: dispatched.summary,
+      summary: preparedShareCard
+        ? `Positions-Karte bereit (${preparedShareCard.payload.coordsLabel}). Tippe auf „Teilen“.`
+        : dispatched.summary,
       chips: dispatched.chips,
       matches: findStep ? findStep.data.matches : [],
-      autoHideMs: onlyMapControl ? AUTO_HIDE_MAP_ACTION_MS : AUTO_HIDE_RESULT_MS
+      shareCard: preparedShareCard,
+      autoHideMs: preparedShareCard ? 0 : onlyMapControl ? AUTO_HIDE_MAP_ACTION_MS : AUTO_HIDE_RESULT_MS
     });
   }
 
@@ -890,6 +981,7 @@ export function initVoiceAssistant(options = {}) {
   return {
     destroy() {
       cancelAutoHide();
+      revokePreviewUrl();
       clearMapHighlights();
       recorder.cancel();
       root.remove();
