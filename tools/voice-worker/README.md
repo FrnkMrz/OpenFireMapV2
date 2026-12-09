@@ -54,6 +54,15 @@ Beide Anbieter laufen über denselben Vertrag (`POST /v1/voice` für Audio, `POS
    `https://openfiremap.org/?voice=1&voice_provider=cloudflare&voice_token=<DEIN_TOKEN>`
    *(Ein abweichender Endpunkt aus `Config.voice.allowedEndpoints` kann optional per `voice_endpoint=...` angegeben werden; `voice_token` wird nach dem Einlesen direkt aus der Adresszeile entfernt.)*
 
+## Automatisches Deployment via GitHub Actions (optional)
+Der Workflow [`.github/workflows/voice-worker.yml`](../../.github/workflows/voice-worker.yml) testet und deployt den Worker automatisch bei Änderungen unter `tools/voice-worker/` oder `src/js/assistant/registry.js` auf `main` (sowie manuell per *Run workflow*).
+
+1. In GitHub unter **Settings → Secrets and variables → Actions** zwei Repository-Secrets anlegen:
+   - `CLOUDFLARE_API_TOKEN` (Cloudflare API-Token mit *Account → Workers Scripts: Edit* sowie *Zone `openfiremap.org` → Workers Routes: Edit* / *DNS: Edit*)
+   - `CLOUDFLARE_ACCOUNT_ID` (deine Cloudflare Account-ID)
+2. Solange die Secrets noch nicht gesetzt sind, führt der Workflow bei einem Push auf `main` nur einen `--dry-run` aus (prüft Tests und Bundle, schlägt nicht fehl).
+3. Bestehende Worker-Secrets (`VOICE_TEST_TOKEN`, `GEMINI_API_KEY`) bleiben bei jedem `wrangler deploy` automatisch erhalten.
+
 ## Werkzeuge & Oberfläche
 - Unterstützt deterministische Karten- und Such-Tools (`find_objects`, `map_control`, `osm_tag_helper`, `share_position_card`) inkl. Multi-Tool-Ketten (max. 3) und 2-Schritt-Kurzzeitkontext ohne GPS-Übertragung.
 - **Desktop:** Der Mikrofon-Knopf sitzt unten mittig (kollisionsfrei zur Status-Box unten rechts).
