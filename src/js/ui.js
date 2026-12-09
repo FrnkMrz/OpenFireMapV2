@@ -314,8 +314,22 @@ export function registerDialog(ref, { close, modal = true, keepActive = [], trig
             if (target) lastClick = { el: target, at: performance.now() };
         }, true);
     }
-    dialogObserver.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+    dialogObserver.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
     syncDialogs();
+}
+
+export function unregisterDialog(ref) {
+    const el = resolveElement(ref);
+    if (!el) return;
+    const idx = registeredDialogs.findIndex(d => d.el === el);
+    if (idx === -1) return;
+    const [dialog] = registeredDialogs.splice(idx, 1);
+    const openIdx = openDialogs.indexOf(dialog);
+    if (openIdx !== -1) openDialogs.splice(openIdx, 1);
+    applyInert([...openDialogs].reverse().find(d => d.modal) || null);
+    if (!openDialogs.length && dialog.isOpen) {
+        restoreFocus(dialog);
+    }
 }
 
 function setupCacheDurationSelects() {

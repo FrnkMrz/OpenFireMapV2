@@ -14,6 +14,7 @@
 import { State } from '../state.js';
 import { Config } from '../config.js';
 import { getLang } from '../i18n.js';
+import { registerDialog, unregisterDialog } from '../ui.js';
 import { compareWaterSources, geocodePlace, planWaterSupply, reverseGeocodePlace } from './index.js';
 
 const TEXTS = {
@@ -124,7 +125,6 @@ let lastPlan = null;
 let generation = 0;
 let isOpen = false;
 let mapClickHandler = null;
-let keydownHandler = null;
 
 // UI-Referenzen innerhalb des Panels
 let ui = null;
@@ -879,14 +879,30 @@ function buildPanel() {
  *
  * @param {{ lat: number, lon: number, label?: string }} source
  */
+function hasOtherOpenOverlay() {
+  for (const id of ['layer-menu', 'export-menu', 'legal-menu', 'photo-dialog', 'mobile-menu']) {
+    const node = document.getElementById(id);
+    if (node && !node.hidden && !node.classList.contains('hidden')) return true;
+  }
+  return false;
+}
+
 export function openRelayFromWaterSource(source) {
   if (!State.map || !source || !Number.isFinite(source.lat) || !Number.isFinite(source.lon)) return;
 
   if (!panelEl) {
     panelEl = buildPanel();
     document.body.appendChild(panelEl);
+    registerDialog(panelEl, {
+      modal: false,
+      keepActive: ['#map'],
+      close: closeRelayPanel,
+      fallbacks: ['#map'],
+      initialFocus: '#ofm-relay-to'
+    });
   }
   panelEl.hidden = false;
+  panelEl.classList.remove('hidden');
 
   if (!relayLayer) {
     relayLayer = L.layerGroup().addTo(State.map);
@@ -911,6 +927,11 @@ export function openRelayFromWaterSource(source) {
     State.map.getContainer().classList.add('ofm-relay-picking');
 
     mapClickHandler = async (e) => {
+      // K2: Kartenklicks ignorieren, wenn ein anderes Werkzeug (z. B. Export-Auswahl) oder ein Menü offen ist
+      if (State.selection?.active || hasOtherOpenOverlay()) return;
+      const origTarget = e?.originalEvent?.target;
+      if (origTarget?.closest?.('.leaflet-marker-icon, .leaflet-tooltip, .leaflet-control, #ofm-relay-panel')) return;
+
       const gen = ++generation;
       const { lat, lng } = e.latlng;
       const tempLabel = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
@@ -928,11 +949,6 @@ export function openRelayFromWaterSource(source) {
       runPlan();
     };
     State.map.on('click', mapClickHandler);
-
-    keydownHandler = (e) => {
-      if (e.key === 'Escape') closeRelayPanel();
-    };
-    document.addEventListener('keydown', keydownHandler);
   }
 }
 
@@ -944,6 +960,9 @@ export function closeRelayPanel() {
   selectedTo = null;
   lastPlan = null;
   if (panelEl) {
+    panelEl.hidden = true;
+    panelEl.classList.add('hidden');
+    unregisterDialog(panelEl);
     panelEl.remove();
     panelEl = null;
     ui = null;
@@ -959,10 +978,6 @@ export function closeRelayPanel() {
   }
   if (State.map) {
     State.map.getContainer().classList.remove('ofm-relay-picking');
-  }
-  if (keydownHandler) {
-    document.removeEventListener('keydown', keydownHandler);
-    keydownHandler = null;
   }
 }
 

@@ -328,5 +328,7 @@ export const strings = {
     photos_map_hint_position: "The dot on the map shows where the photo was taken.",
     photos_keyboard_hint: "Photos nearby available: press F to open them.",
     photos_beta_label: "Beta: object photos are still being tested. Open help (new tab)",
+  relay_from_here: "Hose relay from here",
+  relay_keyboard_hint: "Press S: start hose relay from here."
 };
 export default strings;

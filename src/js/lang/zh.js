@@ -257,5 +257,7 @@ export const strings = {
     photos_map_hint_position: "地图上的点显示拍摄地点。",
     photos_keyboard_hint: "附近有照片：按 F 打开。",
     photos_beta_label: "测试版：设施照片仍在测试中。打开帮助（新标签页）",
+  relay_from_here: "Hose relay from here",
+  relay_keyboard_hint: "Press S: start hose relay from here."
 };
 export default strings;

@@ -10,7 +10,7 @@ import { readLocalPreference } from './local-preferences.js';
 import { Config } from './config.js';
 import { defaultLayerFor, resolveLayer } from './default-layer.js';
 import { getElementLatLon } from './geometry.js';
-import { t, getLang } from './i18n.js';
+import { t } from './i18n.js';
 import { fetchBoundaryData, fetchOSMData, retryPoiDelta } from './api.js';
 import { isPipelineEligible, lon2tile, lat2tile, computeQueryZoom, isBoundaryElement } from './pipeline.js';
 import { showNotification, announceStatus } from './ui.js';
@@ -1662,7 +1662,7 @@ function createAndAddMarker(id, lat, lon, type, tags, mode, zoom, isStation, isD
         const relayBtnHtml = !isStation && !isDefib
             ? `<div class="ofm-relay-row px-2 pb-2"><button type="button" data-ofm-relay="1"`
               + ` class="w-full flex items-center justify-center gap-1.5 rounded-lg bg-slate-100 hover:bg-red-50 text-slate-800 hover:text-red-700 border border-slate-300 text-xs font-semibold px-2 py-1 focus:outline-hidden focus:ring-2 focus:ring-red-300">`
-              + `<span>${getLang() === 'de' ? 'Schlauchleitung von hier' : 'Hose relay from here'}</span></button></div>`
+              + `<span>${escapeHtml(t('relay_from_here'))}</span></button></div>`
             : '';
         const tooltipHtml = generateTooltip(tags, clusterMembers) + relayBtnHtml;
         // Objektfotos: Kontext für den Knopf „Fotos in der Nähe“ (photos.js ergänzt den Tooltip beim Öffnen)
@@ -1862,7 +1862,9 @@ function createAndAddMarker(id, lat, lon, type, tags, mode, zoom, isStation, isD
                 showRangeCircle(lat, lon);
             }
             const photoHint = photoKeyboardHint(marker);
-            announceStatus(getMarkerDetailsText(label, tags, clusterMembers) + (photoHint ? ` ${photoHint}` : ''));
+            const relayHint = !isStation && !isDefib ? t('relay_keyboard_hint') : '';
+            const extraHints = [photoHint, relayHint].filter(Boolean).join(' ');
+            announceStatus(getMarkerDetailsText(label, tags, clusterMembers) + (extraHints ? ` ${extraHints}` : ''));
         };
 
         marker.on('add', () => {
@@ -1878,6 +1880,18 @@ function createAndAddMarker(id, lat, lon, type, tags, mode, zoom, isStation, isD
                         L.DomEvent.preventDefault(e);
                         L.DomEvent.stopPropagation(e);
                         openPhotoDialogFor(marker);
+                    }
+                    return;
+                }
+                // Taste S: Schlauchleitung von dieser Wasserentnahmestelle starten (Barrierefreiheit)
+                if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    if (!isStation && !isDefib) {
+                        L.DomEvent.preventDefault(e);
+                        L.DomEvent.stopPropagation(e);
+                        try { marker.closeTooltip(); } catch { /* ignore */ }
+                        import('./water-supply/map-relay.js')
+                            .then((m) => m.openRelayFromWaterSource({ lat, lon, label: markerTitle }))
+                            .catch((err) => console.warn('[Relay] Modul nicht geladen:', err?.message ?? err));
                     }
                     return;
                 }

@@ -257,5 +257,7 @@ export const strings = {
     photos_map_hint_position: "De punt op de kaart toont de opnameplaats.",
     photos_keyboard_hint: "Foto’s in de buurt beschikbaar: druk op F om ze te openen.",
     photos_beta_label: "Bèta: objectfoto’s worden nog getest. Help openen (nieuw tabblad)",
+  relay_from_here: "Hose relay from here",
+  relay_keyboard_hint: "Press S: start hose relay from here."
 };
 export default strings;
