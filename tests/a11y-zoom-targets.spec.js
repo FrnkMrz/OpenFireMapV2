@@ -1,4 +1,5 @@
 import { test, expect } from './helpers/fixtures.mjs';
+import AxeBuilder from '@axe-core/playwright';
 
 // WCAG 1.4.10 (Reflow) / 2.1.1 bei 400 % Zoom (Fenster ca. 320 x 256 CSS-Pixel) und
 // WCAG 2.5.8 (Zielgröße mindestens 24 x 24 CSS-Pixel).
@@ -210,5 +211,69 @@ test.describe('Zielgröße (WCAG 2.5.8)', () => {
         const box = await page.locator('#data-info-btn').boundingBox();
         expect(box.height).toBeGreaterThanOrEqual(24);
         expect(box.width).toBeGreaterThanOrEqual(24);
+    });
+
+    test('Voice-Knopf überlappt auf dem Desktop nicht die Status-Box und erfüllt Zielgröße >= 44 px', async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await page.goto('/?voice=1');
+        await page.waitForSelector('#ofm-voice-btn');
+        const voiceBox = await page.locator('#ofm-voice-btn').boundingBox();
+        const statusBox = await page.locator('#status-box').boundingBox();
+        expect(voiceBox.width).toBeGreaterThanOrEqual(44);
+        expect(voiceBox.height).toBeGreaterThanOrEqual(44);
+        const overlaps = !(
+            voiceBox.x + voiceBox.width <= statusBox.x ||
+            statusBox.x + statusBox.width <= voiceBox.x ||
+            voiceBox.y + voiceBox.height <= statusBox.y ||
+            statusBox.y + statusBox.height <= voiceBox.y
+        );
+        expect(overlaps, 'Voice-Knopf darf #status-box auf Desktop nicht überlappen').toBe(false);
+    });
+});
+
+test.describe('Neue Funktionen: /relay/ und ?voice=1 (WCAG 2.2 AA, 400 % Zoom & Zielgrößen)', () => {
+    test('/relay/ besteht axe WCAG 2.2 AA und hat bei 400 % Zoom (320 x 256) keinen horizontalen Überlauf', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 256 });
+        await page.goto('/relay/');
+        await page.waitForSelector('#plan-form');
+
+        const overflow = await page.evaluate(() => ({
+            doc: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            sidebar: document.querySelector('.sidebar').scrollWidth - document.querySelector('.sidebar').clientWidth,
+        }));
+        expect(overflow.doc, 'Kein horizontaler Dokument-Überlauf bei 320 px').toBeLessThanOrEqual(1);
+        expect(overflow.sidebar, 'Kein horizontaler Sidebar-Überlauf bei 320 px').toBeLessThanOrEqual(1);
+
+        const controls = page.locator('.sidebar button:visible, .sidebar select:visible, .sidebar input:visible');
+        const count = await controls.count();
+        expect(count).toBeGreaterThanOrEqual(8);
+        for (let i = 0; i < count; i++) {
+            const box = await controls.nth(i).boundingBox();
+            expect(box.height, `Control #${i} Zielgröße Höhe >= 24 px`).toBeGreaterThanOrEqual(24);
+            expect(box.width, `Control #${i} Zielgröße Breite >= 24 px`).toBeGreaterThanOrEqual(24);
+        }
+
+        const axe = await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+            .exclude('#map')
+            .analyze();
+        expect(axe.violations, JSON.stringify(axe.violations, null, 2)).toEqual([]);
+    });
+
+    test('Voice-Einwilligungskarte (?voice=1) bleibt bei 400 % Zoom (320 x 256) scrollbar und erreichbar', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 256 });
+        await page.goto('/?voice=1');
+        await page.waitForSelector('#ofm-voice-btn');
+        await page.locator('#ofm-voice-btn').click();
+        await expectAllControlsReachable(page, '#ofm-voice-card');
+
+        const buttons = page.locator('#ofm-voice-card button:visible');
+        const count = await buttons.count();
+        expect(count).toBeGreaterThanOrEqual(2);
+        for (let i = 0; i < count; i++) {
+            const box = await buttons.nth(i).boundingBox();
+            expect(box.height).toBeGreaterThanOrEqual(24);
+            expect(box.width).toBeGreaterThanOrEqual(24);
+        }
     });
 });

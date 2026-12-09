@@ -40,7 +40,7 @@ Der DACHLiLu-Pipeline-Build verwendet MaxZoom 14 und ist aktuell etwa 182,4 MiB 
 
 ## Ist die Karte barrierefrei?
 
-Weitgehend, aber nicht vollständig geprüft. Die Oberfläche ist per Tastatur bedienbar (Skip-Link, sichtbarer Fokus, Marker-Details auf <kbd>Enter</kbd>, Dialoge mit Fokusführung) und hat Beschriftungen für Screenreader. Farbkontraste der Panels sind gemessen, Animationen entfallen bei „Bewegung reduzieren“. Automatische Tests (axe, Playwright) laufen bei jeder Änderung; ein Test mit einem echten Screenreader am Gerät, Zoom bis 400 % und Touch-Zielgrößen sind noch nicht gemessen. Details stehen in [Erste Schritte](ERSTE_SCHRITTE.md#bedienung-per-tastatur-und-screenreader). Probleme gern als Issue melden.
+Weitgehend, aber nicht vollständig geprüft. Die Oberfläche ist per Tastatur bedienbar (Skip-Link, sichtbarer Fokus, Marker-Details auf <kbd>Enter</kbd>, Dialoge mit Fokusführung) und hat Beschriftungen für Screenreader. Farbkontraste der Panels, Darstellung bei 400 % Zoom (320 × 256 px), Touch-Zielgrößen (≥ 24 × 24 px) und Animationen bei „Bewegung reduzieren“ werden bei jeder Änderung automatisch geprüft (axe, Playwright — inklusive `/relay/` und `?voice=1`). Ein vollständiger Test mit einem echten Screenreader am Gerät steht noch aus. Details stehen in [Erste Schritte](ERSTE_SCHRITTE.md#bedienung-per-tastatur-und-screenreader) und auf [openfiremap.org/help/accessibility/](https://openfiremap.org/help/accessibility/). Probleme gern als Issue melden.
 
 ## Was ist der Schlauchleitungsrechner?
 

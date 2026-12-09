@@ -145,7 +145,5 @@ Die Karte ist neu und wächst mit den Erfahrungen aus der Praxis. Was fehlt dir,
 Schon vorgemerkt:
 
 - **Bahnübergänge nach Sicherung:** beschrankt, Halbschranke, nur Lichtzeichen oder ungesichert.
-- **Rettungspunkte** im Wald.
-- **Hubschrauberlandeplätze** an Kliniken.
 - **Gefahrenorte** wie Biogasanlagen, Chemiebetriebe und Umspannwerke.
-- **Durchfahrtshöhen und Gewichtsgrenzen** an Brücken und Unterführungen.
+- **Durchfahrtshöhen und Gewichtsgrenzen** an Brücken und Unterführungen (wo in OSM vorhanden).

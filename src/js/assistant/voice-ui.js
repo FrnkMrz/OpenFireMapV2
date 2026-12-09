@@ -505,7 +505,7 @@ export function initVoiceAssistant(options = {}) {
   card.setAttribute('role', 'status');
   card.setAttribute('aria-live', 'polite');
   card.style.cssText =
-    'width:min(380px,calc(100vw - 24px));background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:16px;padding:14px 16px;box-shadow:0 10px 28px rgba(15,23,42,0.18);font-size:15px;line-height:1.45;';
+    'width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 110px);overflow-y:auto;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-radius:16px;padding:14px 16px;box-shadow:0 10px 28px rgba(15,23,42,0.18);font-size:15px;line-height:1.45;';
   card.addEventListener('pointerenter', cancelAutoHide);
   card.addEventListener('focusin', cancelAutoHide);
 
@@ -605,7 +605,7 @@ export function initVoiceAssistant(options = {}) {
     closeBtn.type = 'button';
     closeBtn.textContent = '×';
     closeBtn.setAttribute('aria-label', 'Schließen');
-    closeBtn.style.cssText = 'border:none;background:none;font-size:24px;line-height:1;cursor:pointer;color:#64748b;padding:0 4px;';
+    closeBtn.style.cssText = 'border:none;background:none;font-size:24px;line-height:1;cursor:pointer;color:#64748b;min-width:28px;min-height:28px;padding:0 4px;display:inline-flex;align-items:center;justify-content:center;';
     closeBtn.addEventListener('click', () => {
       card.hidden = true;
     });
@@ -688,7 +688,7 @@ export function initVoiceAssistant(options = {}) {
     closeBtn.type = 'button';
     closeBtn.textContent = '×';
     closeBtn.setAttribute('aria-label', 'Schließen');
-    closeBtn.style.cssText = 'border:none;background:none;font-size:24px;line-height:1;cursor:pointer;color:#64748b;padding:0 4px;';
+    closeBtn.style.cssText = 'border:none;background:none;font-size:24px;line-height:1;cursor:pointer;color:#64748b;min-width:28px;min-height:28px;padding:0 4px;display:inline-flex;align-items:center;justify-content:center;';
     closeBtn.addEventListener('click', () => {
       cancelAutoHide();
       revokePreviewUrl();
