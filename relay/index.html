@@ -4,7 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OpenFireMap – Schlauchleitungsrechner (Demo)</title>
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
+  <meta name="robots" content="noindex, nofollow">
+  <!-- SECURITY: Content Security Policy (CSP) – keine Fremd-Skripte, MapLibre & PMTiles sind lokal gebündelt. -->
+  <meta http-equiv="Content-Security-Policy" content="
+      default-src 'self';
+      base-uri 'self';
+      object-src 'none';
+      script-src 'self';
+      style-src 'self' 'unsafe-inline';
+      img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de;
+      font-src 'self';
+      worker-src 'self';
+      connect-src 'self' https://pipeline.openfiremap.org https://brouter.de https://router.project-osrm.org https://photon.komoot.io https://s3.amazonaws.com/elevation-tiles-prod/ https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de http://localhost:* ws://localhost:*;
+  ">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -131,8 +143,6 @@
 
   <div id="print-sheet" class="print-sheet" aria-hidden="true"></div>
 
-  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
-  <script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js" crossorigin=""></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

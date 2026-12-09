@@ -1,12 +1,17 @@
+import * as maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import { Protocol } from 'pmtiles';
 import { formatPlanSummary, geocodePlace, planWaterSupply, reverseGeocodePlace } from '../src/js/water-supply/index.js';
 import { Config } from '../src/js/config.js';
+import { loadBasemapManifest } from '../src/js/basemap-ofm.js';
 import { buildFireStyle } from '../src/js/basemap-style.js';
 import { rasterizeIcons } from '../src/js/basemap-icons.js';
 import { renderMapImageDataUrl, renderPlanToA4PngBlob } from './export-a4.js';
 
 const ROLLHOFEN_CENTER = { lat: 49.542, lon: 11.365 };
-const PIPELINE_URL = 'https://pipeline.openfiremap.org';
-const GLYPHS_URL = 'https://openfiremap.org/ortsplan-fonts/{fontstack}/{range}.pbf';
+const PIPELINE_URL = Config.pipeline.url;
+const GLYPHS_URL = new URL('/ortsplan-fonts/{fontstack}/{range}.pbf', window.location.origin).href;
 
 /** Beispielstrecke zum schnellen Testen. */
 const PRESETS = {
@@ -57,8 +62,12 @@ function expandRasterTiles(layerCfg) {
   return subs.map((s) => url.replace('{s}', s));
 }
 
+function isValidLayerKey(layerKey) {
+  return typeof layerKey === 'string' && Object.hasOwn(Config.layers, layerKey);
+}
+
 function buildRasterStyle(layerKey) {
-  const cfg = Config.layers[layerKey] || Config.layers.bayern;
+  const cfg = isValidLayerKey(layerKey) ? Config.layers[layerKey] : Config.layers.bayern;
   return {
     version: 8,
     sources: {
@@ -76,15 +85,14 @@ function buildRasterStyle(layerKey) {
 
 async function resolvePmtilesUrl() {
   if (cachedPmtilesUrl) return cachedPmtilesUrl;
-  const res = await fetch(`${PIPELINE_URL}/basemap/de.json`);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const manifest = await res.json();
+  const manifest = await loadBasemapManifest();
+  if (!manifest?.file) throw new Error('Ungültiges oder fehlendes Basemap-Manifest');
   cachedPmtilesUrl = `${PIPELINE_URL}/${manifest.file}`;
   return cachedPmtilesUrl;
 }
 
 async function buildStyleForLayer(layerKey) {
-  const key = Config.layers[layerKey] ? layerKey : 'ofm';
+  const key = isValidLayerKey(layerKey) ? layerKey : 'ofm';
   const cfg = Config.layers[key];
   if (!cfg.vector) {
     return buildRasterStyle(key);
@@ -193,10 +201,11 @@ function ensureRouteLayers() {
 }
 
 async function initMap(initialLayerKey = 'ofm') {
-  const protocol = new pmtiles.Protocol();
+  const protocol = new Protocol();
+  maplibregl.setWorkerUrl(new URL(workerUrl, window.location.href).href);
   maplibregl.addProtocol('pmtiles', protocol.tile);
 
-  currentLayerKey = Config.layers[initialLayerKey] ? initialLayerKey : 'ofm';
+  currentLayerKey = isValidLayerKey(initialLayerKey) ? initialLayerKey : 'ofm';
   if (basemapSelect) basemapSelect.value = currentLayerKey;
 
   const style = await buildStyleForLayer(currentLayerKey);
@@ -246,7 +255,7 @@ async function initMap(initialLayerKey = 'ofm') {
     let styleGeneration = 0;
     basemapSelect.addEventListener('change', async () => {
       const nextKey = basemapSelect.value;
-      if (!Config.layers[nextKey] || nextKey === currentLayerKey) return;
+      if (!isValidLayerKey(nextKey) || nextKey === currentLayerKey) return;
       const gen = ++styleGeneration;
       currentLayerKey = nextKey;
       const nextStyle = await buildStyleForLayer(nextKey);
