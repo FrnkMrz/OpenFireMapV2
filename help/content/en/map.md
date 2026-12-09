@@ -56,7 +56,7 @@ Clicking a hydrant draws a 100 metre radius.
 
 **Radius and distance:** from zoom level 16, clicking a hydrant shows a dashed circle with a 100 metre radius. This helps you judge which hydrants are within hose length. From zoom level 17 the circle is labelled “100 m”. If you have used **My location** first, OpenFireMap also draws a blue line from you to the hydrant with the distance, from zoom level 17.
 
-**Hose relay from here:** from the details of any hydrant or water supply point you can plan a long-distance hose relay directly on the map. Pick a destination on the map and OpenFireMap calculates route length, elevation profile, required B-hoses and booster pumps (including a single- vs. double-line comparison). You can share the result as a PNG, export an A4 PDF or open the full-page view at `/relay/`. All figures are a calculation aid based on standard assumptions for training and planning, not an operational dispatch system.
+**Hose relay from here:** from the details of any hydrant or water supply point you can plan a long-distance hose relay directly on the map. Pick a destination on the map and OpenFireMap calculates route length, elevation profile, required B-hoses and booster pumps (including a single- vs. double-line comparison). You can share the result as a PNG, export an A4 PDF or open the full-page view at `/relay/`. With the keyboard: move to the symbol with Tab, then press S. All figures are a calculation aid based on standard assumptions for training and planning, not an operational dispatch system.
 
 The details show what is recorded in OpenStreetMap, for example type, diameter, number, pressure, position or operator. If something is missing, nobody has added it yet. [Contribute](../contribute/) explains how to add it.
 

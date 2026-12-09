@@ -16,6 +16,14 @@ Beide Anbieter laufen über denselben Vertrag (`POST /v1/voice` für Audio, `POS
    ```text
    GEMINI_API_KEY=dein_key_hier
    ```
+   Die Vorlage erlaubt nur `https://openfiremap.org` als Herkunft und nur `cloudflare` als Anbieter. Für den lokalen
+   Test darum in derselben `.dev.vars` beides erweitern (überschreibt die `[vars]` nur bei `wrangler dev`):
+   ```text
+   ALLOWED_ORIGINS=https://openfiremap.org,http://localhost:5173
+   ALLOWED_PROVIDERS=cloudflare,gemini
+   ```
+   Ohne diese Zeilen antwortet der Worker auf Aufrufe von `localhost:5173` mit `HTTP 403`, mit
+   `voice_provider=gemini` mit `HTTP 400`.
    *(Für **Option 2 / Cloudflare Workers AI** braucht es keinen extra API-Key — nur `wrangler login` im bestehenden Cloudflare-Account.)*
 3. Worker lokal starten:
    ```bash
@@ -33,6 +41,10 @@ Beide Anbieter laufen über denselben Vertrag (`POST /v1/voice` für Audio, `POS
    cd tools/voice-worker
    npx wrangler deploy
    ```
+   Die Vorlage legt dabei die eigene Domain `voice.openfiremap.org` an (`routes` mit `custom_domain = true`) und schaltet
+   die `*.workers.dev`-Adresse ab (`workers_dev = false`). Die Karte akzeptiert nur Endpunkte aus
+   `Config.voice.allowedEndpoints`, die auch in der CSP (`connect-src`) stehen; ein anderer Host braucht beide Änderungen
+   und einen Eintrag in der Datenschutzerklärung. Das Binding `VOICE_RATE_LIMITER` braucht Wrangler ≥ 4.36.
 2. Zufälliges Test-Token als Worker-Secret setzen (niemals ins Repo committen!):
    ```bash
    openssl rand -hex 16 | npx wrangler secret put VOICE_TEST_TOKEN

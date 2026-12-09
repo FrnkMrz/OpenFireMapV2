@@ -20,11 +20,11 @@ Zoome in einen Bereich hinein und aktiviere die gewünschten Objektarten über d
 
 Eine bebilderte Übersicht der verwendeten Hydranten-, Löschwasser-, Wachen- und AED-Symbole findest du unter [Kartenzeichen](https://openfiremap.org/symbols/). Die Seite erklärt auch, welche OSM-Tags die jeweilige Darstellung bestimmen.
 
-Die Karte lädt nur für den aktuellen Ausschnitt relevante Daten. In DACHLiLu und in 40 weiteren europäischen Ländern werden bevorzugt PMTiles-Kacheln verwendet (die Länder-Dateien werden wöchentlich neu gebaut, der Datenstand steht im Datenstand-Popover). Außerhalb dieser Gebiete und bei Pipeline-Problemen kommt Overpass zum Einsatz.
+Die Karte lädt nur für den aktuellen Ausschnitt relevante Daten. In DACHLiLu und in 40 weiteren europäischen Ländern werden bevorzugt PMTiles-Kacheln verwendet (die Länder-Dateien werden täglich aktualisiert, der Datenstand steht im Datenstand-Popover). Außerhalb dieser Gebiete und bei Pipeline-Problemen kommt Overpass zum Einsatz.
 
 ### Objektfotos und Modus „Fehlende Fotos“
 
-Im Ebenen-Menü lassen sich optionale **Objektfotos** aus offenen Feuerwehr-Verzeichnissen einschalten (Standard aus). Ist die Option aktiv, erscheint zusätzlich der Schalter **„Fehlende Fotos“**, der Hydranten ohne Foto gezielt hervorhebt – praktisch für Begehungen und die Datenpflege.
+Im Ebenen-Menü lassen sich optionale **Objektfotos** aus offenen Feuerwehr-Verzeichnissen einschalten (Standard aus). Ist die Option aktiv, erscheint zusätzlich der Schalter **„Fehlende Fotos zeigen“**, der Hydranten, Ansaugpunkte, Zisternen, Defibrillatoren und Wachen ohne Foto gezielt hervorhebt – praktisch für Begehungen und die Datenpflege.
 
 ## Schlauchleitung berechnen
 

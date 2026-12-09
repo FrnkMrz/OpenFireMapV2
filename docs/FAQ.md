@@ -48,7 +48,7 @@ Weitgehend, aber nicht vollständig geprüft. Die Oberfläche ist per Tastatur b
 
 ## Wie funktionieren Objektfotos und „Fehlende Fotos“?
 
-Im Ebenen-Menü können Feuerwehren optionale **Objektfotos** aus offenen GitHub-Pages-Verzeichnissen einblenden (standardmäßig aus). Erst bei eingeschalteten Objektfotos erscheint der Modus **„Fehlende Fotos“**, der Objekte ohne Foto hervorhebt und auch beim GPX-/CSV-Export markieren kann.
+Im Ebenen-Menü lassen sich optionale **Objektfotos** aus offenen GitHub-Pages-Verzeichnissen einblenden (standardmäßig aus); Feuerwehren und andere Freiwillige stellen sie dort bereit. Erst bei eingeschalteten Objektfotos erscheint der Modus **„Fehlende Fotos zeigen“**, der Objekte ohne Foto hervorhebt und auch beim GPX-/CSV-Export markieren kann.
 
 ## Sind die Daten für einen Feuerwehreinsatz verbindlich?
 
