@@ -97,14 +97,15 @@ const TEST_CONTEXT = {
 };
 
 describe('assistant/registry & Leitplanken', () => {
-  it('enthält alle 6 erwarteten Tools mit eindeutigen Namen und strict JSON-Schema', () => {
+  it('enthält alle 7 erwarteten Tools mit eindeutigen Namen und strict JSON-Schema', () => {
     expect(ASSISTANT_TOOL_NAMES).toEqual([
       'find_objects',
       'map_control',
       'plan_water_supply',
       'compare_water_sources',
       'osm_tag_helper',
-      'search_help'
+      'search_help',
+      'share_position_card'
     ]);
     for (const schema of ASSISTANT_TOOL_SCHEMAS) {
       expect(schema.parameters.type).toBe('object');

@@ -255,6 +255,10 @@ export function matchInstantVoiceCommand(rawText) {
   if (/\b(rauszoomen|herauszoomen|weiter weg|zoom raus)\b/.test(clean)) {
     return { name: 'map_control', arguments: { zoomDelta: -2 } };
   }
+  if (/\b(teile|teilen|schick|schicke|senden)\b/.test(clean) && /\b(position|standort|karte|bild|whatsapp)\b/.test(clean)) {
+    const useCenter = /\b(kartenmitte|ausschnitt)\b/.test(clean);
+    return { name: 'share_position_card', arguments: { anchor: useCenter ? 'map_center' : 'user_location' } };
+  }
 
   // Kurzer Orts-Sprung: „Springe nach Weißenbach“ / „Zeig mir Schnaittach“
   const gotoMatch = String(rawText || '')

@@ -197,6 +197,23 @@ export const SEARCH_HELP_TOOL_SCHEMA = Object.freeze({
   }
 });
 
+export const SHARE_POSITION_CARD_TOOL_SCHEMA = Object.freeze({
+  name: 'share_position_card',
+  description:
+    'Erzeugt ein kompaktes Kartenbild (PNG) der aktuellen Position oder Kartenmitte inkl. 100-m-Kreis, nächster Wasserstelle und klickbarem OpenFireMap-Link zum direkten Teilen (z. B. über WhatsApp).',
+  parameters: {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      anchor: {
+        type: 'string',
+        enum: ['user_location', 'map_center'],
+        description: '"user_location" für „meine aktuelle Position / mein Standort“, "map_center" für die aktuelle Kartenmitte.'
+      }
+    }
+  }
+});
+
 /** Vollständige, eingefrorene Liste aller Assistenten-Tools (auch für den Worker-Proxy). */
 export const ASSISTANT_TOOL_SCHEMAS = Object.freeze([
   FIND_OBJECTS_TOOL_SCHEMA,
@@ -204,7 +221,8 @@ export const ASSISTANT_TOOL_SCHEMAS = Object.freeze([
   WATER_SUPPLY_TOOL_SCHEMA,
   COMPARE_WATER_SOURCES_TOOL_SCHEMA,
   OSM_TAG_HELPER_TOOL_SCHEMA,
-  SEARCH_HELP_TOOL_SCHEMA
+  SEARCH_HELP_TOOL_SCHEMA,
+  SHARE_POSITION_CARD_TOOL_SCHEMA
 ]);
 
 export const ASSISTANT_TOOL_NAMES = Object.freeze(ASSISTANT_TOOL_SCHEMAS.map((t) => t.name));
@@ -223,6 +241,7 @@ Verbindliche Regeln:
 2. Nutze für „hier“, „in der Nähe“ oder „nächster“ immer den Platzhalter "user_location" (bzw. "current_bbox" für „im Kartenausschnitt“) – frage nie nach GPS-Koordinaten.
 3. Bei kombinierten Befehlen (z. B. erst Ort/Ebene wechseln, dann suchen) gib beide Tool-Aufrufe in Reihenfolge aus:
    - „Welche Wasserentnahmemöglichkeiten habe ich um mich herum?“ / „Hydranten, Saugstellen, Weiher in der Nähe“ → find_objects(types:["water_source"], anchor:"user_location", limit:20)
+   - „Teile meine aktuelle Position als Karte“ / „Standort als Bild für WhatsApp“ → share_position_card(anchor:"user_location")
    - „Springe nach Weißenbach, mach Satellit an und zeig alle Hydranten ab DN 100“ → 1) map_control(gotoQuery:"Weißenbach", layer:"satellite") 2) find_objects(types:["fire_hydrant"], minDiameterMm:100, anchor:"current_bbox")
    - „Mach fehlende Fotos an und sag mir, welche Hydranten kein Foto haben“ → 1) map_control(photoGapsMode:true) 2) find_objects(types:["fire_hydrant"], missingPhoto:true, anchor:"current_bbox")
    - Folgefrage „und jetzt nur ab DN 100“ nach Hydrantensuche → find_objects(types:["fire_hydrant"], minDiameterMm:100, anchor:"current_bbox")
@@ -605,6 +624,41 @@ export async function dispatchToolCall(toolCall, context = {}) {
         chips: [{ id: 'open-help', label: 'Hilfe öffnen', action: 'open_url', payload: { url } }],
         mapAction: null,
         data: { query, topic: args.topic || 'general', url },
+        sendResultToModel: false
+      };
+    }
+
+    case 'share_position_card': {
+      const requested = args.anchor === 'map_center' ? 'map_center' : 'user_location';
+      const loc = resolveAnchorLocally(requested, context);
+      if (loc.error || !loc.anchor) {
+        return {
+          ok: false,
+          tool: name,
+          summary: loc.error || 'Keine Position verfügbar.',
+          chips: [],
+          mapAction: null,
+          data: null,
+          sendResultToModel: false
+        };
+      }
+      const source = requested === 'user_location' && !loc.fallbackUsed ? 'user_location' : 'map_center';
+      const note =
+        loc.fallbackUsed === 'map_center'
+          ? 'Standort nicht aktiv – nutze aktuelle Kartenmitte. '
+          : '';
+      return {
+        ok: true,
+        tool: name,
+        summary: `${note}Positions-Kartenbild mit Geo-Link wird erstellt …`,
+        chips: [],
+        mapAction: {
+          type: 'prepare_position_card',
+          lat: loc.anchor.lat,
+          lon: loc.anchor.lon,
+          source
+        },
+        data: { lat: loc.anchor.lat, lon: loc.anchor.lon, source },
         sendResultToModel: false
       };
     }
