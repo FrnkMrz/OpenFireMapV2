@@ -22,6 +22,9 @@ OpenFireMapV2 ist aktuell **v0.12.0**. Die Hauptkarte ist weltweit nutzbar: Auß
 - R2-optimierte Auslieferung mit abgestuften Cache-Zeiten, ETags und Upload-Verifikation
 - automatische Erkennung veralteter Pipeline-Abdeckung und Rückfall auf Overpass
 - Exporte als PNG, PDF, GPX und CSV
+- **Schlauchleitungsrechner** (lange Wegstrecke): direkt im Hydranten-/Wasserstellen-Tooltip („Schlauchleitung von hier“) und als eigene Vollbildansicht unter [openfiremap.org/relay](https://openfiremap.org/relay/) mit Höhenprofil, Pumpenstandorten, Einfach-/Doppel-B-Vergleich sowie direktem PNG-Teilen- und DIN-A4-PDF-Export (Rechenhilfe mit Annahmen, kein Einsatzleitsystem; Spezifikation in [docs/water-supply.md](docs/water-supply.md))
+- optionale **Objektfotos** aus offenen Feuerwehr-Verzeichnissen (GitHub Pages) samt Modus **„Fehlende Fotos“** zur gezielten Datenpflege
+- optionaler **Voice-First-Prototyp** (`?voice=1`, standardmäßig aus, 0 Bytes Overhead ohne Parameter) über den schlanken Proxy `voice.openfiremap.org` ([tools/voice-worker/](tools/voice-worker/README.md)), inklusive deterministischem Positions-Kartenbild (PNG + Geo-Link)
 - eigenständiger [Ortsplan](https://openfiremap.org/ortsplan/) für druckfertige PDF- und PNG-Pläne in Deutschland
 - Raster-Overlay-Demo, transparente PNG-Kacheln als Ausschnitts-ZIP und DACHLiLu-PMTiles (Deutschland, Österreich, Schweiz, Luxemburg, Liechtenstein) unter [openfiremap.org/overlay](https://openfiremap.org/overlay/), mit Leaflet-/MapLibre-Beispielen
 - eine mehrsprachige [Übersicht der Kartenzeichen](https://openfiremap.org/symbols/) für Hydranten, Löschwasserstellen, Feuerwachen und Defibrillatoren
@@ -42,8 +45,11 @@ Der Browser lädt bei PMTiles nur die für den sichtbaren Kartenausschnitt benö
 
 ## Dokumentation
 
-- [Erste Schritte](docs/ERSTE_SCHRITTE.md) – Karte, Suche, Layer, Export und mobile Nutzung
-- [Architektur](docs/ARCHITEKTUR.md) – Frontend, PMTiles, R2, Cache und Fallback-Logik
+- [Erste Schritte](docs/ERSTE_SCHRITTE.md) – Karte, Suche, Layer, Schlauchleitungsrechner, Export und mobile Nutzung
+- [Hilfe & Anleitung](https://openfiremap.org/help/) – mehrsprachige Online-Hilfe direkt auf openfiremap.org
+- [Architektur](docs/ARCHITEKTUR.md) – Frontend, PMTiles, R2, Cache, Schlauchleitung, Objektfotos und Fallback-Logik
+- [Schlauchleitungsrechner (Spezifikation)](docs/water-supply.md) – Hydraulikmodell, Terrarium-Höhendaten und Tool-Schema
+- [Voice-Worker-Prototyp](tools/voice-worker/README.md) – Einrichtung und Betrieb des optionalen Sprach-Proxys (`?voice=1`)
 - [Datenquellen](docs/DATENQUELLEN.md) – OSM, Geofabrik, Overpass, Nominatim und Lizenzen
 - [FAQ](docs/FAQ.md) – häufige Fragen zu Ladezeiten, Aktualität, Offline-Nutzung und Barrierefreiheit
 - [Kartenzeichen](https://openfiremap.org/symbols/) – Symbole und ihre Bedeutung in allen unterstützten Sprachen
@@ -81,6 +87,6 @@ OpenFireMapV2 is a worldwide, client-side web map for fire stations, hydrants, w
 
 The [map symbols guide](https://openfiremap.org/symbols/) explains hydrant, water-source, fire-station and AED symbols in all supported languages.
 
-Version **v0.12.0** builds on the standalone town-plan tool for supported areas in Germany and an overlay page at [openfiremap.org/overlay](https://openfiremap.org/overlay/). The overlay page provides the published raster demo, transparent PNG tile downloads for a selected area, the PMTiles archive for Germany, Austria, Switzerland, Luxembourg and Liechtenstein, and Leaflet/MapLibre examples. The town-plan basemap, OFM vector data and rendered raster overlay are separate data products. See the [FAQ](docs/FAQ.md), [overlay documentation](docs/OVERLAY.md) and [English project presentation](docs/PROJECT_PRESENTATION_EN.md).
+Version **v0.12.0** builds on the standalone town-plan tool for supported areas in Germany and an overlay page at [openfiremap.org/overlay](https://openfiremap.org/overlay/). It also adds the client-side **hose relay calculator** (directly from hydrant/water-point tooltips and at [openfiremap.org/relay](https://openfiremap.org/relay/) with PNG sharing and A4 PDF export), opt-in **object photos** with a **missing-photos** curation mode, refined basemap styling (including dimmed italic labels for uninhabited localities), and an opt-in **voice-first assistant prototype** behind `?voice=1`. The overlay page provides the published raster demo, transparent PNG tile downloads for a selected area, the PMTiles archive for Germany, Austria, Switzerland, Luxembourg and Liechtenstein, and Leaflet/MapLibre examples. The town-plan basemap, OFM vector data and rendered raster overlay are separate data products. See the [FAQ](docs/FAQ.md), [overlay documentation](docs/OVERLAY.md) and [English project presentation](docs/PROJECT_PRESENTATION_EN.md).
 
 The map is keyboard-accessible and checked against WCAG 2.2 (A/AA) with automated axe and contrast tests: skip link, visible focus, keyboard-operable markers and dialogs, labelled controls in all supported languages, and support for reduced motion. Testing with a real screen reader on a device is still pending. A public pipeline status page is available at [openfiremap.org/status](https://openfiremap.org/status/).

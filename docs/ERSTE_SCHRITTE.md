@@ -20,7 +20,21 @@ Zoome in einen Bereich hinein und aktiviere die gewünschten Objektarten über d
 
 Eine bebilderte Übersicht der verwendeten Hydranten-, Löschwasser-, Wachen- und AED-Symbole findest du unter [Kartenzeichen](https://openfiremap.org/symbols/). Die Seite erklärt auch, welche OSM-Tags die jeweilige Darstellung bestimmen.
 
-Die Karte lädt nur für den aktuellen Ausschnitt relevante Daten. In DACHLiLu und in 40 weiteren europäischen Ländern werden bevorzugt PMTiles-Kacheln verwendet (die Länder-Dateien werden wöchentlich neu gebaut, der Datenstand steht im Datenstand-Popover). Außerhalb dieser Gebiete und bei Pipeline-Problemen kommt Overpass zum Einsatz.
+Die Karte lädt nur für den aktuellen Ausschnitt relevante Daten. In DACHLiLu und in 40 weiteren europäischen Ländern werden bevorzugt PMTiles-Kacheln verwendet (die Länder-Dateien werden täglich aktualisiert, der Datenstand steht im Datenstand-Popover). Außerhalb dieser Gebiete und bei Pipeline-Problemen kommt Overpass zum Einsatz.
+
+### Objektfotos und Modus „Fehlende Fotos“
+
+Im Ebenen-Menü lassen sich optionale **Objektfotos** aus offenen Feuerwehr-Verzeichnissen einschalten (Standard aus). Ist die Option aktiv, erscheint zusätzlich der Schalter **„Fehlende Fotos zeigen“**, der Hydranten, Ansaugpunkte, Zisternen, Defibrillatoren und Wachen ohne Foto gezielt hervorhebt – praktisch für Begehungen und die Datenpflege.
+
+## Schlauchleitung berechnen
+
+Im Detail-Tooltip jedes Hydranten und jeder Löschwasserstelle findest du den Knopf **„Schlauchleitung von hier“**:
+
+1. Starte die Planung am gewünschten Hydranten oder an einer Saugstelle und wähle das Ziel auf der Karte.
+2. OpenFireMap berechnet Strecke, Höhenprofil, benötigte B-Schläuche und Verstärkerpumpen (inklusive Vergleich Einfach-B / Doppel-B).
+3. Über die Aktionen im Panel kannst du das Ergebnis direkt als **PNG teilen** (z. B. über den Teilen-Dialog am Smartphone), als **DIN-A4-PDF** exportieren oder in die Vollbildansicht unter [openfiremap.org/relay](https://openfiremap.org/relay/) wechseln.
+
+Die Berechnung ist eine **Rechenhilfe mit Annahmen** für Übung und Einsatzvorbereitung und ersetzt kein Einsatzleitsystem und keine Ortskenntnis. Eine ausführliche mehrsprachige Anleitung zu allen Funktionen findest du außerdem direkt unter [openfiremap.org/help](https://openfiremap.org/help/).
 
 ## Export verwenden
 

@@ -16,6 +16,14 @@ Beide Anbieter laufen über denselben Vertrag (`POST /v1/voice` für Audio, `POS
    ```text
    GEMINI_API_KEY=dein_key_hier
    ```
+   Die Vorlage erlaubt nur `https://openfiremap.org` als Herkunft und nur `cloudflare` als Anbieter. Für den lokalen
+   Test darum in derselben `.dev.vars` beides erweitern (überschreibt die `[vars]` nur bei `wrangler dev`):
+   ```text
+   ALLOWED_ORIGINS=https://openfiremap.org,http://localhost:5173
+   ALLOWED_PROVIDERS=cloudflare,gemini
+   ```
+   Ohne diese Zeilen antwortet der Worker auf Aufrufe von `localhost:5173` mit `HTTP 403`, mit
+   `voice_provider=gemini` mit `HTTP 400`.
    *(Für **Option 2 / Cloudflare Workers AI** braucht es keinen extra API-Key — nur `wrangler login` im bestehenden Cloudflare-Account.)*
 3. Worker lokal starten:
    ```bash
@@ -33,13 +41,23 @@ Beide Anbieter laufen über denselben Vertrag (`POST /v1/voice` für Audio, `POS
    cd tools/voice-worker
    npx wrangler deploy
    ```
+   Die Vorlage legt dabei die eigene Domain `voice.openfiremap.org` an (`routes` mit `custom_domain = true`) und schaltet
+   die `*.workers.dev`-Adresse ab (`workers_dev = false`). Die Karte akzeptiert nur Endpunkte aus
+   `Config.voice.allowedEndpoints`, die auch in der CSP (`connect-src`) stehen; ein anderer Host braucht beide Änderungen
+   und einen Eintrag in der Datenschutzerklärung. Das Binding `VOICE_RATE_LIMITER` braucht Wrangler ≥ 4.36.
 2. Zufälliges Test-Token als Worker-Secret setzen (niemals ins Repo committen!):
    ```bash
    openssl rand -hex 16 | npx wrangler secret put VOICE_TEST_TOKEN
    ```
    Sobald `VOICE_TEST_TOKEN` gesetzt ist, lehnt der Worker jede Anfrage ohne passendes `X-Voice-Token` sofort mit `HTTP 401` ab — bevor ein KI-Aufruf entsteht.
-3. Im eigenen Handy-Lesezeichen öffnen:
-   `https://openfiremap.org/?voice=1&voice_endpoint=<WORKER_URL>&voice_provider=cloudflare&voice_token=<DEIN_TOKEN>`
+3. Im eigenen Handy-Lesezeichen öffnen (Standard-Endpunkt auf `openfiremap.org` ist `https://voice.openfiremap.org`):
+   `https://openfiremap.org/?voice=1&voice_provider=cloudflare&voice_token=<DEIN_TOKEN>`
+   *(Ein abweichender Endpunkt aus `Config.voice.allowedEndpoints` kann optional per `voice_endpoint=...` angegeben werden; `voice_token` wird nach dem Einlesen direkt aus der Adresszeile entfernt.)*
+
+## Werkzeuge & Oberfläche
+- Unterstützt deterministische Karten- und Such-Tools (`find_objects`, `map_control`, `osm_tag_helper`, `share_position_card`) inkl. Multi-Tool-Ketten (max. 3) und 2-Schritt-Kurzzeitkontext ohne GPS-Übertragung.
+- **Desktop:** Der Mikrofon-Knopf sitzt unten mittig (kollisionsfrei zur Status-Box unten rechts).
+- **Smartphone / Mobile-UI:** Der Mikrofon-Knopf sitzt unten rechts (Status-Box oben rechts, Ortung unten mittig).
 
 ## Sicherheit & Datenschutz
 - System-Prompt und Tool-Schemas werden direkt aus `src/js/assistant/registry.js` eingebunden (serverseitig fest).

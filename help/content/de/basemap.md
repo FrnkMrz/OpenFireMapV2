@@ -101,6 +101,8 @@ boundary-state | **Landes- und Staatsgrenze**
 
 Die grau gestrichelten **Gemeindegrenzen** gehören nicht zur Grundkarte. OpenFireMap zeichnet sie selbst ab Zoomstufe 14 darüber, auf jeder Hintergrundkarte gleich.
 
+Unbewohnte **Flur-, Wald- und Hügelnamen** sowie Einzelhöfe erscheinen bewusst kleiner, kursiv, gedimmt und erst ab Zoomstufe 14, damit sie sich klar von echten Ortschaften unterscheiden.
+
 ## Schilder {#schilder}
 
 Eckige Schilder mit Buchstaben markieren Orte, die im Einsatz wichtig sind: viele Menschen, Menschen, die Hilfe brauchen, oder Orientierung. Sie sind nie rot und anders geformt als die runden Feuerwehr-Symbole.
