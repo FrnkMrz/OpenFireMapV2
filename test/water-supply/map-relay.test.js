@@ -18,6 +18,7 @@ vi.mock('../../src/js/water-supply/index.js', () => ({
 }));
 
 import { State } from '../../src/js/state.js';
+import { registerDialog, unregisterDialog } from '../../src/js/ui.js';
 import {
   closeRelayPanel,
   isRelayPanelOpen,
@@ -142,12 +143,20 @@ describe('water-supply/map-relay.js', () => {
     reverseGeocodePlaceMock.mockReset();
     geocodePlaceMock.mockReset();
     State.cachedPoiElements = [];
+    // jsdom hat keine Layout-Engine (getClientRects() liefert sonst immer []),
+    // für registerDialog()-Sichtbarkeitsprüfungen wie im echten Browser simulieren.
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(function () {
+      if (this.hidden || this.classList.contains('hidden')) return [];
+      return [{ width: 100, height: 40 }];
+    });
   });
 
   afterEach(() => {
     closeRelayPanel();
     State.map = null;
+    State.selection = { active: false };
     delete globalThis.L;
+    vi.restoreAllMocks();
   });
 
   it('öffnet das Panel ab einem Wasserentnahmepunkt und setzt P1 + Picking-Modus', () => {
@@ -258,6 +267,35 @@ describe('water-supply/map-relay.js', () => {
     const updatedHref = panel.querySelector('.ofm-relay-link').getAttribute('href');
     expect(updatedHref).not.toContain('to=49.54800');
     expect(updatedHref).toContain('toQuery=Wei%C3%9Fenbach');
+  });
+
+  it('schließt bei Escape nur das oberste offene Overlay und lässt das Relay-Panel offen (K1)', () => {
+    openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: 'Hydrant A' });
+    expect(isRelayPanelOpen()).toBe(true);
+
+    const layerMenu = document.createElement('div');
+    layerMenu.id = 'layer-menu';
+    document.body.appendChild(layerMenu);
+    const closeLayer = vi.fn(() => layerMenu.classList.add('hidden'));
+    registerDialog(layerMenu, { modal: false, close: closeLayer });
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    expect(closeLayer).toHaveBeenCalledTimes(1);
+    expect(isRelayPanelOpen()).toBe(true);
+
+    unregisterDialog(layerMenu);
+    layerMenu.remove();
+  });
+
+  it('ignoriert Kartenklicks, solange die Export-Ausschnittwahl aktiv ist (K2)', () => {
+    openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: 'Hydrant A' });
+    State.selection = { active: true };
+
+    mockMap.emit('click', { latlng: { lat: 49.548, lng: 11.372 } });
+    expect(reverseGeocodePlaceMock).not.toHaveBeenCalled();
+
+    State.selection = { active: false };
   });
 
   it('schließt das Panel sauber über closeRelayPanel() und Escape-Taste', () => {

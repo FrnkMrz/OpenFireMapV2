@@ -257,5 +257,7 @@ export const strings = {
     photos_map_hint_position: "Punkten på kartan visar fotoplatsen.",
     photos_keyboard_hint: "Foton i närheten finns: tryck F för att öppna dem.",
     photos_beta_label: "Beta: objektfoton testas fortfarande. Öppna hjälpen (ny flik)",
+  relay_from_here: "Hose relay from here",
+  relay_keyboard_hint: "Press S: start hose relay from here."
 };
 export default strings;

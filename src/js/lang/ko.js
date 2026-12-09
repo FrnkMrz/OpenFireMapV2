@@ -257,5 +257,7 @@ export const strings = {
     photos_map_hint_position: "지도의 점은 촬영 위치를 보여 줍니다.",
     photos_keyboard_hint: "주변 사진이 있습니다: F 키로 엽니다.",
     photos_beta_label: "베타: 시설 사진 기능은 아직 시험 중입니다. 도움말 열기(새 탭)",
+  relay_from_here: "Hose relay from here",
+  relay_keyboard_hint: "Press S: start hose relay from here."
 };
 export default strings;

@@ -257,5 +257,7 @@ export const strings = {
     photos_map_hint_position: "Il punto sulla mappa mostra il luogo dello scatto.",
     photos_keyboard_hint: "Foto nelle vicinanze disponibili: premi F per aprirle.",
     photos_beta_label: "Beta: le foto degli oggetti sono ancora in prova. Apri la guida (nuova scheda)",
+  relay_from_here: "Hose relay from here",
+  relay_keyboard_hint: "Press S: start hose relay from here."
 };
 export default strings;

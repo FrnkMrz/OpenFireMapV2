@@ -255,5 +255,7 @@ export const strings = {
     photos_map_hint_position: "تُظهر النقطة على الخريطة مكان التصوير.",
     photos_keyboard_hint: "توجد صور قريبة: اضغط F لفتحها.",
     photos_beta_label: "تجريبي: صور المواقع لا تزال قيد الاختبار. فتح المساعدة (علامة تبويب جديدة)",
+  relay_from_here: "Hose relay from here",
+  relay_keyboard_hint: "Press S: start hose relay from here."
 };
 export default strings;

@@ -257,5 +257,7 @@ export const strings = {
     photos_map_hint_position: "Bod na mapě ukazuje místo pořízení.",
     photos_keyboard_hint: "Fotky v okolí jsou k dispozici: otevřete je klávesou F.",
     photos_beta_label: "Beta: fotografie objektů se teprve testují. Otevřít nápovědu (nová karta)",
+  relay_from_here: "Hose relay from here",
+  relay_keyboard_hint: "Press S: start hose relay from here."
 };
 export default strings;
