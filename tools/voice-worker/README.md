@@ -38,8 +38,14 @@ Beide Anbieter laufen über denselben Vertrag (`POST /v1/voice` für Audio, `POS
    openssl rand -hex 16 | npx wrangler secret put VOICE_TEST_TOKEN
    ```
    Sobald `VOICE_TEST_TOKEN` gesetzt ist, lehnt der Worker jede Anfrage ohne passendes `X-Voice-Token` sofort mit `HTTP 401` ab — bevor ein KI-Aufruf entsteht.
-3. Im eigenen Handy-Lesezeichen öffnen:
-   `https://openfiremap.org/?voice=1&voice_endpoint=<WORKER_URL>&voice_provider=cloudflare&voice_token=<DEIN_TOKEN>`
+3. Im eigenen Handy-Lesezeichen öffnen (Standard-Endpunkt auf `openfiremap.org` ist `https://voice.openfiremap.org`):
+   `https://openfiremap.org/?voice=1&voice_provider=cloudflare&voice_token=<DEIN_TOKEN>`
+   *(Ein abweichender Endpunkt aus `Config.voice.allowedEndpoints` kann optional per `voice_endpoint=...` angegeben werden; `voice_token` wird nach dem Einlesen direkt aus der Adresszeile entfernt.)*
+
+## Werkzeuge & Oberfläche
+- Unterstützt deterministische Karten- und Such-Tools (`find_objects`, `map_control`, `osm_tag_helper`, `share_position_card`) inkl. Multi-Tool-Ketten (max. 3) und 2-Schritt-Kurzzeitkontext ohne GPS-Übertragung.
+- **Desktop:** Der Mikrofon-Knopf sitzt unten mittig (kollisionsfrei zur Status-Box unten rechts).
+- **Smartphone / Mobile-UI:** Der Mikrofon-Knopf sitzt unten rechts (Status-Box oben rechts, Ortung unten mittig).
 
 ## Sicherheit & Datenschutz
 - System-Prompt und Tool-Schemas werden direkt aus `src/js/assistant/registry.js` eingebunden (serverseitig fest).

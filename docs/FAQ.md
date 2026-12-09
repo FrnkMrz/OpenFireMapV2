@@ -42,6 +42,14 @@ Der DACHLiLu-Pipeline-Build verwendet MaxZoom 14 und ist aktuell etwa 182,4 MiB 
 
 Weitgehend, aber nicht vollständig geprüft. Die Oberfläche ist per Tastatur bedienbar (Skip-Link, sichtbarer Fokus, Marker-Details auf <kbd>Enter</kbd>, Dialoge mit Fokusführung) und hat Beschriftungen für Screenreader. Farbkontraste der Panels sind gemessen, Animationen entfallen bei „Bewegung reduzieren“. Automatische Tests (axe, Playwright) laufen bei jeder Änderung; ein Test mit einem echten Screenreader am Gerät, Zoom bis 400 % und Touch-Zielgrößen sind noch nicht gemessen. Details stehen in [Erste Schritte](ERSTE_SCHRITTE.md#bedienung-per-tastatur-und-screenreader). Probleme gern als Issue melden.
 
+## Was ist der Schlauchleitungsrechner?
+
+Über **„Schlauchleitung von hier“** im Tooltip von Hydranten und Löschwasserstellen (oder direkt unter [openfiremap.org/relay](https://openfiremap.org/relay/)) berechnet OpenFireMap eine Förderstrecke über lange Wegstrecke: Streckenlänge, Höhenprofil, benötigte B-Schläuche, Pumpenstandorte und auf Wunsch einen Vergleich zwischen Einfach- und Doppel-B-Leitung. Das Ergebnis lässt sich direkt als PNG teilen oder als DIN-A4-PDF drucken. Alle Werte sind eine deterministische Rechenhilfe mit dokumentierten Annahmen (siehe [docs/water-supply.md](water-supply.md)) für Übung und Vorbereitung – kein amtliches Einsatzleitsystem.
+
+## Wie funktionieren Objektfotos und „Fehlende Fotos“?
+
+Im Ebenen-Menü können Feuerwehren optionale **Objektfotos** aus offenen GitHub-Pages-Verzeichnissen einblenden (standardmäßig aus). Erst bei eingeschalteten Objektfotos erscheint der Modus **„Fehlende Fotos“**, der Objekte ohne Foto hervorhebt und auch beim GPX-/CSV-Export markieren kann.
+
 ## Sind die Daten für einen Feuerwehreinsatz verbindlich?
 
 Nein. OpenFireMap ist eine offene Informations- und Mapping-Anwendung. OSM-Daten können unvollständig, veraltet oder fehlerhaft sein und ersetzen keine lokalen Einsatzunterlagen, Leitstelleninformationen oder amtlichen Daten.

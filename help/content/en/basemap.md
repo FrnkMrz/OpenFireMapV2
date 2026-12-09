@@ -100,6 +100,8 @@ boundary-state | **State and national border**
 
 The grey dashed **municipal boundaries** are not part of the basemap. OpenFireMap draws them on top from zoom level 14, the same on every background map.
 
+Uninhabited **forest, field and hill names** as well as isolated farms are intentionally shown smaller, italic and dimmed from zoom level 14 so they cannot be mistaken for populated villages or towns.
+
 ## Signs {#schilder}
 
 Square signs with letters mark places that matter in an emergency: many people, people who need help, or orientation. They are never red and have a different shape from the round fire service symbols.
