@@ -1,7 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  audioFilenameForMime,
   createVoiceRecorder,
   createWorkerSpeechProvider,
+  detectAudioSignalLevel,
+  encodePcm16Wav,
   selectSupportedAudioMimeType,
   normalizeMicrophoneError
 } from '../../src/js/assistant/speech.js';
@@ -165,5 +168,34 @@ describe('assistant/speech', () => {
     });
 
     await expect(client.sendText({ text: 'Test' })).rejects.toMatchObject({ code: 'rate_limited' });
+  });
+
+  it('kodiert 16-kHz-Mono-PCM-WAV mit gültigem RIFF/WAVE-Header und erkennt Stille', () => {
+    const silent = new Float32Array(160);
+    expect(detectAudioSignalLevel(silent)).toEqual({ peak: 0, rms: 0 });
+
+    const tone = new Float32Array(160);
+    for (let i = 0; i < tone.length; i += 1) {
+      tone[i] = Math.sin((2 * Math.PI * 440 * i) / 16000) * 0.5;
+    }
+    const level = detectAudioSignalLevel(tone);
+    expect(level.peak).toBeGreaterThan(0.45);
+    expect(level.rms).toBeGreaterThan(0.3);
+
+    const wav = encodePcm16Wav(tone, 16000);
+    expect(wav.byteLength).toBe(44 + 160 * 2);
+    const view = new DataView(wav);
+    const riff = String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3));
+    const wave = String.fromCharCode(view.getUint8(8), view.getUint8(9), view.getUint8(10), view.getUint8(11));
+    expect(riff).toBe('RIFF');
+    expect(wave).toBe('WAVE');
+    expect(view.getUint16(22, true)).toBe(1); // Mono
+    expect(view.getUint32(24, true)).toBe(16000); // 16 kHz
+    expect(view.getUint16(34, true)).toBe(16); // 16-bit PCM
+
+    expect(audioFilenameForMime('audio/wav')).toBe('command.wav');
+    expect(audioFilenameForMime('audio/mp4')).toBe('command.mp4');
+    expect(audioFilenameForMime('audio/ogg;codecs=opus')).toBe('command.ogg');
+    expect(audioFilenameForMime('audio/webm;codecs=opus')).toBe('command.webm');
   });
 });

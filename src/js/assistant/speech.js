@@ -23,6 +23,237 @@ const PREFERRED_MIME_TYPES = [
 
 export const VALID_VOICE_PROVIDERS = Object.freeze(['cloudflare', 'gemini']);
 
+const TARGET_WAV_SAMPLE_RATE = 16_000;
+const SILENCE_PEAK_THRESHOLD = 0.008;
+const SILENCE_RMS_THRESHOLD = 0.002;
+
+/**
+ * Liefert einen passenden Dateinamen zum Audio-MIME-Typ (vermeidet .webm-Endung für MP4/WAV).
+ *
+ * @param {string} [mimeType]
+ * @returns {string}
+ */
+export function audioFilenameForMime(mimeType = '') {
+  const lower = String(mimeType || '').toLowerCase();
+  if (lower.includes('wav')) return 'command.wav';
+  if (lower.includes('mp4') || lower.includes('m4a') || lower.includes('aac')) return 'command.mp4';
+  if (lower.includes('ogg')) return 'command.ogg';
+  return 'command.webm';
+}
+
+/**
+ * Berechnet Spitzenpegel und Effektivwert (RMS) eines Float32-Mono-Signals.
+ *
+ * @param {Float32Array} samples
+ * @returns {{ peak: number, rms: number }}
+ */
+export function detectAudioSignalLevel(samples) {
+  if (!samples || samples.length === 0) return { peak: 0, rms: 0 };
+  let peak = 0;
+  let sumSq = 0;
+  for (let i = 0; i < samples.length; i += 1) {
+    const v = Math.abs(samples[i]);
+    if (v > peak) peak = v;
+    sumSq += samples[i] * samples[i];
+  }
+  return { peak, rms: Math.sqrt(sumSq / samples.length) };
+}
+
+/**
+ * Kodiert Float32-Mono-Samples ([-1, 1]) als Standard-16-Bit-PCM-WAV (RIFF/WAVE).
+ * Ideal für Whisper (16 kHz Mono = 32 KB/s, 15 s = 480 KB).
+ *
+ * @param {Float32Array} samples
+ * @param {number} [sampleRate=16000]
+ * @returns {ArrayBuffer}
+ */
+export function encodePcm16Wav(samples, sampleRate = TARGET_WAV_SAMPLE_RATE) {
+  const numSamples = samples.length;
+  const dataBytes = numSamples * 2;
+  const buffer = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buffer);
+
+  function writeAscii(offset, str) {
+    for (let i = 0; i < str.length; i += 1) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  }
+
+  writeAscii(0, 'RIFF');
+  view.setUint32(4, 36 + dataBytes, true);
+  writeAscii(8, 'WAVE');
+  writeAscii(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM-Chunk-Größe
+  view.setUint16(20, 1, true); // AudioFormat = 1 (PCM)
+  view.setUint16(22, 1, true); // Mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // ByteRate = sampleRate * 1 * 16/8
+  view.setUint16(32, 2, true); // BlockAlign
+  view.setUint16(34, 16, true); // BitsPerSample
+  writeAscii(36, 'data');
+  view.setUint32(40, dataBytes, true);
+
+  let offset = 44;
+  for (let i = 0; i < numSamples; i += 1) {
+    const clamped = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+    offset += 2;
+  }
+  return buffer;
+}
+
+/**
+ * Wandelt ein Browser-Audio-Blob (z. B. iOS-Safari audio/mp4) lokal in sauberes
+ * 16-kHz-Mono-PCM-WAV um, damit Whisper keine fragmentierten MP4/AAC-Container
+ * fehlinterpretiert. Prüft außerdem auf reine Stille.
+ *
+ * @param {Blob} blob
+ * @param {object} [opts]
+ * @returns {Promise<{ blob: Blob, mimeType: string, peak: number, rms: number } | null>}
+ */
+export async function transcodeBlobToWav16k(
+  blob,
+  {
+    AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext,
+    OfflineAudioContextClass = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext
+  } = {}
+) {
+  if (!blob || !AudioContextClass || !OfflineAudioContextClass) return null;
+  if (typeof blob.arrayBuffer !== 'function') return null;
+
+  let ctx = null;
+  try {
+    const rawBuf = await blob.arrayBuffer();
+    ctx = new AudioContextClass();
+    const decoded = await ctx.decodeAudioData(rawBuf.slice(0));
+    const targetLen = Math.max(1, Math.ceil(decoded.duration * TARGET_WAV_SAMPLE_RATE));
+    const offline = new OfflineAudioContextClass(1, targetLen, TARGET_WAV_SAMPLE_RATE);
+    const src = offline.createBufferSource();
+    src.buffer = decoded;
+    src.connect(offline.destination);
+    src.start(0);
+    const rendered = await offline.startRendering();
+    const channelData = rendered.getChannelData(0);
+    const level = detectAudioSignalLevel(channelData);
+
+    if (level.peak < SILENCE_PEAK_THRESHOLD && level.rms < SILENCE_RMS_THRESHOLD) {
+      const err = new Error('Kein Ton aufgenommen – bitte erst nach dem Startton sprechen.');
+      err.code = 'audio_silent';
+      throw err;
+    }
+
+    const wavBuf = encodePcm16Wav(channelData, TARGET_WAV_SAMPLE_RATE);
+    return {
+      blob: new Blob([wavBuf], { type: 'audio/wav' }),
+      mimeType: 'audio/wav',
+      peak: level.peak,
+      rms: level.rms
+    };
+  } catch (err) {
+    if (err?.code === 'audio_silent') throw err;
+    // Fallback: Original-Blob weiterverwenden, falls Browser-Dekodierung fehlschlägt
+    return null;
+  } finally {
+    if (ctx && typeof ctx.close === 'function') {
+      try {
+        await ctx.close();
+      } catch {
+        // ignorieren
+      }
+    }
+  }
+}
+
+/**
+ * Erzeugt kurze, angenehme akustische Signaltöne per Web Audio API (ohne externe Dateien).
+ * Wichtig für iOS Safari: `unlock()` direkt im Klick-Handler aufrufen!
+ */
+export function createVoiceTonePlayer({
+  AudioContextClass = globalThis.AudioContext || globalThis.webkitAudioContext
+} = {}) {
+  let ctx = null;
+
+  function ensureContext() {
+    if (!AudioContextClass) return null;
+    if (!ctx || ctx.state === 'closed') {
+      try {
+        ctx = new AudioContextClass();
+      } catch {
+        return null;
+      }
+    }
+    return ctx;
+  }
+
+  function unlock() {
+    const audioCtx = ensureContext();
+    if (audioCtx && audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+      try {
+        void audioCtx.resume();
+      } catch {
+        // ignorieren
+      }
+    }
+  }
+
+  /**
+   * Spielt einen kurzen Zwei-Ton-Hinweis ('start' aufsteigend, 'stop' absteigend).
+   *
+   * @param {'start'|'stop'} kind
+   * @returns {number} Dauer in ms (0 falls kein Web Audio verfügbar)
+   */
+  function play(kind) {
+    const audioCtx = ensureContext();
+    if (!audioCtx || typeof audioCtx.createOscillator !== 'function') return 0;
+    try {
+      if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+        void audioCtx.resume();
+      }
+      const now = audioCtx.currentTime;
+      const notes =
+        kind === 'start'
+          ? [
+              { freq: 523.25, start: 0, dur: 0.065 }, // C5
+              { freq: 783.99, start: 0.07, dur: 0.085 } // G5
+            ]
+          : [
+              { freq: 659.25, start: 0, dur: 0.06 }, // E5
+              { freq: 440.0, start: 0.065, dur: 0.08 } // A4
+            ];
+
+      for (const n of notes) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(n.freq, now + n.start);
+        gain.gain.setValueAtTime(0.0001, now + n.start);
+        gain.gain.linearRampToValueAtTime(0.14, now + n.start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + n.start);
+        osc.stop(now + n.start + n.dur + 0.01);
+      }
+      return kind === 'start' ? 165 : 150;
+    } catch {
+      return 0;
+    }
+  }
+
+  function close() {
+    if (ctx && typeof ctx.close === 'function') {
+      try {
+        void ctx.close();
+      } catch {
+        // ignorieren
+      }
+    }
+    ctx = null;
+  }
+
+  return { unlock, play, close };
+}
+
 /**
  * Wählt den besten unterstützten Audio-MIME-Typ des aktuellen Browsers.
  *
@@ -145,7 +376,24 @@ export function createVoiceRecorder({
     chunks = [];
 
     try {
-      stream = await mediaDevices.getUserMedia({ audio: true });
+      try {
+        stream = await mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            channelCount: 1
+          }
+        });
+      } catch (constraintErr) {
+        // Falls Browser/Gerät erweiterte Audio-Constraints ablehnt, auf einfaches { audio: true } zurückfallen
+        const name = String(constraintErr?.name || '');
+        if (name === 'OverconstrainedError' || name === 'TypeError') {
+          stream = await mediaDevices.getUserMedia({ audio: true });
+        } else {
+          throw constraintErr;
+        }
+      }
     } catch (err) {
       cleanup();
       const norm = normalizeMicrophoneError(err);
@@ -178,10 +426,10 @@ export function createVoiceRecorder({
       if (reject) reject(e);
     };
 
-    recorder.onstop = () => {
+    recorder.onstop = async () => {
       const durationMs = Math.max(0, Date.now() - startedAt);
-      const finalMime = recorder?.mimeType || mimeType || 'audio/webm';
-      const blob = new Blob(chunks, { type: finalMime });
+      let finalMime = recorder?.mimeType || mimeType || 'audio/webm';
+      let blob = new Blob(chunks, { type: finalMime });
       const wasCancelled = cancelled;
       const wasAutoStopped = autoStopped;
       const resolve = resolveStop;
@@ -200,6 +448,24 @@ export function createVoiceRecorder({
         if (wasAutoStopped && typeof onAutoStop === 'function') onAutoStop(null, e);
         return;
       }
+
+      // iOS Safari liefert audio/mp4 (fragmentiertes MP4/AAC), das Whisper oft schlecht dekodiert.
+      // Nicht-WebM/Ogg-Aufnahmen wandeln wir lokal in natives 16-kHz-Mono-PCM-WAV um und prüfen auf Stille.
+      const lowerMime = String(finalMime).toLowerCase();
+      if (!lowerMime.includes('webm') && !lowerMime.includes('ogg')) {
+        try {
+          const converted = await transcodeBlobToWav16k(blob);
+          if (converted) {
+            blob = converted.blob;
+            finalMime = converted.mimeType;
+          }
+        } catch (convErr) {
+          if (reject) reject(convErr);
+          if (wasAutoStopped && typeof onAutoStop === 'function') onAutoStop(null, convErr);
+          return;
+        }
+      }
+
       if (blob.size > maxBytes) {
         const e = new Error('Sprachaufnahme ist zu groß (maximal 15 Sekunden).');
         e.code = 'audio_too_large';
@@ -212,7 +478,8 @@ export function createVoiceRecorder({
       if (wasAutoStopped && typeof onAutoStop === 'function') onAutoStop(recording, null);
     };
 
-    recorder.start();
+    // 250-ms-Timeslice sorgt insbesondere in iOS Safari dafür, dass Audio-Chunks zuverlässig geschrieben werden.
+    recorder.start(250);
     if (Number.isFinite(maxDurationMs) && maxDurationMs > 0) {
       timerId = setTimeout(() => {
         if (recorder && recorder.state === 'recording') {
@@ -332,7 +599,7 @@ export function createWorkerSpeechProvider({
       throw e;
     }
     const form = new FormData();
-    form.append('audio', blob, 'command.webm');
+    form.append('audio', blob, audioFilenameForMime(blob.type));
     form.append('lang', String(lang || 'de'));
     form.append('provider', selectedProvider);
     if (Number.isFinite(zoom)) form.append('zoom', String(Math.round(zoom)));
