@@ -19,14 +19,16 @@ function readCsp(source) {
     return directives;
 }
 
-// Vereinfachter CSP-Abgleich: exakter Host oder Platzhalter "*.domain" für Subdomains
+// Vereinfachter CSP-Abgleich: exakter Host, Platzhalter "*.domain" und optionales Pfad-Präfix
 function allowedBy(sources, url) {
-    const { protocol, host } = new URL(url);
+    const { protocol, host, pathname } = new URL(url);
     return sources.some((src) => {
-        const m = src.match(/^(https?:|wss?:)\/\/(.+)$/);
+        const m = src.match(/^(https?:|wss?:)\/\/([^/]+)(\/.*)?$/);
         if (!m || m[1] !== protocol) return false;
-        if (m[2].startsWith('*.')) return host.endsWith(m[2].slice(1));
-        return host === m[2];
+        const hostOk = m[2].startsWith('*.') ? host.endsWith(m[2].slice(1)) : host === m[2];
+        if (!hostOk) return false;
+        if (m[3]) return pathname.startsWith(m[3]);
+        return true;
     });
 }
 
@@ -64,10 +66,39 @@ describe('Content Security Policy (index.html)', () => {
     });
 });
 
+describe('Content Security Policy (relay/index.html)', () => {
+    const relayHtml = readFileSync(resolve(__dirname, '../relay/index.html'), 'utf8');
+    const relayCsp = readCsp(relayHtml);
+
+    it('lädt keine Fremd-Skripte (script-src self, kein unpkg)', () => {
+        expect(relayCsp['script-src']).toEqual(["'self'"]);
+        expect(relayHtml).not.toContain('unpkg.com');
+    });
+
+    it('setzt noindex, nofollow (nur per Link)', () => {
+        expect(relayHtml).toMatch(/<meta\s+name="robots"\s+content="noindex,\s*nofollow">/i);
+    });
+
+    it('erlaubt alle benötigten Relay-Dienste in connect-src und sperrt Objekte', () => {
+        expect(relayCsp['base-uri']).toEqual(["'self'"]);
+        expect(relayCsp['object-src']).toEqual(["'none'"]);
+        expect(relayCsp['worker-src']).toContain("'self'");
+        for (const url of [
+            Config.pipeline.url,
+            'https://brouter.de/brouter',
+            'https://router.project-osrm.org/route/v1/foot/11,49;11,49',
+            'https://photon.komoot.io/api/?q=test',
+            'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/2177/1416.png'
+        ]) {
+            expect(allowedBy(relayCsp['connect-src'], url), url).toBe(true);
+        }
+    });
+});
+
 describe('Basis-URLs und Objekteinbettungen', () => {
     it.each([
         'index.html', 'overlay/index.html', 'status/index.html', 'symbols/index.html',
-        'ortsplan/index.html', 'ortsplan/blatt/index.html',
+        'ortsplan/index.html', 'ortsplan/blatt/index.html', 'relay/index.html',
     ])('%s verwendet ausschließlich eigene Basis-URLs und sperrt Objekte', (file) => {
         const csp = readCsp(readFileSync(resolve(__dirname, '..', file), 'utf8'));
         expect(csp['base-uri']).toEqual(["'self'"]);
