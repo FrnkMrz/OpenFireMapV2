@@ -900,43 +900,76 @@ export function setupUI() {
     if (new URLSearchParams(location.search).get('legal') === '1') toggleLegalModal();
 }
 
+/** Wartezeit, bis sich ein Menü ohne Mausbewegung darin von selbst schließt. */
+export const MENU_AUTO_CLOSE_MS = 10000;
+
 /**
  * FEATURE: Menüs automatisch schließen
- * Wenn die Maus den Bereich verlässt, schließt sich das Menü nach 10 Sekunden.
- * VERBESSERUNG: Timer wird jetzt sicher am Element gespeichert.
+ * - Verlässt die Maus ein Menü, schließt es sich nach MENU_AUTO_CLOSE_MS.
+ * - Ebenen-Menü zusätzlich: Es schließt sich auch, wenn die Maus es nach dem Öffnen nie betritt
+ *   (nur Geräte mit Maus, auf Touch gibt es kein mouseenter), und sofort bei einem Klick auf die Karte.
+ *   Nicht beim Export-Menü: Dort zieht man den Ausschnitt auf der Karte auf.
+ * - Hat die Tastatur den Fokus im Menü (:focus-visible), bleibt es offen, bis der Fokus es verlässt.
  */
 function setupMenuAutoClose() {
-    ['layer-menu', 'export-menu', 'legal-modal'].forEach(id => {
+    const buttonFor = { 'layer-menu': 'layer-btn-trigger', 'export-menu': 'export-btn-trigger', 'legal-modal': 'btn-legal-trigger' };
+    const isOpen = (id, el) => id === 'legal-modal'
+        ? !(el.style.display === 'none' || el.style.display === '')
+        : !el.classList.contains('hidden');
+    const close = (id, el) => {
+        if (id === 'legal-modal') el.style.display = 'none';
+        else el.classList.add('hidden');
+        // Den zugehörigen Button auch zurücksetzen (für Barrierefreiheit)
+        const btn = document.getElementById(buttonFor[id]);
+        btn?.setAttribute('aria-expanded', 'false');
+        if (id === 'layer-menu') btn?.setAttribute('aria-label', t('menu_layers_open'));
+    };
+    const cancelTimer = (el) => {
+        if (el._closeTimer) clearTimeout(el._closeTimer);
+        el._closeTimer = null;
+    };
+    const startTimer = (id, el) => {
+        cancelTimer(el);
+        el._closeTimer = setTimeout(() => {
+            el._closeTimer = null;
+            if (!isOpen(id, el) || el.matches(':hover')) return;
+            if (el.querySelector(':focus-visible')) { startTimer(id, el); return; }
+            close(id, el);
+        }, MENU_AUTO_CLOSE_MS);
+    };
+
+    Object.keys(buttonFor).forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
-
-        // Wir speichern den Timer direkt am Element, um Konflikte zu vermeiden
         el._closeTimer = null;
 
-        // MAUS RAUS -> Timer starten
-        el.addEventListener('mouseleave', () => {
-            // Nur schließen, wenn das Menü auch wirklich sichtbar ist
-            const isHidden = id === 'legal-modal' ? (el.style.display === 'none' || el.style.display === '') : el.classList.contains('hidden');
-            if (isHidden) return;
-
-            // Timer starten (10 Sekunden = 10000 ms)
-            el._closeTimer = setTimeout(() => {
-                if (id === 'legal-modal') el.style.display = 'none';
-                else el.classList.add('hidden');
-
-                // Den zugehörigen Button auch zurücksetzen (für Barrierefreiheit)
-                const btnId = id === 'layer-menu' ? 'layer-btn-trigger' : (id === 'export-menu' ? 'export-btn-trigger' : 'btn-legal-trigger');
-                document.getElementById(btnId)?.setAttribute('aria-expanded', 'false');
-
-            }, 10000);
-        });
-
+        // MAUS RAUS -> Timer starten (nur, wenn das Menü auch wirklich sichtbar ist)
+        el.addEventListener('mouseleave', () => { if (isOpen(id, el)) startTimer(id, el); });
         // MAUS REIN -> Timer abbrechen (Nutzer liest noch)
-        el.addEventListener('mouseenter', () => {
-            if (el._closeTimer) {
-                clearTimeout(el._closeTimer);
-                el._closeTimer = null;
-            }
-        });
+        el.addEventListener('mouseenter', () => cancelTimer(el));
+    });
+
+    const layerMenu = document.getElementById('layer-menu');
+    if (!layerMenu) return;
+
+    // Geöffnet, aber die Maus kommt nie hinein: trotzdem nach der Wartezeit schließen
+    const hasMouse = window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches;
+    if (hasMouse && typeof MutationObserver === 'function') {
+        let wasOpen = isOpen('layer-menu', layerMenu);
+        new MutationObserver(() => {
+            const open = isOpen('layer-menu', layerMenu);
+            if (open && !wasOpen && !layerMenu.matches(':hover')) startTimer('layer-menu', layerMenu);
+            if (!open) cancelTimer(layerMenu);
+            wasOpen = open;
+        }).observe(layerMenu, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    // Klick auf die Karte schließt das Ebenen-Menü sofort. Bedienelemente auf der Karte (Hinweise, Knöpfe,
+    // Leaflet-Steuerelemente) zählen nicht, sonst schlösse z. B. „Hintergrund wählen“ das Menü gleich wieder.
+    document.getElementById('map')?.addEventListener('click', (e) => {
+        if (!isOpen('layer-menu', layerMenu)) return;
+        if (e.target?.closest?.('button, a, input, select, textarea, [role="alert"], .leaflet-control')) return;
+        cancelTimer(layerMenu);
+        close('layer-menu', layerMenu);
     });
 }
