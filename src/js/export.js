@@ -1562,7 +1562,7 @@ async function generateMapCanvas(signal) {
       }
       setStatus(`${t("loading_tiles")} (Z${targetZoom})`);
       await mod.renderBasemapToCanvas(ctx, {
-        url: source.url, startTileX, startTileY, zoom: targetZoom, width: mapWidth, height: mapHeight,
+        url: source.url, bounds: source.bounds, startTileX, startTileY, zoom: targetZoom, width: mapWidth, height: mapHeight,
         left: margin, top: mapTop, pixelRatio, signal,
         onProgress: (done, total) => { if (total > 1 && done < total) setStatus(`${t("loading_tiles")} (Z${targetZoom}, ${done + 1}/${total})`); },
       });

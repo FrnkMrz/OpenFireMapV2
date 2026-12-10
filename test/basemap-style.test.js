@@ -265,4 +265,14 @@ describe('Geländeschummerung (Hillshade)', () => {
         expect(allHexIn(style.layers).filter(isRedLike)).toEqual([]);
         expect(allHexIn(nightHill.layers).filter(isRedLike)).toEqual([]);
     });
+
+    it('begrenzt die DEM-Quelle auf übergebene Archivgrenzen (demBounds), damit außerhalb nichts über CARTO liegt', () => {
+        const bounded = buildFireStyle({
+            pmtilesUrl: 'https://example.org/de.pmtiles',
+            glyphsUrl: 'https://example.org/fonts/{fontstack}/{range}.pbf',
+            demBounds: { west: 5.5, south: 45.5, east: 17.5, north: 55.2 },
+        });
+        expect(validateStyleMin(bounded).map((e) => e.message)).toEqual([]);
+        expect(bounded.sources['terrain-dem'].bounds).toEqual([5.5, 45.5, 17.5, 55.2]);
+    });
 });

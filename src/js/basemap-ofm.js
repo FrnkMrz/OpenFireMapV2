@@ -48,8 +48,8 @@ function loadIcons(night) {
 }
 
 /** Stil der Ebene: Feuerwehr-Stil (basemap-style.js), Schriften von dieser Webseite. */
-export function buildStyle(pmtilesUrl, night = false, { hillshade = true } = {}) {
-  return buildFireStyle({ pmtilesUrl, glyphsUrl: `${location.origin}/ortsplan-fonts/{fontstack}/{range}.pbf`, night, hillshade });
+export function buildStyle(pmtilesUrl, night = false, { hillshade = true, bounds = null } = {}) {
+  return buildFireStyle({ pmtilesUrl, glyphsUrl: `${location.origin}/ortsplan-fonts/{fontstack}/{range}.pbf`, night, hillshade, demBounds: bounds });
 }
 
 /** Meldet die Symbole bei der MapLibre-Karte an; fehlt eines trotzdem, liefert styleimagemissing es nach. */
@@ -73,7 +73,8 @@ export async function createOfmBasemapLayer(options = {}, night = false, { hills
   if (!manifest) return null;
   const url = `${Config.pipeline.url}/${manifest.file}`;
   const bounds = await readBounds(url);
-  const style = buildStyle(url, night, { hillshade });
+  // Ohne bekannte Archivgrenzen keine weltweite Schummerung über den CARTO-Untergrund zeichnen
+  const style = buildStyle(url, night, { hillshade: hillshade && Boolean(bounds), bounds });
   // Ohne Symbole zeichnet die Karte trotzdem (nur ohne Schilder und Pfeile)
   const icons = await loadIcons(night).catch(() => null);
   const layer = window.L.maplibreGL({ style, interactive: false, ...options });
@@ -101,10 +102,11 @@ export async function getBasemapSource() {
  */
 export async function renderBasemapToCanvas(ctx, o) {
   ensureProtocol();
+  const bounds = o.bounds ?? await readBounds(o.url);
   const icons = await loadIcons().catch(() => null);
   await renderStyleToCanvas(ctx, {
     ...o,
-    style: buildStyle(o.url, false, { hillshade: o.hillshade !== false }),
+    style: buildStyle(o.url, false, { hillshade: o.hillshade !== false && Boolean(bounds), bounds }),
     setup: icons ? (glMap) => registerIcons(glMap, icons) : undefined,
   });
 }

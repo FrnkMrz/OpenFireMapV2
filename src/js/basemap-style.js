@@ -547,24 +547,35 @@ function hillshadeLayers(C, night) {
   ];
 }
 
+/** Normiert optional übergebene Archiv-Grenzen auf MapLibre-[west, south, east, north]. */
+function normalizeDemBounds(b) {
+  if (!b) return null;
+  const arr = Array.isArray(b) ? b : [b.west, b.south, b.east, b.north];
+  if (arr.length !== 4 || !arr.every(Number.isFinite)) return null;
+  const [west, south, east, north] = arr;
+  return west < east && south < north ? [west, south, east, north] : null;
+}
+
 /**
  * Vollständiger Stil. Ohne Hintergrund-Ebene: außerhalb der Datei bleibt die Ebene durchsichtig und die Fremdkarte
  * darunter sichtbar (siehe map.js). Symbole (Schilder, Einbahnpfeil) liefert basemap-icons.js über map.addImage.
- * @param {{pmtilesUrl: string, glyphsUrl: string, night?: boolean, hillshade?: boolean, demTilesUrl?: string}} opts
+ * @param {{pmtilesUrl: string, glyphsUrl: string, night?: boolean, hillshade?: boolean, demTilesUrl?: string, demBounds?: {west:number,south:number,east:number,north:number}|number[]|null}} opts
  */
-export function buildFireStyle({ pmtilesUrl, glyphsUrl, night = false, hillshade = true, demTilesUrl = DEFAULT_TERRARIUM_URL }) {
+export function buildFireStyle({ pmtilesUrl, glyphsUrl, night = false, hillshade = true, demTilesUrl = DEFAULT_TERRARIUM_URL, demBounds = null }) {
   const C = night ? NIGHT_COLORS : COLORS;
   const sources = {
     // Quellenangabe setzt map.js (Config.layers.ofm.attr), nicht die Anbindung aus den Quellen
     [SRC]: { type: "vector", url: `pmtiles://${pmtilesUrl}`, attribution: "" },
   };
   if (hillshade) {
+    const bounds = normalizeDemBounds(demBounds);
     sources[DEM_SRC] = {
       type: "raster-dem",
       tiles: [demTilesUrl],
       tileSize: 256,
       maxzoom: 15,
       encoding: "terrarium",
+      ...(bounds ? { bounds } : {}),
     };
   }
   return {
