@@ -8,9 +8,11 @@
 // in Leaflet-Stufen (wie in der Adresse und der Zoom-Anzeige der App) geschrieben und werden mit Z() umgerechnet.
 
 import { POI_ICONS, ONEWAY_ICON, LEVEL_CROSSING_ICON } from "./basemap-icons.js";
+import { DEFAULT_TERRARIUM_URL } from "./water-supply/elevation.js";
 
 const Z = (leafletZoom) => leafletZoom - 1;
 const SRC = "protomaps";
+const DEM_SRC = "terrain-dem";
 
 /** Farben an einer Stelle; test/basemap-style.test.js prüft, dass keine davon rot ist. */
 export const COLORS = {
@@ -60,6 +62,9 @@ export const COLORS = {
   subplaceLabel: "#5c5c5c",
   poiLabel: "#25324a",
   halo: "#ffffff",
+  hillshadeShadow: "#353c32",
+  hillshadeHighlight: "#ffffff",
+  hillshadeAccent: "#444c40",
 };
 
 // Gedämpfte Nachtfarben; Rot bleibt für die Feuerwehr-Symbole reserviert.
@@ -76,6 +81,7 @@ export const NIGHT_COLORS = {
   restricted: "#d2d3cb", rail: "#a8b0b1", railDash: "#30373a", tram: "#929b9e",
   boundary: "#888f91", roadLabel: "#f1f0e9", houseNumber: "#fff5d5", placeLabel: "#eeefea",
   subplaceLabel: "#c7cecb", poiLabel: "#e4e6e2", halo: "#171d20",
+  hillshadeShadow: "#020406", hillshadeHighlight: "#7e929c", hillshadeAccent: "#0d1316",
 };
 const FONT = ["Noto Sans Regular"];
 const FONT_MEDIUM = ["Noto Sans Medium"];
@@ -523,22 +529,62 @@ function labelLayers(C, night = false) {
   return out;
 }
 
+/** Optionale Geländeschummerung (Hillshade) aus Terrarium-DEM-Kacheln; liegt zwischen Flächen und Gewässern/Straßen. */
+function hillshadeLayers(C, night) {
+  return [
+    {
+      id: "terrain-hillshade",
+      type: "hillshade",
+      source: DEM_SRC,
+      paint: {
+        "hillshade-shadow-color": C.hillshadeShadow,
+        "hillshade-highlight-color": C.hillshadeHighlight,
+        "hillshade-accent-color": C.hillshadeAccent,
+        "hillshade-exaggeration": night ? 0.78 : 0.72,
+        "hillshade-illumination-direction": 315,
+      },
+    },
+  ];
+}
+
+/** Normiert optional übergebene Archiv-Grenzen auf MapLibre-[west, south, east, north]. */
+function normalizeDemBounds(b) {
+  if (!b) return null;
+  const arr = Array.isArray(b) ? b : [b.west, b.south, b.east, b.north];
+  if (arr.length !== 4 || !arr.every(Number.isFinite)) return null;
+  const [west, south, east, north] = arr;
+  return west < east && south < north ? [west, south, east, north] : null;
+}
+
 /**
  * Vollständiger Stil. Ohne Hintergrund-Ebene: außerhalb der Datei bleibt die Ebene durchsichtig und die Fremdkarte
  * darunter sichtbar (siehe map.js). Symbole (Schilder, Einbahnpfeil) liefert basemap-icons.js über map.addImage.
- * @param {{pmtilesUrl: string, glyphsUrl: string, night?: boolean}} opts
+ * @param {{pmtilesUrl: string, glyphsUrl: string, night?: boolean, hillshade?: boolean, demTilesUrl?: string, demBounds?: {west:number,south:number,east:number,north:number}|number[]|null}} opts
  */
-export function buildFireStyle({ pmtilesUrl, glyphsUrl, night = false }) {
+export function buildFireStyle({ pmtilesUrl, glyphsUrl, night = false, hillshade = true, demTilesUrl = DEFAULT_TERRARIUM_URL, demBounds = null }) {
   const C = night ? NIGHT_COLORS : COLORS;
+  const sources = {
+    // Quellenangabe setzt map.js (Config.layers.ofm.attr), nicht die Anbindung aus den Quellen
+    [SRC]: { type: "vector", url: `pmtiles://${pmtilesUrl}`, attribution: "" },
+  };
+  if (hillshade) {
+    const bounds = normalizeDemBounds(demBounds);
+    sources[DEM_SRC] = {
+      type: "raster-dem",
+      tiles: [demTilesUrl],
+      tileSize: 256,
+      maxzoom: 15,
+      encoding: "terrarium",
+      ...(bounds ? { bounds } : {}),
+    };
+  }
   return {
     version: 8,
     glyphs: glyphsUrl,
-    sources: {
-      // Quellenangabe setzt map.js (Config.layers.ofm.attr), nicht die Anbindung aus den Quellen
-      [SRC]: { type: "vector", url: `pmtiles://${pmtilesUrl}`, attribution: "" },
-    },
+    sources,
     layers: [
       ...landLayers(C),
+      ...(hillshade ? hillshadeLayers(C, night) : []),
       ...waterLayers(C),
       ...buildingLayers(C),
       ...roadLayers(C),
