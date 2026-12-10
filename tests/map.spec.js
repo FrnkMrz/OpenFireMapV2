@@ -57,6 +57,58 @@ test('Layer-Menü öffnet und schließt', async ({ page }) => {
     await expect(layerMenu).toHaveClass(/hidden/);
 });
 
+test.describe('Ebenen-Menü schließt von selbst', () => {
+    // Topo-Raster, damit keine Vektorkarte mitspielt; Zoom 6 ohne Feuerwehr-Symbole, damit der Kartenklick frei ist
+    const URL = '/?lang=de#6/49.555/11.35/topo';
+
+    test.beforeEach(async ({ page }) => {
+        await page.clock.install();
+        await gotoReady(page, URL);
+    });
+
+    test('ohne Maus im Menü nach 10 s', async ({ page }) => {
+        const menu = page.locator('#layer-menu');
+        await page.locator('#layer-btn-trigger').click();
+        await expect(menu).not.toHaveClass(/hidden/);
+        await page.clock.fastForward(9000);
+        await expect(menu).not.toHaveClass(/hidden/);
+        await page.clock.fastForward(1500);
+        await expect(menu).toHaveClass(/hidden/);
+        await expect(page.locator('#layer-btn-trigger')).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('bleibt offen, solange die Maus darin ist, und schließt nach dem Verlassen', async ({ page }) => {
+        const menu = page.locator('#layer-menu');
+        await page.locator('#layer-btn-trigger').click();
+        await menu.locator('#btn-osm').hover();
+        await page.clock.fastForward(15000);
+        await expect(menu).not.toHaveClass(/hidden/);
+        const box = await page.locator('#map').boundingBox();
+        await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.5);
+        await page.clock.fastForward(10500);
+        await expect(menu).toHaveClass(/hidden/);
+    });
+
+    test('Klick auf die Karte schließt sofort, die Ebene bleibt', async ({ page }) => {
+        const menu = page.locator('#layer-menu');
+        await page.locator('#layer-btn-trigger').click();
+        await expect(menu).not.toHaveClass(/hidden/);
+        const box = await page.locator('#map').boundingBox();
+        await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.5);
+        await expect(menu).toHaveClass(/hidden/);
+        expect(await page.evaluate(() => window.State.activeLayerKey)).toBe('topo');
+    });
+
+    test('Klick auf die Karte lässt das Export-Menü offen', async ({ page }) => {
+        const menu = page.locator('#export-menu');
+        await page.locator('#export-btn-trigger').click();
+        await expect(menu).not.toHaveClass(/hidden/);
+        const box = await page.locator('#map').boundingBox();
+        await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.5);
+        await expect(menu).not.toHaveClass(/hidden/);
+    });
+});
+
 test('wiederholte Kachelausfälle öffnen die manuelle Hintergrundwahl', async ({ page }) => {
     // Rasterebene (die CARTO-Vektorkarten prüft tests/carto-vector.spec.js)
     await gotoReady(page, '/?lang=de#14/49.555/11.35/topo');

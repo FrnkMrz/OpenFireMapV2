@@ -103,6 +103,8 @@ Die grau gestrichelten **Gemeindegrenzen** gehören nicht zur Grundkarte. OpenFi
 
 Unbewohnte **Flur-, Wald- und Hügelnamen** sowie Einzelhöfe erscheinen bewusst kleiner, kursiv, gedimmt und erst ab Zoomstufe 14, damit sie sich klar von echten Ortschaften unterscheiden.
 
+Eine leichte **Geländeschummerung** (Relief) zeigt Hänge und Täler, nachts dunkler. Sie liegt unter Gewässern, Straßen und Beschriftungen und erscheint auch im Export.
+
 ## Schilder {#schilder}
 
 Eckige Schilder mit Buchstaben markieren Orte, die im Einsatz wichtig sind: viele Menschen, Menschen, die Hilfe brauchen, oder Orientierung. Sie sind nie rot und anders geformt als die runden Feuerwehr-Symbole.
@@ -135,6 +137,7 @@ Außerhalb des Kartengebiets erscheint statt der Nachtkarte die Karte **Nacht (D
 
 - **Gebiet:** Die Karte reicht über ein Rechteck um Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg. Am Rand und außerhalb davon liegt eine Karte von CARTO darunter.
 - **Datenstand:** Die Grundkarte wird in Abständen neu aus OpenStreetMap gebaut, nicht laufend wie die Feuerwehr-Objekte. Eine neue Straße kann darum eine Weile fehlen.
+- **Relief nur grob:** Die Schummerung beruht auf offenen Höhendaten mit etwa 30 m Raster (Mapzen Terrain Tiles: Copernicus EU-DEM, DGM Österreich, USGS SRTM), die nicht mehr aktualisiert werden.
 - **Kein Navigationsgerät:** Durchfahrtshöhen, Gewichtsgrenzen, Abbiegeverbote und Straßensperrungen zeigt die Karte nicht.
 - **So gut wie OpenStreetMap:** Fehlt etwas oder ist es falsch eingeordnet, liegt es meist an den Daten. Wie du das selbst verbesserst, steht unter [Mitmachen](../contribute/).
 

@@ -37,6 +37,15 @@ const cartoVectorStyleUrl = (name) => `https://basemaps.cartocdn.com/gl/${name}-
 // Link laut https://carto.com/attribution/ („The word CARTO links to this page“)
 const CARTO_ATTRIBUTION = '&copy; <a href="https://carto.com/attribution/" target="_blank" rel="noopener noreferrer">CARTO</a>';
 
+// Geländeschummerung der eigenen Grundkarte (basemap-style.js, Terrarium-Kacheln von s3.amazonaws.com/elevation-tiles-prod):
+// Die Quellen der Mapzen Terrain Tiles verlangen Namensnennung (https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+// Für DACHLiLu: EU-DEM (Copernicus), DGM Österreich (CC BY 3.0 AT) und SRTM (USGS). Volltext in docs/DATENQUELLEN.md und
+// im Dialog „Info & Recht“; Karte und Export nennen die Kurzform mit Link.
+const ELEVATION_ATTRIBUTION =
+  '| Relief: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener noreferrer">Mapzen Terrain Tiles</a> ' +
+  '(Copernicus EU-DEM, &copy; offene Daten Österreichs DGM, USGS SRTM)';
+export const ELEVATION_TEXT_ATTRIBUTION = "Relief: Mapzen Terrain Tiles (Copernicus EU-DEM, © offene Daten Österreichs DGM, USGS SRTM)";
+
 export const Config = {
   // ----------------------------------------------------------------------------------------
   // 1) Startverhalten der Karte
@@ -261,8 +270,8 @@ export const Config = {
       exportLayer: "voyager_raster",
       attr:
         OSM_ATTRIBUTION + ' ' +
-        '&copy; <a href="https://protomaps.com" target="_blank" rel="noopener noreferrer">Protomaps</a>',
-      textAttr: "© Protomaps · Mapzen Terrarium Open Data",
+        '&copy; <a href="https://protomaps.com" target="_blank" rel="noopener noreferrer">Protomaps</a> ' + ELEVATION_ATTRIBUTION,
+      textAttr: "© Protomaps | " + ELEVATION_TEXT_ATTRIBUTION,
       maxZoom: 19,
     },
     ofm_night: {
@@ -274,8 +283,8 @@ export const Config = {
       exportUnderlay: "voyager",
       exportLayer: "voyager_raster",
       attr: OSM_ATTRIBUTION + ' ' +
-        '&copy; <a href="https://protomaps.com" target="_blank" rel="noopener noreferrer">Protomaps</a>',
-      textAttr: "© Protomaps · Mapzen Terrarium Open Data",
+        '&copy; <a href="https://protomaps.com" target="_blank" rel="noopener noreferrer">Protomaps</a> ' + ELEVATION_ATTRIBUTION,
+      textAttr: "© Protomaps | " + ELEVATION_TEXT_ATTRIBUTION,
       maxZoom: 19,
     },
     // CARTO-Rasterkarten: nur noch Rückfall der Vektorkarten (kein WebGL, Stil nicht ladbar) und Kachelquelle der

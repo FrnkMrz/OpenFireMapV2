@@ -43,12 +43,12 @@ Alle festen Werte wie Adressen, Zeitgrenzen und Farben stehen zentral in [`src/j
 
 ## Kartenhintergründe {#karten}
 
-OpenFireMap hat eine eigene Grundkarte und bindet daneben fremde Kartendienste ein. Die fremden Karten sind Rasterkacheln (256 × 256 Pixel), die der Browser direkt beim jeweiligen Anbieter abruft. OpenFireMap speichert sie nicht.
+OpenFireMap hat eine eigene Grundkarte und bindet daneben fremde Kartendienste ein. Die CARTO-Karten sind Vektorkarten, die der Browser selbst zeichnet; die übrigen fremden Karten sind Rasterkacheln (256 × 256 Pixel). Beides ruft der Browser direkt beim jeweiligen Anbieter ab. OpenFireMap speichert die Karten nicht.
 
 | Ebene | Herkunft |
 |---|---|
 | OpenFireMap, OpenFireMap · Nacht | eigene Vektorkarte aus [OpenStreetMap](https://www.openstreetmap.org/), Kachelschema von [Protomaps](https://protomaps.com/), siehe [unten](#grundkarte) |
-| Voyager, Druck (Hell), Nacht (Dunkel) | [CARTO](https://carto.com/attributions) Basemaps auf Basis von OpenStreetMap |
+| Voyager, Druck (Hell), Nacht (Dunkel) | [CARTO](https://carto.com/attribution/) Basemaps auf Basis von OpenStreetMap, als Vektorkarte mit Stil von CARTO, Beschriftung in der eingestellten Sprache und CARTO-Logo; ohne WebGL als Rasterkarte |
 | OSM (Intl), OSM (DE Style) | [OpenStreetMap](https://www.openstreetmap.org/) und [OpenStreetMap Deutschland](https://www.openstreetmap.de/) |
 | Topographisch | [OpenTopoMap](https://opentopomap.org/) (OSM und SRTM-Höhendaten) |
 | Satellit | [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) |
@@ -63,8 +63,9 @@ Die Ebenen **OpenFireMap** und **OpenFireMap · Nacht** sind keine Bilder, sonde
 :::steps
 1. **Bauen:** Die Pipeline baut aus OpenStreetMap-Auszügen mit [Planetiler](https://github.com/onthegomap/planetiler) Vektorkacheln im Schema von [Protomaps](https://protomaps.com/). Das Gebiet ist ein Rechteck um Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg mit etwas Rand. Die Karte wird in Abständen neu gebaut, nicht täglich wie die Feuerwehr-Objekte.
 2. **Ausliefern:** Das Ergebnis ist eine einzige PMTiles-Datei bei Cloudflare. Eine kleine Zeigerdatei nennt die aktuelle Fassung, so wechseln alle Browser gleichzeitig auf einen Neubau. Wie bei den Feuerwehr-Objekten liest der Browser mit HTTP-Range-Anfragen nur die Kacheln des Ausschnitts.
-3. **Zeichnen:** [MapLibre GL JS](https://maplibre.org/) zeichnet die Kacheln mit WebGL als eine Ebene in der Leaflet-Karte. Symbole und Kreise darüber zeichnet weiter Leaflet. MapLibre lädt erst, wenn du eine OpenFireMap-Ebene wählst.
+3. **Zeichnen:** [MapLibre GL JS](https://maplibre.org/) zeichnet die Kacheln mit WebGL als eine Ebene in der Leaflet-Karte. Symbole und Kreise darüber zeichnet weiter Leaflet. MapLibre lädt erst, wenn du eine Vektorebene (OpenFireMap oder CARTO) wählst.
 4. **Stil:** Der Feuerwehr-Stil ist im Projekt selbst geschrieben, ohne Rot, mit kräftigen Straßen, frühen Hausnummern und eckigen Schildern für Kliniken, Schulen und Ähnliches. Die Schilder erzeugt der Browser selbst, die Schrift (Noto Sans) liegt auf openfiremap.org. Die Nachtfassung nutzt dieselben Kacheln mit anderen Farben.
+5. **Relief:** Eine Geländeschummerung zeigt Hänge und Täler. Die Höhen kommen aus den offenen [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Copernicus EU-DEM, DGM Österreich, USGS SRTM), die der Browser von Amazon S3 lädt, nur im Gebiet der Grundkarte.
 :::
 
 Ragt der Ausschnitt über das Rechteck hinaus, legt die App eine CARTO-Karte darunter (Voyager, nachts Nacht (Dunkel)), die nur dort durchscheint, wo die eigene Karte keine Kacheln hat. Innerhalb des Rechtecks fragt sie CARTO gar nicht. Ist die Grundkarte nicht erreichbar oder fehlt WebGL, bleibt nur die CARTO-Karte.
@@ -168,7 +169,7 @@ Die Suche nutzt den öffentlichen Dienst [Nominatim](https://nominatim.org/) der
 
 Auch der Export läuft vollständig im Browser. Die App setzt den Plan in einem Canvas zusammen:
 
-- **Grundkarte:** Rasterkarten setzt sie aus den Kacheln des Anbieters zusammen. Bei den CARTO- und OSM-Karten hebt sie dabei den Kontrast an (Druckkurve), weil diese hellen Karten auf Papier sonst blass wirken. Bei den OpenFireMap-Ebenen zeichnet eine unsichtbare MapLibre-Karte den hellen Stil in Blöcken von höchstens 2048 Pixeln Kantenlänge, weil Safari größere WebGL-Flächen ablehnt. Scheitert das, nimmt der Export Voyager und meldet den Grund.
+- **Grundkarte:** Rasterkarten setzt sie aus den Kacheln des Anbieters zusammen. Bei den Vektorebenen (OpenFireMap und CARTO) zeichnet eine unsichtbare MapLibre-Karte die ganze Exportfläche in Blöcken von höchstens 2048 Pixeln Kantenlänge, weil Safari größere WebGL-Flächen ablehnt; die OpenFireMap-Ebenen immer im hellen Stil mit Relief. Scheitert das oder fehlt eine Kachel, nimmt der Export die Rasterkarte von CARTO (bei OpenFireMap Voyager) und meldet den Grund. Bei den CARTO- und OSM-Karten hebt der Export den Kontrast an (Druckkurve), weil diese hellen Karten auf Papier sonst blass wirken. Bei CARTO-Karten steht das CARTO-Logo mit im Bild.
 - **Schwarz-Weiß:** Bei **S/W** rechnet eine Tonwertkurve nur die Grundkarte in kräftige Graustufen um, bevor Grenzen und Symbole darüber kommen. Darum bleiben die Symbole farbig.
 - **Gestaltung:** **Plan** legt Rahmen, Kopf und Fußzeile um die Karte, **Nur Karte** schreibt nur Maßstab und Quellenangabe ins Bild.
 - **Dateien:** [jsPDF](https://github.com/parallax/jsPDF) erzeugt die PDF-Datei, GPX und CSV schreibt die App selbst.

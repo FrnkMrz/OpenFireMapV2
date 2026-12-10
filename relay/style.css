@@ -249,6 +249,29 @@ html, body {
   font-size: 0.8rem;
 }
 
+.warnings-list.has-critical {
+  background: #fee2e2;
+  border-left-color: #b91c1c;
+  color: #7f1d1d;
+}
+
+.warnings-list li.is-critical {
+  font-weight: 600;
+  color: #991b1b;
+}
+
+.pump-badge.obstacle-critical {
+  background: #b91c1c;
+  border-color: #fef2f2;
+  font-size: 0.9rem;
+}
+
+.pump-badge.obstacle-warning {
+  background: #d97706;
+  border-color: #fffbeb;
+  font-size: 0.9rem;
+}
+
 .pumps-list {
   margin: 0;
   padding-left: 1.2rem;

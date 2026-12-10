@@ -206,8 +206,10 @@ export function formatComparisonSummary(comparison) {
     }
     const s = plan.stats;
     const sign = s.netElevationChangeM > 0 ? '+' : '';
+    const obsList = (plan.obstacles || []).filter((o) => o.severity === 'critical');
+    const obsTag = obsList.length ? ` · ⚠ ${obsList.map((o) => o.label).join(', ')}` : '';
     lines.push(
-      `${i + 1}. ${source.label} [${dn}]: ${s.pumpCount} Pumpe(n), ${s.totalDistanceM} m (${s.hosesWithReserve} B inkl. Res.), ${sign}${s.netElevationChangeM} Hm (↑ ${s.totalAscentM} m)`
+      `${i + 1}. ${source.label} [${dn}]: ${s.pumpCount} Pumpe(n), ${s.totalDistanceM} m (${s.hosesWithReserve} B inkl. Res.), ${sign}${s.netElevationChangeM} Hm (↑ ${s.totalAscentM} m)${obsTag}`
     );
   }
   lines.push(`Hinweis: ${comparison.disclaimer}`);

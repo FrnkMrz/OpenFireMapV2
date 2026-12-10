@@ -149,7 +149,16 @@ function setStatus(msg, isError = false) {
 }
 
 function makeBadgeIcon(label, role) {
-  const cls = role === 'source' ? 'is-source' : role === 'target' ? 'is-target' : '';
+  const cls =
+    role === 'source'
+      ? 'is-source'
+      : role === 'target'
+        ? 'is-target'
+        : role === 'obstacle-critical'
+          ? 'is-obstacle-critical'
+          : role === 'obstacle-warning'
+            ? 'is-obstacle-warning'
+            : '';
   const badge = document.createElement('span');
   badge.textContent = label;
   return L.divIcon({
@@ -484,6 +493,17 @@ function renderResult(plan) {
     if (isSource) bindDraggable(m, 'from');
   }
 
+  for (const obs of plan.obstacles || []) {
+    if (!Number.isFinite(obs.lat) || !Number.isFinite(obs.lon)) continue;
+    const role = obs.severity === 'critical' ? 'obstacle-critical' : 'obstacle-warning';
+    L.marker([obs.lat, obs.lon], {
+      icon: makeBadgeIcon('!', role),
+      zIndexOffset: 950
+    })
+      .bindPopup(textPopup(obs.message))
+      .addTo(relayLayer);
+  }
+
   const targetMarker = L.marker([plan.to.lat, plan.to.lon], {
     icon: makeBadgeIcon('Z', 'target'),
     draggable: true,
@@ -530,9 +550,22 @@ function renderResult(plan) {
 
   if (plan.warnings.length) {
     ui.warnings.hidden = false;
-    ui.warnings.replaceChildren(...plan.warnings.map((w) => el('li', {}, w.message)));
+    const hasCritical = plan.warnings.some((w) => w.severity === 'critical');
+    ui.warnings.classList.toggle('has-critical', hasCritical);
+    ui.warnings.replaceChildren(
+      ...plan.warnings.map((w) => {
+        const cls = w.severity === 'critical' ? 'is-critical' : w.severity === 'info' ? 'is-info' : '';
+        const item = el('li', cls ? { class: cls } : {}, w.message);
+        if (Number.isFinite(w.lat) && Number.isFinite(w.lon)) {
+          item.classList.add('is-clickable');
+          item.addEventListener('click', () => State.map?.panTo([w.lat, w.lon]));
+        }
+        return item;
+      })
+    );
   } else {
     ui.warnings.hidden = true;
+    ui.warnings.classList.remove('has-critical');
     ui.warnings.replaceChildren();
   }
 
@@ -644,6 +677,19 @@ function renderComparison(comparison) {
 
     const s = entry.plan.stats;
     const sign = s.netElevationChangeM > 0 ? '+' : '';
+    const obsList = entry.plan.obstacles || [];
+    const criticalObs = obsList.filter((o) => o.severity === 'critical');
+    const warnObs = obsList.filter((o) => o.severity !== 'critical');
+    const obsNodes = [];
+    if (criticalObs.length) {
+      obsNodes.push(
+        el('div', { class: 'ofm-relay-compare-obstacle is-critical' }, `⚠ ${criticalObs.map((o) => o.label).join(' · ')}`)
+      );
+    } else if (warnObs.length) {
+      obsNodes.push(
+        el('div', { class: 'ofm-relay-compare-obstacle' }, `⚠ ${warnObs.map((o) => o.label).join(' · ')}`)
+      );
+    }
     const btn = el(
       'button',
       { type: 'button', class: 'ofm-relay-compare-row' },
@@ -657,7 +703,8 @@ function renderComparison(comparison) {
         'div',
         { class: 'ofm-relay-compare-meta' },
         `${L10N.comparePumps(s.pumpCount)} · ${s.totalDistanceM} m · ${s.hosesWithReserve} B · ${sign}${s.netElevationChangeM} Hm`
-      )
+      ),
+      ...obsNodes
     );
     btn.addEventListener('click', () => {
       for (const other of ui.compareList.querySelectorAll('.ofm-relay-compare-row')) {

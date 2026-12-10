@@ -1,13 +1,13 @@
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { Protocol } from 'pmtiles';
+import { Protocol, PMTiles } from 'pmtiles';
 import { formatPlanSummary, geocodePlace, planWaterSupply, reverseGeocodePlace } from '../src/js/water-supply/index.js';
 import { Config } from '../src/js/config.js';
 import { loadBasemapManifest } from '../src/js/basemap-manifest.js';
 import { buildFireStyle } from '../src/js/basemap-style.js';
 import { rasterizeIcons } from '../src/js/basemap-icons.js';
-import { renderMapImage, renderPlanToA4PngBlob } from './export-a4.js';
+import { elevationCredit, renderMapImageDataUrl, renderPlanToA4PngBlob } from './export-a4.js';
 
 const ROLLHOFEN_CENTER = { lat: 49.542, lon: 11.365 };
 const PIPELINE_URL = Config.pipeline.url;
@@ -54,13 +54,11 @@ let activeMarkers = [];
 let map = null;
 let mapReady = false;
 let cachedPmtilesUrl = null;
+let cachedPmtilesBounds = null;
+let pmtilesProtocol = null;
 let currentLayerKey = 'ofm';
-let visibleLayerKey = 'ofm';
-
-function getExportMapOptions() {
-  const layer = Config.layers[visibleLayerKey];
-  return { map, cartoLogo: cartoVectorActive, liveAttribution: layer.textAttr };
-}
+// Ebene, die tatsächlich zu sehen ist (nach einem Rückfall die Rückfall-Ebene): bestimmt die Quellenangabe im Export
+let shownLayerKey = 'ofm';
 
 function expandRasterTiles(layerCfg) {
   const url = String(layerCfg.url || '').replace('{r}', '');
@@ -83,7 +81,8 @@ function buildRasterStyle(layerKey) {
         tiles: expandRasterTiles(cfg),
         tileSize: 256,
         maxzoom: cfg.maxNativeZoom ?? cfg.maxZoom ?? 18,
-        attribution: cfg.attr || ''
+        // Quellenangabe wie auf der Hauptkarte (HTML mit Links, inkl. OpenStreetMap)
+        attribution: cfg.attr || cfg.textAttr || ''
       }
     },
     layers: [{ id: 'basemap', type: 'raster', source: 'basemap' }]
@@ -95,7 +94,30 @@ async function resolvePmtilesUrl() {
   const manifest = await loadBasemapManifest();
   if (!manifest?.file) throw new Error('Ungültiges oder fehlendes Basemap-Manifest');
   cachedPmtilesUrl = `${PIPELINE_URL}/${manifest.file}`;
+  cachedPmtilesBounds = await readPmtilesBounds(cachedPmtilesUrl);
   return cachedPmtilesUrl;
+}
+
+/**
+ * Bereich der Grundkarte aus dem PMTiles-Kopf (wie basemap-ofm.js readBounds): begrenzt die Geländeschummerung auf das
+ * Gebiet der Datei. null, wenn der Kopf nicht lesbar ist; dann ohne Schummerung (keine weltweiten Höhenkacheln).
+ */
+async function readPmtilesBounds(url) {
+  try {
+    const file = new PMTiles(url);
+    pmtilesProtocol?.add(file);
+    const h = await file.getHeader();
+    const b = { south: h.minLat, west: h.minLon, north: h.maxLat, east: h.maxLon };
+    return Object.values(b).every(Number.isFinite) && b.south < b.north && b.west < b.east ? b : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Quellenangabe der sichtbaren Ebene als Text für den A4-Export (Teile mit „ · “ getrennt). */
+function shownAttributionText() {
+  const cfg = Config.layers[shownLayerKey];
+  return String(cfg?.textAttr || '').split(' | ').filter(Boolean).join(' · ');
 }
 
 let cartoVectorActive = false;
@@ -156,32 +178,41 @@ async function buildStyleForLayer(layerKey) {
   const key = isValidLayerKey(layerKey) ? layerKey : 'ofm';
   const cfg = Config.layers[key];
   if (!cfg.vector) {
-    return { style: buildRasterStyle(key), cartoVector: false, layerKey: key };
+    return { style: buildRasterStyle(key), cartoVector: false, shownKey: key };
   }
   if (cfg.vector === 'carto') {
     try {
       const { loadCartoStyle, localizeStyle } = await import('../src/js/basemap-carto.js');
       const style = await loadCartoStyle(cfg.styleUrl);
-      return { style: localizeStyle(style, document.documentElement.lang || 'de'), cartoVector: Boolean(cfg.cartoLogo), layerKey: key };
+      return { style: localizeStyle(style, document.documentElement.lang || 'de'), cartoVector: Boolean(cfg.cartoLogo), shownKey: key };
     } catch (err) {
       const fallbackKey = cfg.exportLayer && Config.layers[cfg.exportLayer] ? cfg.exportLayer : 'bayern';
       setStatus(`CARTO-Vektorkarte nicht erreichbar (${err.message}) – Fallback auf Rasterkarte aktiv.`, true);
-      return { style: buildRasterStyle(fallbackKey), cartoVector: false, layerKey: fallbackKey };
+      return { style: buildRasterStyle(fallbackKey), cartoVector: false, shownKey: fallbackKey };
     }
   }
   try {
     const pmtilesUrl = await resolvePmtilesUrl();
-    const style = buildFireStyle({ pmtilesUrl, glyphsUrl: GLYPHS_URL, night: Boolean(cfg.night) });
-    style.sources.protomaps.attribution = `${cfg.attr} · Mapzen Terrarium Open Data`;
+    const bounds = cachedPmtilesBounds;
+    const style = buildFireStyle({
+      pmtilesUrl,
+      glyphsUrl: GLYPHS_URL,
+      night: Boolean(cfg.night),
+      // Schummerung nur im Gebiet der Grundkarte (wie auf der Hauptkarte)
+      hillshade: Boolean(bounds),
+      demBounds: bounds
+    });
+    // Quellenangabe der Grundkarte (OpenStreetMap, Protomaps, Höhendaten) in der MapLibre-Quellenangabe
+    style.sources.protomaps.attribution = cfg.attr || '';
     style.layers.unshift({
       id: 'bg',
       type: 'background',
       paint: { 'background-color': cfg.night ? '#141923' : '#f3f0ea' }
     });
-    return { style, cartoVector: false, layerKey: key };
+    return { style, cartoVector: false, shownKey: key };
   } catch (err) {
     setStatus(`OpenFireMap-Vektorkarte nicht erreichbar (${err.message}) – Fallback auf Bayern Webkarte aktiv.`, true);
-    return { style: buildRasterStyle('bayern'), cartoVector: false, layerKey: 'bayern' };
+    return { style: buildRasterStyle('bayern'), cartoVector: false, shownKey: 'bayern' };
   }
 }
 
@@ -275,14 +306,15 @@ function ensureRouteLayers() {
 
 async function initMap(initialLayerKey = 'ofm') {
   const protocol = new Protocol();
+  pmtilesProtocol = protocol;
   maplibregl.setWorkerUrl(new URL(workerUrl, window.location.href).href);
   maplibregl.addProtocol('pmtiles', protocol.tile);
 
   currentLayerKey = isValidLayerKey(initialLayerKey) ? initialLayerKey : 'ofm';
   if (basemapSelect) basemapSelect.value = currentLayerKey;
 
-  const { style, cartoVector, layerKey } = await buildStyleForLayer(currentLayerKey);
-  visibleLayerKey = layerKey;
+  const { style, cartoVector, shownKey } = await buildStyleForLayer(currentLayerKey);
+  shownLayerKey = shownKey;
 
   map = new maplibregl.Map({
     container: 'map',
@@ -333,10 +365,10 @@ async function initMap(initialLayerKey = 'ofm') {
       if (!isValidLayerKey(nextKey) || nextKey === currentLayerKey) return;
       const gen = ++styleGeneration;
       currentLayerKey = nextKey;
-      const { style: nextStyle, cartoVector, layerKey } = await buildStyleForLayer(nextKey);
+      const { style: nextStyle, cartoVector, shownKey } = await buildStyleForLayer(nextKey);
       if (gen !== styleGeneration) return;
+      shownLayerKey = shownKey;
       map.setStyle(nextStyle);
-      visibleLayerKey = layerKey;
       syncCartoLogo(cartoVector);
     });
   }
@@ -500,6 +532,12 @@ function renderResult(plan) {
     addMarker(p, p.label, isSource ? 'source' : '', popup, isSource ? 'from' : null);
   }
 
+  // Hindernis-Marker (Bahnübergang, Hauptstraße, Furt, Schranke)
+  for (const obs of plan.obstacles || []) {
+    if (!Number.isFinite(obs.lat) || !Number.isFinite(obs.lon)) continue;
+    addMarker(obs, '!', obs.severity === 'critical' ? 'obstacle-critical' : 'obstacle-warning', obs.message);
+  }
+
   // Ziel-Marker (ziehbar)
   addMarker(
     plan.to,
@@ -565,15 +603,18 @@ function renderResult(plan) {
   // Warnungen
   if (plan.warnings.length) {
     warningsList.hidden = false;
+    warningsList.classList.toggle('has-critical', plan.warnings.some((w) => w.severity === 'critical'));
     warningsList.replaceChildren(
       ...plan.warnings.map((w) => {
         const li = document.createElement('li');
+        if (w.severity === 'critical') li.className = 'is-critical';
         li.textContent = w.message;
         return li;
       })
     );
   } else {
     warningsList.hidden = true;
+    warningsList.classList.remove('has-critical');
     warningsList.replaceChildren();
   }
 
@@ -655,7 +696,7 @@ resetBtn.addEventListener('click', () => {
   setStatus('Zurückgesetzt. Wähle ein Beispiel oder klicke Start & Ziel auf der Karte.');
 });
 
-function buildPrintableHtmlSheet(plan, mapDataUrl, liveAttribution) {
+function buildPrintableHtmlSheet(plan, mapDataUrl) {
   const s = plan.stats;
   const a = plan.assumptions;
   const lineLabel = s.lines === 1 ? 'Einfach-B (75 mm)' : s.lines === 2 ? 'Doppel-B (2× 75 mm)' : `${s.lines}× B`;
@@ -778,7 +819,7 @@ function buildPrintableHtmlSheet(plan, mapDataUrl, liveAttribution) {
   // Fußzeile (Lizenzen + Disclaimer, kein doppelter Zeitstempel)
   const foot = el('div', 'ps-foot');
   foot.append(
-    el('div', '', `Daten & Lizenzen: Kartendaten © OpenStreetMap-Mitwirkende (ODbL 1.0) · Hintergrund: ${liveAttribution || Config.layers.bayern.textAttr} · Routing: ${plan.route.source} · Höhen: ${plan.elevation.source} (Open Data)`),
+    el('div', '', `Daten & Lizenzen: Kartendaten © OpenStreetMap-Mitwirkende (ODbL 1.0) · Routing: ${plan.route.source} · Höhen: ${plan.elevation.source} (Open Data${/^Terrarium/i.test(plan.elevation.source || '') ? `: ${elevationCredit()}` : ''})`),
     el('div', '', plan.disclaimer)
   );
 
@@ -800,7 +841,7 @@ window.addEventListener('beforeprint', () => {
   try {
     const srcCanvas = map?.getCanvas?.();
     const fallbackUrl = srcCanvas ? srcCanvas.toDataURL('image/png') : '';
-    buildPrintableHtmlSheet(lastPlan, fallbackUrl, getExportMapOptions().liveAttribution);
+    buildPrintableHtmlSheet(lastPlan, fallbackUrl);
   } catch {
     // Fallback ignoriert
   }
@@ -812,9 +853,8 @@ exportPdfBtn.addEventListener('click', async () => {
   const origText = exportPdfBtn.textContent;
   exportPdfBtn.textContent = 'Bereite Druckblatt vor …';
   try {
-    const plan = lastPlan;
-    const { dataUrl, attribution } = await renderMapImage(plan, getExportMapOptions());
-    buildPrintableHtmlSheet(plan, dataUrl, attribution);
+    const mapDataUrl = await renderMapImageDataUrl(lastPlan, { map, cartoLogo: cartoVectorActive, liveAttribution: shownAttributionText() });
+    buildPrintableHtmlSheet(lastPlan, mapDataUrl);
     await new Promise((r) => setTimeout(r, 80));
     window.print();
   } catch (err) {
@@ -832,7 +872,7 @@ exportPngBtn.addEventListener('click', async () => {
   exportPngBtn.textContent = 'Erzeuge DIN-A4-Bild …';
   try {
     // Live-Screenshot der echten OpenFireMap-Vektorkarte inkl. Projektionsfunktion übergeben
-    const blob = await renderPlanToA4PngBlob(lastPlan, getExportMapOptions());
+    const blob = await renderPlanToA4PngBlob(lastPlan, { map, cartoLogo: cartoVectorActive, liveAttribution: shownAttributionText() });
     const slug = `${lastPlan.from.label}-${lastPlan.to.label}`
       .toLowerCase()
       .replace(/[^a-z0-9äöüß]+/g, '-')

@@ -26,7 +26,7 @@ The “Map layers” menu on a computer.
 | **Bavaria Base** | official map of the Bavarian surveying administration, Bavaria only |
 | **Bavaria Aerial** | official aerial imagery, Bavaria only |
 
-Voyager, Print and Night are **vector maps** from CARTO: your browser draws them itself, so they stay sharp at every zoom level and in exports. Wherever a CARTO map is shown, the CARTO logo appears in the bottom right corner, in exported images too. Place, country and water names follow the selected language where OpenStreetMap has them (e.g. "Praha" becomes "Prag" in German), otherwise the local name is shown. If a vector map cannot be loaded (for example without WebGL), the same map appears as a raster map with a notice.
+Voyager, Print and Night are **vector maps** from CARTO: your browser draws them itself, so they stay sharp at every zoom level and in exports. Wherever a CARTO map is shown, the CARTO logo appears on the map (bottom right), in exported images too. Place, country and water names follow the selected language where OpenStreetMap has them (e.g. "Praha" becomes "Prag" in German), otherwise the local name is shown. If a vector map cannot be loaded (for example without WebGL), the same map appears as a raster map with a notice.
 
 The chosen background is kept when you share a link, and also when you move the map into another country. The OpenFireMap map covers a rectangle around Germany, Austria, Switzerland, Liechtenstein and Luxembourg; outside it, or if it cannot be loaded, OpenFireMap shows Voyager and OpenFireMap · Night shows Night (Dark). For [export](../export/), both OpenFireMap layers draw the light style, with Voyager outside the coverage and as a fallback.
 
