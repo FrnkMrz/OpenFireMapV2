@@ -44,7 +44,7 @@ const CARTO_ATTRIBUTION = '&copy; <a href="https://carto.com/attribution/" targe
 const ELEVATION_ATTRIBUTION =
   '| Relief: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener noreferrer">Mapzen Terrain Tiles</a> ' +
   '(Copernicus EU-DEM, &copy; offene Daten Österreichs DGM, USGS SRTM)';
-const ELEVATION_TEXT_ATTRIBUTION = "Relief: Mapzen Terrain Tiles (Copernicus EU-DEM, © offene Daten Österreichs DGM, USGS SRTM)";
+export const ELEVATION_TEXT_ATTRIBUTION = "Relief: Mapzen Terrain Tiles (Copernicus EU-DEM, © offene Daten Österreichs DGM, USGS SRTM)";
 
 export const Config = {
   // ----------------------------------------------------------------------------------------
