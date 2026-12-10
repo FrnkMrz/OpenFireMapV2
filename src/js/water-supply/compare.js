@@ -334,6 +334,9 @@ export async function compareWaterSources({
     if (a.plan && !b.plan) return -1;
     if (!a.plan && b.plan) return 1;
     if (!a.plan && !b.plan) return a.airDistanceM - b.airDistanceM;
+    const critA = (a.plan.obstacles || []).filter((o) => o.severity === 'critical').length;
+    const critB = (b.plan.obstacles || []).filter((o) => o.severity === 'critical').length;
+    if (critA !== critB) return critA - critB;
     const sa = a.plan.stats;
     const sb = b.plan.stats;
     if (sa.pumpCount !== sb.pumpCount) return sa.pumpCount - sb.pumpCount;

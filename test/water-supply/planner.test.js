@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatPlanSummary, planWaterSupply, reverseGeocodePlace, WATER_SUPPLY_TOOL_SCHEMA } from '../../src/js/water-supply/index.js';
+import {
+  BROUTER_PROFILE_SW,
+  BROUTER_PROFILE_TRACKS,
+  extractBrouterObstacles,
+  formatPlanSummary,
+  planWaterSupply,
+  reverseGeocodePlace,
+  WATER_SUPPLY_TOOL_SCHEMA
+} from '../../src/js/water-supply/index.js';
 
 describe('planner & tool-schema', () => {
   it('orchestriert Routing, Höhenprofil, Hydraulik und Doppel-B-Vergleich sauber offline', async () => {
@@ -179,5 +187,87 @@ describe('planner & tool-schema', () => {
     });
     const bareLabel = await reverseGeocodePlace(49.5421, 11.3605, { fetchImpl: bareFetch });
     expect(bareLabel).toBe('49.54210, 11.36050');
+  });
+
+  it('bestraft Bahnübergänge in beiden BRouter-Profilen', () => {
+    expect(BROUTER_PROFILE_TRACKS).toContain('railway=level_crossing|crossing');
+    expect(BROUTER_PROFILE_SW).toContain('railway=level_crossing|crossing');
+    expect(BROUTER_PROFILE_SW).toContain('barrier=bollard');
+  });
+
+  it('erkennt Bahnübergang, Autobahn, Furt, Hauptstraße und SW-Schranken aus BRouter-Messages', () => {
+    const messages = [
+      ['Longitude', 'Latitude', 'Elevation', 'Distance', 'CostPerKm', 'ElevCost', 'TurnCost', 'NodeCost', 'InitialCost', 'WayTags', 'NodeTags'],
+      ['11335455', '49542002', '346', '50', '1000', '0', '0', '0', '0', 'highway=residential', ''],
+      ['11335234', '49542242', '347', '40', '1000', '0', '0', '0', '0', 'highway=track', 'railway=level_crossing'],
+      ['11334500', '49542500', '348', '90', '1800', '0', '0', '0', '0', 'highway=primary', ''],
+      ['11334400', '49542550', '348', '30', '1800', '0', '0', '0', '0', 'highway=primary', ''],
+      ['11334000', '49542600', '349', '80', '1000', '0', '0', '0', '0', 'highway=track', 'barrier=gate'],
+      ['11333500', '49542700', '349', '60', '1000', '0', '0', '0', '0', 'highway=track ford=yes', '']
+    ];
+
+    const swObs = extractBrouterObstacles(messages, { mode: 'sw', initialOffsetM: 10 });
+    expect(swObs.map((o) => o.type)).toEqual(['railway_crossing', 'major_road', 'barrier', 'ford']);
+    expect(swObs[0]).toMatchObject({
+      type: 'railway_crossing',
+      severity: 'critical',
+      label: 'Bahnübergang',
+      distanceM: 100
+    });
+    expect(swObs[0].lat).toBeCloseTo(49.542242, 5);
+    expect(swObs[0].lon).toBeCloseTo(11.335234, 5);
+
+    // Im Fuß-/Feldweg-Modus werden reine Fahrzeug-Schranken nicht als SW-Hindernis gemeldet
+    const tracksObs = extractBrouterObstacles(messages, { mode: 'tracks' });
+    expect(tracksObs.map((o) => o.type)).toEqual(['railway_crossing', 'major_road', 'ford']);
+  });
+
+  it('reicht kritische Hindernisse in plan.obstacles und ganz oben in plan.warnings durch', async () => {
+    const mockFetch = async (url) => {
+      if (url.endsWith('/profile')) {
+        return { ok: true, json: async () => ({ profileid: 'custom_obs_test' }) };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          features: [
+            {
+              geometry: {
+                coordinates: [
+                  [11.3358, 49.542],
+                  [11.335234, 49.542242],
+                  [11.33278, 49.54116]
+                ]
+              },
+              properties: {
+                messages: [
+                  ['Longitude', 'Latitude', 'Elevation', 'Distance', 'CostPerKm', 'ElevCost', 'TurnCost', 'NodeCost', 'InitialCost', 'WayTags', 'NodeTags'],
+                  ['11335234', '49542242', '347', '60', '1000', '0', '0', '0', '0', 'highway=track', 'railway=level_crossing'],
+                  ['11332780', '49541160', '352', '220', '1000', '0', '0', '0', '0', 'highway=track', '']
+                ]
+              }
+            }
+          ]
+        })
+      };
+    };
+
+    const plan = await planWaterSupply({
+      from: { lat: 49.542, lon: 11.3358, label: 'Hydrant' },
+      to: { lat: 49.54116, lon: 11.33278, label: 'Ziel' },
+      routeMode: 'tracks',
+      fetchImpl: mockFetch,
+      elevationProvider: async (pts) => ({
+        samples: pts.map((p) => ({ ...p, elevationM: 350 })),
+        tilesLoaded: 1,
+        source: 'Test DEM'
+      })
+    });
+
+    expect(plan.obstacles).toHaveLength(1);
+    expect(plan.obstacles[0].type).toBe('railway_crossing');
+    expect(plan.warnings[0].type).toBe('railway_crossing');
+    expect(plan.warnings[0].severity).toBe('critical');
+    expect(formatPlanSummary(plan)).toContain('Bahnübergang');
   });
 });

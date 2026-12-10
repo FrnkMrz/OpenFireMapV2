@@ -200,4 +200,67 @@ describe('water-supply/compare.js', () => {
       expect(Number.isInteger(c.y)).toBe(true);
     }
   });
+
+  it('sortiert Wasserstellen ohne kritische Hindernisse (z. B. Bahnübergang) vor Kandidaten mit Bahnübergang', async () => {
+    const target = { lat: 49.54116, lon: 11.33278, label: 'Einsatzstelle' };
+    const sources = [
+      // Näher, aber jenseits der Bahnlinie (mit Bahnübergang)
+      { id: 'over-tracks', lat: 49.542, lon: 11.3358, label: 'Hydrant Ost (über Gleise)' },
+      // Etwas weiter, aber auf gleicher Gleisseite (frei)
+      { id: 'same-side', lat: 49.5435, lon: 11.33, label: 'Hydrant West (gleiche Seite)' }
+    ];
+
+    const mockFetch = async (url) => {
+      if (url.endsWith('/profile')) {
+        return { ok: true, json: async () => ({ profileid: 'custom_cmp_obs' }) };
+      }
+      const isEast = url.includes('11.3358');
+      return {
+        ok: true,
+        json: async () => ({
+          features: [
+            {
+              geometry: {
+                coordinates: isEast
+                  ? [
+                      [11.3358, 49.542],
+                      [11.33278, 49.54116]
+                    ]
+                  : [
+                      [11.33, 49.5435],
+                      [11.33278, 49.54116]
+                    ]
+              },
+              properties: {
+                messages: isEast
+                  ? [
+                      ['Longitude', 'Latitude', 'Elevation', 'Distance', 'CostPerKm', 'ElevCost', 'TurnCost', 'NodeCost', 'InitialCost', 'WayTags', 'NodeTags'],
+                      ['11335234', '49542242', '347', '80', '1000', '0', '0', '0', '0', 'highway=track', 'railway=level_crossing']
+                    ]
+                  : [
+                      ['Longitude', 'Latitude', 'Elevation', 'Distance', 'CostPerKm', 'ElevCost', 'TurnCost', 'NodeCost', 'InitialCost', 'WayTags', 'NodeTags'],
+                      ['11331000', '49542000', '350', '340', '1000', '0', '0', '0', '0', 'highway=track', '']
+                    ]
+              }
+            }
+          ]
+        })
+      };
+    };
+
+    const res = await compareWaterSources({
+      target,
+      sources,
+      routeMode: 'tracks',
+      fetchImpl: mockFetch,
+      elevationProvider: async (pts) => ({
+        samples: pts.map((p) => ({ ...p, elevationM: 350 })),
+        tilesLoaded: 1,
+        source: 'Test DEM'
+      })
+    });
+
+    expect(res.results.map((r) => r.source.id)).toEqual(['same-side', 'over-tracks']);
+    expect(formatComparisonSummary(res)).toContain('⚠ Bahnübergang');
+  });
 });
