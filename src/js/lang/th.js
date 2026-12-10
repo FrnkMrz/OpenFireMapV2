@@ -32,7 +32,6 @@ export const strings = {
         layer_print: "พิมพ์ (สว่าง)",
         layer_night: "กลางคืน (มืด)",
         layer_night_short: "กลางคืน",
-        layer_vector: "เวกเตอร์",
         layer_sat: "ดาวเทียม (Esri)",
         layer_topo: "ภูมิประเทศ (OSM)",
         layer_osm: "OSM (สากล)",

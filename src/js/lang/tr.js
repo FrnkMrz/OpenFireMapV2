@@ -32,7 +32,6 @@ export const strings = {
   layer_print: "Yazdırma",
   layer_night: "Gece",
   layer_night_short: "Gece",
-  layer_vector: "Vektör",
   layer_sat: "Uydu",
   layer_topo: "Topo",
   layer_osm: "OpenStreetMap",

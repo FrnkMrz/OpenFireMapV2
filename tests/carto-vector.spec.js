@@ -1,15 +1,22 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from './helpers/fixtures.mjs';
-import { CARTO_STUB_COLORS } from './helpers/fixtures.mjs';
+import { CARTO_STUB_COLORS, CARTO_STUB_GLYPH_RANGE } from './helpers/fixtures.mjs';
 
-// CARTO-Vektorkarten (Schritt 1, zusätzlich zu den Rasterebenen). Alle CARTO-Anfragen kommen aus der Attrappe in
-// helpers/fixtures.mjs: Stil mit eigener Hintergrundfarbe je Karte, Vektorkachel, Schriften, Symbole.
+// CARTO-Vektorkarten (haben die Rasterebenen abgelöst; Raster nur noch als Rückfall). Alle CARTO-Anfragen kommen aus
+// der Attrappe in helpers/fixtures.mjs: Stil mit eigener Hintergrundfarbe je Karte, Vektorkachel, Schriften, Symbole.
 const HYDRANT = { type: 'node', id: 1, lat: 49.555, lon: 11.35, tags: { emergency: 'fire_hydrant' } };
 const STYLES = [
-    { key: 'voyager_vector', style: 'voyager', raster: 'voyager' },
-    { key: 'positron_vector', style: 'positron', raster: 'positron' },
-    { key: 'dark_vector', style: 'dark-matter', raster: 'dark' },
+    { key: 'voyager', style: 'voyager', raster: 'rastertiles/voyager' },
+    { key: 'positron', style: 'positron', raster: 'light_all' },
+    { key: 'dark', style: 'dark-matter', raster: 'dark_all' },
 ];
+const CARTO_KEYS = STYLES.map((s) => s.key);
+
+/** Eigene Grundkarte ohne bekannten Bereich (Datei fehlt): die CARTO-Karte liegt überall darunter. */
+async function stubOfmWithoutBounds(page) {
+    await page.route('**/basemap/de.json', (route) => route.fulfill({ json: { file: 'basemap/test.pmtiles' } }));
+    await page.route('**/basemap/test.pmtiles', (route) => route.fulfill({ status: 404, body: '' }));
+}
 
 async function stubData(page) {
     await page.route('**/api/interpreter', (route) => route.fulfill({ json: { elements: [HYDRANT] } }));
@@ -78,22 +85,30 @@ test.describe('CARTO-Vektorkarten', () => {
         });
     }
 
-    test('Link mit Vektor-Kennung startet die Vektorkarte, alte Kennungen bleiben Raster', async ({ page }) => {
+    test('Alte Links öffnen die Vektorkarte, Links der Testphase werden umgeleitet, Raster ist nicht wählbar', async ({ page }) => {
         await stubData(page);
         const seen = trackCarto(page);
-        await page.goto('/?lang=de#16/49.55500/11.35000/positron_vector');
-        await expect(page.locator('#btn-positron_vector')).toHaveAttribute('aria-pressed', 'true');
+        // Bestehender Link "positron": jetzt die Vektorkarte, keine Rasterkacheln
+        await page.goto('/?lang=de#16/49.55500/11.35000/positron');
+        await expect(page.locator('#btn-positron')).toHaveAttribute('aria-pressed', 'true');
+        await waitForGlCanvas(page);
+        expect(seen.style.some((u) => u.includes('/gl/positron-gl-style/'))).toBe(true);
+        expect(seen.raster).toBe(0);
+        // Keine doppelten Knöpfe mehr
+        await expect(page.locator('[id$="_vector"]')).toHaveCount(0);
+
+        // Link aus der Testphase: dieselbe Karte, Link wird auf die heutige Kennung umgeschrieben
+        await page.goto('about:blank');
+        await page.goto('/?lang=de#16/49.55500/11.35000/dark_vector');
+        await expect(page.locator('#btn-dark')).toHaveAttribute('aria-pressed', 'true');
+        await expect.poll(() => page.evaluate(() => location.hash)).toMatch(/\/dark$/);
         await waitForGlCanvas(page);
 
-        // Bestehender Link "positron": weiter die Rasterebene, kein Vektor-Stil
-        seen.style.length = 0;
-        await page.goto('/?lang=de#16/49.55500/11.35000/positron');
-        await page.reload();
-        await expect(page.locator('#btn-positron')).toHaveAttribute('aria-pressed', 'true');
-        await expect(page.locator('#map .leaflet-tile-pane img[src*="light_all"]').first()).toBeAttached();
-        await expect(page.locator('#map .leaflet-gl-layer')).toHaveCount(0);
-        await expect(page.locator('.carto-logo')).toHaveCount(0);
-        expect(seen.style).toEqual([]);
+        // Interne Rasterebene im Link: Standard-Ebene des Orts
+        await page.goto('about:blank');
+        await page.goto('/?lang=de#16/48.85660/2.35220/voyager_raster');
+        await expect(page.locator('#btn-voyager')).toHaveAttribute('aria-pressed', 'true');
+        await waitForGlCanvas(page);
     });
 
     test('Schnelle Wechsel hinterlassen genau eine Ebene, kein altes Logo, keine fremde Quellenangabe', async ({ page }) => {
@@ -102,11 +117,11 @@ test.describe('CARTO-Vektorkarten', () => {
         await expect(page.locator('#btn-osm')).toHaveAttribute('aria-pressed', 'true');
         // Ohne Menü: direkt nacheinander, während der Stil noch lädt
         await page.evaluate(() => {
-            for (const key of ['voyager_vector', 'dark_vector', 'positron', 'positron_vector', 'osm', 'dark_vector']) {
+            for (const key of ['voyager', 'dark', 'positron', 'osm', 'voyager', 'dark']) {
                 document.getElementById(`btn-${key}`).click();
             }
         });
-        await expect(page.locator('#btn-dark_vector')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#btn-dark')).toHaveAttribute('aria-pressed', 'true');
         await waitForGlCanvas(page);
         await page.waitForTimeout(500);
         await expect(page.locator('#map .leaflet-gl-layer')).toHaveCount(1);
@@ -123,12 +138,35 @@ test.describe('CARTO-Vektorkarten', () => {
     test('Stil nicht ladbar: Raster-Zwilling mit Hinweis, kein Logo', async ({ page }) => {
         await stubData(page);
         await page.route('**/gl/voyager-gl-style/style.json**', (route) => route.fulfill({ status: 503, body: 'down' }));
-        await page.goto('/?lang=de#15/48.85660/2.35220/voyager_vector');
-        await expect(page.locator('#btn-voyager_vector')).toHaveAttribute('aria-pressed', 'true');
+        await page.goto('/?lang=de#15/48.85660/2.35220/voyager');
+        await expect(page.locator('#btn-voyager')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#map .leaflet-tile-pane img[src*="rastertiles/voyager"]').first()).toBeAttached();
         await expect(page.locator('#notification-live-status')).toContainText('Rasterkarte');
         await expect(page.locator('#map .leaflet-gl-layer')).toHaveCount(0);
         await expect(page.locator('.carto-logo')).toHaveCount(0);
+    });
+
+    test('Beschriftung folgt der App-Sprache (deutscher Name statt englischem), auch beim Sprachwechsel', async ({ page }) => {
+        const ranges = [];
+        page.on('request', (r) => { const m = r.url().match(/\/fonts\/[^/]+\/(\d+-\d+)\.pbf/); if (m) ranges.push(m[1]); });
+        await stubData(page);
+        await page.goto('/?lang=de#14/48.85660/2.35220/voyager');
+        await expect.poll(() => ranges.includes(CARTO_STUB_GLYPH_RANGE.de), { timeout: 15000 }).toBe(true);
+        expect(ranges).not.toContain(CARTO_STUB_GLYPH_RANGE.en);
+
+        // Sprachwechsel zur Laufzeit: englische Namen, ohne die Ebene neu zu laden
+        ranges.length = 0;
+        await page.evaluate(() => window.dispatchEvent(new CustomEvent('ofm:langchange', { detail: { lang: 'en' } })));
+        await expect.poll(() => ranges.includes(CARTO_STUB_GLYPH_RANGE.en), { timeout: 15000 }).toBe(true);
+    });
+
+    test('Englische Oberfläche behält CARTOs englische Namen', async ({ page }) => {
+        const ranges = [];
+        page.on('request', (r) => { const m = r.url().match(/\/fonts\/[^/]+\/(\d+-\d+)\.pbf/); if (m) ranges.push(m[1]); });
+        await stubData(page);
+        await page.goto('/?lang=en#14/48.85660/2.35220/voyager');
+        await expect.poll(() => ranges.includes(CARTO_STUB_GLYPH_RANGE.en), { timeout: 15000 }).toBe(true);
+        expect(ranges).not.toContain(CARTO_STUB_GLYPH_RANGE.de);
     });
 
     test('Hängender Stil: nach der Zeitgrenze Raster-Zwilling, kein Dauer-Leerlauf', async ({ page }) => {
@@ -136,8 +174,8 @@ test.describe('CARTO-Vektorkarten', () => {
         await stubData(page);
         // Antwort kommt nie (Route bleibt offen)
         await page.route('**/gl/positron-gl-style/style.json**', () => {});
-        await page.goto('/?lang=de#15/48.85660/2.35220/positron_vector');
-        await expect(page.locator('#btn-positron_vector')).toHaveAttribute('aria-pressed', 'true');
+        await page.goto('/?lang=de#15/48.85660/2.35220/positron');
+        await expect(page.locator('#btn-positron')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#map .leaflet-tile-pane img[src*="light_all"]').first()).toBeAttached({ timeout: 25000 });
         await expect(page.locator('#notification-live-status')).toContainText('Rasterkarte');
         await expect(page.locator('.carto-logo')).toHaveCount(0);
@@ -150,7 +188,7 @@ test.describe('CARTO-Vektorkarten', () => {
             if (failed++ === 0) return route.fulfill({ status: 500, body: '' });
             return route.fallback();
         });
-        await page.goto('/?lang=de#15/48.85660/2.35220/voyager_vector');
+        await page.goto('/?lang=de#15/48.85660/2.35220/voyager');
         await waitForGlCanvas(page);
         await page.waitForTimeout(1000);
         expect(failed).toBeGreaterThan(1);
@@ -159,7 +197,7 @@ test.describe('CARTO-Vektorkarten', () => {
         // Alle Kacheln scheitern (z. B. Kontingent aufgebraucht, Sperre): Hinweis mit Ebenenwahl, ohne Ursache zu behaupten
         await page.unroute('**/stub/vectortiles/**');
         await page.route('**/stub/vectortiles/**', (route) => route.fulfill({ status: 403, body: '' }));
-        await page.evaluate(() => document.getElementById('btn-dark_vector').click());
+        await page.evaluate(() => document.getElementById('btn-dark').click());
         await expect(page.locator('#basemap-unavailable-alert')).toBeVisible();
         await expect(page.locator('#basemap-unavailable-alert')).not.toContainText(/Kontingent|quota/i);
     });
@@ -195,7 +233,7 @@ async function prepareExport(page, key, layout) {
     await page.goto('about:blank'); // sonst ändert ein zweiter Aufruf im selben Tab nur den Hash
     await page.goto(`/?lang=de#16/49.55500/11.35000/${key}`);
     await expect(page.locator(`#btn-${key}`)).toHaveAttribute('aria-pressed', 'true');
-    if (key.endsWith('_vector')) await waitForGlCanvas(page);
+    if (CARTO_KEYS.includes(key)) await waitForGlCanvas(page);
     await page.waitForFunction(() => window.State?.cachedElements?.length > 0);
     await page.locator('#export-btn-trigger').click();
     await page.locator('#select-view-btn').click();
@@ -260,7 +298,7 @@ test.describe('CARTO-Vektorkarten im Export', () => {
     test('Fehlen Vektorkacheln beim Export, folgt der Raster-Zwilling mit Hinweis', async ({ page }) => {
         const warnings = [];
         page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()); });
-        await prepareExport(page, 'voyager_vector', 'plain');
+        await prepareExport(page, 'voyager', 'plain');
         await page.route('**/stub/vectortiles/**', (route) => route.fulfill({ status: 500, body: '' }));
         await page.locator('#png-btn').click();
         await page.locator('#export-confirm-title').fill('Rückfall');
@@ -303,10 +341,104 @@ test.describe('CARTO-Vektorkarten im Export', () => {
                     return n;
                 }, { b64, layout });
             };
-            const withLogo = await navyPixels('voyager_vector');
-            const raster = await navyPixels('voyager');
+            const withLogo = await navyPixels('voyager');
+            const raster = await navyPixels('osm');
             // Die Quellenangabe (#0f172a) liegt farblich nahe am Logo, darum zählt der Unterschied
             expect(withLogo - raster).toBeGreaterThan(200);
         });
     }
+});
+
+test.describe('CARTO-Vektorkarte als Untergrund und in weiteren Bildern', () => {
+    test.setTimeout(120000);
+
+    test('Eigene Karte: CARTO-Untergrund als Vektorkarte mit Logo, beim Wechsel restlos entfernt', async ({ page }) => {
+        await stubData(page);
+        await stubOfmWithoutBounds(page);
+        const seen = trackCarto(page);
+        await page.goto('/?lang=de#15/48.85660/2.35220/ofm');
+        await expect(page.locator('#btn-ofm')).toHaveAttribute('aria-pressed', 'true');
+        // Zwei WebGL-Ebenen: eigene Karte (Pane ofmVector) und CARTO darunter (tilePane)
+        await expect(page.locator('#map .leaflet-tile-pane .leaflet-gl-layer')).toHaveCount(1);
+        await expect(page.locator('.carto-logo')).toBeVisible();
+        await expect(page.locator('.leaflet-control-attribution')).toContainText('CARTO');
+        expect(seen.style.some((u) => u.includes('/gl/voyager-gl-style/'))).toBe(true);
+        expect(seen.raster).toBe(0);
+
+        // Nacht: Dark Matter darunter
+        await page.evaluate(() => document.getElementById('btn-ofm_night').click());
+        await expect.poll(() => seen.style.some((u) => u.includes('/gl/dark-matter-gl-style/'))).toBe(true);
+        await expect(page.locator('#map .leaflet-tile-pane .leaflet-gl-layer')).toHaveCount(1);
+
+        // Wechsel auf eine Rasterebene: beide WebGL-Ebenen, Logo und CARTO-Angabe verschwinden
+        await page.evaluate(() => document.getElementById('btn-osm').click());
+        await expect(page.locator('#map .leaflet-gl-layer')).toHaveCount(0);
+        await expect(page.locator('.carto-logo')).toHaveCount(0);
+        await expect(page.locator('.leaflet-control-attribution')).not.toContainText('CARTO');
+    });
+
+    test('Eigene Karte: scheitert der CARTO-Stil, liegt der Raster-Zwilling darunter (ohne Logo)', async ({ page }) => {
+        await stubData(page);
+        await stubOfmWithoutBounds(page);
+        await page.route('**/gl/voyager-gl-style/style.json**', (route) => route.fulfill({ status: 503, body: 'down' }));
+        await page.goto('/?lang=de#15/48.85660/2.35220/ofm');
+        await expect(page.locator('#map .leaflet-tile-pane img[src*="rastertiles/voyager"]').first()).toBeAttached();
+        await expect(page.locator('.carto-logo')).toHaveCount(0);
+        await expect(page.locator('.leaflet-control-attribution')).toContainText('CARTO');
+    });
+
+    test('Export der eigenen Karte: Untergrund als CARTO-Vektorkarte mit Logo', async ({ page }) => {
+        const warnings = [];
+        page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()); });
+        await stubOfmWithoutBounds(page);
+        await prepareExport(page, 'ofm', 'plain');
+        await page.locator('#png-btn').click();
+        await page.locator('#export-confirm-title').fill('Untergrund');
+        const download = page.waitForEvent('download');
+        await page.locator('#export-confirm-ok').click();
+        const file = await download;
+        expect(warnings.filter((w) => w.includes('CARTO-Untergrund nicht als Vektorkarte'))).toEqual([]);
+        const grid = [];
+        for (let x = 0.05; x < 0.95; x += 0.1) for (let y = 0.05; y < 0.7; y += 0.1) grid.push([x, y]);
+        const { pixels } = await samplePng(page, await file.path(), grid);
+        const want = dominantChannel(CARTO_STUB_COLORS.voyager);
+        const matching = pixels.filter((p) => dominantChannel(p) === want && Math.max(...p) - Math.min(...p) > 40);
+        expect(matching.length / pixels.length).toBeGreaterThan(0.9);
+    });
+
+    test('Overlay-Seite: Voyager als Vektorkarte mit Logo und Quellenangabe', async ({ page }) => {
+        const seen = trackCarto(page);
+        await page.route('**/pipeline.openfiremap.org/**', (route) => route.fulfill({ status: 404, body: '' }));
+        await page.goto('/overlay/?lang=de');
+        await expect(page.locator('#overlay-map .leaflet-gl-layer canvas')).toHaveCount(1);
+        await expect(page.locator('#overlay-map .carto-logo')).toBeVisible();
+        await expect(page.locator('#overlay-map .leaflet-control-attribution')).toContainText('CARTO');
+        await expect.poll(() => seen.style.some((u) => u.includes('/gl/voyager-gl-style/'))).toBe(true);
+        expect(seen.raster).toBe(0);
+    });
+
+    test('Teilen-Karte: CARTO-Vektorkarte mit Logo, ohne WebGL-Stil der Raster-Zwilling', async ({ page }) => {
+        await stubData(page);
+        await page.goto('/?lang=de#15/48.85660/2.35220/positron');
+        await waitForGlCanvas(page);
+        const render = (layerKey) => page.evaluate(async (layerKey) => {
+            const mod = await import('/src/js/share-position-card.js');
+            const payload = mod.buildSharePositionPayload({ lat: 48.8566, lon: 2.3522, zoom: 17, layerKey });
+            const { blob, vectorDrawn, tileAttribution } = await mod.renderPositionCardPngBlob(payload);
+            const img = await createImageBitmap(blob);
+            const c = document.createElement('canvas');
+            c.width = img.width; c.height = img.height;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            return { vectorDrawn, tileAttribution, pixel: Array.from(ctx.getImageData(100, 100, 1, 1).data.slice(0, 3)) };
+        }, layerKey);
+        const card = await render('positron');
+        expect(card.vectorDrawn).toBe(true);
+        expect(card.tileAttribution).toBe('© CARTO');
+        expect(dominantChannel(card.pixel)).toBe(dominantChannel(CARTO_STUB_COLORS.positron));
+
+        await page.route('**/gl/dark-matter-gl-style/style.json**', (route) => route.fulfill({ status: 503, body: '' }));
+        const fallback = await render('dark');
+        expect(fallback.vectorDrawn).toBe(false);
+    });
 });

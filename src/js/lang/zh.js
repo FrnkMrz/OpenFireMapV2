@@ -32,7 +32,6 @@ export const strings = {
         layer_print: "打印 (亮色)",
         layer_night: "夜间 (暗色)",
         layer_night_short: "夜间",
-        layer_vector: "矢量",
         layer_sat: "卫星 (Esri)",
         layer_topo: "地形 (OSM)",
         layer_osm: "OSM (国际)",

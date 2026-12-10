@@ -58,7 +58,8 @@ test('Layer-Menü öffnet und schließt', async ({ page }) => {
 });
 
 test('wiederholte Kachelausfälle öffnen die manuelle Hintergrundwahl', async ({ page }) => {
-    await gotoReady(page, '/?lang=de#14/49.555/11.35/voyager');
+    // Rasterebene (die CARTO-Vektorkarten prüft tests/carto-vector.spec.js)
+    await gotoReady(page, '/?lang=de#14/49.555/11.35/topo');
 
     await page.evaluate(() => {
         const layer = Object.values(window.State.map._layers).find(candidate => candidate instanceof window.L.TileLayer);
@@ -308,19 +309,24 @@ test('Maus: Klick auf ein Symbol bei Zoom 17 zeichnet nur den Radius, keine Deta
 
 test('OpenFireMap Nacht ist wählbar, verlinkbar und fällt dunkel zurück', async ({ page }) => {
     await page.route('**/basemap/de.json', route => route.fulfill({ status: 503, body: '' }));
+    const darkStyle = () => page.waitForRequest(/\/gl\/dark-matter-gl-style\/style\.json/);
+    const styleRequest = darkStyle();
     await gotoReady(page, '/?lang=de#14/49.555/11.35/ofm_night');
     await expect(page.locator('#btn-ofm_night')).toHaveAttribute('aria-pressed', 'true');
     // Kurztext: nicht „Nacht (Dunkel)“ wie mit dem Text der CARTO-Ebene
     await expect(page.locator('#btn-ofm_night')).toHaveText(/^\s*OpenFireMap · Nacht\s*$/);
-    await expect.poll(() => page.evaluate(() => Object.values(window.State.map._layers)
-        .some(layer => layer instanceof window.L.TileLayer && layer._url.includes('/dark_all/')))).toBe(true);
+    // Ohne eigene Grundkarte: CARTO Dark Matter als Vektorkarte (mit Logo)
+    await styleRequest;
+    await expect(page.locator('#map .leaflet-gl-layer canvas')).toHaveCount(1);
+    await expect(page.locator('.carto-logo')).toBeVisible();
     await jsClick(page, '#btn-ofm');
     await expect(page.locator('#btn-ofm')).toHaveAttribute('aria-pressed', 'true');
     await jsClick(page, '#btn-ofm_night');
     await expect(page.locator('#btn-ofm_night')).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => page.evaluate(() => window.location.hash)).toContain('/ofm_night');
-    await expect.poll(() => page.evaluate(() => Object.values(window.State.map._layers)
-        .some(layer => layer instanceof window.L.TileLayer && layer._url.includes('/dark_all/')))).toBe(true);
+    // Stil ist schon geladen (einmal je Sitzung): wieder genau eine CARTO-Karte mit Logo
+    await expect(page.locator('#map .leaflet-gl-layer canvas')).toHaveCount(1);
+    await expect(page.locator('.carto-logo')).toBeVisible();
 });
 
 test('Start ohne Ebene: eigene Grundkarte in DACHLiLu, sonst Voyager', async ({ page }) => {

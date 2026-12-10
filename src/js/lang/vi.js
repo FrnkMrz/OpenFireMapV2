@@ -32,7 +32,6 @@ export const strings = {
   layer_print: "In ấn",
   layer_night: "Ban đêm",
   layer_night_short: "Ban đêm",
-  layer_vector: "Vector",
   layer_sat: "Vệ tinh",
   layer_topo: "Địa hình",
   layer_osm: "OpenStreetMap",

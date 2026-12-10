@@ -9,7 +9,17 @@ export function defaultLayerFor(lat, lon) {
     return isPointInPolygon(lat, lon, Config.defaultLayerArea) ? Config.defaultLayer : Config.defaultLayerElsewhere;
 }
 
+/**
+ * Wählbare Ebene zu einer Kennung: frühere Kennungen (Config.layerAliases) werden umgeleitet; unbekannte und interne
+ * Ebenen (internal: true, z. B. CARTO-Raster als Rückfall) ergeben null.
+ */
+export function selectableLayerKey(requestedKey) {
+    if (typeof requestedKey !== 'string' || !requestedKey) return null;
+    const key = Object.hasOwn(Config.layerAliases ?? {}, requestedKey) ? Config.layerAliases[requestedKey] : requestedKey;
+    return Object.hasOwn(Config.layers, key) && !Config.layers[key].internal ? key : null;
+}
+
 /** Gewünschte Ebene, falls es sie gibt, sonst die Standard-Ebene des Orts. */
 export function resolveLayer(requestedKey, lat, lon) {
-    return requestedKey && Object.hasOwn(Config.layers, requestedKey) ? requestedKey : defaultLayerFor(lat, lon);
+    return selectableLayerKey(requestedKey) ?? defaultLayerFor(lat, lon);
 }

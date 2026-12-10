@@ -55,13 +55,17 @@ export function cartoStubStyle(name) {
                 type: 'symbol',
                 source: 'carto',
                 'source-layer': 'place',
-                layout: { 'text-field': ['get', 'name'], 'text-font': ['Open Sans Regular'], 'text-size': 12 },
+                // wie CARTO: englischer Name bevorzugt, sonst der Name vor Ort
+                layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Open Sans Regular'], 'text-size': 12 },
             },
         ],
     };
 }
 
-// --- Minimale Vektorkachel (Mapbox Vector Tile, Protobuf): Ebene "place" mit einem Punkt in der Mitte, name = "Test"
+// --- Minimale Vektorkachel (Mapbox Vector Tile, Protobuf): Ebene "place" mit einem Punkt in der Mitte.
+// Namen in verschiedenen Schriften, damit die angeforderten Schrift-Bereiche zeigen, welcher Name gezeichnet wird:
+// name:en griechisch (Bereich 768-1023), name:de kyrillisch (1024-1279), name lateinisch.
+export const CARTO_STUB_GLYPH_RANGE = { en: '768-1023', de: '1024-1279' }
 function varint(n) {
     const out = [];
     while (n > 127) { out.push((n & 127) | 128); n >>>= 7; }
@@ -74,7 +78,7 @@ const text = (str) => [...Buffer.from(str, 'utf8')];
 const zigzag = (n) => (n << 1) ^ (n >> 31);
 const feature = [
     ...fieldVarint(1, 1),
-    ...field(2, [...varint(0), ...varint(0)]),
+    ...field(2, [0, 0, 1, 1, 2, 2].flatMap(varint)),
     ...fieldVarint(3, 1),
     ...field(4, [...varint((1 & 7) | (1 << 3)), ...varint(zigzag(2048)), ...varint(zigzag(2048))]),
 ];
@@ -83,7 +87,11 @@ const layer = [
     ...field(1, text('place')),
     ...field(2, feature),
     ...field(3, text('name')),
+    ...field(3, text('name:en')),
+    ...field(3, text('name:de')),
     ...field(4, field(1, text('Test'))),
+    ...field(4, field(1, text('Ωmega'))),
+    ...field(4, field(1, text('Жdeutsch'))),
     ...fieldVarint(5, 4096),
 ];
 export const CARTO_STUB_MVT = Buffer.from(field(3, layer));
