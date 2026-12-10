@@ -302,7 +302,9 @@ async function routeWithBrouter(from, to, mode, { brouterUrl = DEFAULT_BROUTER_U
   const startSnapM = haversineDistanceM(from, rawPoints[0]);
   const initialOffsetM = startSnapM > 2 ? startSnapM : 0;
   const points = attachRequestedEndpoints(rawPoints, from, to);
-  const obstacles = extractBrouterObstacles(data?.features?.[0]?.properties?.messages, {
+  const messages = data?.features?.[0]?.properties?.messages;
+  const obstaclesChecked = Array.isArray(messages) && messages.length >= 2;
+  const obstacles = extractBrouterObstacles(messages, {
     mode,
     initialOffsetM
   });
@@ -310,6 +312,7 @@ async function routeWithBrouter(from, to, mode, { brouterUrl = DEFAULT_BROUTER_U
   return {
     points,
     obstacles,
+    obstaclesChecked,
     mode,
     source: usedCustom ? `BRouter (Feuerwehr-Profil: ${modeLabel})` : `BRouter (${fallbackProfile})`
   };
@@ -356,6 +359,7 @@ export async function routeHoseLine(from, to, options = {}) {
         { lat: to.lat, lon: to.lon }
       ],
       obstacles: [],
+      obstaclesChecked: false,
       mode: 'direct',
       source: 'Luftlinie (Querfeldein)'
     };
@@ -379,6 +383,7 @@ export async function routeHoseLine(from, to, options = {}) {
       return {
         points,
         obstacles: [],
+        obstaclesChecked: false,
         mode,
         source: 'OSRM (Fallback)',
         fallbackNotice: `BRouter nicht verfügbar (${brouterErr.message}); Ausweich-Routing über OSRM genutzt.`
@@ -391,6 +396,7 @@ export async function routeHoseLine(from, to, options = {}) {
           { lat: to.lat, lon: to.lon }
         ],
         obstacles: [],
+        obstaclesChecked: false,
         mode: 'direct',
         source: 'Luftlinie (Fallback)',
         fallbackNotice: `Wege-Routing nicht verfügbar (${brouterErr.message} / ${osrmErr.message}); es wurde mit Luftlinie gerechnet.`
