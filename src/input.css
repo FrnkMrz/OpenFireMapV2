@@ -1051,6 +1051,33 @@ html.ofm-mobile-ui #data-info-popover {
     font-size: 0.74rem;
 }
 
+.ofm-relay-warnings.has-critical {
+    background: #fee2e2;
+    border-left-color: #b91c1c;
+    color: #7f1d1d;
+}
+
+.ofm-relay-warnings li.is-critical {
+    font-weight: 600;
+    color: #991b1b;
+}
+
+.ofm-relay-warnings li.is-clickable {
+    cursor: pointer;
+    text-decoration: underline dotted;
+}
+
+.ofm-relay-compare-obstacle {
+    margin-top: 0.2rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #92400e;
+}
+
+.ofm-relay-compare-obstacle.is-critical {
+    color: #b91c1c;
+}
+
 .ofm-relay-chart {
     background: #f8fafc;
     border: 1px solid #e2e8f0;
@@ -1108,6 +1135,8 @@ html.ofm-mobile-ui #data-info-popover {
 
 .ofm-relay-badge.is-source { background: #2563eb; cursor: grab; }
 .ofm-relay-badge.is-target { background: #16a34a; cursor: grab; }
+.ofm-relay-badge.is-obstacle-critical { background: #b91c1c; border-color: #fef2f2; font-size: 13px; }
+.ofm-relay-badge.is-obstacle-warning { background: #d97706; border-color: #fffbeb; font-size: 13px; }
 
 @media (max-width: 640px) {
     .ofm-relay-panel {

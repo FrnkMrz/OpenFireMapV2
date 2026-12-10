@@ -41,7 +41,9 @@ assign costfactor
   2.0
 
 ---context:node
-assign initialcost = 0
+assign initialcost
+  switch railway=level_crossing|crossing 1500
+  0
 `;
 
 /** Eigenes BRouter-Profil: Befahrbare Straßen & gute Feld-/Waldwege für Schlauchwagen (SW). */
@@ -66,8 +68,181 @@ assign costfactor
   10000
 
 ---context:node
-assign initialcost = 0
+assign initialcost
+  switch railway=level_crossing|crossing 1500
+  switch barrier=bollard|cycle_barrier|stile|turnstile|kissing_gate 10000
+  switch barrier=gate|lift_gate|swing_gate 300
+  0
 `;
+
+const SW_BARRIER_VALUES = new Set(['gate', 'lift_gate', 'swing_gate', 'bollard', 'chain', 'block', 'cycle_barrier']);
+
+function parseTagString(raw) {
+  const tags = {};
+  if (typeof raw !== 'string' || !raw.trim()) return tags;
+  for (const token of raw.trim().split(/\s+/)) {
+    const eq = token.indexOf('=');
+    if (eq > 0) {
+      tags[token.slice(0, eq)] = token.slice(eq + 1);
+    }
+  }
+  return tags;
+}
+
+/**
+ * Wertet die BRouter-Segmenttabelle (`feature.properties.messages`) nach taktisch relevanten
+ * Hindernissen entlang der Schlauchleitung aus (Bahnübergänge, Autobahnen/Kraftfahrstraßen,
+ * Furten, Bundes-/Staatsstraßen sowie Durchfahrtshindernisse im Schlauchwagen-Modus).
+ *
+ * @param {Array<Array<string>>} messages
+ * @param {{ mode?: string, initialOffsetM?: number }} [options]
+ * @returns {Array<{
+ *   type: 'railway_crossing' | 'motorway_crossing' | 'ford' | 'major_road' | 'barrier',
+ *   severity: 'critical' | 'warning',
+ *   label: string,
+ *   distanceM: number,
+ *   lat: number,
+ *   lon: number,
+ *   message: string
+ * }>}
+ */
+export function extractBrouterObstacles(messages, { mode = 'tracks', initialOffsetM = 0 } = {}) {
+  if (!Array.isArray(messages) || messages.length < 2) return [];
+  const header = Array.isArray(messages[0]) ? messages[0] : [];
+  const col = (name, fallback) => {
+    const idx = header.indexOf(name);
+    return idx >= 0 ? idx : fallback;
+  };
+  const lonIdx = col('Longitude', 0);
+  const latIdx = col('Latitude', 1);
+  const distIdx = col('Distance', 3);
+  const wayIdx = col('WayTags', 9);
+  const nodeIdx = col('NodeTags', 10);
+
+  const obstacles = [];
+  const lastDistByType = new Map();
+  let cumDistM = Number.isFinite(initialOffsetM) ? Math.max(0, initialOffsetM) : 0;
+
+  const pushObstacle = (obs, dedupeRadiusM = 80) => {
+    const prevDist = lastDistByType.get(obs.type);
+    if (prevDist != null && Math.abs(obs.distanceM - prevDist) < dedupeRadiusM) return;
+    lastDistByType.set(obs.type, obs.distanceM);
+    obstacles.push(obs);
+  };
+
+  for (let i = 1; i < messages.length; i++) {
+    const row = messages[i];
+    if (!Array.isArray(row)) continue;
+
+    const segDist = Number(row[distIdx]);
+    if (Number.isFinite(segDist) && segDist > 0) {
+      cumDistM += segDist;
+    }
+    const distM = Math.round(cumDistM);
+    const rawLon = Number(row[lonIdx]);
+    const rawLat = Number(row[latIdx]);
+    // BRouter liefert Longitude/Latitude in `properties.messages` stets als ganzzahlige Mikrograd
+    // (auch nahe dem Nullmeridian / Äquator, z. B. "100" = 0.0001°).
+    const lon = Number.isFinite(rawLon) ? rawLon / 1e6 : NaN;
+    const lat = Number.isFinite(rawLat) ? rawLat / 1e6 : NaN;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+
+    const wayTags = parseTagString(row[wayIdx]);
+    const nodeTags = parseTagString(row[nodeIdx]);
+
+    if (
+      nodeTags.railway === 'level_crossing' ||
+      nodeTags.railway === 'crossing' ||
+      wayTags.railway === 'level_crossing' ||
+      wayTags.railway === 'crossing'
+    ) {
+      pushObstacle(
+        {
+          type: 'railway_crossing',
+          severity: 'critical',
+          label: 'Bahnübergang',
+          distanceM: distM,
+          lat,
+          lon,
+          message: `Bahnübergang bei ca. ${distM} m — Schlauchleitung über Gleise regulär nicht zulässig (Gleissperrung nötig). Unter-/Überführung oder andere Wasserstelle prüfen.`
+        },
+        25
+      );
+    }
+
+    if (
+      wayTags.highway === 'motorway' ||
+      wayTags.highway === 'motorway_link' ||
+      wayTags.highway === 'trunk' ||
+      wayTags.highway === 'trunk_link'
+    ) {
+      pushObstacle(
+        {
+          type: 'motorway_crossing',
+          severity: 'critical',
+          label: 'Autobahn / Kraftfahrstraße',
+          distanceM: distM,
+          lat,
+          lon,
+          message: `Autobahn / Kraftfahrstraße bei ca. ${distM} m — nicht mit Schlauchleitung überquerbar. Brücke/Unterführung oder andere Wasserstelle wählen.`
+        },
+        120
+      );
+    }
+
+    if (nodeTags.ford === 'yes' || wayTags.ford === 'yes') {
+      pushObstacle(
+        {
+          type: 'ford',
+          severity: 'critical',
+          label: 'Furt / Gewässerquerung',
+          distanceM: distM,
+          lat,
+          lon,
+          message: `Furt / Gewässerquerung bei ca. ${distM} m — Verlegung und Befahrbarkeit vor Ort prüfen.`
+        },
+        50
+      );
+    }
+
+    if (
+      wayTags.highway === 'primary' ||
+      wayTags.highway === 'primary_link' ||
+      wayTags.highway === 'secondary' ||
+      wayTags.highway === 'secondary_link'
+    ) {
+      pushObstacle(
+        {
+          type: 'major_road',
+          severity: 'warning',
+          label: 'Bundes-/Staatsstraße',
+          distanceM: distM,
+          lat,
+          lon,
+          message: `Bundes-/Staatsstraße bei ca. ${distM} m — Schlauchbrücken und Verkehrsabsicherung einplanen.`
+        },
+        150
+      );
+    }
+
+    if (mode === 'sw' && nodeTags.barrier && SW_BARRIER_VALUES.has(nodeTags.barrier)) {
+      pushObstacle(
+        {
+          type: 'barrier',
+          severity: 'warning',
+          label: 'Schranke / Poller',
+          distanceM: distM,
+          lat,
+          lon,
+          message: `Durchfahrtshindernis (${nodeTags.barrier}) bei ca. ${distM} m — Zufahrt für Schlauchwagen prüfen.`
+        },
+        30
+      );
+    }
+  }
+
+  return obstacles;
+}
 
 const uploadedProfileIds = new Map();
 
@@ -125,14 +300,21 @@ async function routeWithBrouter(from, to, mode, { brouterUrl = DEFAULT_BROUTER_U
   if (!Array.isArray(coords) || coords.length < 2) {
     throw new Error('Keine Route in BRouter-Antwort enthalten.');
   }
-  const points = attachRequestedEndpoints(
-    coords.map(([lon, lat]) => ({ lat, lon })),
-    from,
-    to
-  );
+  const rawPoints = coords.map(([lon, lat]) => ({ lat, lon }));
+  const startSnapM = haversineDistanceM(from, rawPoints[0]);
+  const initialOffsetM = startSnapM > 2 ? startSnapM : 0;
+  const points = attachRequestedEndpoints(rawPoints, from, to);
+  const messages = data?.features?.[0]?.properties?.messages;
+  const obstaclesChecked = Array.isArray(messages) && messages.length >= 2;
+  const obstacles = extractBrouterObstacles(messages, {
+    mode,
+    initialOffsetM
+  });
   const modeLabel = mode === 'sw' ? 'Schlauchwagen / befahrbare Wege' : 'Feld- & Waldwege';
   return {
     points,
+    obstacles,
+    obstaclesChecked,
     mode,
     source: usedCustom ? `BRouter (Feuerwehr-Profil: ${modeLabel})` : `BRouter (${fallbackProfile})`
   };
@@ -178,6 +360,8 @@ export async function routeHoseLine(from, to, options = {}) {
         { lat: from.lat, lon: from.lon },
         { lat: to.lat, lon: to.lon }
       ],
+      obstacles: [],
+      obstaclesChecked: false,
       mode: 'direct',
       source: 'Luftlinie (Querfeldein)'
     };
@@ -200,6 +384,8 @@ export async function routeHoseLine(from, to, options = {}) {
       });
       return {
         points,
+        obstacles: [],
+        obstaclesChecked: false,
         mode,
         source: 'OSRM (Fallback)',
         fallbackNotice: `BRouter nicht verfügbar (${brouterErr.message}); Ausweich-Routing über OSRM genutzt.`
@@ -211,6 +397,8 @@ export async function routeHoseLine(from, to, options = {}) {
           { lat: from.lat, lon: from.lon },
           { lat: to.lat, lon: to.lon }
         ],
+        obstacles: [],
+        obstaclesChecked: false,
         mode: 'direct',
         source: 'Luftlinie (Fallback)',
         fallbackNotice: `Wege-Routing nicht verfügbar (${brouterErr.message} / ${osrmErr.message}); es wurde mit Luftlinie gerechnet.`

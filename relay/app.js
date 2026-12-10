@@ -491,6 +491,12 @@ function renderResult(plan) {
     addMarker(p, p.label, isSource ? 'source' : '', popup, isSource ? 'from' : null);
   }
 
+  // Hindernis-Marker (Bahnübergang, Hauptstraße, Furt, Schranke)
+  for (const obs of plan.obstacles || []) {
+    if (!Number.isFinite(obs.lat) || !Number.isFinite(obs.lon)) continue;
+    addMarker(obs, '!', obs.severity === 'critical' ? 'obstacle-critical' : 'obstacle-warning', obs.message);
+  }
+
   // Ziel-Marker (ziehbar)
   addMarker(
     plan.to,
@@ -556,15 +562,18 @@ function renderResult(plan) {
   // Warnungen
   if (plan.warnings.length) {
     warningsList.hidden = false;
+    warningsList.classList.toggle('has-critical', plan.warnings.some((w) => w.severity === 'critical'));
     warningsList.replaceChildren(
       ...plan.warnings.map((w) => {
         const li = document.createElement('li');
+        if (w.severity === 'critical') li.className = 'is-critical';
         li.textContent = w.message;
         return li;
       })
     );
   } else {
     warningsList.hidden = true;
+    warningsList.classList.remove('has-critical');
     warningsList.replaceChildren();
   }
 

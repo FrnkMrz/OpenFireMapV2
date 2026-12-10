@@ -269,6 +269,11 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
     const { cx, cy } = toCanvas(p);
     drawBadge(ctx, cx, cy, p.label, p.role === 'source' ? '#2563eb' : '#dc2626');
   }
+  for (const obs of plan.obstacles || []) {
+    if (!Number.isFinite(obs.lat) || !Number.isFinite(obs.lon)) continue;
+    const { cx, cy } = toCanvas(obs);
+    drawBadge(ctx, cx, cy, '!', obs.severity === 'critical' ? '#b91c1c' : '#d97706');
+  }
   const endPt = toCanvas(plan.to);
   drawBadge(ctx, endPt.cx, endPt.cy, 'Z', '#16a34a');
 
@@ -568,17 +573,18 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttributio
   ctx.fillText('Ziel / Verteiler', cols.note, cursorY + 18);
   cursorY += 28;
 
-  // Warnungen (falls vorhanden)
+  // Warnungen (falls vorhanden — kritische Hindernisse zuerst, max. 3 Zeilen)
   if (plan.warnings.length) {
     cursorY += 10;
-    for (const w of plan.warnings.slice(0, 2)) {
-      roundRect(ctx, M, cursorY, W, 34, 6);
-      ctx.fillStyle = '#fef3c7';
+    for (const w of plan.warnings.slice(0, 3)) {
+      const isCrit = w.severity === 'critical';
+      roundRect(ctx, M, cursorY, W, 32, 6);
+      ctx.fillStyle = isCrit ? '#fee2e2' : '#fef3c7';
       ctx.fill();
-      ctx.fillStyle = '#92400e';
-      ctx.font = '600 13px system-ui, -apple-system, sans-serif';
-      ctx.fillText(`⚠ ${w.message}`, M + 12, cursorY + 21);
-      cursorY += 40;
+      ctx.fillStyle = isCrit ? '#991b1b' : '#92400e';
+      ctx.font = `${isCrit ? '700' : '600'} 13px system-ui, -apple-system, sans-serif`;
+      ctx.fillText(`⚠ ${w.message}`, M + 12, cursorY + 20, W - 24);
+      cursorY += 36;
     }
   }
 
