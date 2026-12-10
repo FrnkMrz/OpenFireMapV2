@@ -8,10 +8,17 @@
  * Format: 1240 × 1754 px (DIN A4 Hochformat @ 150 DPI).
  */
 
+import { ELEVATION_TEXT_ATTRIBUTION } from '../src/js/config.js';
+
 const A4_W = 1240;
 const A4_H = 1754;
 const TILE_SIZE = 256;
 const BAYERN_TILE_URL = 'https://wmtsod1.bayernwolke.de/wmts/by_webkarte/smerc/{z}/{x}/{y}';
+
+/** Quellenangabe der Höhendaten (Mapzen Terrain Tiles) ohne das Präfix „Relief:“ der Karte. */
+export function elevationCredit() {
+  return ELEVATION_TEXT_ATTRIBUTION.replace(/^Relief:\s*/, '');
+}
 
 function lonToWorldX(lon, zoom) {
   return ((lon + 180) / 360) * 2 ** zoom * TILE_SIZE;
@@ -79,7 +86,7 @@ function drawBadge(ctx, x, y, text, fill) {
   ctx.restore();
 }
 
-async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplate = BAYERN_TILE_URL, tileAttribution = '', vector = null, cartoLogo = false) {
+async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplate = BAYERN_TILE_URL, tileAttribution = '', vector = null, cartoLogo = false, liveAttribution = '') {
   ctx.save();
   roundRect(ctx, x, y, w, h, 10);
   ctx.fillStyle = '#f3f0ea';
@@ -180,17 +187,26 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
       drawCartoLogo(ctx, await loadCartoLogoImage(), { x: x + 10, bottom: y + h - 10, height: 18, align: 'left' });
     }
 
+    // Quellenangabe der sichtbaren Ebene (liveAttribution aus Config.layers[*].textAttr, z. B. Protomaps und Höhendaten);
+    // ohne Angabe die bisherige Kurzform. Zu lange Angaben werden kleiner gesetzt, nie abgeschnitten.
+    const liveLabel = liveAttribution
+      ? `Karte: © OpenStreetMap · ${liveAttribution}`
+      : (cartoLogo ? 'Karte: © OpenStreetMap · © CARTO' : 'Karte: openfiremap.org / © OpenStreetMap');
+    const logoSpace = cartoLogo ? 90 : 0;
+    const maxLabelW = w - 16 - logoSpace;
+    let fontPx = 11;
+    ctx.font = `${fontPx}px system-ui, -apple-system, sans-serif`;
+    while (fontPx > 7 && ctx.measureText(liveLabel).width + 20 > maxLabelW) {
+      fontPx -= 0.5;
+      ctx.font = `${fontPx}px system-ui, -apple-system, sans-serif`;
+    }
+    const liveW = Math.min(maxLabelW, Math.ceil(ctx.measureText(liveLabel).width) + 20);
     ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    ctx.fillRect(x + w - 260, y + h - 24, 260, 24);
+    ctx.fillRect(x + w - liveW, y + h - 24, liveW, 24);
     ctx.fillStyle = '#334155';
-    ctx.font = '11px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText(
-      cartoLogo ? 'Karte: © OpenStreetMap · © CARTO' : 'Karte: openfiremap.org / © OpenStreetMap',
-      x + w - 10,
-      y + h - 12
-    );
+    ctx.fillText(liveLabel, x + w - 10, y + h - 12);
 
     ctx.restore();
     ctx.save();
@@ -392,11 +408,11 @@ function drawElevationSection(ctx, plan, x, y, w, h) {
  * Erzeugt das technische Feuerwehr-DIN-A4-Datenblatt als PNG-Blob.
  *
  * @param {Awaited<ReturnType<import('../src/planner.js').planWaterSupply>>} plan
- * @param {{ map?: any, tileUrl?: string, tileAttribution?: string,
+ * @param {{ map?: any, tileUrl?: string, tileAttribution?: string, liveAttribution?: string, cartoLogo?: boolean,
  *   vector?: { styleUrl: string, attribution?: string, lang?: string } }} [options] vector: CARTO-Vektorkarte vor den Kacheln
  * @returns {Promise<Blob>}
  */
-export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttribution, vector, cartoLogo = false } = {}) {
+export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttribution, vector, cartoLogo = false, liveAttribution = '' } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = A4_W;
   canvas.height = A4_H;
@@ -459,7 +475,7 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttributio
   ctx.stroke();
 
   // 1. Kartenausschnitt
-  await drawMapSection(ctx, plan, M, 142, W, 554, map, tileUrl, tileAttribution, vector, cartoLogo);
+  await drawMapSection(ctx, plan, M, 142, W, 554, map, tileUrl, tileAttribution, vector, cartoLogo, liveAttribution);
 
   // 2. KPI-Leiste (4 technische Kennzahlen)
   const kpiY = 716;
@@ -628,6 +644,7 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttributio
   ctx.lineTo(A4_W - M, footY);
   ctx.stroke();
 
+  // Quellenangabe der Live-Karte steht im Kartenfeld (liveAttribution), hier nur die Kachel-Variante (Platz in einer Zeile)
   const mapCredits = tileAttribution ? ` · Hintergrund: ${tileAttribution}` : '';
   ctx.fillStyle = '#475569';
   ctx.font = '11.5px system-ui, -apple-system, sans-serif';
@@ -638,6 +655,10 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttributio
     W
   );
   ctx.fillText(plan.disclaimer, M, footY + 42);
+  // Höhendaten (Terrarium = Mapzen Terrain Tiles) verlangen Namensnennung, eigene Zeile
+  if (/^Terrarium/i.test(plan.elevation.source || '')) {
+    ctx.fillText(`Höhendaten: ${elevationCredit()}`, M, footY + 60, W);
+  }
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('DIN-A4-Export fehlgeschlagen.'))), 'image/png');
@@ -652,11 +673,11 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttributio
  * @param {{ map?: any, width?: number, height?: number }} [options]
  * @returns {Promise<string>}
  */
-export async function renderMapImageDataUrl(plan, { map, width = 1136, height = 520, cartoLogo = false } = {}) {
+export async function renderMapImageDataUrl(plan, { map, width = 1136, height = 520, cartoLogo = false, liveAttribution = '' } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  await drawMapSection(ctx, plan, 0, 0, width, height, map, BAYERN_TILE_URL, '', null, cartoLogo);
+  await drawMapSection(ctx, plan, 0, 0, width, height, map, BAYERN_TILE_URL, '', null, cartoLogo, liveAttribution);
   return canvas.toDataURL('image/png');
 }

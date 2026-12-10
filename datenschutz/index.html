@@ -149,7 +149,7 @@
         <p>
           Beim Export (PNG, PDF) lädt der Browser die Kartenbilder der gewählten Ebene ebenso direkt vom jeweiligen
           Server; bei beiden OpenFireMap-Ebenen zeichnet er die Karte im hellen Stil aus derselben Datei von
-          pipeline.openfiremap.org selbst und lädt „Voyager (CARTO)“ nur für Teile außerhalb dieser Karte oder, falls
+          pipeline.openfiremap.org selbst (mit Geländeschummerung, dafür Höhenkacheln von Amazon S3) und lädt „Voyager (CARTO)“ nur für Teile außerhalb dieser Karte oder, falls
           das Zeichnen nicht möglich ist, für den ganzen Ausschnitt. Wenn Sie ein Positions-Kartenbild („Position als
           Karte teilen“) oder im Schlauchleitungsrechner ein Bild erstellen, während eine Vektorebene aktiv ist, lädt der
           Browser dafür direkt die CARTO-Vektorkarte („Voyager (CARTO)“ bzw. „Nacht (Dunkel)“, bei den CARTO-Ebenen
@@ -248,11 +248,11 @@
 
         <h2>9. Übermittlung in Drittländer</h2>
         <p>
-          GitHub, Cloudflare, CARTO, Esri, (beim Schlauchleitungsrechner) Amazon Web Services sowie (nur bei explizitem Sprach-Test mit Anbieter Gemini) Google LLC sitzen in den USA. Bei ihnen findet eine Übermittlung in die USA statt,
+          GitHub, Cloudflare, CARTO, Esri, Amazon Web Services sowie (nur bei explizitem Sprach-Test mit Anbieter Gemini) Google LLC sitzen in den USA. Bei ihnen findet eine Übermittlung in die USA statt,
           bei Cloudflare schon mit der Karte „OpenFireMap“, die beim Start in Deutschland, Österreich, der Schweiz,
           Liechtenstein und Luxemburg voreingestellt ist, bei CARTO mit der beim Start anderswo voreingestellten Karte,
           wenn Sie eine CARTO-Ebene wählen, der Ausschnitt über das Gebiet der OpenFireMap-Karte hinausragt oder Sie bei aktiver Vektorebene ein Positions-Kartenbild oder ein Bild im Schlauchleitungsrechner erstellen, bei Esri nur, wenn Sie
-          die Ebene „Satellit (Esri)“ wählen, und bei Amazon Web Services nur, wenn Sie die Seite <code>/relay/</code> oder den Schlauchleitungsrechner auf der Karte nutzen.
+          die Ebene „Satellit (Esri)“ wählen, und bei Amazon Web Services mit den Ebenen „OpenFireMap“ und „OpenFireMap · Nacht“ (Höhenkacheln für die Geländeschummerung, auch im Export) sowie, wenn Sie die Seite <code>/relay/</code> oder den Schlauchleitungsrechner auf der Karte nutzen.
           GitHub, Cloudflare und Amazon Web Services sind nach dem EU-US Data Privacy Framework zertifiziert. Die OpenStreetMap Foundation
           sitzt im Vereinigten Königreich, für das ein Angemessenheitsbeschluss der EU gilt.
         </p>
@@ -347,7 +347,7 @@
         <p>
           For an export (PNG, PDF) your browser likewise loads the map images of the selected layer directly from the
           respective server; for both OpenFireMap layers it draws the map in the light style from the same file on
-          pipeline.openfiremap.org and loads "Voyager (CARTO)" only for parts outside this map or, if drawing is not
+          pipeline.openfiremap.org (with terrain hillshading, using elevation tiles from Amazon S3) and loads "Voyager (CARTO)" only for parts outside this map or, if drawing is not
           possible, for the whole area. When you create a position map card ("Share position as map card") or an image in
           the hose relay calculator while a vector layer is active, your browser directly loads the CARTO vector map
           ("Voyager (CARTO)" or "Night (Dark)", for the CARTO layers the selected one). Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a working map). The privacy policies
@@ -439,10 +439,10 @@
 
         <h2>9. Transfers to third countries</h2>
         <p>
-          GitHub, Cloudflare, CARTO, Esri, (for the hose relay calculator) Amazon Web Services and (only for the opt-in voice test with provider Gemini) Google LLC are based in the USA. Data is transferred to the USA with them: for Cloudflare
+          GitHub, Cloudflare, CARTO, Esri, Amazon Web Services and (only for the opt-in voice test with provider Gemini) Google LLC are based in the USA. Data is transferred to the USA with them: for Cloudflare
           already with the map "OpenFireMap", preselected at start in Germany, Austria, Switzerland, Liechtenstein and
           Luxembourg, for CARTO with the map preselected at start elsewhere, if you choose a CARTO layer or if the visible
-          area extends beyond the OpenFireMap map or if you create a position map card or a hose relay image while a vector layer is active, for Esri only if you choose the layer "Satellite (Esri)", and for Amazon Web Services only when you use <code>/relay/</code> or the hose relay calculator on the map. GitHub,
+          area extends beyond the OpenFireMap map or if you create a position map card or a hose relay image while a vector layer is active, for Esri only if you choose the layer "Satellite (Esri)", and for Amazon Web Services with the layers "OpenFireMap" and "OpenFireMap · Night" (elevation tiles for the terrain hillshading, also in exports) and when you use <code>/relay/</code> or the hose relay calculator on the map. GitHub,
           Cloudflare and Amazon Web Services are certified under the EU-US Data Privacy Framework. The OpenStreetMap Foundation is based in the
           United Kingdom, which is covered by an EU adequacy decision.
         </p>
