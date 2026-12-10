@@ -131,6 +131,18 @@ test.describe('CARTO-Vektorkarten', () => {
         await expect(page.locator('.carto-logo')).toHaveCount(0);
     });
 
+    test('Hängender Stil: nach der Zeitgrenze Raster-Zwilling, kein Dauer-Leerlauf', async ({ page }) => {
+        test.setTimeout(60000);
+        await stubData(page);
+        // Antwort kommt nie (Route bleibt offen)
+        await page.route('**/gl/positron-gl-style/style.json**', () => {});
+        await page.goto('/?lang=de#15/48.85660/2.35220/positron_vector');
+        await expect(page.locator('#btn-positron_vector')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#map .leaflet-tile-pane img[src*="light_all"]').first()).toBeAttached({ timeout: 25000 });
+        await expect(page.locator('#notification-live-status')).toContainText('Rasterkarte');
+        await expect(page.locator('.carto-logo')).toHaveCount(0);
+    });
+
     test('Eine fehlende Vektorkachel löst keine Warnung aus, viele schon', async ({ page }) => {
         await stubData(page);
         let failed = 0;

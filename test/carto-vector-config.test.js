@@ -129,3 +129,45 @@ describe('CARTO-Logo', () => {
         expect(calls.some((c) => c[0] === 'fillText' && c[1] === 'CARTO')).toBe(true);
     });
 });
+
+describe('loadCartoStyle: Zeitgrenze und Abbruch', () => {
+    const style = { version: 8, sources: { a: { type: 'vector' } }, layers: [{ id: 'bg', type: 'background' }] };
+    // fetch, das erst antwortet, wenn release() aufgerufen wird, und auf das Abbruchsignal reagiert
+    const stalledFetch = () => {
+        let release;
+        const fn = vi.fn((_, { signal }) => new Promise((resolve, reject) => {
+            release = () => resolve(new Response(JSON.stringify(style), { status: 200 }));
+            signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+        }));
+        return { fn, release: () => release() };
+    };
+
+    it('hängende Anfrage endet nach der Zeitgrenze und wird verworfen', async () => {
+        const first = stalledFetch();
+        vi.stubGlobal('fetch', first.fn);
+        const url = 'https://basemaps.cartocdn.com/gl/t/style.json?key=k4';
+        await expect(loadCartoStyle(url, { timeoutMs: 20 })).rejects.toMatchObject({ name: 'TimeoutError' });
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(style), { status: 200 })));
+        await expect(loadCartoStyle(url, { timeoutMs: 20 })).resolves.toEqual(style);
+        vi.unstubAllGlobals();
+    });
+
+    it('Abbruch beendet nur das Warten dieses Aufrufers, die gemeinsame Anfrage läuft für andere weiter', async () => {
+        const stalled = stalledFetch();
+        vi.stubGlobal('fetch', stalled.fn);
+        const url = 'https://basemaps.cartocdn.com/gl/u/style.json?key=k5';
+        const ctrl = new AbortController();
+        const exportWait = loadCartoStyle(url, { signal: ctrl.signal, timeoutMs: 5000 });
+        const mapWait = loadCartoStyle(url, { timeoutMs: 5000 });
+        ctrl.abort(new DOMException('abgebrochen', 'AbortError'));
+        await expect(exportWait).rejects.toMatchObject({ name: 'AbortError' });
+        stalled.release();
+        await expect(mapWait).resolves.toEqual(style);
+        expect(stalled.fn).toHaveBeenCalledTimes(1);
+        vi.unstubAllGlobals();
+    });
+
+    it('Config.cartoStyleTimeoutMs ist gesetzt', () => {
+        expect(Config.cartoStyleTimeoutMs).toBeGreaterThan(0);
+    });
+});

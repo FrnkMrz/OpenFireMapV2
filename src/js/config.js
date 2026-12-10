@@ -218,6 +218,12 @@ export const Config = {
   cartoApiKey: CARTO_API_KEY,
 
   /**
+   * Höchstdauer für das Laden eines CARTO-Vektorstils (basemap-carto.js). Danach Rückfall auf den Raster-Zwilling
+   * (Anzeige) bzw. die Rasterkacheln (Export); der nächste Versuch lädt neu.
+   */
+  cartoStyleTimeoutMs: 15000,
+
+  /**
    * CARTO-Logo bei sichtbarer CARTO-Vektorkarte (Bedingung des CARTO Vector Grant: Logo mit Link auf carto.com neben
    * der Quellenangabe, siehe map.js setCartoLogo).
    * - src: offizielles Logo „Positive“ (für helle Hintergründe) von https://carto.com/brand/ (Paket
