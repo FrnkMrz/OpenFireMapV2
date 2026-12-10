@@ -95,14 +95,16 @@ describe('Content Security Policy (relay/index.html)', () => {
     });
 });
 
-describe('Basis-URLs und Objekteinbettungen', () => {
+describe('Basis-URLs, Objekteinbettungen und Formulare', () => {
     it.each([
         'index.html', 'overlay/index.html', 'status/index.html', 'symbols/index.html',
-        'ortsplan/index.html', 'ortsplan/blatt/index.html', 'relay/index.html',
-    ])('%s verwendet ausschließlich eigene Basis-URLs und sperrt Objekte', (file) => {
+        'ortsplan/index.html', 'ortsplan/blatt/index.html', 'relay/index.html', 'statistik/index.html',
+        'impressum/index.html', 'datenschutz/index.html', 'help/layout.html',
+    ])('%s beschränkt Basis-URLs, Objekte und Formularziele', (file) => {
         const csp = readCsp(readFileSync(resolve(__dirname, '..', file), 'utf8'));
         expect(csp['base-uri']).toEqual(["'self'"]);
         expect(csp['object-src']).toEqual(["'none'"]);
+        expect(csp['form-action']).toEqual([file === 'ortsplan/blatt/index.html' ? "'self'" : "'none'"]);
     });
 });
 

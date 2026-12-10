@@ -11,6 +11,7 @@
 const A4_W = 1240;
 const A4_H = 1754;
 const TILE_SIZE = 256;
+const BAYERN_ATTRIBUTION = '© Bayerische Vermessungsverwaltung (OpenData)';
 const BAYERN_TILE_URL = 'https://wmtsod1.bayernwolke.de/wmts/by_webkarte/smerc/{z}/{x}/{y}';
 
 function lonToWorldX(lon, zoom) {
@@ -79,7 +80,7 @@ function drawBadge(ctx, x, y, text, fill) {
   ctx.restore();
 }
 
-async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplate = BAYERN_TILE_URL, tileAttribution = '', vector = null, cartoLogo = false) {
+async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplate = BAYERN_TILE_URL, tileAttribution = '', vector = null, cartoLogo = false, liveAttribution = '') {
   ctx.save();
   roundRect(ctx, x, y, w, h, 10);
   ctx.fillStyle = '#f3f0ea';
@@ -180,17 +181,16 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
       drawCartoLogo(ctx, await loadCartoLogoImage(), { x: x + 10, bottom: y + h - 10, height: 18, align: 'left' });
     }
 
-    ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    ctx.fillRect(x + w - 260, y + h - 24, 260, 24);
-    ctx.fillStyle = '#334155';
+    const attribution = liveAttribution || (cartoLogo ? '© CARTO' : 'openfiremap.org');
+    const credits = `Karte: © OpenStreetMap · ${attribution}`;
     ctx.font = '11px system-ui, -apple-system, sans-serif';
+    const creditsWidth = Math.min(w - 12, Math.ceil(ctx.measureText(credits).width) + 20);
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.fillRect(x + w - creditsWidth, y + h - 24, creditsWidth, 24);
+    ctx.fillStyle = '#334155';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText(
-      cartoLogo ? 'Karte: © OpenStreetMap · © CARTO' : 'Karte: openfiremap.org / © OpenStreetMap',
-      x + w - 10,
-      y + h - 12
-    );
+    ctx.fillText(credits, x + w - 10, y + h - 12, creditsWidth - 16);
 
     ctx.restore();
     ctx.save();
@@ -199,7 +199,7 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.restore();
-    return;
+    return attribution;
   }
 
   // Fallback über Bayern Webkarte, falls kein MapLibre-Canvas übergeben wurde
@@ -278,7 +278,8 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
     drawCartoLogo(ctx, await loadCartoLogoImage(), { x: x + 10, bottom: y + h - 10, height: 18, align: 'left' });
   }
 
-  const attrLabel = (vectorDrawn && vector.attribution) || tileAttribution || 'Karte: © Bayerische Vermessungsverwaltung (OpenData)';
+  const attribution = (vectorDrawn && vector.attribution) || tileAttribution || BAYERN_ATTRIBUTION;
+  const attrLabel = `Karte: ${attribution}`;
   ctx.font = '11px system-ui, -apple-system, sans-serif';
   const attrW = Math.min(w - 16, Math.ceil(ctx.measureText(attrLabel).width) + 20);
   ctx.fillStyle = 'rgba(255,255,255,0.88)';
@@ -295,6 +296,7 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.restore();
+  return attribution;
 }
 
 function drawElevationSection(ctx, plan, x, y, w, h) {
@@ -387,11 +389,11 @@ function drawElevationSection(ctx, plan, x, y, w, h) {
  * Erzeugt das technische Feuerwehr-DIN-A4-Datenblatt als PNG-Blob.
  *
  * @param {Awaited<ReturnType<import('../src/planner.js').planWaterSupply>>} plan
- * @param {{ map?: any, tileUrl?: string, tileAttribution?: string,
+ * @param {{ map?: any, tileUrl?: string, tileAttribution?: string, liveAttribution?: string, cartoLogo?: boolean,
  *   vector?: { styleUrl: string, attribution?: string, lang?: string } }} [options] vector: CARTO-Vektorkarte vor den Kacheln
  * @returns {Promise<Blob>}
  */
-export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttribution, vector, cartoLogo = false } = {}) {
+export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttribution, vector, cartoLogo = false, liveAttribution = '' } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = A4_W;
   canvas.height = A4_H;
@@ -454,7 +456,7 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttributio
   ctx.stroke();
 
   // 1. Kartenausschnitt
-  await drawMapSection(ctx, plan, M, 142, W, 554, map, tileUrl, tileAttribution, vector, cartoLogo);
+  const attribution = await drawMapSection(ctx, plan, M, 142, W, 554, map, tileUrl, tileAttribution, vector, cartoLogo, liveAttribution);
 
   // 2. KPI-Leiste (4 technische Kennzahlen)
   const kpiY = 716;
@@ -622,7 +624,7 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttributio
   ctx.lineTo(A4_W - M, footY);
   ctx.stroke();
 
-  const mapCredits = tileAttribution ? ` · Hintergrund: ${tileAttribution}` : '';
+  const mapCredits = ` · Hintergrund: ${attribution}`;
   ctx.fillStyle = '#475569';
   ctx.font = '11.5px system-ui, -apple-system, sans-serif';
   ctx.fillText(
@@ -643,14 +645,14 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttributio
  * für das echte HTML-/PDF-Druckblatt mit klickbaren GPS-Links.
  *
  * @param {Awaited<ReturnType<import('../src/planner.js').planWaterSupply>>} plan
- * @param {{ map?: any, width?: number, height?: number }} [options]
- * @returns {Promise<string>}
+ * @param {{ map?: any, width?: number, height?: number, cartoLogo?: boolean, liveAttribution?: string }} [options]
+ * @returns {Promise<{ dataUrl: string, attribution: string }>}
  */
-export async function renderMapImageDataUrl(plan, { map, width = 1136, height = 520, cartoLogo = false } = {}) {
+export async function renderMapImage(plan, { map, width = 1136, height = 520, cartoLogo = false, liveAttribution = '' } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  await drawMapSection(ctx, plan, 0, 0, width, height, map, BAYERN_TILE_URL, '', null, cartoLogo);
-  return canvas.toDataURL('image/png');
+  const attribution = await drawMapSection(ctx, plan, 0, 0, width, height, map, BAYERN_TILE_URL, '', null, cartoLogo, liveAttribution);
+  return { dataUrl: canvas.toDataURL('image/png'), attribution };
 }

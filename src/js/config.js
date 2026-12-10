@@ -262,7 +262,7 @@ export const Config = {
       attr:
         OSM_ATTRIBUTION + ' ' +
         '&copy; <a href="https://protomaps.com" target="_blank" rel="noopener noreferrer">Protomaps</a>',
-      textAttr: "© Protomaps",
+      textAttr: "© Protomaps · Mapzen Terrarium Open Data",
       maxZoom: 19,
     },
     ofm_night: {
@@ -275,7 +275,7 @@ export const Config = {
       exportLayer: "voyager_raster",
       attr: OSM_ATTRIBUTION + ' ' +
         '&copy; <a href="https://protomaps.com" target="_blank" rel="noopener noreferrer">Protomaps</a>',
-      textAttr: "© Protomaps",
+      textAttr: "© Protomaps · Mapzen Terrarium Open Data",
       maxZoom: 19,
     },
     // CARTO-Rasterkarten: nur noch Rückfall der Vektorkarten (kein WebGL, Stil nicht ladbar) und Kachelquelle der

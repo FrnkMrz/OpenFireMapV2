@@ -45,6 +45,17 @@ describe('tools/voice-worker', () => {
     expect((await handleWorkerRequest(tooLarge, { AI: { run: aiRun } })).status).toBe(413);
   });
 
+  it.each([undefined, '42', '17000'])('begrenzt auch Textbefehle mit Content-Length %s', async (length) => {
+    const headers = { Origin: 'https://openfiremap.org', 'Content-Type': 'application/json' };
+    if (length !== undefined) headers['Content-Length'] = length;
+    const aiRun = vi.fn();
+    const req = new Request('https://worker.example/v1/command', {
+      method: 'POST', headers, body: JSON.stringify({ text: 'ä'.repeat(9000) })
+    });
+    expect((await handleWorkerRequest(req, { AI: { run: aiRun } })).status).toBe(413);
+    expect(aiRun).not.toHaveBeenCalled();
+  });
+
   it('gibt bei internen Anbieter-Fehlern keine rohen Provider-Details nach außen (S4)', async () => {
     const aiRun = vi.fn().mockRejectedValueOnce(new Error('INTERNAL_SECRET_STACK_TRACE'));
     const req = new Request('http://localhost:8787/v1/command', {

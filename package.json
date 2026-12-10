@@ -13,7 +13,7 @@
     "test": "vitest test/",
     "test:ci": "vitest run test/",
     "test:coverage": "vitest run test/ --coverage",
-    "lint": "eslint \"src/**/*.js\"",
+    "lint": "eslint \"src/**/*.js\" \"relay/*.js\" \"tools/voice-worker/src/*.js\" \"scripts/*.mjs\"",
     "i18n:check": "node ./scripts/i18n-check.mjs",
     "handout:build": "node ./scripts/build-handout.mjs",
     "help:build": "node ./scripts/build-help.mjs",

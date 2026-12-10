@@ -349,8 +349,13 @@ async function executeChipAction(chip, { onRerunRelay } = {}) {
     await onRerunRelay(chip.payload);
   } else if (chip.action === 'copy_text' && chip.payload?.text && navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(chip.payload.text);
-  } else if (chip.action === 'open_url' && chip.payload?.url) {
-    window.open(chip.payload.url, '_blank', 'noopener,noreferrer');
+  } else if (chip.action === 'open_url' && typeof chip.payload?.url === 'string') {
+    const raw = chip.payload.url;
+    if (!raw.startsWith('/') && !raw.startsWith('https://')) return;
+    const url = URL.canParse(raw, window.location.origin) ? new URL(raw, window.location.origin) : null;
+    if (url && (raw.startsWith('/') ? url.origin === window.location.origin : url.protocol === 'https:')) {
+      window.open(url.href, '_blank', 'noopener,noreferrer');
+    }
   } else if (chip.action === 'set_photo_gaps_mode') {
     const btn = document.getElementById('btn-photo-gaps');
     if (chip.payload?.enabled && btn?.hidden) {

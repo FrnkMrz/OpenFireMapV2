@@ -150,9 +150,11 @@ function setStatus(msg, isError = false) {
 
 function makeBadgeIcon(label, role) {
   const cls = role === 'source' ? 'is-source' : role === 'target' ? 'is-target' : '';
+  const badge = document.createElement('span');
+  badge.textContent = label;
   return L.divIcon({
     className: `ofm-relay-badge ${cls}`.trim(),
-    html: label,
+    html: badge,
     iconSize: [26, 26],
     iconAnchor: [13, 13]
   });
