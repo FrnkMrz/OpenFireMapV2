@@ -953,7 +953,7 @@ async function setCartoVectorLayer(key, conf) {
     try {
         const mod = await import('./basemap-carto.js');
         if (requestId !== vectorRequestId) return;
-        layer = await mod.createCartoVectorLayer(conf, {}, { lang: getLang() });
+        layer = await mod.createCartoVectorLayer(conf, {}, { getLang });
     } catch (err) {
         console.warn('[basemap] CARTO-Vektorkarte nicht geladen:', err);
     }
