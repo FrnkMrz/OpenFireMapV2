@@ -22,7 +22,8 @@ const DEFAULT_SHARE_ZOOM = 17;
 
 /**
  * Wählt eine CORS-fähige Raster-Kachelquelle + Attribution für den Canvas-Export.
- * Bei Vektor-Ebenen (`ofm`, `ofm_night`) wird auf CARTO Voyager bzw. Dark ausgewichen.
+ * Bei Vektor-Ebenen (`ofm`, `ofm_night`) wird auf CARTO Voyager bzw. Dark ausgewichen, bei CARTO-Vektorkarten auf
+ * ihren Raster-Zwilling (`exportLayer`).
  */
 export function resolveShareTileLayer(layerKey) {
   const key = typeof layerKey === 'string' && Object.hasOwn(Config.layers, layerKey) ? layerKey : 'voyager';
@@ -35,7 +36,7 @@ export function resolveShareTileLayer(layerKey) {
       attribution: cfg.textAttr || 'OpenStreetMap'
     };
   }
-  const fallbackKey = cfg?.night ? 'dark' : 'voyager';
+  const fallbackKey = cfg?.vector === 'carto' && cfg.exportLayer ? cfg.exportLayer : cfg?.night ? 'dark' : 'voyager';
   const fallback = Config.layers[fallbackKey] || Config.layers.osm;
   return {
     key: fallbackKey,

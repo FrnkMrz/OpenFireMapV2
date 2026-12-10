@@ -1187,8 +1187,9 @@ function drawPlainOverlay(ctx, { width, height, format, attribution, mPerPx }) {
   ctx.textBaseline = "top";
   lines.forEach((line, i) => ctx.fillText(line, width - inset - pad, boxY + pad + i * lineH, usable));
   ctx.textBaseline = "alphabetic";
+  const box = { boxX, boxY, boxW, inset, fontSize };
 
-  if (width < Config.exportPlain.scaleBarMinWidthPx) return;
+  if (width < Config.exportPlain.scaleBarMinWidthPx) return box;
   const scaleFont = Math.max(14, Math.round(fontSize * 1.2));
   const bar = scaleBarSize(mPerPx, width);
   const scaleBoxW = bar.scaleW + 20;
@@ -1196,6 +1197,61 @@ function drawPlainOverlay(ctx, { width, height, format, attribution, mPerPx }) {
   const x = inset + 10;
   const y = besideBox ? height - inset - 10 : boxY - inset - 10;
   drawScaleBar(ctx, x, y, bar, scaleFont);
+  return box;
+}
+
+/**
+ * Lädt das CARTO-Logo (Config.cartoLogo.src, offizielle Datei von carto.com/brand) für den Export. null, wenn es
+ * fehlt oder nicht lädt: dann zeichnet drawCartoLogo den Schriftzug „CARTO“.
+ */
+async function loadCartoLogoImage() {
+  const src = Config.cartoLogo?.src;
+  if (!src) return null;
+  try {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return img.naturalWidth > 0 ? img : null;
+  } catch (err) {
+    console.warn("Export: CARTO-Logo nicht geladen, nutze Schriftzug", err);
+    return null;
+  }
+}
+
+/**
+ * Zeichnet das CARTO-Logo auf weißem Feld (wie auf der Karte, map.js setCartoLogo). Bedingung des CARTO Vector Grant,
+ * darum bei jeder gezeichneten CARTO-Vektorkarte, auch im Export.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {HTMLImageElement|null} img
+ * @param {{x:number, bottom:number, height:number, align:"left"|"right"}} o x = linke bzw. rechte Kante, bottom = Unterkante des Felds
+ * @returns {{x:number, y:number, w:number, h:number}} Feld
+ */
+export function drawCartoLogo(ctx, img, { x, bottom, height, align }) {
+  const pad = Math.round(height * 0.25);
+  let w;
+  ctx.save();
+  if (img) {
+    w = Math.round(height * (img.naturalWidth / img.naturalHeight));
+  } else {
+    ctx.font = `bold ${Math.round(height * 0.7)}px Arial, sans-serif`;
+    w = Math.ceil(ctx.measureText("CARTO").width);
+  }
+  const boxW = w + 2 * pad;
+  const boxH = height + 2 * pad;
+  const boxX = align === "right" ? x - boxW : x;
+  const boxY = bottom - boxH;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+  ctx.fillRect(boxX, boxY, boxW, boxH);
+  if (img) {
+    ctx.drawImage(img, boxX + pad, boxY + pad, w, height);
+  } else {
+    ctx.fillStyle = "#162945";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("CARTO", boxX + pad, boxY + boxH / 2);
+  }
+  ctx.restore();
+  return { x: boxX, y: boxY, w: boxW, h: boxH };
 }
 
 function loadExportTiles(tiles, layer, pixelRatio, signal) {
@@ -1460,7 +1516,33 @@ async function generateMapCanvas(signal) {
   let basemapAttribution = rasterConf.textAttr || "";
   let vectorDrawn = false;
   let basemapFallback = null; // Grund (Text); runImageExport meldet ihn nach dem Download (sonst überschreibt "Download gestartet" die Warnung)
-  if (isVector) {
+  let basemapFallbackKey = "export_basemap_fallback"; // Text der Meldung je Art der Vektorkarte
+  let cartoLogo = null; // { img } nur bei gezeichneter CARTO-Vektorkarte (Logo-Pflicht des Vector Grant)
+  if (isVector && layerConf.vector === "carto") {
+    // CARTO-Vektorkarte: weltweit, also kein Untergrund. Gezeichnet wird die ganze Exportfläche bei der Export-Zoomstufe,
+    // nicht der sichtbare Ausschnitt. Fehlt eine Kachel oder scheitert WebGL: Raster-Zwilling derselben Karte.
+    basemapFallbackKey = "export_carto_vector_fallback";
+    try {
+      const mod = await import("./basemap-carto.js");
+      signal.throwIfAborted();
+      setStatus(`${t("loading_tiles")} (Z${targetZoom})`);
+      await mod.renderCartoToCanvas(ctx, {
+        styleUrl: layerConf.styleUrl, startTileX, startTileY, zoom: targetZoom, width: mapWidth, height: mapHeight,
+        left: margin, top: mapTop, pixelRatio, signal,
+        onProgress: (done, total) => { if (total > 1 && done < total) setStatus(`${t("loading_tiles")} (Z${targetZoom}, ${done + 1}/${total})`); },
+      });
+      vectorDrawn = true;
+      basemapAttribution = layerConf.textAttr || "";
+      if (layerConf.cartoLogo) cartoLogo = { img: await loadCartoLogoImage() };
+    } catch (e) {
+      if (signal.aborted) throw signal.reason ?? e;
+      console.warn("Export: CARTO-Vektorkarte nicht gezeichnet, nutze Rasterkacheln", e);
+      basemapFallback = String(e?.message || e || "?").slice(0, 120);
+      // Teilweise gezeichnete Blöcke nicht unter den Rasterkacheln stehen lassen
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(margin, mapTop, mapWidth, mapHeight);
+    }
+  } else if (isVector) {
     try {
       const mod = await import("./basemap-ofm.js");
       const source = await mod.getBasemapSource();
@@ -1505,8 +1587,9 @@ async function generateMapCanvas(signal) {
     mapTop * pixelRatio,
     mapWidth * pixelRatio,
     mapHeight * pixelRatio,
-    // Druckkurve nur für Rasterkacheln (die eigene Grundkarte ist schon kräftig genug); S/W für jede Ebene
-    vectorDrawn ? null : Config.exportPrintTone?.[isVector ? layerConf.exportLayer : layerKey],
+    // Druckkurve je gezeichneter Ebene: Rasterkacheln (bei Vektor-Ebenen der Rückfall) bzw. die Vektorkarte selbst
+    // (eigene Grundkarte ohne Eintrag: schon kräftig genug); S/W für jede Ebene
+    Config.exportPrintTone?.[vectorDrawn ? layerKey : (isVector ? layerConf.exportLayer : layerKey)] ?? null,
     State.exportColorMode === "bw" ? monochromeToneFor(Config.exportMonochrome, vectorDrawn ? layerKey : (isVector ? layerConf.exportLayer : layerKey)) : null,
   );
 
@@ -1582,9 +1665,16 @@ async function generateMapCanvas(signal) {
   const attribution = exportAttributionText(basemapAttribution);
 
   if (layout === "plain") {
-    drawPlainOverlay(ctx, { width: totalWidth, height: totalHeight, format: State.exportFormat, attribution, mPerPx });
+    const box = drawPlainOverlay(ctx, { width: totalWidth, height: totalHeight, format: State.exportFormat, attribution, mPerPx });
+    // Logo rechts über der Quellenangabe, wie auf der Karte
+    if (cartoLogo) {
+      drawCartoLogo(ctx, cartoLogo.img, {
+        x: totalWidth - box.inset, bottom: box.boxY - Math.round(box.fontSize * 0.3),
+        height: Math.max(16, Math.round(box.fontSize * 1.4)), align: "right",
+      });
+    }
     const safeTitle = exportFilenameTitle(titleText);
-    return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback, zoomReduced, layout, pixelRatio, title: titleText, attribution };
+    return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback, basemapFallbackKey, zoomReduced, layout, pixelRatio, title: titleText, attribution };
   }
 
   ctx.fillStyle = Config.colors.bgHeader;
@@ -1623,6 +1713,9 @@ async function generateMapCanvas(signal) {
     mapWidth - 24,
   );
 
+  // CARTO-Logo unten links in der Karte (rechts steht der Maßstab), Quellenangabe steht im Kopf
+  if (cartoLogo) drawCartoLogo(ctx, cartoLogo.img, { x: margin + 16, bottom: mapTop + mapHeight - 16, height: 28, align: "left" });
+
   // Maßstab unten rechts in der Karte
   const bar = scaleBarSize(mPerPx, mapWidth);
   drawScaleBar(ctx, margin + mapWidth - bar.scaleW - 40, mapTop + mapHeight - 40, bar);
@@ -1640,7 +1733,7 @@ async function generateMapCanvas(signal) {
   ctx.fillText(timeStr, margin + mapWidth, footerY);
 
   const safeTitle = exportFilenameTitle(titleText);
-  return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback, zoomReduced, layout, pixelRatio, title: titleText, attribution };
+  return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback, basemapFallbackKey, zoomReduced, layout, pixelRatio, title: titleText, attribution };
 }
 
 // -----------------------------------------------------------
@@ -1744,7 +1837,7 @@ async function runImageExport(download, message) {
       const z = result.zoomReduced;
       notes.push(t("export_zoom_reduced").replaceAll("{to}", z.to).replaceAll("{from}", z.from).replaceAll("{km}", formatKm(z.km)));
     }
-    if (result.basemapFallback) notes.push(`${t("export_basemap_fallback")} (${result.basemapFallback})`);
+    if (result.basemapFallback) notes.push(`${t(result.basemapFallbackKey || "export_basemap_fallback")} (${result.basemapFallback})`);
     if (notes.length) showNotification([message, ...notes].join(" "), 12000, 'warning');
     else showNotification(message, 3000, 'success');
   } catch (error) {

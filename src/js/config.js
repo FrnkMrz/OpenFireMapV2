@@ -29,6 +29,14 @@ const CARTO_API_KEY_PROD = "cb1_3rhl_1_c46f6032a1460d7cdb99badc";
 const CARTO_API_KEY_DEV = "cb1_3rhl_2_871839cfa0266fa0775520b8";
 const CARTO_API_KEY = import.meta.env?.DEV === true ? CARTO_API_KEY_DEV : CARTO_API_KEY_PROD;
 
+// CARTO-Vektorkarten: offizielle, von CARTO gehostete Style-URLs (CARTO empfiehlt sie statt eigener Kopien, weil sich die
+// referenzierten Kacheln, Schriften und Symbole ändern können). Der Schlüssel steht in der Style-URL; CARTO setzt ihn dann
+// selbst in alle URLs des Stils (Kacheln, Schriften, Symbole auf tiles.basemaps.cartocdn.com). Raster und Vektor teilen
+// sich das Monatskontingent.
+const cartoVectorStyleUrl = (name) => `https://basemaps.cartocdn.com/gl/${name}-gl-style/style.json?key=${CARTO_API_KEY}`;
+// Link laut https://carto.com/attribution/ („The word CARTO links to this page“)
+const CARTO_ATTRIBUTION = '&copy; <a href="https://carto.com/attribution/" target="_blank" rel="noopener noreferrer">CARTO</a>';
+
 export const Config = {
   // ----------------------------------------------------------------------------------------
   // 1) Startverhalten der Karte
@@ -210,6 +218,27 @@ export const Config = {
   cartoApiKey: CARTO_API_KEY,
 
   /**
+   * Höchstdauer für das Laden eines CARTO-Vektorstils (basemap-carto.js). Danach Rückfall auf den Raster-Zwilling
+   * (Anzeige) bzw. die Rasterkacheln (Export); der nächste Versuch lädt neu.
+   */
+  cartoStyleTimeoutMs: 15000,
+
+  /**
+   * CARTO-Logo bei sichtbarer CARTO-Vektorkarte (Bedingung des CARTO Vector Grant: Logo mit Link auf carto.com neben
+   * der Quellenangabe, siehe map.js setCartoLogo).
+   * - src: offizielles Logo „Positive“ (für helle Hintergründe) von https://carto.com/brand/ (Paket
+   *   CARTO-logo-positive.zip, SVG unverändert). Steht auf weißem Feld, passt darum auf jeder Karte; null = Schriftzug.
+   * - width/height: Anzeigegröße in px (Seitenverhältnis der Datei 230 × 90)
+   * Der Export zeichnet dasselbe Logo in PNG und PDF (export.js drawCartoLogo).
+   */
+  cartoLogo: {
+    href: "https://carto.com/",
+    src: "/carto/CARTO-logo-positive.svg",
+    width: 56,
+    height: 22,
+  },
+
+  /**
    * Karten-Hintergründe (Basemaps).
    * - url: Tile-URL-Template
    * - attr: Attribution für die Webseite (HTML erlaubt)
@@ -267,6 +296,40 @@ export const Config = {
         '&copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>',
       textAttr: "© CARTO",
       maxZoom: 18,
+    },
+    // CARTO-Vektorkarten (Schritt 1: zusätzlich zu den Rasterebenen, siehe basemap-carto.js). Eigene Kennungen, damit
+    // Raster und Vektor parallel wählbar und im Link unterscheidbar sind.
+    // - vector: "carto" (die eigene Grundkarte hat vector: true)
+    // - styleUrl: gehosteter CARTO-Stil mit Schlüssel
+    // - exportLayer: Raster-Zwilling; Rückfall, wenn WebGL oder der Stil fehlt (Anzeige und Export)
+    // - cartoLogo: CARTO-Logo mit Link auf carto.com, solange die Ebene sichtbar ist (Bedingung des Vector Grant)
+    voyager_vector: {
+      vector: "carto",
+      styleUrl: cartoVectorStyleUrl("voyager"),
+      exportLayer: "voyager",
+      cartoLogo: true,
+      attr: OSM_ATTRIBUTION + ' ' + CARTO_ATTRIBUTION,
+      textAttr: "© CARTO",
+      maxZoom: 19,
+    },
+    positron_vector: {
+      vector: "carto",
+      styleUrl: cartoVectorStyleUrl("positron"),
+      exportLayer: "positron",
+      cartoLogo: true,
+      attr: OSM_ATTRIBUTION + ' ' + CARTO_ATTRIBUTION,
+      textAttr: "© CARTO",
+      maxZoom: 19,
+    },
+    dark_vector: {
+      vector: "carto",
+      styleUrl: cartoVectorStyleUrl("dark-matter"),
+      exportLayer: "dark",
+      cartoLogo: true,
+      night: true,
+      attr: OSM_ATTRIBUTION + ' ' + CARTO_ATTRIBUTION,
+      textAttr: "© CARTO",
+      maxZoom: 19,
     },
     satellite: {
       url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
@@ -365,6 +428,9 @@ export const Config = {
   exportPrintTone: {
     voyager: { blackPoint: 100, whitePoint: [250, 246, 240], gamma: 1.9 },
     positron: { blackPoint: 100, whitePoint: [246, 246, 245], gamma: 1.9 },
+    // CARTO-Vektor: Hintergrundfarbe aus dem Stil (background-color), Kurve wie beim Raster-Zwilling
+    voyager_vector: { blackPoint: 100, whitePoint: [251, 248, 243], gamma: 1.9 },
+    positron_vector: { blackPoint: 100, whitePoint: [250, 250, 248], gamma: 1.9 },
     osm: { blackPoint: 40, whitePoint: [255, 255, 255], gamma: 1.4 },
     osmde: { blackPoint: 40, whitePoint: [255, 255, 255], gamma: 1.4 },
   },
@@ -383,7 +449,7 @@ export const Config = {
     blackPoint: 20,
     whitePoint: 250,
     gamma: 1.8,
-    invertLayers: ["dark"],
+    invertLayers: ["dark", "dark_vector"],
     layerOverrides: {
       satellite: { blackPoint: 0, whitePoint: 255, gamma: 1 },
       bayern_dop: { blackPoint: 0, whitePoint: 255, gamma: 1 },
