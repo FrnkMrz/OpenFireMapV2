@@ -1,4 +1,4 @@
-// CARTO-Vektorkarten (Schritt 1): Konfiguration, Stil-Prüfung und Rückfälle, ohne Browser und ohne Netz.
+// CARTO-Vektorkarten: Konfiguration, Stil-Prüfung und Rückfälle, ohne Browser und ohne Netz.
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { Config } from '../src/js/config.js';
@@ -11,48 +11,62 @@ vi.mock('../src/js/basemap-gl.js', () => ({ renderStyleToCanvas: vi.fn(), ensure
 vi.mock('@maplibre/maplibre-gl-leaflet', () => ({}));
 const { isUsableStyle, loadCartoStyle } = await import('../src/js/basemap-carto.js');
 
-const VECTOR = { voyager_vector: ['voyager', 'voyager'], positron_vector: ['positron', 'positron'], dark_vector: ['dark-matter', 'dark'] };
+const VECTOR = { voyager: ['voyager', 'voyager_raster'], positron: ['positron', 'positron_raster'], dark: ['dark-matter', 'dark_raster'] };
 
-describe('CARTO-Vektorebenen in Config.layers', () => {
+describe('CARTO-Vektorebenen in Config.layers (Raster abgelöst)', () => {
     it.each(Object.entries(VECTOR))('%s: offizielle Style-URL mit Schlüssel, Raster-Zwilling, Logo', (key, [style, raster]) => {
         const conf = Config.layers[key];
         expect(conf.vector).toBe('carto');
         expect(conf.styleUrl).toBe(`https://basemaps.cartocdn.com/gl/${style}-gl-style/style.json?key=${Config.cartoApiKey}`);
         expect(conf.exportLayer).toBe(raster);
         expect(Config.layers[raster].url).toContain('basemaps.cartocdn.com');
+        expect(Config.layers[raster].internal).toBe(true);
         expect(conf.cartoLogo).toBe(true);
         expect(conf.attr).toContain('OpenStreetMap');
-        expect(conf.attr).toContain('carto.com');
+        expect(conf.attr).toContain('carto.com/attribution/');
         expect(conf.textAttr).toBe('© CARTO');
     });
 
-    it('Rasterebenen und ihre Kennungen bleiben unverändert', () => {
-        for (const key of ['voyager', 'positron', 'dark']) {
-            expect(Config.layers[key].vector).toBeUndefined();
-            expect(Config.layers[key].url).toMatch(/^https:\/\/\{s\}\.basemaps\.cartocdn\.com\//);
+    it('exportLayer zeigt bei jeder Ebene auf eine Rasterebene', () => {
+        for (const [key, conf] of Object.entries(Config.layers)) {
+            if (conf.exportLayer) expect(Config.layers[conf.exportLayer].url, key).toMatch(/^https:/);
         }
-        expect(Config.defaultLayerElsewhere).toBe('voyager');
+    });
+
+    it('eigene Karte: CARTO-Vektorkarte als Untergrund und im Export, Raster nur als Rückfall', () => {
         expect(Config.layers.ofm.underlay).toBe('voyager');
-        expect(Config.layers.ofm.exportLayer).toBe('voyager');
+        expect(Config.layers.ofm_night.underlay).toBe('dark');
+        expect(Config.layers.ofm.exportUnderlay).toBe('voyager');
+        expect(Config.layers.ofm_night.exportUnderlay).toBe('voyager');
+        expect(Config.layers.ofm.exportLayer).toBe('voyager_raster');
+        expect(Config.layers.ofm.underlayAttr).toContain('carto.com/attribution/');
+        expect(Config.defaultLayerElsewhere).toBe('voyager');
     });
 
-    it('Links mit alten und neuen Kennungen lösen auf die genannte Ebene auf', () => {
-        for (const key of ['voyager', 'positron', 'dark', ...Object.keys(VECTOR)]) {
+    it('alte Links (voyager, positron, dark) und Links der Testphase (*_vector) öffnen die Vektorkarte', () => {
+        for (const key of Object.keys(VECTOR)) {
             expect(resolveLayer(key, 48.8566, 2.3522)).toBe(key);
+            expect(resolveLayer(`${key}_vector`, 48.8566, 2.3522)).toBe(key);
         }
     });
 
-    it('S/W-Druck kehrt Dark Matter wie Dark um', () => {
-        expect(monochromeToneFor(Config.exportMonochrome, 'dark_vector')).toEqual(monochromeToneFor(Config.exportMonochrome, 'dark'));
+    it('interne Rasterebenen sind per Link nicht wählbar', () => {
+        expect(resolveLayer('voyager_raster', 48.8566, 2.3522)).toBe(Config.defaultLayerElsewhere);
+        expect(resolveLayer('dark_raster', 49.45, 11.08)).toBe(Config.defaultLayer);
     });
 
-    it('Positionskarte nimmt den Raster-Zwilling', () => {
-        expect(resolveShareTileLayer('voyager_vector').key).toBe('voyager');
-        expect(resolveShareTileLayer('positron_vector').key).toBe('positron');
-        expect(resolveShareTileLayer('dark_vector').key).toBe('dark');
-        // unverändert für die eigene Karte
-        expect(resolveShareTileLayer('ofm').key).toBe('voyager');
-        expect(resolveShareTileLayer('ofm_night').key).toBe('dark');
+    it('S/W-Druck kehrt Dark Matter und den Raster-Rückfall um', () => {
+        const inv = monochromeToneFor(Config.exportMonochrome, 'dark');
+        expect(monochromeToneFor(Config.exportMonochrome, 'dark_raster')).toEqual(inv);
+        expect(inv).not.toEqual(monochromeToneFor(Config.exportMonochrome, 'voyager'));
+    });
+
+    it('Positionskarte zeichnet die CARTO-Vektorkarte, Raster-Zwilling als Rückfall', () => {
+        for (const [key, [, raster]] of Object.entries(VECTOR)) {
+            expect(resolveShareTileLayer(key).vector.key).toBe(key);
+            expect(resolveShareTileLayer(key).key).toBe(raster);
+            expect(resolveShareTileLayer(`${key}_vector`).vector.key).toBe(key);
+        }
     });
 });
 
@@ -112,7 +126,7 @@ describe('CARTO-Logo', () => {
     });
 
     it('drawCartoLogo zeichnet Bild im Seitenverhältnis auf weißem Feld, rechts- oder linksbündig', async () => {
-        const { drawCartoLogo } = await import('../src/js/export.js');
+        const { drawCartoLogo } = await import('../src/js/carto-logo.js');
         const calls = [];
         const ctx = {
             save() {}, restore() {}, measureText: (s) => ({ width: s.length * 10 }),
@@ -169,5 +183,66 @@ describe('loadCartoStyle: Zeitgrenze und Abbruch', () => {
 
     it('Config.cartoStyleTimeoutMs ist gesetzt', () => {
         expect(Config.cartoStyleTimeoutMs).toBeGreaterThan(0);
+    });
+});
+
+describe('CARTO-Beschriftung in App-Sprache', () => {
+    const enName = ['coalesce', ['get', 'name:en'], ['case', ['has', 'name2'], ['concat', ['get', 'name'], ' ', ['get', 'name2']], ['get', 'name']]];
+    const style = () => ({
+        version: 8, sources: { carto: { type: 'vector' } },
+        layers: [
+            { id: 'bg', type: 'background' },
+            { id: 'place_city', type: 'symbol', layout: { 'text-field': structuredClone(enName) } },
+            { id: 'roadname', type: 'symbol', layout: { 'text-field': ['get', 'name'] } },
+        ],
+    });
+
+    it('tileNameLang: Deutsch → de, Englisch und Sprachen ohne Kachelfeld → null, Chinesisch abgebildet', async () => {
+        const { tileNameLang } = await import('../src/js/basemap-carto.js');
+        expect(tileNameLang('de')).toBe('de');
+        expect(tileNameLang('en')).toBeNull();
+        expect(tileNameLang('th')).toBeNull();
+        expect(tileNameLang(undefined)).toBeNull();
+        expect(tileNameLang('zh')).toBe('zh-Hans');
+        expect(tileNameLang('tw')).toBe('zh-Hant');
+    });
+
+    it('localizeStyle setzt name:de vor den Namen vor Ort und lässt andere Ebenen unverändert', async () => {
+        const { localizeStyle } = await import('../src/js/basemap-carto.js');
+        const s = localizeStyle(style(), 'de');
+        const tf = s.layers[1].layout['text-field'];
+        expect(tf[1]).toEqual(['get', 'name:de']);
+        expect(tf[2]).toEqual(enName[2]); // Rückfall: Name vor Ort, nicht englisch
+        expect(JSON.stringify(tf)).not.toContain('name:en');
+        expect(s.layers[2].layout['text-field']).toEqual(['get', 'name']);
+    });
+
+    it('localizeStyle lässt den Stil bei Englisch unverändert', async () => {
+        const { localizeStyle } = await import('../src/js/basemap-carto.js');
+        expect(localizeStyle(style(), 'en')).toEqual(style());
+    });
+
+    it('englishTextFields findet nur Ebenen mit name:en und kopiert sie', async () => {
+        const { englishTextFields } = await import('../src/js/basemap-carto.js');
+        const s = style();
+        const f = englishTextFields(s);
+        expect([...f.keys()]).toEqual(['place_city']);
+        f.get('place_city')[1] = 'x';
+        expect(s.layers[1].layout['text-field'][1]).toEqual(['get', 'name:en']);
+    });
+});
+
+describe('CARTO-Export mit Beschriftung in App-Sprache', () => {
+    it('renderCartoToCanvas übergibt den Stil mit name:de', async () => {
+        const gl = await import('../src/js/basemap-gl.js');
+        const { renderCartoToCanvas } = await import('../src/js/basemap-carto.js');
+        const style = { version: 8, sources: { c: { type: 'vector' } }, layers: [{ id: 'p', type: 'symbol', layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']] } }] };
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(style), { status: 200 })));
+        gl.renderStyleToCanvas.mockClear();
+        await renderCartoToCanvas({}, { styleUrl: 'https://basemaps.cartocdn.com/gl/x/style.json?key=k9', lang: 'de' });
+        const passed = gl.renderStyleToCanvas.mock.calls[0][1];
+        expect(passed.style.layers[0].layout['text-field'][1]).toEqual(['get', 'name:de']);
+        expect(passed.failOnTileError).toBe(true);
+        vi.unstubAllGlobals();
     });
 });

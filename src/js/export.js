@@ -18,6 +18,7 @@ import { t, getLang } from "./i18n.js";
 import { showNotification, hideNotification, toggleExportMenu } from "./ui.js";
 import { rectSizeKm, isRectWithinKm, clampOffsetToKm, getElementLatLon } from "./geometry.js";
 import { cancelSelectionMode } from "./map.js";
+import { loadCartoLogoImage, drawCartoLogo } from "./carto-logo.js";
 import { getHydrantMarkerType, getWaterMarkerKind } from "./marker-symbols.js";
 import { jsPDF } from "jspdf";
 import { applyPrintTone, monochromeToneFor } from "./print-tone.js";
@@ -1200,60 +1201,6 @@ function drawPlainOverlay(ctx, { width, height, format, attribution, mPerPx }) {
   return box;
 }
 
-/**
- * Lädt das CARTO-Logo (Config.cartoLogo.src, offizielle Datei von carto.com/brand) für den Export. null, wenn es
- * fehlt oder nicht lädt: dann zeichnet drawCartoLogo den Schriftzug „CARTO“.
- */
-async function loadCartoLogoImage() {
-  const src = Config.cartoLogo?.src;
-  if (!src) return null;
-  try {
-    const img = new Image();
-    img.src = src;
-    await img.decode();
-    return img.naturalWidth > 0 ? img : null;
-  } catch (err) {
-    console.warn("Export: CARTO-Logo nicht geladen, nutze Schriftzug", err);
-    return null;
-  }
-}
-
-/**
- * Zeichnet das CARTO-Logo auf weißem Feld (wie auf der Karte, map.js setCartoLogo). Bedingung des CARTO Vector Grant,
- * darum bei jeder gezeichneten CARTO-Vektorkarte, auch im Export.
- * @param {CanvasRenderingContext2D} ctx
- * @param {HTMLImageElement|null} img
- * @param {{x:number, bottom:number, height:number, align:"left"|"right"}} o x = linke bzw. rechte Kante, bottom = Unterkante des Felds
- * @returns {{x:number, y:number, w:number, h:number}} Feld
- */
-export function drawCartoLogo(ctx, img, { x, bottom, height, align }) {
-  const pad = Math.round(height * 0.25);
-  let w;
-  ctx.save();
-  if (img) {
-    w = Math.round(height * (img.naturalWidth / img.naturalHeight));
-  } else {
-    ctx.font = `bold ${Math.round(height * 0.7)}px Arial, sans-serif`;
-    w = Math.ceil(ctx.measureText("CARTO").width);
-  }
-  const boxW = w + 2 * pad;
-  const boxH = height + 2 * pad;
-  const boxX = align === "right" ? x - boxW : x;
-  const boxY = bottom - boxH;
-  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
-  ctx.fillRect(boxX, boxY, boxW, boxH);
-  if (img) {
-    ctx.drawImage(img, boxX + pad, boxY + pad, w, height);
-  } else {
-    ctx.fillStyle = "#162945";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillText("CARTO", boxX + pad, boxY + boxH / 2);
-  }
-  ctx.restore();
-  return { x: boxX, y: boxY, w: boxW, h: boxH };
-}
-
 function loadExportTiles(tiles, layer, pixelRatio, signal) {
   signal.throwIfAborted();
   const concurrency = 6;
@@ -1528,7 +1475,7 @@ async function generateMapCanvas(signal) {
       setStatus(`${t("loading_tiles")} (Z${targetZoom})`);
       await mod.renderCartoToCanvas(ctx, {
         styleUrl: layerConf.styleUrl, startTileX, startTileY, zoom: targetZoom, width: mapWidth, height: mapHeight,
-        left: margin, top: mapTop, pixelRatio, signal,
+        left: margin, top: mapTop, pixelRatio, signal, lang: getLang(),
         onProgress: (done, total) => { if (total > 1 && done < total) setStatus(`${t("loading_tiles")} (Z${targetZoom}, ${done + 1}/${total})`); },
       });
       vectorDrawn = true;
@@ -1550,9 +1497,28 @@ async function generateMapCanvas(signal) {
       signal.throwIfAborted();
       const rect = tileRectToBounds({ startTileX, startTileY, width: mapWidth, height: mapHeight, zoom: targetZoom });
       const underlay = mod.needsUnderlay(rect, source.bounds);
-      // Außerhalb der Datei ist die Vektorkarte durchsichtig: dort die Raster-Ebene darunter, wie auf dem Bildschirm
+      // Außerhalb der Datei ist die Vektorkarte durchsichtig: dort die CARTO-Vektorkarte darunter, wie auf dem
+      // Bildschirm (mit Logo); scheitert sie, deren Rasterkacheln
       let underlayDrawn = false;
-      if (underlay) {
+      const underlayConf = Config.layers[layerConf.exportUnderlay];
+      if (underlay && underlayConf?.vector === "carto") {
+        try {
+          const cmod = await import("./basemap-carto.js");
+          signal.throwIfAborted();
+          await cmod.renderCartoToCanvas(ctx, {
+            styleUrl: underlayConf.styleUrl, startTileX, startTileY, zoom: targetZoom, width: mapWidth, height: mapHeight,
+            left: margin, top: mapTop, pixelRatio, signal, lang: getLang(),
+          });
+          underlayDrawn = true;
+          if (underlayConf.cartoLogo) cartoLogo = { img: await loadCartoLogoImage() };
+        } catch (err) {
+          if (signal.aborted) throw signal.reason ?? err;
+          console.warn("Export: CARTO-Untergrund nicht als Vektorkarte gezeichnet, nutze Rasterkacheln", err);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(margin, mapTop, mapWidth, mapHeight);
+        }
+      }
+      if (underlay && !underlayDrawn) {
         // Fehlt der Untergrund (z. B. CARTO gesperrt), bleibt der Rand eben weiß; die eigene Karte wird trotzdem gezeichnet
         underlayDrawn = await drawRaster().then(() => true, (err) => {
           if (signal.aborted) throw signal.reason ?? err;
@@ -1575,6 +1541,7 @@ async function generateMapCanvas(signal) {
       console.warn("Export: Vektor-Grundkarte nicht gezeichnet, nutze Rasterkacheln", e);
       // Kurzer technischer Grund für die Meldung (z. B. kein WebGL, Zeitlimit), damit man ohne Konsole sieht, woran es lag
       basemapFallback = String(e?.message || e || "?").slice(0, 120);
+      cartoLogo = null; // die Rasterkacheln überdecken einen schon gezeichneten CARTO-Untergrund
     }
   }
   if (!vectorDrawn) await drawRaster();

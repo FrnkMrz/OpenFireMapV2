@@ -32,7 +32,6 @@ export const strings = {
   layer_print: "پرنٹ",
   layer_night: "رات",
   layer_night_short: "رات",
-  layer_vector: "ویکٹر",
   layer_sat: "سیٹلائٹ",
   layer_topo: "ٹوپو",
   layer_osm: "OpenStreetMap",

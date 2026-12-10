@@ -31,6 +31,7 @@ describe('Start-Hintergrund nach Ort', () => {
 
     it('verweist nur auf vorhandene Ebenen', () => {
         expect(Config.layers[Config.defaultLayer]?.vector).toBe(true);
-        expect(Config.layers[Config.defaultLayerElsewhere]?.url).toBeTruthy();
+        expect(Config.layers[Config.defaultLayerElsewhere]?.vector).toBe('carto');
+        expect(Config.layers[Config.defaultLayerElsewhere].internal).toBeUndefined();
     });
 });

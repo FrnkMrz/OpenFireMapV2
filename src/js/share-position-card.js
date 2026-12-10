@@ -5,44 +5,53 @@
  *        zum direkten Teilen über Web Share API (z. B. WhatsApp) oder Download.
  * ==========================================================================================
  * - 100 % lokal im Browser (kein Upload, keine neuen externen Hosts).
- * - Nutzt die aktive Raster-Kartenebene (bei Vektorebene Fallback auf CARTO Voyager) samt
- *   deren echter Quellenangabe (`Config.layers[*].textAttr`) + OpenStreetMap.
+ * - Nutzt die aktive Rasterebene bzw. bei Vektorebenen die CARTO-Vektorkarte (eigene Karte: Voyager, nachts Dark
+ *   Matter) mit CARTO-Logo; scheitert sie, deren Rasterkacheln. Dazu die echte Quellenangabe
+ *   (`Config.layers[*].textAttr`) + OpenStreetMap.
  * - Rendert das PNG VOR dem Teilen-Klick, sodass `navigator.share({ files, text, url })`
  *   mit frischer User-Activation läuft (kein NotAllowedError nach langsamem Kachel-Laden),
  *   und bietet bei Ablehnung / fehlender Web Share API einen Download- + Clipboard-Fallback.
  */
 
 import { Config } from './config.js';
+import { selectableLayerKey } from './default-layer.js';
 import { findObjects } from './assistant/find-objects.js';
+import { loadCartoLogoImage, drawCartoLogo } from './carto-logo.js';
 
 const CARD_WIDTH = 1200;
 const CARD_HEIGHT = 800;
 const MAP_HEIGHT = 630;
 const DEFAULT_SHARE_ZOOM = 17;
+// Höchstdauer für die CARTO-Vektorkarte der Karte; danach die Rasterkacheln (das Bild soll vor dem Teilen fertig sein)
+const VECTOR_TIMEOUT_MS = 10000;
 
 /**
- * Wählt eine CORS-fähige Raster-Kachelquelle + Attribution für den Canvas-Export.
- * Bei Vektor-Ebenen (`ofm`, `ofm_night`) wird auf CARTO Voyager bzw. Dark ausgewichen, bei CARTO-Vektorkarten auf
- * ihren Raster-Zwilling (`exportLayer`).
+ * Wählt die Kartenquelle für das Bild: `vector` (CARTO-Vektorkarte, sonst null) und die CORS-fähige Raster-Kachelquelle
+ * (bei Vektorkarten deren Raster-Zwilling als Rückfall) samt Quellenangabe. Die eigene Karte (`ofm`, `ofm_night`)
+ * wird als CARTO Voyager bzw. Dark Matter gezeichnet.
  */
 export function resolveShareTileLayer(layerKey) {
-  const key = typeof layerKey === 'string' && Object.hasOwn(Config.layers, layerKey) ? layerKey : 'voyager';
+  const key = selectableLayerKey(layerKey) ?? 'voyager';
   const cfg = Config.layers[key];
-  if (cfg && !cfg.vector && typeof cfg.url === 'string') {
+  if (!cfg.vector && typeof cfg.url === 'string') {
     return {
       key,
       urlTemplate: cfg.url,
       subdomains: Array.isArray(cfg.subdomains) && cfg.subdomains.length ? cfg.subdomains : ['a', 'b', 'c'],
-      attribution: cfg.textAttr || 'OpenStreetMap'
+      attribution: cfg.textAttr || 'OpenStreetMap',
+      vector: null
     };
   }
-  const fallbackKey = cfg?.vector === 'carto' && cfg.exportLayer ? cfg.exportLayer : cfg?.night ? 'dark' : 'voyager';
+  const cartoKey = cfg.vector === 'carto' ? key : cfg.night ? 'dark' : 'voyager';
+  const carto = Config.layers[cartoKey];
+  const fallbackKey = carto.exportLayer;
   const fallback = Config.layers[fallbackKey] || Config.layers.osm;
   return {
     key: fallbackKey,
     urlTemplate: fallback.url,
     subdomains: Array.isArray(fallback.subdomains) && fallback.subdomains.length ? fallback.subdomains : ['a', 'b', 'c'],
-    attribution: fallback.textAttr || 'CARTO / OpenStreetMap'
+    attribution: fallback.textAttr || 'CARTO / OpenStreetMap',
+    vector: { key: cartoKey, styleUrl: carto.styleUrl }
   };
 }
 
@@ -172,6 +181,24 @@ export async function renderPositionCardPngBlob(payload, { width = CARD_WIDTH, h
   const topLeftX = centerX - width / 2;
   const topLeftY = centerY - mapH / 2;
 
+  // CARTO-Vektorkarte (ganzer Kartenbereich in einem Block); scheitert sie, die Rasterkacheln wie bisher
+  let vectorDrawn = false;
+  if (tileLayer.vector) {
+    try {
+      const mod = await import('./basemap-carto.js');
+      await mod.renderCartoToCanvas(ctx, {
+        styleUrl: tileLayer.vector.styleUrl, startTileX: topLeftX / 256, startTileY: topLeftY / 256, zoom: z,
+        width, height: mapH, left: 0, top: 0, pixelRatio: 1, timeoutMs: VECTOR_TIMEOUT_MS,
+        lang: globalThis.document?.documentElement?.lang
+      });
+      vectorDrawn = true;
+    } catch (err) {
+      console.warn('[share] CARTO-Vektorkarte nicht gezeichnet, nutze Rasterkacheln:', err);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0, 0, width, mapH);
+    }
+  }
+
   const minTileX = Math.floor(topLeftX / 256);
   const maxTileX = Math.floor((topLeftX + width) / 256);
   const minTileY = Math.floor(topLeftY / 256);
@@ -179,7 +206,7 @@ export async function renderPositionCardPngBlob(payload, { width = CARD_WIDTH, h
   const maxIndex = Math.pow(2, z);
 
   const tileJobs = [];
-  for (let tx = minTileX; tx <= maxTileX; tx++) {
+  for (let tx = minTileX; tx <= maxTileX && !vectorDrawn; tx++) {
     for (let ty = minTileY; ty <= maxTileY; ty++) {
       if (ty < 0 || ty >= maxIndex) continue;
       const wrappedX = ((tx % maxIndex) + maxIndex) % maxIndex;
@@ -271,6 +298,8 @@ export async function renderPositionCardPngBlob(payload, { width = CARD_WIDTH, h
   ctx.lineWidth = 3.5;
   ctx.strokeStyle = '#ffffff';
   ctx.stroke();
+  // CARTO-Logo bei gezeichneter Vektorkarte (Bedingung des CARTO Vector Grant)
+  if (vectorDrawn) drawCartoLogo(ctx, await loadCartoLogoImage(), { x: width - 12, bottom: mapH - 12, height: 22, align: 'right' });
   ctx.restore();
 
   // Fußzeile mit Koordinaten, nächster Wasserstelle, Link & Attribution
@@ -295,12 +324,13 @@ export async function renderPositionCardPngBlob(payload, { width = CARD_WIDTH, h
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '13px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`Karte: ${tileLayer.attribution} · Fachdaten: OpenStreetMap-Mitwirkende (ODbL)`, padX, mapH + 148);
+  const mapAttribution = vectorDrawn ? Config.layers[tileLayer.vector.key].textAttr : tileLayer.attribution;
+  ctx.fillText(`Karte: ${mapAttribution} · Fachdaten: OpenStreetMap-Mitwirkende (ODbL)`, padX, mapH + 148);
 
   const blob = await new Promise((resolve, reject) => {
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG konnte nicht erzeugt werden.'))), 'image/png');
   });
-  return { blob, tileAttribution: tileLayer.attribution };
+  return { blob, tileAttribution: mapAttribution, vectorDrawn };
 }
 
 /**

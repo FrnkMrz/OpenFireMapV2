@@ -5,14 +5,39 @@ import { getMarkerSvg, getHydrantMarkerType, getWaterMarkerKind } from './marker
 import { initI18n, updatePageLanguage, setLang, getLang, t } from './i18n.js';
 import { isRectWithinKm } from './geometry.js';
 import { buildRasterZip, formatArchiveSize, RASTER_ARCHIVE_NAME } from './raster-export.js';
+import { createCartoLogoControl } from './carto-logo.js';
 
 // Rollhofen, Gemeinde Neunkirchen am Sand
 const center = [49.54224, 11.340026];
 const map = L.map('overlay-map', { zoomControl: true, preferCanvas: true }).setView(center, 15);
-L.tileLayer(Config.layers.voyager.url, {
-  maxZoom: Config.layers.voyager.maxZoom,
-  attribution: Config.layers.voyager.attr
-}).addTo(map);
+// Hintergrund: CARTO Voyager als Vektorkarte mit Logo, in eigenem Pane unter dem Overlay; scheitert sie (Stil, WebGL),
+// ihr Raster-Zwilling
+const baseConf = Config.layers.voyager;
+const basePane = map.createPane('cartoBase');
+basePane.style.zIndex = '150'; // unter tilePane (200), dort liegt das Overlay
+basePane.style.pointerEvents = 'none';
+function addRasterBase() {
+  const raster = Config.layers[baseConf.exportLayer];
+  L.tileLayer(raster.url, { maxZoom: raster.maxZoom, attribution: raster.attr, pane: 'cartoBase' }).addTo(map);
+}
+(async () => {
+  let layer = null;
+  try {
+    const mod = await import('./basemap-carto.js');
+    layer = await mod.createCartoVectorLayer(baseConf, { pane: 'cartoBase' }, { getLang });
+    layer.addTo(map);
+  } catch (err) {
+    console.warn('[overlay] CARTO-Vektorkarte nicht geladen, nutze Raster:', err);
+    try {
+      if (layer && map.hasLayer(layer)) map.removeLayer(layer);
+    } catch {
+      // Teilweise initialisierte Ebene ignorieren
+    }
+    addRasterBase();
+    return;
+  }
+  createCartoLogoControl().addTo(map);
+})();
 const rasterGroup = L.layerGroup().addTo(map);
 const vectors = {
   stations: L.layerGroup().addTo(map),

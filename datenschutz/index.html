@@ -18,11 +18,12 @@
      roter Punkt im Foto-Kompass; letzte Position nur im Speicher, State.lastUserPosition).
    - Hosts im Browser: CSP in index.html, overlay/, status/, statistik/, ortsplan/, ortsplan/blatt/, symbols/, help/layout.html;
      Kartenebenen Config.layers (Start: default-layer.js, im Umriss Config.defaultLayerArea = DACHLiLu ofm, sonst voyager = CARTO; ofm und ofm_night = Vektorkarte aus pipeline.url laut
-     Config.ortsplan.basemapManifest, basemap-ofm.js, ergänzt um Geländeschummerung aus Terrarium-Höhenkacheln über s3.amazonaws.com/elevation-tiles-prod/, basemap-style.js / elevation.js; am Bildschirm Voyager bzw. CARTO Dark außerhalb der Datei und als
-     Rückfall; export.js / renderBasemapToCanvas zeichnen beide hell inkl. Schummerung, Voyager als Untergrund und Rückfall; voyager_vector,
-     positron_vector, dark_vector = CARTO-Vektorkarten, basemap-carto.js: Stil von basemaps.cartocdn.com (styleUrl mit
-     Schlüssel), Kacheln, Schriften und Symbole von tiles.basemaps.cartocdn.com, Rückfall auf den Raster-Zwilling
-     exportLayer; Export renderCartoToCanvas, Rückfall Rasterkacheln), Overpass Config.overpassEndpoints, Nominatim
+     Config.ortsplan.basemapManifest, basemap-ofm.js, ergänzt um Geländeschummerung aus Terrarium-Höhenkacheln über s3.amazonaws.com/elevation-tiles-prod/, basemap-style.js / elevation.js; am Bildschirm CARTO Voyager bzw. Dark Matter (Vektor) außerhalb der
+     Datei und als Rückfall; export.js / renderBasemapToCanvas zeichnen beide hell inkl. Schummerung, Voyager (Vektor) als Untergrund;
+     voyager, positron, dark = CARTO-Vektorkarten, basemap-carto.js: Stil von basemaps.cartocdn.com (styleUrl mit
+     Schlüssel), Kacheln, Schriften und Symbole von tiles.basemaps.cartocdn.com; CARTO-Rasterkacheln
+     (*_raster, exportLayer) nur noch als Rückfall ohne WebGL oder Stil; Export, Overlay-Seite, Positions-Kartenbild und
+     Schlauchleitungs-Export renderCartoToCanvas bzw. createCartoVectorLayer, Rückfall Rasterkacheln), Overpass Config.overpassEndpoints, Nominatim
      api.js geocodeNominatim(), export.js fetchLocationTitle() (Aufruf ui.js beim Titel-Dialog), ortsplan/wizard.js
      (reverse), Pipeline Config.pipeline.url, Raster Config.rasterExport.manifestUrl und overlay/index.html.
    - Objektfotos: photos/photos.js mit photos/vendor/reader (open-object-photos), nur wenn ofm_photos = '1', ab
@@ -34,8 +35,8 @@
      Ausschnitt plus Rand (PhotoReader.photosInBounds, höchstens MAX_BOUNDS_CELLS), gleiche Hosts, keine Bilder.
      GPX/CSV im Modus (export.js über photoStatesForExport): dieselben Abrufe für den Export-Bereich, nur im Browser.
    - Teilen: map.js (Web Share API bzw. Zwischenablage) und share-position-card.js (lokal erzeugtes PNG-Kartenbild mit
-     Koordinaten und Permalink; nutzt die Kacheln der aktiven Rasterebene bzw. bei aktiver OpenFireMap-Vektorkarte
-     ofm/ofm_night als Raster-Ersatz CARTO Voyager/Nacht über basemaps.cartocdn.com; Weitergabe per Web Share API,
+     Koordinaten und Permalink; nutzt die Kacheln der aktiven Rasterebene bzw. bei Vektorebenen die CARTO-Vektorkarte
+     (ofm/ofm_night: Voyager/Dark Matter), Rückfall CARTO-Rasterkacheln; Weitergabe per Web Share API,
      Download oder Zwischenablage erst nach aktivem Klick).
    - Schlauchleitungsrechner (/relay/, Prototyp, nur per Link): relay/app.js, src/js/water-supply/routing.js, elevation.js;
      Routing über brouter.de (Ausweichserver router.project-osrm.org), Ortssuche/Reverse-Geocoding über photon.komoot.io,
@@ -137,21 +138,22 @@
           bedingt Ihre IP-Adresse, Browserangaben und der angezeigte Kartenausschnitt übertragen:
         </p>
         <ul>
-          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): Ebenen „Voyager (CARTO)“ (beim Start voreingestellt, wenn die Karte außerhalb von Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg aufgeht), „Druck (Hell)“ und „Nacht (Dunkel)“, jeweils auch als Vektorkarte („· Vektor“, Kartendaten, Schriften und Symbole zusätzlich von tiles.basemaps.cartocdn.com), außerdem die Karte der Overlay-Seite, die Ergänzung der OpenFireMap-Ebenen außerhalb ihres Gebiets (siehe unten) sowie die Rasterkacheln für das Positions-Kartenbild bei aktiver OpenFireMap-Vektorkarte;</li>
+          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): Ebenen „Voyager (CARTO)“ (beim Start voreingestellt, wenn die Karte außerhalb von Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg aufgeht), „Druck (Hell)“ und „Nacht (Dunkel)“ als Vektorkarten (Stil von basemaps.cartocdn.com, Kartendaten, Schriften und Symbole von tiles.basemaps.cartocdn.com; Ihr Browser zeichnet die Karte selbst), außerdem die Karte der Overlay-Seite, die Ergänzung der OpenFireMap-Ebenen außerhalb ihres Gebiets (siehe unten) sowie die Karte im Positions-Kartenbild und im Export des Schlauchleitungsrechners bei aktiver Vektorebene. Lässt sich eine Vektorkarte nicht laden (z. B. ohne WebGL), lädt der Browser stattdessen Rasterkacheln derselben Karte von basemaps.cartocdn.com;</li>
           <li><strong>Esri</strong> (Esri Inc., USA; server.arcgisonline.com): Ebene „Satellit (Esri)“;</li>
           <li><strong>OpenTopoMap</strong> (opentopomap.org): Ebene „Topographisch (OSM)“;</li>
           <li><strong>OpenStreetMap Foundation</strong> (Vereinigtes Königreich; tile.openstreetmap.org): Ebene „OSM (Intl)“ und Overlay-Seite;</li>
           <li><strong>FOSSGIS e.V.</strong> (Deutschland; tile.openstreetmap.de): Ebene „OSM (DE Style)“;</li>
           <li><strong>Bayerische Vermessungsverwaltung</strong> (Deutschland; bayernwolke.de): Ebenen „BayernAtlas“ und „Bayern Luftbild“;</li>
-          <li><strong>pipeline.openfiremap.org</strong> (Speicher bei Cloudflare, Inc., USA): Ebenen „OpenFireMap“ (beim Start voreingestellt, wenn die Karte in Deutschland, Österreich, der Schweiz, Liechtenstein oder Luxemburg aufgeht) und „OpenFireMap · Nacht“. Das ist dieselbe Vektorkarte für Deutschland, Österreich, die Schweiz, Liechtenstein, Luxemburg und angrenzende Gebiete in heller beziehungsweise dunkler Darstellung. Ihr Browser zeichnet sie selbst und fragt nur die Teile der Datei ab, die zum Ausschnitt gehören; die Schriften kommen von dieser Webseite. Für die Geländeschummerung (Relief) lädt Ihr Browser bei beiden OpenFireMap-Ebenen zusätzlich offene Terrarium-Höhenkacheln über <strong>Amazon S3</strong> (s3.amazonaws.com/elevation-tiles-prod/, Amazon Web Services, Inc., USA). Ragt der Ausschnitt über das Gebiet hinaus, lädt der Browser darunter zusätzlich CARTO: bei der hellen Ebene „Voyager (CARTO)“, bei der Nacht-Ebene „Nacht (Dunkel)“. Kann die Vektorkarte nicht gestartet werden, dient die jeweilige CARTO-Karte als Ersatz.</li>
+          <li><strong>pipeline.openfiremap.org</strong> (Speicher bei Cloudflare, Inc., USA): Ebenen „OpenFireMap“ (beim Start voreingestellt, wenn die Karte in Deutschland, Österreich, der Schweiz, Liechtenstein oder Luxemburg aufgeht) und „OpenFireMap · Nacht“. Das ist dieselbe Vektorkarte für Deutschland, Österreich, die Schweiz, Liechtenstein, Luxemburg und angrenzende Gebiete in heller beziehungsweise dunkler Darstellung. Ihr Browser zeichnet sie selbst und fragt nur die Teile der Datei ab, die zum Ausschnitt gehören; die Schriften kommen von dieser Webseite. Für die Geländeschummerung (Relief) lädt Ihr Browser bei beiden OpenFireMap-Ebenen zusätzlich offene Terrarium-Höhenkacheln über <strong>Amazon S3</strong> (s3.amazonaws.com/elevation-tiles-prod/, Amazon Web Services, Inc., USA). Ragt der Ausschnitt über das Gebiet hinaus, lädt der Browser darunter zusätzlich die CARTO-Vektorkarte: bei der hellen Ebene „Voyager (CARTO)“, bei der Nacht-Ebene „Nacht (Dunkel)“. Kann die Vektorkarte nicht gestartet werden, dient die jeweilige CARTO-Karte als Ersatz.</li>
         </ul>
         <p>
           Beim Export (PNG, PDF) lädt der Browser die Kartenbilder der gewählten Ebene ebenso direkt vom jeweiligen
           Server; bei beiden OpenFireMap-Ebenen zeichnet er die Karte im hellen Stil aus derselben Datei von
-          pipeline.openfiremap.org selbst und lädt Kartenbilder von „Voyager (CARTO)“ nur für Teile außerhalb
-          dieser Karte oder, falls das Zeichnen nicht möglich ist, für den ganzen Ausschnitt. Wenn Sie ein
-          Positions-Kartenbild („Position als Karte teilen“) erstellen, während eine der OpenFireMap-Vektorebenen aktiv
-          ist, lädt der Browser dafür direkt Rasterkacheln von CARTO („Voyager (CARTO)“ bzw. „Nacht (Dunkel)“).
+          pipeline.openfiremap.org selbst und lädt „Voyager (CARTO)“ nur für Teile außerhalb dieser Karte oder, falls
+          das Zeichnen nicht möglich ist, für den ganzen Ausschnitt. Wenn Sie ein Positions-Kartenbild („Position als
+          Karte teilen“) oder im Schlauchleitungsrechner ein Bild erstellen, während eine Vektorebene aktiv ist, lädt der
+          Browser dafür direkt die CARTO-Vektorkarte („Voyager (CARTO)“ bzw. „Nacht (Dunkel)“, bei den CARTO-Ebenen
+          die gewählte).
           Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer funktionierenden
           Karte). Es gelten zusätzlich die Datenschutzhinweise der Anbieter.
         </p>
@@ -198,8 +200,8 @@
           hochgeladen. Die Daten dafür kommen von den Diensten in Abschnitt 4 bis 6, die Schriften des Ortsplans von
           dieser Webseite. Der Knopf „Kartenansicht teilen“ gibt einen Link mit dem Kartenausschnitt an den Teilen-Dialog Ihres
           Geräts oder in die Zwischenablage; wohin er geht, entscheiden Sie. Bei der Funktion „Position als Karte teilen“
-          erzeugt Ihr Browser lokal ein PNG-Kartenbild mit Koordinaten und Permalink (bei aktiver OpenFireMap-Vektorkarte
-          auf Basis von CARTO-Rasterkacheln, siehe Abschnitt 4); erst nach Ihrem Klick auf „Teilen“, „Kopieren“ oder
+          erzeugt Ihr Browser lokal ein PNG-Kartenbild mit Koordinaten und Permalink (bei aktiver Vektorebene
+          mit der CARTO-Vektorkarte, siehe Abschnitt 4); erst nach Ihrem Klick auf „Teilen“, „Kopieren“ oder
           Speichern werden Bild, Koordinaten und Link an die gewählte Ziel-App, die Zwischenablage oder als Datei weitergegeben.
         </p>
         <p>
@@ -249,7 +251,7 @@
           GitHub, Cloudflare, CARTO, Esri, (beim Schlauchleitungsrechner) Amazon Web Services sowie (nur bei explizitem Sprach-Test mit Anbieter Gemini) Google LLC sitzen in den USA. Bei ihnen findet eine Übermittlung in die USA statt,
           bei Cloudflare schon mit der Karte „OpenFireMap“, die beim Start in Deutschland, Österreich, der Schweiz,
           Liechtenstein und Luxemburg voreingestellt ist, bei CARTO mit der beim Start anderswo voreingestellten Karte,
-          wenn Sie eine CARTO-Ebene wählen, der Ausschnitt über das Gebiet der OpenFireMap-Karte hinausragt oder Sie bei aktiver OpenFireMap-Vektorkarte ein Positions-Kartenbild erstellen, bei Esri nur, wenn Sie
+          wenn Sie eine CARTO-Ebene wählen, der Ausschnitt über das Gebiet der OpenFireMap-Karte hinausragt oder Sie bei aktiver Vektorebene ein Positions-Kartenbild oder ein Bild im Schlauchleitungsrechner erstellen, bei Esri nur, wenn Sie
           die Ebene „Satellit (Esri)“ wählen, und bei Amazon Web Services nur, wenn Sie die Seite <code>/relay/</code> oder den Schlauchleitungsrechner auf der Karte nutzen.
           GitHub, Cloudflare und Amazon Web Services sind nach dem EU-US Data Privacy Framework zertifiziert. Die OpenStreetMap Foundation
           sitzt im Vereinigten Königreich, für das ein Angemessenheitsbeschluss der EU gilt.
@@ -334,21 +336,21 @@
           transmits your IP address, browser details and the visible map area:
         </p>
         <ul>
-          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): layers "Voyager (CARTO)" (preselected at start when the map opens outside Germany, Austria, Switzerland, Liechtenstein and Luxembourg), "Print (Light)" and "Night (Dark)", each also as a vector map ("· Vector", map data, fonts and symbols additionally from tiles.basemaps.cartocdn.com), the map on the overlay page, the map underneath the OpenFireMap layers outside their area (see below), and the raster tiles for the position map card when an OpenFireMap vector layer is active;</li>
+          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): layers "Voyager (CARTO)" (preselected at start when the map opens outside Germany, Austria, Switzerland, Liechtenstein and Luxembourg), "Print (Light)" and "Night (Dark)" as vector maps (style from basemaps.cartocdn.com, map data, fonts and symbols from tiles.basemaps.cartocdn.com; your browser draws the map itself), the map on the overlay page, the map underneath the OpenFireMap layers outside their area (see below), and the map in the position map card and in the hose relay calculator's image while a vector layer is active. If a vector map cannot be loaded (e.g. without WebGL), the browser loads raster tiles of the same map from basemaps.cartocdn.com instead;</li>
           <li><strong>Esri</strong> (Esri Inc., USA; server.arcgisonline.com): layer "Satellite (Esri)";</li>
           <li><strong>OpenTopoMap</strong> (opentopomap.org): layer "Topographic (OSM)";</li>
           <li><strong>OpenStreetMap Foundation</strong> (United Kingdom; tile.openstreetmap.org): layer "OSM (Intl)" and overlay page;</li>
           <li><strong>FOSSGIS e.V.</strong> (Germany; tile.openstreetmap.de): layer "OSM (DE Style)";</li>
           <li><strong>Bavarian Surveying Administration</strong> (Germany; bayernwolke.de): layers "Bavaria Base" and "Bavaria Aerial";</li>
-          <li><strong>pipeline.openfiremap.org</strong> (storage at Cloudflare, Inc., USA): layers "OpenFireMap" (preselected at start when the map opens in Germany, Austria, Switzerland, Liechtenstein or Luxembourg) and "OpenFireMap · Night". These use the same vector map of Germany, Austria, Switzerland, Liechtenstein, Luxembourg and neighbouring areas in light and dark styles. Your browser draws the map itself and requests only the parts of the file needed for the visible area; fonts come from this website. For the terrain hillshading, your browser additionally loads open Terrarium elevation tiles via <strong>Amazon S3</strong> (s3.amazonaws.com/elevation-tiles-prod/, Amazon Web Services, Inc., USA) for both OpenFireMap layers. If the area extends beyond the map, the browser additionally loads a CARTO layer underneath: "Voyager (CARTO)" for the light layer and "Night (Dark)" for the night layer. If the vector map cannot be started, the corresponding CARTO map is used as a fallback.</li>
+          <li><strong>pipeline.openfiremap.org</strong> (storage at Cloudflare, Inc., USA): layers "OpenFireMap" (preselected at start when the map opens in Germany, Austria, Switzerland, Liechtenstein or Luxembourg) and "OpenFireMap · Night". These use the same vector map of Germany, Austria, Switzerland, Liechtenstein, Luxembourg and neighbouring areas in light and dark styles. Your browser draws the map itself and requests only the parts of the file needed for the visible area; fonts come from this website. For the terrain hillshading, your browser additionally loads open Terrarium elevation tiles via <strong>Amazon S3</strong> (s3.amazonaws.com/elevation-tiles-prod/, Amazon Web Services, Inc., USA) for both OpenFireMap layers. If the area extends beyond the map, the browser additionally loads the CARTO vector map underneath: "Voyager (CARTO)" for the light layer and "Night (Dark)" for the night layer. If the vector map cannot be started, the corresponding CARTO map is used as a fallback.</li>
         </ul>
         <p>
           For an export (PNG, PDF) your browser likewise loads the map images of the selected layer directly from the
           respective server; for both OpenFireMap layers it draws the map in the light style from the same file on
-          pipeline.openfiremap.org and loads map images of "Voyager (CARTO)" only for parts outside this map or, if
-          drawing is not possible, for the whole area. When you create a position map card ("Share position as map card")
-          while an OpenFireMap vector layer is active, your browser directly loads raster tiles from CARTO ("Voyager (CARTO)"
-          or "Night (Dark)"). Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a working map). The privacy policies
+          pipeline.openfiremap.org and loads "Voyager (CARTO)" only for parts outside this map or, if drawing is not
+          possible, for the whole area. When you create a position map card ("Share position as map card") or an image in
+          the hose relay calculator while a vector layer is active, your browser directly loads the CARTO vector map
+          ("Voyager (CARTO)" or "Night (Dark)", for the CARTO layers the selected one). Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a working map). The privacy policies
           of the providers also apply.
         </p>
 
@@ -392,7 +394,7 @@
           The data for them comes from the services in sections 4 to 6, the town plan fonts from this website. The
           "Share Map View" button passes a link with the map area to your device's share dialog or to the clipboard; you decide
           where it goes. With "Share position as map card", your browser locally creates a PNG map card with coordinates and
-          a permalink (using CARTO raster tiles when an OpenFireMap vector layer is active, see section 4); image, coordinates
+          a permalink (using the CARTO vector map when a vector layer is active, see section 4); image, coordinates
           and link are only passed to your chosen share target, clipboard or file download after you actively click Share, Copy
           or Save.
         </p>
@@ -440,7 +442,7 @@
           GitHub, Cloudflare, CARTO, Esri, (for the hose relay calculator) Amazon Web Services and (only for the opt-in voice test with provider Gemini) Google LLC are based in the USA. Data is transferred to the USA with them: for Cloudflare
           already with the map "OpenFireMap", preselected at start in Germany, Austria, Switzerland, Liechtenstein and
           Luxembourg, for CARTO with the map preselected at start elsewhere, if you choose a CARTO layer or if the visible
-          area extends beyond the OpenFireMap map or if you create a position map card while an OpenFireMap vector layer is active, for Esri only if you choose the layer "Satellite (Esri)", and for Amazon Web Services only when you use <code>/relay/</code> or the hose relay calculator on the map. GitHub,
+          area extends beyond the OpenFireMap map or if you create a position map card or a hose relay image while a vector layer is active, for Esri only if you choose the layer "Satellite (Esri)", and for Amazon Web Services only when you use <code>/relay/</code> or the hose relay calculator on the map. GitHub,
           Cloudflare and Amazon Web Services are certified under the EU-US Data Privacy Framework. The OpenStreetMap Foundation is based in the
           United Kingdom, which is covered by an EU adequacy decision.
         </p>

@@ -38,16 +38,21 @@ describe('share-position-card', () => {
     expect(payload.shareText).toContain(payload.permalink);
   });
 
-  it('wählt bei Vektorebene einen CORS-fähigen Raster-Fallback inkl. korrekter Attribution', () => {
-    const ofmFallback = resolveShareTileLayer('ofm');
-    expect(ofmFallback.key).toBe('voyager');
-    expect(ofmFallback.attribution).toContain('CARTO');
+  it('zeichnet bei Vektorebenen die CARTO-Vektorkarte, mit CORS-fähigem Raster-Rückfall inkl. Attribution', () => {
+    const ofm = resolveShareTileLayer('ofm');
+    expect(ofm.vector.key).toBe('voyager');
+    expect(ofm.vector.styleUrl).toMatch(/\/gl\/voyager-gl-style\/style\.json\?key=/);
+    expect(ofm.key).toBe('voyager_raster');
+    expect(ofm.urlTemplate).toContain('rastertiles/voyager');
+    expect(ofm.attribution).toContain('CARTO');
 
-    const nightFallback = resolveShareTileLayer('ofm_night');
-    expect(nightFallback.key).toBe('dark');
+    const night = resolveShareTileLayer('ofm_night');
+    expect(night.vector.key).toBe('dark');
+    expect(night.key).toBe('dark_raster');
 
     const sat = resolveShareTileLayer('satellite');
     expect(sat.key).toBe('satellite');
+    expect(sat.vector).toBeNull();
     expect(sat.attribution).toBeTruthy();
   });
 

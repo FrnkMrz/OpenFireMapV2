@@ -32,7 +32,6 @@ export const strings = {
         layer_print: "Tulostus (Vaalea)",
         layer_night: "Yö (Tumma)",
         layer_night_short: "Yö",
-        layer_vector: "Vektori",
         layer_sat: "Satelliitti (Esri)",
         layer_topo: "Topografinen (OSM)",
         layer_osm: "OSM (Intl)",

@@ -334,17 +334,23 @@ function renderElevationSvg(plan) {
   ui.chart.replaceChildren(svg);
 }
 
+// Hintergrund des A4-Exports: Rasterebene wie gewählt; bei Vektorebenen die CARTO-Vektorkarte (eigene Karte: Voyager,
+// nachts Dark Matter) mit ihrem Raster-Zwilling als Rückfall
 function resolveExportBasemap() {
   const key = State.activeLayerKey && Config.layers[State.activeLayerKey] ? State.activeLayerKey : 'ofm';
   let cfg = Config.layers[key];
+  let vector;
   if (cfg?.vector) {
-    cfg = Config.layers[cfg.exportLayer || 'voyager'];
+    const carto = Config.layers[cfg.vector === 'carto' ? key : cfg.night ? 'dark' : 'voyager'];
+    vector = { styleUrl: carto.styleUrl, attribution: carto.textAttr, lang: getLang() };
+    cfg = Config.layers[carto.exportLayer];
   }
-  if (!cfg?.url) return { tileUrl: undefined, tileAttribution: undefined };
+  if (!cfg?.url) return { tileUrl: undefined, tileAttribution: undefined, vector };
   const sub = Array.isArray(cfg.subdomains) && cfg.subdomains.length ? cfg.subdomains[0] : 'a';
   return {
     tileUrl: String(cfg.url).replace('{s}', sub).replace('{r}', ''),
-    tileAttribution: cfg.textAttr || ''
+    tileAttribution: cfg.textAttr || '',
+    vector
   };
 }
 

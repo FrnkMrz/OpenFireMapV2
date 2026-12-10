@@ -10,7 +10,8 @@ import { readLocalPreference } from './local-preferences.js';
 import { Config } from './config.js';
 import { defaultLayerFor, resolveLayer } from './default-layer.js';
 import { getElementLatLon } from './geometry.js';
-import { t } from './i18n.js';
+import { t, getLang } from './i18n.js';
+import { createCartoLogoControl } from './carto-logo.js';
 import { fetchBoundaryData, fetchOSMData, retryPoiDelta } from './api.js';
 import { isPipelineEligible, lon2tile, lat2tile, computeQueryZoom, isBoundaryElement } from './pipeline.js';
 import { showNotification, announceStatus } from './ui.js';
@@ -791,28 +792,7 @@ function setCartoLogo(visible) {
         return;
     }
     if (cartoLogoControl) return;
-    const CartoLogo = L.Control.extend({
-        options: { position: 'bottomright' },
-        onAdd() {
-            const link = L.DomUtil.create('a', 'carto-logo');
-            link.href = Config.cartoLogo.href;
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            link.title = 'CARTO';
-            if (Config.cartoLogo.src) {
-                const img = L.DomUtil.create('img', '', link);
-                img.src = Config.cartoLogo.src;
-                img.alt = 'CARTO';
-                img.width = Config.cartoLogo.width;
-                img.height = Config.cartoLogo.height;
-            } else {
-                link.textContent = 'CARTO';
-            }
-            L.DomEvent.disableClickPropagation(link);
-            return link;
-        },
-    });
-    cartoLogoControl = new CartoLogo().addTo(State.map);
+    cartoLogoControl = createCartoLogoControl().addTo(State.map);
 }
 
 function clearVectorBasemap() {
@@ -825,24 +805,19 @@ function clearVectorBasemap() {
         State.map.attributionControl?.removeAttribution(activeVectorLayer.options.ofmAttribution);
     }
     activeVectorLayer = null;
+    // Der CARTO-Untergrund der eigenen Karte ist (als Vektorkarte) keine Kachelebene: einzeln entfernen
+    if (activeUnderlayLayer && State.map.hasLayer(activeUnderlayLayer)) State.map.removeLayer(activeUnderlayLayer);
     activeUnderlayLayer = null;
 }
 
 /**
- * Ebene "OpenFireMap": Vektorkarte (nachgeladen) in eigenem Pane über den Kacheln, die Fremdkarte (conf.underlay) nur,
- * solange der Ausschnitt über das Rechteck der Basiskarte hinausragt. Fehlt die Basiskarte, bleibt nur die Fremdkarte.
+ * Ebene "OpenFireMap": Vektorkarte (nachgeladen) in eigenem Pane über den Kacheln, die CARTO-Vektorkarte (conf.underlay)
+ * darunter nur, solange der Ausschnitt über das Rechteck der Basiskarte hinausragt; scheitert sie (Stil, WebGL), ihr
+ * Raster-Zwilling. Fehlt die Basiskarte selbst, erscheint die CARTO-Karte allein (mit ihren eigenen Rückfällen).
  */
 async function setVectorBaseLayer(key, conf) {
     const requestId = vectorRequestId;
-    const underlay = createBaseTileLayer(conf.underlay);
-    underlay.options.attribution = conf.underlayAttr; // nur CARTO; OSM steht schon bei der Vektor-Ebene (conf.attr)
-    activeUnderlayLayer = underlay;
-    activeBaseTileLayer = underlay;
-    stopActiveBaseTileMonitor = monitorTileErrors(underlay, {
-        ...DEFAULT_BASEMAP_TILE_ERROR_CONFIG,
-        isActive: () => State.activeLayerKey === key && activeUnderlayLayer === underlay && State.map.hasLayer(underlay),
-        onUnavailable: showBasemapUnavailableAlert,
-    });
+    const underlayConf = Config.layers[conf.underlay];
 
     let mod = null;
     let created = null;
@@ -860,14 +835,11 @@ async function setVectorBaseLayer(key, conf) {
     }
     if (requestId !== vectorRequestId) return;
 
-    const fallbackToUnderlay = () => {
-        // Basiskarte nicht veröffentlicht, Laden oder WebGL gescheitert: nur die Fremdkarte, mit ihrer eigenen Quellenangabe
-        underlay.options.attribution = Config.layers[conf.underlay].attr;
-        underlay.addTo(State.map);
-    };
+    // Basiskarte nicht veröffentlicht, Laden oder WebGL gescheitert: nur die CARTO-Karte, mit ihrer eigenen Quellenangabe
+    const fallbackToUnderlay = () => setCartoVectorLayer(key, underlayConf);
 
     if (!created) {
-        fallbackToUnderlay();
+        await fallbackToUnderlay();
         return;
     }
     try {
@@ -880,19 +852,90 @@ async function setVectorBaseLayer(key, conf) {
             // Teilweise initialisierte Ebene ignorieren
         }
         activeVectorLayer = null;
-        fallbackToUnderlay();
+        await fallbackToUnderlay();
         return;
     }
     activeVectorLayer = created.layer;
     // Die Leaflet-Anbindung nennt nur die Quellen des Stils; OSM und Protomaps kommen aus der Ebenen-Konfiguration
     State.map.attributionControl?.addAttribution(conf.attr);
 
+    // Untergrund: erst beim ersten Bedarf erzeugen, danach je nach Ausschnitt hinzufügen/entfernen. Quellenangabe nur
+    // CARTO (OSM steht schon bei der eigenen Karte), Logo nur, solange die CARTO-Vektorkarte sichtbar ist.
+    let underlay = null;
+    let underlayIsVector = false;
+    let creating = null;
+    let wanted = false;
+    const useRasterTwin = () => {
+        const tile = createBaseTileLayer(underlayConf.exportLayer);
+        tile.options.attribution = conf.underlayAttr;
+        return tile;
+    };
+    const watch = (layer) => {
+        stopActiveBaseTileMonitor?.();
+        stopActiveBaseTileMonitor = monitorTileErrors(layer, {
+            ...DEFAULT_BASEMAP_TILE_ERROR_CONFIG,
+            isActive: () => State.activeLayerKey === key && activeUnderlayLayer === layer && State.map.hasLayer(layer),
+            onUnavailable: showBasemapUnavailableAlert,
+        });
+    };
+    const ensureUnderlay = () => {
+        creating ??= (async () => {
+            let layer;
+            try {
+                const cmod = await import('./basemap-carto.js');
+                layer = await cmod.createCartoVectorLayer({ ...underlayConf, attr: conf.underlayAttr }, {}, { getLang });
+                underlayIsVector = true;
+            } catch (err) {
+                console.warn('[basemap] CARTO-Untergrund als Vektorkarte nicht geladen, nutze Raster:', err);
+                layer = useRasterTwin();
+                underlayIsVector = false;
+            }
+            return layer;
+        })();
+        return creating;
+    };
+    const showUnderlay = async () => {
+        const layer = await ensureUnderlay();
+        if (requestId !== vectorRequestId || !wanted) return;
+        if (underlay !== layer) {
+            underlay = layer;
+            activeUnderlayLayer = layer;
+            watch(layer);
+        }
+        if (State.map.hasLayer(underlay)) return;
+        try {
+            underlay.addTo(State.map);
+        } catch (err) {
+            if (!underlayIsVector) throw err;
+            console.warn('[basemap] CARTO-Untergrund konnte nicht gestartet werden, nutze Raster:', err);
+            try {
+                if (State.map.hasLayer(underlay)) State.map.removeLayer(underlay);
+            } catch {
+                // Teilweise initialisierte Ebene ignorieren
+            }
+            underlayIsVector = false;
+            const tile = useRasterTwin();
+            creating = Promise.resolve(tile);
+            underlay = tile;
+            activeUnderlayLayer = tile;
+            watch(tile);
+            tile.addTo(State.map);
+        }
+        if (underlayIsVector) setCartoLogo(true);
+    };
+    const hideUnderlay = () => {
+        if (underlay && State.map.hasLayer(underlay)) State.map.removeLayer(underlay);
+        setCartoLogo(false);
+    };
+
     const sync = () => {
         const b = State.map.getBounds();
-        const need = mod.needsUnderlay({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() }, created.bounds);
-        const has = State.map.hasLayer(underlay);
-        if (need && !has) underlay.addTo(State.map);
-        else if (!need && has) State.map.removeLayer(underlay);
+        wanted = mod.needsUnderlay({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() }, created.bounds);
+        if (wanted) {
+            showUnderlay().catch((err) => console.warn('[basemap] CARTO-Untergrund nicht angezeigt:', err));
+        } else {
+            hideUnderlay();
+        }
     };
     underlayMoveHandler = sync;
     State.map.on('moveend', sync);
@@ -910,7 +953,7 @@ async function setCartoVectorLayer(key, conf) {
     try {
         const mod = await import('./basemap-carto.js');
         if (requestId !== vectorRequestId) return;
-        layer = await mod.createCartoVectorLayer(conf);
+        layer = await mod.createCartoVectorLayer(conf, {}, { lang: getLang() });
     } catch (err) {
         console.warn('[basemap] CARTO-Vektorkarte nicht geladen:', err);
     }

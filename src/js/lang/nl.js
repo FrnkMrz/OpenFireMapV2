@@ -32,7 +32,6 @@ export const strings = {
         layer_print: "Print (Licht)",
         layer_night: "Nacht (Donker)",
         layer_night_short: "Nacht",
-        layer_vector: "Vector",
         layer_sat: "Satelliet (Esri)",
         layer_topo: "Topografisch (OSM)",
         layer_osm: "OSM (Intl)",
