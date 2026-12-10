@@ -11,8 +11,6 @@
 // Sichtbarkeit im Browser änderbar; Stil-URL, Schlüssel und Quellenangabe bleiben unverändert.
 import { renderStyleToCanvas, ensureMaplibreWorker } from "./basemap-gl.js";
 import { Config } from "./config.js";
-// Die Leaflet-Anbindung importiert "leaflet"; vite.config.mjs lenkt das auf das globale window.L um
-import "@maplibre/maplibre-gl-leaflet";
 
 const styles = new Map();
 
@@ -130,6 +128,9 @@ export function loadCartoStyle(url, { signal, timeoutMs = Config.cartoStyleTimeo
  * @param {{lang?: string, getLang?: () => string}} [labels] App-Sprache beim Erzeugen bzw. ihre aktuelle Abfrage
  */
 export async function createCartoVectorLayer(conf, options = {}, { lang, getLang } = {}) {
+  // Die Leaflet-Anbindung importiert "leaflet" (Alias auf window.L) und darf erst hier geladen werden,
+  // damit Seiten ohne Leaflet (z. B. /relay/) loadCartoStyle/localizeStyle importieren können.
+  await import("@maplibre/maplibre-gl-leaflet");
   ensureMaplibreWorker();
   const style = await loadCartoStyle(conf.styleUrl);
   const originals = englishTextFields(style);
