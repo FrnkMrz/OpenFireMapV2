@@ -141,9 +141,11 @@ export function extractBrouterObstacles(messages, { mode = 'tracks', initialOffs
     const distM = Math.round(cumDistM);
     const rawLon = Number(row[lonIdx]);
     const rawLat = Number(row[latIdx]);
-    const lon = Number.isFinite(rawLon) ? (Math.abs(rawLon) > 180 ? rawLon / 1e6 : rawLon) : NaN;
-    const lat = Number.isFinite(rawLat) ? (Math.abs(rawLat) > 90 ? rawLat / 1e6 : rawLat) : NaN;
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    // BRouter liefert Longitude/Latitude in `properties.messages` stets als ganzzahlige Mikrograd
+    // (auch nahe dem Nullmeridian / Äquator, z. B. "100" = 0.0001°).
+    const lon = Number.isFinite(rawLon) ? rawLon / 1e6 : NaN;
+    const lat = Number.isFinite(rawLat) ? rawLat / 1e6 : NaN;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
 
     const wayTags = parseTagString(row[wayIdx]);
     const nodeTags = parseTagString(row[nodeIdx]);

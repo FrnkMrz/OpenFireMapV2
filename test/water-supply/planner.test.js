@@ -220,6 +220,15 @@ describe('planner & tool-schema', () => {
     // Im Fuß-/Feldweg-Modus werden reine Fahrzeug-Schranken nicht als SW-Hindernis gemeldet
     const tracksObs = extractBrouterObstacles(messages, { mode: 'tracks' });
     expect(tracksObs.map((o) => o.type)).toEqual(['railway_crossing', 'major_road', 'ford']);
+
+    // Auch kleine Mikrograd-Werte nahe dem Nullmeridian (z. B. London/Greenwich) stets als / 1e6 dekodieren
+    const greenwichObs = extractBrouterObstacles([
+      ['Longitude', 'Latitude', 'Elevation', 'Distance', 'CostPerKm', 'ElevCost', 'TurnCost', 'NodeCost', 'InitialCost', 'WayTags', 'NodeTags'],
+      ['100', '51477928', '10', '45', '1000', '0', '0', '0', '0', 'highway=track', 'railway=level_crossing']
+    ]);
+    expect(greenwichObs).toHaveLength(1);
+    expect(greenwichObs[0].lon).toBeCloseTo(0.0001, 6);
+    expect(greenwichObs[0].lat).toBeCloseTo(51.477928, 6);
   });
 
   it('reicht kritische Hindernisse in plan.obstacles und ganz oben in plan.warnings durch', async () => {
