@@ -23,7 +23,7 @@
         style-src 'self' 'unsafe-inline';
         img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de https://frnkmrz.github.io https://ff-rollhofen.github.io;
         worker-src 'self';
-        connect-src 'self' https://pipeline.openfiremap.org https://raster-pilot.openfiremap.org https://voice.openfiremap.org http://localhost:* ws://localhost:* https://*.overpass-api.de https://overpass-api.de https://overpass.kumi.systems https://nominatim.openstreetmap.org https://frnkmrz.github.io https://ff-rollhofen.github.io https://brouter.de https://router.project-osrm.org https://photon.komoot.io https://s3.amazonaws.com/elevation-tiles-prod/;
+        connect-src 'self' https://pipeline.openfiremap.org https://raster-pilot.openfiremap.org https://basemaps.cartocdn.com https://tiles.basemaps.cartocdn.com https://voice.openfiremap.org http://localhost:* ws://localhost:* https://*.overpass-api.de https://overpass-api.de https://overpass.kumi.systems https://nominatim.openstreetmap.org https://frnkmrz.github.io https://ff-rollhofen.github.io https://brouter.de https://router.project-osrm.org https://photon.komoot.io https://s3.amazonaws.com/elevation-tiles-prod/;
     ">
 
     <!-- Preconnect für Cloudflare R2 Pipeline (DNS- & TLS-Handshake vorziehen) -->
@@ -387,6 +387,25 @@
                     class="layer-btn w-full text-left px-3 py-2 rounded-xl text-sm transition-all hover:bg-white/5 flex items-center gap-2">
                     <div class="w-3 h-3 rounded-full bg-slate-800" aria-hidden="true"></div>
                     <span data-i18n="layer_night">Nacht</span>
+                </button>
+
+                <!-- CARTO-Vektorkarten (Schritt 1: zusätzlich zu den Rasterebenen darüber, siehe basemap-carto.js) -->
+                <button id="btn-voyager_vector" type="button" aria-pressed="false"
+                    class="layer-btn w-full text-left px-3 py-2 rounded-xl text-sm transition-all hover:bg-white/5 flex items-center gap-2 border-t border-white/5 mt-1 pt-2">
+                    <div class="w-3 h-3 rounded-full bg-blue-500" aria-hidden="true"></div>
+                    <span><span data-i18n="layer_std">Voyager (CARTO)</span> · <span data-i18n="layer_vector">Vektor</span></span>
+                </button>
+
+                <button id="btn-positron_vector" type="button" aria-pressed="false"
+                    class="layer-btn w-full text-left px-3 py-2 rounded-xl text-sm transition-all hover:bg-white/5 flex items-center gap-2">
+                    <div class="w-3 h-3 rounded-full bg-slate-300" aria-hidden="true"></div>
+                    <span><span data-i18n="layer_print">Druck</span> · <span data-i18n="layer_vector">Vektor</span></span>
+                </button>
+
+                <button id="btn-dark_vector" type="button" aria-pressed="false"
+                    class="layer-btn w-full text-left px-3 py-2 rounded-xl text-sm transition-all hover:bg-white/5 flex items-center gap-2">
+                    <div class="w-3 h-3 rounded-full bg-slate-800" aria-hidden="true"></div>
+                    <span><span data-i18n="layer_night">Nacht</span> · <span data-i18n="layer_vector">Vektor</span></span>
                 </button>
 
                 <button id="btn-satellite" type="button" aria-pressed="false"

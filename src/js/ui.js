@@ -812,7 +812,7 @@ export function setupUI() {
     addClick('locate-btn', locateUser);
 
     // 3. Layer-Auswahl (Hintergrundbilder)
-    ['ofm', 'ofm_night', 'voyager', 'positron', 'dark', 'satellite', 'topo', 'osm', 'osmde', 'bayern', 'bayern_dop'].forEach(key => {
+    ['ofm', 'ofm_night', 'voyager', 'positron', 'dark', 'voyager_vector', 'positron_vector', 'dark_vector', 'satellite', 'topo', 'osm', 'osmde', 'bayern', 'bayern_dop'].forEach(key => {
         addClick(`btn-${key}`, () => setBaseLayer(key));
     });
 

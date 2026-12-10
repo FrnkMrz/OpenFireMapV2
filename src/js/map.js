@@ -27,6 +27,8 @@ let activeUnderlayLayer = null;
 let underlayMoveHandler = null;
 let vectorRequestId = 0;
 let stopActiveBaseTileMonitor = null;
+// CARTO-Logo mit Link auf carto.com, solange eine CARTO-Vektorkarte sichtbar ist (conf.cartoLogo)
+let cartoLogoControl = null;
 
 function hideBasemapUnavailableAlert() {
     document.getElementById('basemap-unavailable-alert')?.remove();
@@ -778,8 +780,44 @@ function createBaseTileLayer(key) {
     return L.tileLayer(conf.url, options);
 }
 
+/**
+ * CARTO-Logo unten rechts über der Quellenangabe (Leaflet stapelt spätere Steuerelemente unten darüber). Ohne
+ * Config.cartoLogo.src steht der Name als Text-Link da.
+ */
+function setCartoLogo(visible) {
+    if (!visible) {
+        cartoLogoControl?.remove();
+        cartoLogoControl = null;
+        return;
+    }
+    if (cartoLogoControl) return;
+    const CartoLogo = L.Control.extend({
+        options: { position: 'bottomright' },
+        onAdd() {
+            const link = L.DomUtil.create('a', 'carto-logo');
+            link.href = Config.cartoLogo.href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.title = 'CARTO';
+            if (Config.cartoLogo.src) {
+                const img = L.DomUtil.create('img', '', link);
+                img.src = Config.cartoLogo.src;
+                img.alt = 'CARTO';
+                img.width = Config.cartoLogo.width;
+                img.height = Config.cartoLogo.height;
+            } else {
+                link.textContent = 'CARTO';
+            }
+            L.DomEvent.disableClickPropagation(link);
+            return link;
+        },
+    });
+    cartoLogoControl = new CartoLogo().addTo(State.map);
+}
+
 function clearVectorBasemap() {
     vectorRequestId++;
+    setCartoLogo(false);
     if (underlayMoveHandler) State.map.off('moveend', underlayMoveHandler);
     underlayMoveHandler = null;
     if (activeVectorLayer) {
@@ -861,6 +899,60 @@ async function setVectorBaseLayer(key, conf) {
     sync();
 }
 
+/**
+ * CARTO-Vektorkarte (Voyager, Positron, Dark Matter; basemap-carto.js). Scheitern Stil oder WebGL, erscheint der
+ * Raster-Zwilling derselben Karte (conf.exportLayer) mit einem Hinweis; ein anderer Anbieter wird nie gewählt.
+ * Schnelle Wechsel: vectorRequestId verwirft überholte Ladevorgänge, bevor eine Ebene (und ihr WebGL-Kontext) entsteht.
+ */
+async function setCartoVectorLayer(key, conf) {
+    const requestId = vectorRequestId;
+    let layer = null;
+    try {
+        const mod = await import('./basemap-carto.js');
+        if (requestId !== vectorRequestId) return;
+        layer = await mod.createCartoVectorLayer(conf);
+    } catch (err) {
+        console.warn('[basemap] CARTO-Vektorkarte nicht geladen:', err);
+    }
+    if (requestId !== vectorRequestId) return;
+
+    if (layer) {
+        try {
+            layer.addTo(State.map);
+        } catch (err) {
+            console.warn('[basemap] CARTO-Vektorkarte konnte nicht gestartet werden:', err);
+            try {
+                if (State.map.hasLayer(layer)) State.map.removeLayer(layer);
+            } catch {
+                // Teilweise initialisierte Ebene ignorieren
+            }
+            layer = null;
+        }
+    }
+
+    if (!layer) {
+        const tileLayer = createBaseTileLayer(conf.exportLayer);
+        activeBaseTileLayer = tileLayer;
+        stopActiveBaseTileMonitor = monitorTileErrors(tileLayer, {
+            ...DEFAULT_BASEMAP_TILE_ERROR_CONFIG,
+            isActive: () => State.activeLayerKey === key && activeBaseTileLayer === tileLayer,
+            onUnavailable: showBasemapUnavailableAlert,
+        });
+        tileLayer.addTo(State.map);
+        showNotification(t('basemap_vector_fallback'), 6000, 'warning');
+        return;
+    }
+
+    activeVectorLayer = layer;
+    // Einzelne fehlende Kacheln lösen nichts aus, erst mehrere verschiedene im Zeitfenster (wie bei Rasterebenen)
+    stopActiveBaseTileMonitor = monitorTileErrors(layer, {
+        ...DEFAULT_BASEMAP_TILE_ERROR_CONFIG,
+        isActive: () => State.activeLayerKey === key && activeVectorLayer === layer,
+        onUnavailable: showBasemapUnavailableAlert,
+    });
+    if (conf.cartoLogo) setCartoLogo(true);
+}
+
 export function setBaseLayer(requestedKey) {
     const c = State.map.getCenter();
     const key = resolveLayer(requestedKey, c.lat, c.lng);
@@ -873,6 +965,13 @@ export function setBaseLayer(requestedKey) {
         if (layer instanceof L.TileLayer) State.map.removeLayer(layer);
     });
     const conf = Config.layers[key];
+    if (conf.vector === 'carto') {
+        setCartoVectorLayer(key, conf).catch((err) => {
+            console.warn('[basemap] Unerwarteter Fehler beim Laden der CARTO-Vektorkarte:', err);
+        });
+        finishBaseLayerSwitch(key);
+        return;
+    }
     if (conf.vector) {
         setVectorBaseLayer(key, conf).catch((err) => {
             console.warn('[basemap] Unerwarteter Fehler beim Laden der Vektor-Ebene:', err);

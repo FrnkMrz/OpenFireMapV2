@@ -3,7 +3,7 @@
   Datenschutzerklärung für openfiremap.org, Deutsch und Englisch auf einer Seite (Englisch unter #en).
   Statische Seite ohne Skript, lädt nichts von fremden Servern (CSP unten, Stil in src/legal.css).
 
-  Jede Aussage beschreibt den Code mit Stand 08.12.2026. Wer am Datenfluss etwas ändert (neuer Host im Browser, neue
+  Jede Aussage beschreibt den Code mit Stand 10.12.2026. Wer am Datenfluss etwas ändert (neuer Host im Browser, neue
   Kartenebene, neuer Speicherschlüssel, andere Speicherdauer, Standort, Upload), muss diese Seite im selben PR mitändern.
   Quellen im Code:
    - Hosting: .github/workflows/pages.yml (GitHub Pages, public/CNAME openfiremap.org). Der Kartenausschnitt steht im
@@ -19,7 +19,10 @@
    - Hosts im Browser: CSP in index.html, overlay/, status/, statistik/, ortsplan/, ortsplan/blatt/, symbols/, help/layout.html;
      Kartenebenen Config.layers (Start: default-layer.js, im Umriss Config.defaultLayerArea = DACHLiLu ofm, sonst voyager = CARTO; ofm und ofm_night = Vektorkarte aus pipeline.url laut
      Config.ortsplan.basemapManifest, basemap-ofm.js; am Bildschirm Voyager bzw. CARTO Dark außerhalb der Datei und als
-     Rückfall; export.js / renderBasemapToCanvas zeichnen beide hell, Voyager als Untergrund und Rückfall), Overpass Config.overpassEndpoints, Nominatim
+     Rückfall; export.js / renderBasemapToCanvas zeichnen beide hell, Voyager als Untergrund und Rückfall; voyager_vector,
+     positron_vector, dark_vector = CARTO-Vektorkarten, basemap-carto.js: Stil von basemaps.cartocdn.com (styleUrl mit
+     Schlüssel), Kacheln, Schriften und Symbole von tiles.basemaps.cartocdn.com, Rückfall auf den Raster-Zwilling
+     exportLayer; Export renderCartoToCanvas, Rückfall Rasterkacheln), Overpass Config.overpassEndpoints, Nominatim
      api.js geocodeNominatim(), export.js fetchLocationTitle() (Aufruf ui.js beim Titel-Dialog), ortsplan/wizard.js
      (reverse), Pipeline Config.pipeline.url, Raster Config.rasterExport.manifestUrl und overlay/index.html.
    - Objektfotos: photos/photos.js mit photos/vendor/reader (open-object-photos), nur wenn ofm_photos = '1', ab
@@ -134,7 +137,7 @@
           bedingt Ihre IP-Adresse, Browserangaben und der angezeigte Kartenausschnitt übertragen:
         </p>
         <ul>
-          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): Ebenen „Voyager (CARTO)“ (beim Start voreingestellt, wenn die Karte außerhalb von Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg aufgeht), „Druck (Hell)“ und „Nacht (Dunkel)“, außerdem die Karte der Overlay-Seite, die Ergänzung der OpenFireMap-Ebenen außerhalb ihres Gebiets (siehe unten) sowie die Rasterkacheln für das Positions-Kartenbild bei aktiver OpenFireMap-Vektorkarte;</li>
+          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): Ebenen „Voyager (CARTO)“ (beim Start voreingestellt, wenn die Karte außerhalb von Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg aufgeht), „Druck (Hell)“ und „Nacht (Dunkel)“, jeweils auch als Vektorkarte („· Vektor“, Kartendaten, Schriften und Symbole zusätzlich von tiles.basemaps.cartocdn.com), außerdem die Karte der Overlay-Seite, die Ergänzung der OpenFireMap-Ebenen außerhalb ihres Gebiets (siehe unten) sowie die Rasterkacheln für das Positions-Kartenbild bei aktiver OpenFireMap-Vektorkarte;</li>
           <li><strong>Esri</strong> (Esri Inc., USA; server.arcgisonline.com): Ebene „Satellit (Esri)“;</li>
           <li><strong>OpenTopoMap</strong> (opentopomap.org): Ebene „Topographisch (OSM)“;</li>
           <li><strong>OpenStreetMap Foundation</strong> (Vereinigtes Königreich; tile.openstreetmap.org): Ebene „OSM (Intl)“ und Overlay-Seite;</li>
@@ -331,7 +334,7 @@
           transmits your IP address, browser details and the visible map area:
         </p>
         <ul>
-          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): layers "Voyager (CARTO)" (preselected at start when the map opens outside Germany, Austria, Switzerland, Liechtenstein and Luxembourg), "Print (Light)" and "Night (Dark)", the map on the overlay page, the map underneath the OpenFireMap layers outside their area (see below), and the raster tiles for the position map card when an OpenFireMap vector layer is active;</li>
+          <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): layers "Voyager (CARTO)" (preselected at start when the map opens outside Germany, Austria, Switzerland, Liechtenstein and Luxembourg), "Print (Light)" and "Night (Dark)", each also as a vector map ("· Vector", map data, fonts and symbols additionally from tiles.basemaps.cartocdn.com), the map on the overlay page, the map underneath the OpenFireMap layers outside their area (see below), and the raster tiles for the position map card when an OpenFireMap vector layer is active;</li>
           <li><strong>Esri</strong> (Esri Inc., USA; server.arcgisonline.com): layer "Satellite (Esri)";</li>
           <li><strong>OpenTopoMap</strong> (opentopomap.org): layer "Topographic (OSM)";</li>
           <li><strong>OpenStreetMap Foundation</strong> (United Kingdom; tile.openstreetmap.org): layer "OSM (Intl)" and overlay page;</li>
@@ -450,7 +453,7 @@
           is the Bavarian Data Protection Authority (BayLDA), Promenade 18, 91522 Ansbach, Germany.
         </p>
       </section>
-      <p class="legal-meta">Stand / As of: 08.12.2026</p>
+      <p class="legal-meta">Stand / As of: 10.12.2026</p>
     </main>
   </body>
 </html>

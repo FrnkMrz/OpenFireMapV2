@@ -1460,7 +1460,31 @@ async function generateMapCanvas(signal) {
   let basemapAttribution = rasterConf.textAttr || "";
   let vectorDrawn = false;
   let basemapFallback = null; // Grund (Text); runImageExport meldet ihn nach dem Download (sonst überschreibt "Download gestartet" die Warnung)
-  if (isVector) {
+  let basemapFallbackKey = "export_basemap_fallback"; // Text der Meldung je Art der Vektorkarte
+  if (isVector && layerConf.vector === "carto") {
+    // CARTO-Vektorkarte: weltweit, also kein Untergrund. Gezeichnet wird die ganze Exportfläche bei der Export-Zoomstufe,
+    // nicht der sichtbare Ausschnitt. Fehlt eine Kachel oder scheitert WebGL: Raster-Zwilling derselben Karte.
+    basemapFallbackKey = "export_carto_vector_fallback";
+    try {
+      const mod = await import("./basemap-carto.js");
+      signal.throwIfAborted();
+      setStatus(`${t("loading_tiles")} (Z${targetZoom})`);
+      await mod.renderCartoToCanvas(ctx, {
+        styleUrl: layerConf.styleUrl, startTileX, startTileY, zoom: targetZoom, width: mapWidth, height: mapHeight,
+        left: margin, top: mapTop, pixelRatio, signal,
+        onProgress: (done, total) => { if (total > 1 && done < total) setStatus(`${t("loading_tiles")} (Z${targetZoom}, ${done + 1}/${total})`); },
+      });
+      vectorDrawn = true;
+      basemapAttribution = layerConf.textAttr || "";
+    } catch (e) {
+      if (signal.aborted) throw signal.reason ?? e;
+      console.warn("Export: CARTO-Vektorkarte nicht gezeichnet, nutze Rasterkacheln", e);
+      basemapFallback = String(e?.message || e || "?").slice(0, 120);
+      // Teilweise gezeichnete Blöcke nicht unter den Rasterkacheln stehen lassen
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(margin, mapTop, mapWidth, mapHeight);
+    }
+  } else if (isVector) {
     try {
       const mod = await import("./basemap-ofm.js");
       const source = await mod.getBasemapSource();
@@ -1505,8 +1529,9 @@ async function generateMapCanvas(signal) {
     mapTop * pixelRatio,
     mapWidth * pixelRatio,
     mapHeight * pixelRatio,
-    // Druckkurve nur für Rasterkacheln (die eigene Grundkarte ist schon kräftig genug); S/W für jede Ebene
-    vectorDrawn ? null : Config.exportPrintTone?.[isVector ? layerConf.exportLayer : layerKey],
+    // Druckkurve je gezeichneter Ebene: Rasterkacheln (bei Vektor-Ebenen der Rückfall) bzw. die Vektorkarte selbst
+    // (eigene Grundkarte ohne Eintrag: schon kräftig genug); S/W für jede Ebene
+    Config.exportPrintTone?.[vectorDrawn ? layerKey : (isVector ? layerConf.exportLayer : layerKey)] ?? null,
     State.exportColorMode === "bw" ? monochromeToneFor(Config.exportMonochrome, vectorDrawn ? layerKey : (isVector ? layerConf.exportLayer : layerKey)) : null,
   );
 
@@ -1584,7 +1609,7 @@ async function generateMapCanvas(signal) {
   if (layout === "plain") {
     drawPlainOverlay(ctx, { width: totalWidth, height: totalHeight, format: State.exportFormat, attribution, mPerPx });
     const safeTitle = exportFilenameTitle(titleText);
-    return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback, zoomReduced, layout, pixelRatio, title: titleText, attribution };
+    return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback, basemapFallbackKey, zoomReduced, layout, pixelRatio, title: titleText, attribution };
   }
 
   ctx.fillStyle = Config.colors.bgHeader;
@@ -1640,7 +1665,7 @@ async function generateMapCanvas(signal) {
   ctx.fillText(timeStr, margin + mapWidth, footerY);
 
   const safeTitle = exportFilenameTitle(titleText);
-  return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback, zoomReduced, layout, pixelRatio, title: titleText, attribution };
+  return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback, basemapFallbackKey, zoomReduced, layout, pixelRatio, title: titleText, attribution };
 }
 
 // -----------------------------------------------------------
@@ -1744,7 +1769,7 @@ async function runImageExport(download, message) {
       const z = result.zoomReduced;
       notes.push(t("export_zoom_reduced").replaceAll("{to}", z.to).replaceAll("{from}", z.from).replaceAll("{km}", formatKm(z.km)));
     }
-    if (result.basemapFallback) notes.push(`${t("export_basemap_fallback")} (${result.basemapFallback})`);
+    if (result.basemapFallback) notes.push(`${t(result.basemapFallbackKey || "export_basemap_fallback")} (${result.basemapFallback})`);
     if (notes.length) showNotification([message, ...notes].join(" "), 12000, 'warning');
     else showNotification(message, 3000, 'success');
   } catch (error) {
