@@ -98,6 +98,17 @@ async function buildStyleForLayer(layerKey) {
   if (!cfg.vector) {
     return buildRasterStyle(key);
   }
+  if (cfg.vector === 'carto') {
+    try {
+      const { loadCartoStyle, localizeStyle } = await import('../src/js/basemap-carto.js');
+      const style = await loadCartoStyle(cfg.styleUrl);
+      return localizeStyle(style, document.documentElement.lang || 'de');
+    } catch (err) {
+      const fallbackKey = cfg.exportLayer && Config.layers[cfg.exportLayer] ? cfg.exportLayer : 'bayern';
+      setStatus(`CARTO-Vektorkarte nicht erreichbar (${err.message}) – Fallback auf Rasterkarte aktiv.`, true);
+      return buildRasterStyle(fallbackKey);
+    }
+  }
   try {
     const pmtilesUrl = await resolvePmtilesUrl();
     const style = buildFireStyle({ pmtilesUrl, glyphsUrl: GLYPHS_URL, night: Boolean(cfg.night) });

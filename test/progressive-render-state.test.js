@@ -866,7 +866,11 @@ describe('Progressives Rendern: Zustand, Status-Flackern & Export-Konsistenz', (
 
       const overpassBodies = [];
       vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options) => {
-        overpassBodies.push(decodeURIComponent(String(options?.body || '').replace(/\+/g, ' ')));
+        // Asynchrone Hintergrund-Fetches (z. B. CARTO-Style aus vorangegangenem Test) nicht als Overpass-Abfrage werten
+        if (!options?.body) {
+          return { ok: false, status: 404, json: async () => ({}) };
+        }
+        overpassBodies.push(decodeURIComponent(String(options.body).replace(/\+/g, ' ')));
         return { ok: true, json: async () => ({ elements: [
           { type: 'node', id: 2, lat: 49.451, lon: 11.071, tags: { emergency: 'fire_hydrant', ref: 'neu' } }
         ] }) };
