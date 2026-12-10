@@ -48,8 +48,8 @@ function loadIcons(night) {
 }
 
 /** Stil der Ebene: Feuerwehr-Stil (basemap-style.js), Schriften von dieser Webseite. */
-export function buildStyle(pmtilesUrl, night = false) {
-  return buildFireStyle({ pmtilesUrl, glyphsUrl: `${location.origin}/ortsplan-fonts/{fontstack}/{range}.pbf`, night });
+export function buildStyle(pmtilesUrl, night = false, { hillshade = true } = {}) {
+  return buildFireStyle({ pmtilesUrl, glyphsUrl: `${location.origin}/ortsplan-fonts/{fontstack}/{range}.pbf`, night, hillshade });
 }
 
 /** Meldet die Symbole bei der MapLibre-Karte an; fehlt eines trotzdem, liefert styleimagemissing es nach. */
@@ -68,12 +68,12 @@ function registerIcons(glMap, icons) {
  * Erzeugt die Leaflet-Ebene. Liefert null, wenn die Basiskarte nicht veröffentlicht ist.
  * @returns {Promise<{layer: L.Layer, manifest: object, bounds: object|null}|null>}
  */
-export async function createOfmBasemapLayer(options = {}, night = false) {
+export async function createOfmBasemapLayer(options = {}, night = false, { hillshade = true } = {}) {
   const manifest = await loadBasemapManifest();
   if (!manifest) return null;
   const url = `${Config.pipeline.url}/${manifest.file}`;
   const bounds = await readBounds(url);
-  const style = buildStyle(url, night);
+  const style = buildStyle(url, night, { hillshade });
   // Ohne Symbole zeichnet die Karte trotzdem (nur ohne Schilder und Pfeile)
   const icons = await loadIcons(night).catch(() => null);
   const layer = window.L.maplibreGL({ style, interactive: false, ...options });
@@ -104,7 +104,7 @@ export async function renderBasemapToCanvas(ctx, o) {
   const icons = await loadIcons().catch(() => null);
   await renderStyleToCanvas(ctx, {
     ...o,
-    style: buildStyle(o.url),
+    style: buildStyle(o.url, false, { hillshade: o.hillshade !== false }),
     setup: icons ? (glMap) => registerIcons(glMap, icons) : undefined,
   });
 }

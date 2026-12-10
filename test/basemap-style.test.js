@@ -233,3 +233,36 @@ describe('Nachtstil der Grundkarte', () => {
         expect(JSON.stringify(main.filter)).toContain('"!"');
     });
 });
+
+describe('Geländeschummerung (Hillshade)', () => {
+    const nightHill = buildFireStyle({
+        pmtilesUrl: 'https://example.org/de.pmtiles',
+        glyphsUrl: 'https://example.org/fonts/{fontstack}/{range}.pbf',
+        night: true,
+    });
+    const flat = buildFireStyle({
+        pmtilesUrl: 'https://example.org/de.pmtiles',
+        glyphsUrl: 'https://example.org/fonts/{fontstack}/{range}.pbf',
+        hillshade: false,
+    });
+
+    it('ist standardmäßig in Tag- und Nachtstil aktiv und lässt sich mit hillshade: false deaktivieren', () => {
+        expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
+        expect(validateStyleMin(nightHill).map((e) => e.message)).toEqual([]);
+        expect(validateStyleMin(flat).map((e) => e.message)).toEqual([]);
+        expect(style.sources['terrain-dem']).toMatchObject({ type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 15 });
+        expect(nightHill.sources['terrain-dem']).toMatchObject({ type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 15 });
+        expect(flat.sources['terrain-dem']).toBeUndefined();
+        expect(flat.layers.some((l) => l.id === 'terrain-hillshade')).toBe(false);
+    });
+
+    it('platziert die Schummerung zwischen Landflächen und Gewässern/Straßen und nutzt kein Rot', () => {
+        const ids = style.layers.map((l) => l.id);
+        const hillIdx = ids.indexOf('terrain-hillshade');
+        expect(hillIdx).toBeGreaterThan(ids.indexOf('landuse'));
+        expect(hillIdx).toBeLessThan(ids.indexOf('water-river'));
+        expect(hillIdx).toBeLessThan(ids.indexOf('road-fill-minor'));
+        expect(allHexIn(style.layers).filter(isRedLike)).toEqual([]);
+        expect(allHexIn(nightHill.layers).filter(isRedLike)).toEqual([]);
+    });
+});
