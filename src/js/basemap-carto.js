@@ -135,6 +135,11 @@ export async function createCartoVectorLayer(conf, options = {}, { lang, getLang
   const originals = englishTextFields(style);
   let shownLang = getLang?.() ?? lang;
   localizeStyle(style, shownLang);
+  // isStyleLoaded() prüft in MapLibre auch laufende Kachel- und Sprite-Abrufe und wird beim Verschieben/Zoomen wieder
+  // false. Sobald "style.load" einmal für die aktuelle Karte gefeuert hat, sind die Ebenen da und setLayoutProperty
+  // funktioniert sofort, ohne auf ein weiteres (nie kommendes) "style.load" zu warten.
+  let styleReady = false;
+  let pendingLangApply = false;
   const applyLang = (appLang) => {
     shownLang = appLang;
     // auch der gespeicherte Stil, aus dem die Karte beim Wieder-Hinzufügen neu entsteht
@@ -144,7 +149,11 @@ export async function createCartoVectorLayer(conf, options = {}, { lang, getLang
     }
     const glMap = layer.getMaplibreMap?.();
     if (!glMap) return;
-    if (!glMap.isStyleLoaded()) { glMap.once("style.load", () => applyLang(shownLang)); return; }
+    if (!styleReady && !glMap.isStyleLoaded?.()) {
+      pendingLangApply = true;
+      return;
+    }
+    styleReady = true;
     const target = tileNameLang(appLang);
     for (const [id, tf] of originals) {
       if (!glMap.getLayer(id)) continue; // CARTO hat die Ebene umbenannt oder entfernt: still überspringen
@@ -159,19 +168,36 @@ export async function createCartoVectorLayer(conf, options = {}, { lang, getLang
     ...options,
   });
   layer.on("add", () => {
+    styleReady = false;
+    pendingLangApply = false;
+    const glMap = layer.getMaplibreMap?.();
+    if (glMap) {
+      if (glMap.isStyleLoaded?.()) {
+        styleReady = true;
+      } else {
+        glMap.once?.("style.load", () => {
+          styleReady = true;
+          if (pendingLangApply) {
+            pendingLangApply = false;
+            applyLang(shownLang);
+          }
+        });
+      }
+      glMap.on?.("error", (e) => {
+        const c = e?.tile?.tileID?.canonical;
+        if (c && Number.isFinite(c.z) && Number.isFinite(c.x) && Number.isFinite(c.y)) {
+          layer.fire("tileerror", { coords: { z: c.z, x: c.x, y: c.y }, error: e.error });
+        }
+      });
+    }
     window.addEventListener("ofm:langchange", onLangChange);
     const now = getLang?.();
     if (now !== undefined && now !== shownLang) applyLang(now);
   });
-  layer.on("remove", () => window.removeEventListener("ofm:langchange", onLangChange));
-  layer.on("add", () => {
-    const glMap = layer.getMaplibreMap();
-    glMap?.on("error", (e) => {
-      const c = e?.tile?.tileID?.canonical;
-      if (c && Number.isFinite(c.z) && Number.isFinite(c.x) && Number.isFinite(c.y)) {
-        layer.fire("tileerror", { coords: { z: c.z, x: c.x, y: c.y }, error: e.error });
-      }
-    });
+  layer.on("remove", () => {
+    styleReady = false;
+    pendingLangApply = false;
+    window.removeEventListener("ofm:langchange", onLangChange);
   });
   return layer;
 }

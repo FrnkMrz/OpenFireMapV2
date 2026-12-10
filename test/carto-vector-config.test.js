@@ -246,3 +246,68 @@ describe('CARTO-Export mit Beschriftung in App-Sprache', () => {
         vi.unstubAllGlobals();
     });
 });
+
+describe('CARTO-Sprachwechsel während laufendem Kachel-Laden', () => {
+    it('wendet Sprachwechsel nach style.load sofort an, auch wenn isStyleLoaded() beim Kachel-Laden false liefert', async () => {
+        const { createCartoVectorLayer } = await import('../src/js/basemap-carto.js');
+        const style = {
+            version: 8,
+            sources: { c: { type: 'vector' } },
+            layers: [{ id: 'place_city', type: 'symbol', layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']] } }],
+        };
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(style), { status: 200 })));
+
+        const layerHandlers = new Map();
+        const glOnceHandlers = new Map();
+        let styleLoaded = false;
+        const setLayoutProperty = vi.fn();
+        const glMap = {
+            isStyleLoaded: () => styleLoaded,
+            once: (ev, fn) => {
+                if (!glOnceHandlers.has(ev)) glOnceHandlers.set(ev, []);
+                glOnceHandlers.get(ev).push(fn);
+            },
+            on: vi.fn(),
+            getLayer: (id) => (id === 'place_city' ? { id } : undefined),
+            setLayoutProperty,
+        };
+        const fakeLayer = {
+            on: (ev, fn) => {
+                if (!layerHandlers.has(ev)) layerHandlers.set(ev, []);
+                layerHandlers.get(ev).push(fn);
+            },
+            fire: vi.fn(),
+            getMaplibreMap: () => glMap,
+        };
+        const prevL = window.L;
+        window.L = { maplibreGL: vi.fn(() => fakeLayer) };
+
+        try {
+            await createCartoVectorLayer(
+                { styleUrl: 'https://basemaps.cartocdn.com/gl/lang-test/style.json?key=k10', attr: 'CARTO' },
+                {},
+                { lang: 'de' },
+            );
+            for (const fn of layerHandlers.get('add') || []) fn();
+
+            // 1. Sprachwechsel vor style.load wird vorgemerkt und bei style.load nachgeholt
+            window.dispatchEvent(new CustomEvent('ofm:langchange', { detail: { lang: 'it' } }));
+            expect(setLayoutProperty).not.toHaveBeenCalled();
+
+            for (const fn of glOnceHandlers.get('style.load') || []) fn();
+            expect(setLayoutProperty).toHaveBeenCalledTimes(1);
+            expect(setLayoutProperty.mock.calls[0][2][1]).toEqual(['get', 'name:it']);
+
+            // 2. Nach Pan/Zoom meldet isStyleLoaded() wieder false (Kacheln laden): Sprachwechsel greift trotzdem sofort
+            styleLoaded = false;
+            window.dispatchEvent(new CustomEvent('ofm:langchange', { detail: { lang: 'fr' } }));
+            expect(setLayoutProperty).toHaveBeenCalledTimes(2);
+            expect(setLayoutProperty.mock.calls[1][2][1]).toEqual(['get', 'name:fr']);
+
+            for (const fn of layerHandlers.get('remove') || []) fn();
+        } finally {
+            window.L = prevL;
+            vi.unstubAllGlobals();
+        }
+    });
+});
