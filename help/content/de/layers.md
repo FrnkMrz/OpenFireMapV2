@@ -26,7 +26,7 @@ Das Menü „Kartenebenen“ am Computer.
 | **BayernAtlas** | amtliche Karte der Bayerischen Vermessungsverwaltung, nur in Bayern |
 | **Bayern Luftbild** | amtliche Luftbilder, nur in Bayern |
 
-Voyager, Druck und Nacht gibt es zum Ausprobieren zusätzlich als **Vektorkarte** („· Vektor“): gleiches Aussehen, schärfer bei jeder Zoomstufe und im Export. Bei diesen Ebenen steht unten rechts das CARTO-Logo. Lässt sich eine Vektorkarte nicht laden (z. B. ohne WebGL), erscheint dieselbe Karte als Rasterkarte mit einem Hinweis.
+Voyager, Druck und Nacht gibt es zum Ausprobieren zusätzlich als **Vektorkarte** („· Vektor“): gleiches Aussehen, schärfer bei jeder Zoomstufe und im Export. Bei diesen Ebenen steht unten rechts das CARTO-Logo, auch im exportierten Bild. Lässt sich eine Vektorkarte nicht laden (z. B. ohne WebGL), erscheint dieselbe Karte als Rasterkarte mit einem Hinweis.
 
 Die gewählte Hintergrundkarte bleibt beim Teilen erhalten und auch dann, wenn du die Karte in ein anderes Land schiebst. Die OpenFireMap-Karte reicht über ein Rechteck um Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg; außerhalb davon und wenn sie nicht geladen werden kann, erscheint bei OpenFireMap die Karte Voyager, bei OpenFireMap · Nacht die Karte Nacht (Dunkel). Beim [Export](../export/) zeichnen beide OpenFireMap-Ebenen den hellen Stil, außerhalb und als Ersatz dient Voyager.
 

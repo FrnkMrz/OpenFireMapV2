@@ -63,6 +63,8 @@ test.describe('CARTO-Vektorkarten', () => {
             await expect(logo).toBeVisible();
             await expect(logo).toHaveAttribute('href', 'https://carto.com/');
             await expect(logo).toHaveAccessibleName(/CARTO/);
+            await expect(logo.locator('img')).toHaveAttribute('src', '/carto/CARTO-logo-positive.svg');
+            await expect.poll(() => logo.locator('img').evaluate((img) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
             const attribution = page.locator('.leaflet-control-attribution');
             await expect(attribution).toContainText('OpenStreetMap');
             await expect(attribution).toContainText('CARTO');
@@ -178,9 +180,10 @@ function dominantChannel(rgb) {
 async function prepareExport(page, key, layout) {
     await stubData(page);
     // Karte auf Zoom 16, Auswahl übernehmen, dann wegschieben: Exportfläche liegt außerhalb des sichtbaren Ausschnitts
+    await page.goto('about:blank'); // sonst ändert ein zweiter Aufruf im selben Tab nur den Hash
     await page.goto(`/?lang=de#16/49.55500/11.35000/${key}`);
     await expect(page.locator(`#btn-${key}`)).toHaveAttribute('aria-pressed', 'true');
-    await waitForGlCanvas(page);
+    if (key.endsWith('_vector')) await waitForGlCanvas(page);
     await page.waitForFunction(() => window.State?.cachedElements?.length > 0);
     await page.locator('#export-btn-trigger').click();
     await page.locator('#select-view-btn').click();
@@ -256,4 +259,42 @@ test.describe('CARTO-Vektorkarten im Export', () => {
         expect(warnings.some((w) => w.includes('CARTO-Vektorkarte nicht gezeichnet'))).toBe(true);
         await expect(page.locator('#notification-live-status')).toContainText('CARTO-Rasterkarte');
     });
+
+    for (const layout of ['plan', 'plain']) {
+        test(`Logo im Export (${layout}): bei der Vektorkarte ja, bei der Rasterkarte nein`, async ({ page }) => {
+            const navyPixels = async (key) => {
+                await prepareExport(page, key, layout);
+                await page.locator('#png-btn').click();
+                await page.locator('#export-confirm-title').fill(`Logo ${key}`);
+                const download = page.waitForEvent('download');
+                await page.locator('#export-confirm-ok').click();
+                const file = await download;
+                if (process.env.OFM_SAVE_EXPORTS) await file.saveAs(`${process.env.OFM_SAVE_EXPORTS}/${layout}-${key}.png`);
+                const b64 = (await readFile(await file.path())).toString('base64');
+                // Logofarbe #162945 in der Ecke, in die das Logo gehört (Plan: unten links in der Karte, Nur Karte: unten rechts)
+                return page.evaluate(async ({ b64, layout }) => {
+                    const img = new Image();
+                    img.src = `data:image/png;base64,${b64}`;
+                    await img.decode();
+                    const c = document.createElement('canvas');
+                    c.width = img.naturalWidth; c.height = img.naturalHeight;
+                    const ctx = c.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    const w = Math.floor(c.width * 0.2);
+                    const h = Math.floor(c.height * 0.25);
+                    const x = layout === 'plan' ? 0 : c.width - w;
+                    const d = ctx.getImageData(x, c.height - h, w, h).data;
+                    let n = 0;
+                    for (let i = 0; i < d.length; i += 4) {
+                        if (Math.abs(d[i] - 22) < 14 && Math.abs(d[i + 1] - 41) < 14 && Math.abs(d[i + 2] - 69) < 14) n++;
+                    }
+                    return n;
+                }, { b64, layout });
+            };
+            const withLogo = await navyPixels('voyager_vector');
+            const raster = await navyPixels('voyager');
+            // Die Quellenangabe (#0f172a) liegt farblich nahe am Logo, darum zählt der Unterschied
+            expect(withLogo - raster).toBeGreaterThan(200);
+        });
+    }
 });

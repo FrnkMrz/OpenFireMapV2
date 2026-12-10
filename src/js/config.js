@@ -34,7 +34,8 @@ const CARTO_API_KEY = import.meta.env?.DEV === true ? CARTO_API_KEY_DEV : CARTO_
 // selbst in alle URLs des Stils (Kacheln, Schriften, Symbole auf tiles.basemaps.cartocdn.com). Raster und Vektor teilen
 // sich das Monatskontingent.
 const cartoVectorStyleUrl = (name) => `https://basemaps.cartocdn.com/gl/${name}-gl-style/style.json?key=${CARTO_API_KEY}`;
-const CARTO_ATTRIBUTION = '&copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>';
+// Link laut https://carto.com/attribution/ („The word CARTO links to this page“)
+const CARTO_ATTRIBUTION = '&copy; <a href="https://carto.com/attribution/" target="_blank" rel="noopener noreferrer">CARTO</a>';
 
 export const Config = {
   // ----------------------------------------------------------------------------------------
@@ -219,15 +220,16 @@ export const Config = {
   /**
    * CARTO-Logo bei sichtbarer CARTO-Vektorkarte (Bedingung des CARTO Vector Grant: Logo mit Link auf carto.com neben
    * der Quellenangabe, siehe map.js setCartoLogo).
-   * - src: Bilddatei unter public/ (offizielles CARTO-Logo, Freigabe/Datei von CARTO noch offen). null = Schriftzug
-   *   „CARTO“ als Link, bis die Datei da ist.
-   * - width/height: Anzeigegröße in px (nur mit src)
+   * - src: offizielles Logo „Positive“ (für helle Hintergründe) von https://carto.com/brand/ (Paket
+   *   CARTO-logo-positive.zip, SVG unverändert). Steht auf weißem Feld, passt darum auf jeder Karte; null = Schriftzug.
+   * - width/height: Anzeigegröße in px (Seitenverhältnis der Datei 230 × 90)
+   * Der Export zeichnet dasselbe Logo in PNG und PDF (export.js drawCartoLogo).
    */
   cartoLogo: {
     href: "https://carto.com/",
-    src: null,
-    width: 80,
-    height: 20,
+    src: "/carto/CARTO-logo-positive.svg",
+    width: 56,
+    height: 22,
   },
 
   /**

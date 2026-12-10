@@ -100,3 +100,32 @@ describe('loadCartoStyle', () => {
         vi.unstubAllGlobals();
     });
 });
+
+describe('CARTO-Logo', () => {
+    it('nutzt die offizielle Datei aus public/ (SVG ohne Skripte und externe Verweise)', async () => {
+        const { readFileSync } = await import('node:fs');
+        expect(Config.cartoLogo.src).toBe('/carto/CARTO-logo-positive.svg');
+        const svg = readFileSync(`public${Config.cartoLogo.src}`, 'utf8');
+        expect(svg).toMatch(/^<svg[^>]+viewBox="0 0 230 90"/);
+        expect(svg).not.toMatch(/<script|href=|url\(/i);
+        expect(Config.cartoLogo.width / Config.cartoLogo.height).toBeCloseTo(230 / 90, 0);
+    });
+
+    it('drawCartoLogo zeichnet Bild im Seitenverhältnis auf weißem Feld, rechts- oder linksbündig', async () => {
+        const { drawCartoLogo } = await import('../src/js/export.js');
+        const calls = [];
+        const ctx = {
+            save() {}, restore() {}, measureText: (s) => ({ width: s.length * 10 }),
+            fillRect: (...a) => calls.push(['fillRect', ...a]),
+            drawImage: (...a) => calls.push(['drawImage', ...a.slice(1)]),
+            fillText: (...a) => calls.push(['fillText', ...a]),
+        };
+        const img = { naturalWidth: 230, naturalHeight: 90 };
+        const right = drawCartoLogo(ctx, img, { x: 1000, bottom: 500, height: 20, align: 'right' });
+        expect(right).toEqual({ x: 1000 - (51 + 10), y: 500 - 30, w: 61, h: 30 });
+        expect(calls).toContainEqual(['drawImage', right.x + 5, right.y + 5, 51, 20]);
+        const left = drawCartoLogo(ctx, null, { x: 10, bottom: 100, height: 20, align: 'left' });
+        expect(left.x).toBe(10);
+        expect(calls.some((c) => c[0] === 'fillText' && c[1] === 'CARTO')).toBe(true);
+    });
+});
