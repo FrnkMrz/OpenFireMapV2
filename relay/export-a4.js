@@ -434,7 +434,13 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttributio
   const a = plan.assumptions;
   const lineLabel = s.lines === 1 ? 'Einfach-B (75 mm)' : s.lines === 2 ? 'Doppel-B (2× 75 mm)' : `${s.lines}× B`;
   const routeLabel =
-    plan.route.mode === 'direct' ? 'Luftlinie' : plan.route.mode === 'sw' ? 'Schlauchwagen-Wege' : 'Feld- & Waldwege';
+    plan.route.mode === 'direct'
+      ? 'Luftlinie'
+      : plan.route.mode === 'custom'
+        ? 'Eigene Strecke'
+        : plan.route.mode === 'sw'
+          ? 'Schlauchwagen-Wege'
+          : 'Feld- & Waldwege';
   const now = new Date();
   const dateStr = now.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const timeStr = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });

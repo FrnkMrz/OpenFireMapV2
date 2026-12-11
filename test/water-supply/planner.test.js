@@ -3,6 +3,7 @@ import {
   BROUTER_PROFILE_SW,
   BROUTER_PROFILE_TRACKS,
   extractBrouterObstacles,
+  findViaInsertIndex,
   formatPlanSummary,
   planWaterSupply,
   reverseGeocodePlace,
@@ -278,5 +279,97 @@ describe('planner & tool-schema', () => {
     expect(plan.warnings[0].type).toBe('railway_crossing');
     expect(plan.warnings[0].severity).toBe('critical');
     expect(formatPlanSummary(plan)).toContain('Bahnübergang');
+  });
+
+  it('übergibt viaPoints an BRouter (lonlats=from|v1|to) und OSRM-Fallback', async () => {
+    const brouterUrls = [];
+    const mockBrouterFetch = async (url) => {
+      if (url.endsWith('/profile')) {
+        return { ok: true, json: async () => ({ profileid: 'custom_via_test' }) };
+      }
+      brouterUrls.push(url);
+      return {
+        ok: true,
+        json: async () => ({
+          features: [
+            {
+              geometry: {
+                coordinates: [
+                  [11.3358, 49.542],
+                  [11.3345, 49.5418],
+                  [11.3328, 49.5412]
+                ]
+              }
+            }
+          ]
+        })
+      };
+    };
+
+    const via = [{ lat: 49.5418, lon: 11.3345 }];
+    const plan = await planWaterSupply({
+      from: { lat: 49.542, lon: 11.3358, label: 'Hydrant' },
+      to: { lat: 49.5412, lon: 11.3328, label: 'Ziel' },
+      viaPoints: via,
+      routeMode: 'tracks',
+      fetchImpl: mockBrouterFetch,
+      elevationProvider: async (pts) => ({
+        samples: pts.map((p) => ({ ...p, elevationM: 350 })),
+        tilesLoaded: 1,
+        source: 'Test DEM'
+      })
+    });
+
+    expect(brouterUrls).toHaveLength(1);
+    expect(decodeURIComponent(brouterUrls[0])).toContain('lonlats=11.3358,49.542|11.3345,49.5418|11.3328,49.5412');
+    expect(plan.route.viaPoints).toEqual(via);
+  });
+
+  it('berechnet eigene Stützpunkt-Strecke im Modus custom direkt über alle viaPoints', async () => {
+    const plan = await planWaterSupply({
+      from: { lat: 49.54, lon: 11.337, label: 'Hydrant' },
+      to: { lat: 49.544, lon: 11.337, label: 'Ziel' },
+      viaPoints: [
+        { lat: 49.542, lon: 11.34 }, // bewusster Umweg über Brücke / Unterführung
+        { lat: 49.543, lon: 11.339 }
+      ],
+      routeMode: 'custom',
+      elevationProvider: async (pts) => ({
+        samples: pts.map((p) => ({ ...p, elevationM: 350 })),
+        tilesLoaded: 1,
+        source: 'Test DEM'
+      })
+    });
+
+    expect(plan.route.mode).toBe('custom');
+    expect(plan.route.obstaclesChecked).toBe(false);
+    expect(plan.route.points).toHaveLength(4);
+    expect(plan.route.viaPoints).toHaveLength(2);
+    // Deutlich länger als direkte ~445 m wegen der Stützpunkte
+    expect(plan.stats.totalDistanceM).toBeGreaterThan(600);
+    expect(plan.warnings.some((w) => w.type === 'custom_route_notice')).toBe(true);
+    expect(formatPlanSummary(plan)).toContain('Eigene Strecke');
+  });
+
+  it('ordnet Stützpunkt-Klicks auf gerouteten Umwegen der korrekten Etappe entlang der Route zu', () => {
+    const from = { lat: 49.54, lon: 11.33 };
+    const via1 = { lat: 49.54, lon: 11.34 };
+    const to = { lat: 49.54, lon: 11.35 };
+    // Erster Abschnitt (from -> via1) macht einen Bogen nach Osten vorbei an via1 Richtung to,
+    // sodass der Umwegpunkt geometrisch näher an der Sehne via1->to liegt als an from->via1.
+    const routedPoints = [
+      from,
+      { lat: 49.541, lon: 11.345 }, // Umweg noch VOR via1
+      via1,
+      to
+    ];
+    const clickedOnDetourBeforeVia1 = { lat: 49.541, lon: 11.3445 };
+
+    // Mit gerouteter Geometrie: korrekt vor via1 (Index 0)
+    expect(findViaInsertIndex(clickedOnDetourBeforeVia1, from, [via1], to, routedPoints)).toBe(0);
+    // Klick auf dem zweiten Abschnitt (zwischen via1 und to): korrekt nach via1 (Index 1)
+    expect(findViaInsertIndex({ lat: 49.54, lon: 11.346 }, from, [via1], to, routedPoints)).toBe(1);
+    // Ohne geroutete Geometrie (custom/Luftlinie): klassischer Sehnen-Vergleich
+    expect(findViaInsertIndex({ lat: 49.54, lon: 11.335 }, from, [via1], to, null)).toBe(0);
   });
 });

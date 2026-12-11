@@ -6,6 +6,7 @@ import {
   DEFAULT_TERRARIUM_URL,
   detectVectorObstaclesFromMap,
   extractWaterSources,
+  findViaInsertIndex,
   formatPlanSummary,
   geocodePlace,
   mergeObstaclesIntoPlan,
@@ -17,6 +18,7 @@ import { Config, ELEVATION_ATTRIBUTION, ELEVATION_TEXT_ATTRIBUTION } from '../sr
 import { loadBasemapManifest } from '../src/js/basemap-manifest.js';
 import { buildFireStyle } from '../src/js/basemap-style.js';
 import { rasterizeIcons } from '../src/js/basemap-icons.js';
+import { getMarkerSvg } from '../src/js/marker-symbols-core.js';
 import { elevationCredit, renderMapImageDataUrl, renderPlanToA4PngBlob } from './export-a4.js';
 
 const ROLLHOFEN_CENTER = { lat: 49.542, lon: 11.365 };
@@ -43,6 +45,9 @@ const pressureSelect = document.getElementById('pressure-select');
 const basemapSelect = document.getElementById('basemap-select');
 const calcBtn = document.getElementById('calc-btn');
 const resetBtn = document.getElementById('reset-btn');
+const viaBar = document.getElementById('via-bar');
+const addViaBtn = document.getElementById('add-via-btn');
+const clearViaBtn = document.getElementById('clear-via-btn');
 const statusEl = document.getElementById('status');
 const resultPanel = document.getElementById('result-panel');
 const kpiGrid = document.getElementById('kpi-grid');
@@ -58,11 +63,15 @@ const printSheet = document.getElementById('print-sheet');
 
 let selectedFrom = null;
 let selectedTo = null;
+let viaPoints = [];
+let addingViaMode = false;
 let lastPlan = null;
 let planGeneration = 0;
 let activeMarkers = [];
 let map = null;
 let mapReady = false;
+let styleOverlayGen = 0;
+let waterHoverPopup = null;
 let cachedPmtilesUrl = null;
 let cachedPmtilesBounds = null;
 let pmtilesProtocol = null;
@@ -235,13 +244,82 @@ function setStatus(msg, isError = false) {
   statusEl.className = isError ? 'status error' : 'status';
 }
 
-function makeBadgeElement(text, cls = '') {
+function makeBadgeElement(text, cls = '', sizePx = 28) {
   const el = document.createElement('div');
   el.className = `pump-badge ${cls}`.trim();
-  el.style.width = '28px';
-  el.style.height = '28px';
+  el.style.width = `${sizePx}px`;
+  el.style.height = `${sizePx}px`;
   el.textContent = text;
   return el;
+}
+
+function syncViaUi() {
+  const hasEndpoints = Boolean(selectedFrom && selectedTo);
+  if (viaBar) viaBar.hidden = !hasEndpoints;
+  if (!hasEndpoints) addingViaMode = false;
+  if (addViaBtn) {
+    addViaBtn.setAttribute('aria-pressed', String(addingViaMode));
+    addViaBtn.textContent = addingViaMode ? 'Stützpunkt-Modus beenden' : '+ Stützpunkt setzen';
+  }
+  if (clearViaBtn) {
+    clearViaBtn.hidden = viaPoints.length === 0;
+    clearViaBtn.textContent = `Stützpunkte löschen (${viaPoints.length})`;
+  }
+  if (map) {
+    map.getCanvas().style.cursor = addingViaMode ? 'crosshair' : '';
+  }
+}
+
+function addViaMarker(pt, idx) {
+  const viaRef = pt;
+  const el = makeBadgeElement(String(idx + 1), 'via', 22);
+  el.title = `Stützpunkt ${idx + 1} – ziehen zum Verschieben, Rechtsklick zum Entfernen`;
+
+  const popupWrap = document.createElement('div');
+  popupWrap.className = 'via-popup';
+  const info = document.createElement('div');
+  info.textContent = `Stützpunkt ${idx + 1} (${pt.lat.toFixed(5)}, ${pt.lon.toFixed(5)})`;
+  const removeBtn = document.createElement('button');
+  removeBtn.type = 'button';
+  removeBtn.textContent = 'Stützpunkt entfernen';
+
+  const marker = new maplibregl.Marker({ element: el, draggable: true })
+    .setLngLat([pt.lon, pt.lat])
+    .setPopup(new maplibregl.Popup({ offset: 14 }).setDOMContent(popupWrap))
+    .addTo(map);
+
+  const removeSelf = () => {
+    const currentIdx = viaPoints.indexOf(viaRef);
+    if (currentIdx < 0) return;
+    viaPoints.splice(currentIdx, 1);
+    marker.remove();
+    syncViaUi();
+    if (selectedFrom && selectedTo) runPlan({ fitBounds: false });
+    else drawSelectionMarkers();
+  };
+  removeBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    removeSelf();
+  });
+  popupWrap.append(info, removeBtn);
+
+  el.addEventListener('contextmenu', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    removeSelf();
+  });
+
+  marker.on('dragend', () => {
+    const currentIdx = viaPoints.indexOf(viaRef);
+    if (currentIdx < 0) return;
+    const { lat, lng } = marker.getLngLat();
+    viaRef.lat = lat;
+    viaRef.lon = lng;
+    if (selectedFrom && selectedTo) runPlan({ fitBounds: false });
+    else drawSelectionMarkers();
+  });
+
+  activeMarkers.push(marker);
 }
 
 function clearMapOverlays() {
@@ -283,7 +361,7 @@ function addMarker(pt, label, cls, popupText, draggableKind = null) {
         selectedTo.label = label;
         toInput.value = label;
       }
-      if (selectedFrom && selectedTo) runPlan();
+      if (selectedFrom && selectedTo) runPlan({ fitBounds: false });
       else drawSelectionMarkers();
     });
   }
@@ -293,23 +371,57 @@ function addMarker(pt, label, cls, popupText, draggableKind = null) {
 function drawSelectionMarkers() {
   clearMapOverlays();
   if (selectedFrom) addMarker(selectedFrom, 'P1', 'source', `${selectedFrom.label} (ziehbar)`, 'from');
+  viaPoints.forEach((pt, idx) => addViaMarker(pt, idx));
   if (selectedTo) addMarker(selectedTo, 'Z', 'target', `${selectedTo.label} (ziehbar)`, 'to');
+  syncViaUi();
 }
 
 let lastWaterSourcesGeoJson = { type: 'FeatureCollection', features: [] };
 let waterSourcesAbort = null;
 let waterSourcesTimer = null;
 
-const WATER_KIND_CODE = {
-  underground: 'U',
-  pillar: 'O',
-  wall: 'W',
-  pipe: 'R',
-  suction_point: 'S',
-  water_tank: 'B',
-  fire_water_pond: 'T',
-  hydrant: 'H'
-};
+const WATER_ICON_KINDS = [
+  'underground',
+  'pillar',
+  'wall',
+  'pipe',
+  'hydrant',
+  'suction_point',
+  'water_tank',
+  'fire_water_pond'
+];
+const WATER_ICON_KIND_SET = new Set(WATER_ICON_KINDS);
+const WATER_ICON_CSS_PX = 24;
+const WATER_ICON_PIXEL_RATIO = 2;
+let waterIconsPromise = null;
+
+function rasterizeWaterSourceIcons() {
+  if (waterIconsPromise) return waterIconsPromise;
+  waterIconsPromise = (async () => {
+    const out = new Map();
+    const px = WATER_ICON_CSS_PX * WATER_ICON_PIXEL_RATIO;
+    for (const kind of WATER_ICON_KINDS) {
+      const svg = getMarkerSvg(kind, WATER_ICON_CSS_PX, 2, {}, Config.colors);
+      const img = new Image();
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = px;
+      canvas.height = px;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, px, px);
+      out.set(`ofm-ws-${kind}`, {
+        data: ctx.getImageData(0, 0, px, px),
+        pixelRatio: WATER_ICON_PIXEL_RATIO
+      });
+    }
+    return out;
+  })().catch((err) => {
+    waterIconsPromise = null;
+    throw err;
+  });
+  return waterIconsPromise;
+}
 
 function waterSourcesToGeoJson(elements) {
   const sources = extractWaterSources(elements, { lang: 'de' });
@@ -321,7 +433,7 @@ function waterSourcesToGeoJson(elements) {
       properties: {
         id: src.id,
         kind: src.kind,
-        code: WATER_KIND_CODE[src.kind] || 'H',
+        iconId: `ofm-ws-${WATER_ICON_KIND_SET.has(src.kind) ? src.kind : 'hydrant'}`,
         isNatural: src.kind === 'suction_point' || src.kind === 'water_tank' || src.kind === 'fire_water_pond',
         label: src.label
       }
@@ -364,6 +476,29 @@ function scheduleWaterSourcesRefresh() {
   waterSourcesTimer = setTimeout(refreshWaterSourcesOverlay, 250);
 }
 
+function ensureWaterIconLayer() {
+  if (!map || !map.getSource('relay-water-sources') || map.getLayer('relay-water-icons')) return;
+  const beforeId = map.getLayer('hose-route-casing') ? 'hose-route-casing' : undefined;
+  map.addLayer(
+    {
+      id: 'relay-water-icons',
+      type: 'symbol',
+      source: 'relay-water-sources',
+      minzoom: 14.5,
+      layout: {
+        'icon-image': ['get', 'iconId'],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, 0.72, 16, 0.92, 18, 1.05],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true
+      }
+    },
+    beforeId
+  );
+  if (map.getLayer('relay-water-circles')) {
+    map.setLayerZoomRange('relay-water-circles', 13, 14.5);
+  }
+}
+
 function ensureRouteLayers() {
   if (!map) return;
   if (!map.getSource('relay-water-sources')) {
@@ -383,23 +518,6 @@ function ensureRouteLayers() {
         'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 13, 1.2, 16, 2]
       }
     });
-    if (map.getStyle()?.glyphs) {
-      map.addLayer({
-        id: 'relay-water-labels',
-        type: 'symbol',
-        source: 'relay-water-sources',
-        minzoom: 15,
-        layout: {
-          'text-field': ['get', 'code'],
-          'text-size': ['interpolate', ['linear'], ['zoom'], 15, 9, 17, 11],
-          'text-allow-overlap': true,
-          'text-ignore-placement': true
-        },
-        paint: {
-          'text-color': '#ffffff'
-        }
-      });
-    }
   }
 
   if (map.getSource('hose-route')) return;
@@ -519,15 +637,15 @@ async function initMap(initialLayerKey = 'ofm') {
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
   syncCartoLogo(cartoVector);
 
-  const restoreStyleOverlays = () => {
-    try {
-      const icons = rasterizeIcons();
-      for (const [id, img] of Object.entries(icons)) {
-        if (!map.hasImage(id)) map.addImage(id, img, { pixelRatio: 2 });
-      }
-    } catch {
-      // Icons optional
-    }
+  waterHoverPopup = new maplibregl.Popup({
+    closeButton: false,
+    closeOnClick: false,
+    offset: 14
+  });
+
+  const restoreStyleOverlays = async () => {
+    const gen = ++styleOverlayGen;
+    waterHoverPopup?.remove();
     ensureRouteLayers();
     applyTerrainState({ animate: false });
     if (lastPlan && map.getSource('hose-route')) {
@@ -538,6 +656,25 @@ async function initMap(initialLayerKey = 'ofm') {
           coordinates: lastPlan.route.points.map((p) => [p.lon, p.lat])
         }
       });
+    }
+    try {
+      const icons = await rasterizeIcons(Boolean(Config.layers[shownLayerKey]?.night));
+      if (gen !== styleOverlayGen || !map) return;
+      for (const [id, img] of icons.entries()) {
+        if (!map.hasImage(id)) map.addImage(id, img.data, { pixelRatio: img.pixelRatio });
+      }
+    } catch {
+      // Basemap-Icons optional
+    }
+    try {
+      const wsIcons = await rasterizeWaterSourceIcons();
+      if (gen !== styleOverlayGen || !map) return;
+      for (const [id, img] of wsIcons.entries()) {
+        if (!map.hasImage(id)) map.addImage(id, img.data, { pixelRatio: img.pixelRatio });
+      }
+      ensureWaterIconLayer();
+    } catch {
+      // Fallback: relay-water-circles bleiben sichtbar
     }
   };
 
@@ -558,12 +695,34 @@ async function initMap(initialLayerKey = 'ofm') {
     if (mapReady) scheduleWaterSourcesRefresh();
   });
 
-  map.on('mouseenter', 'relay-water-circles', () => {
-    map.getCanvas().style.cursor = 'pointer';
-  });
-  map.on('mouseleave', 'relay-water-circles', () => {
-    map.getCanvas().style.cursor = '';
-  });
+  const handleWaterHover = (e) => {
+    if (!addingViaMode) map.getCanvas().style.cursor = 'pointer';
+    const feat = e.features?.[0];
+    if (!feat?.geometry?.coordinates || !waterHoverPopup) return;
+    const label = feat.properties?.label || 'Wasserstelle';
+    waterHoverPopup
+      .setLngLat(feat.geometry.coordinates)
+      .setText(`${label} · Klick = Start (P1)`)
+      .addTo(map);
+  };
+  const handleWaterLeave = () => {
+    map.getCanvas().style.cursor = addingViaMode ? 'crosshair' : '';
+    waterHoverPopup?.remove();
+  };
+  for (const layerId of ['relay-water-icons', 'relay-water-circles']) {
+    map.on('mouseenter', layerId, handleWaterHover);
+    map.on('mousemove', layerId, handleWaterHover);
+    map.on('mouseleave', layerId, handleWaterLeave);
+  }
+
+  for (const layerId of ['hose-route-line', 'hose-route-casing']) {
+    map.on('mouseenter', layerId, () => {
+      map.getCanvas().style.cursor = addingViaMode ? 'crosshair' : 'copy';
+    });
+    map.on('mouseleave', layerId, () => {
+      map.getCanvas().style.cursor = addingViaMode ? 'crosshair' : '';
+    });
+  }
 
   if (basemapSelect) {
     let styleGeneration = 0;
@@ -581,19 +740,50 @@ async function initMap(initialLayerKey = 'ofm') {
   }
 
   map.on('click', async (e) => {
-    // Klick direkt auf einen bestehenden Marker (z. B. Popup öffnen) nicht als neuen Kartenpunkt werten
-    if (e.originalEvent?.target?.closest?.('.maplibregl-marker')) return;
+    // Klick direkt auf einen bestehenden Marker oder ein Popup nicht als neuen Kartenpunkt werten
+    if (e.originalEvent?.target?.closest?.('.maplibregl-marker, .maplibregl-popup')) return;
+    waterHoverPopup?.remove();
 
-    // Klick auf einen eingeblendeten Hydranten / eine Wasserstelle setzt diesen direkt als Startpunkt (P1)
-    if (map.getLayer('relay-water-circles')) {
-      const waterHits = map.queryRenderedFeatures(e.point, { layers: ['relay-water-circles'] });
+    // 1. Aktiver Stützpunkt-Modus: beliebigen Kartenpunkt als ziehbaren Zwischenpunkt einfügen
+    if (addingViaMode && selectedFrom && selectedTo) {
+      const pt = { lat: e.lngLat.lat, lon: e.lngLat.lng };
+      const routedPts = lastPlan?.route?.mode === 'custom' || lastPlan?.route?.mode === 'direct' ? null : lastPlan?.route?.points;
+      const idx = findViaInsertIndex(pt, selectedFrom, viaPoints, selectedTo, routedPts);
+      viaPoints.splice(idx, 0, pt);
+      syncViaUi();
+      runPlan({ fitBounds: false });
+      return;
+    }
+
+    // 2. Klick direkt auf die rote Schlauchlinie fügt dort einen ziehbaren Stützpunkt ein
+    const routeLayers = ['hose-route-line', 'hose-route-casing'].filter((id) => map.getLayer(id));
+    if (lastPlan && selectedFrom && selectedTo && routeLayers.length) {
+      const routeHits = map.queryRenderedFeatures(e.point, { layers: routeLayers });
+      if (routeHits.length) {
+        const pt = { lat: e.lngLat.lat, lon: e.lngLat.lng };
+        const routedPts = lastPlan.route?.mode === 'custom' || lastPlan.route?.mode === 'direct' ? null : lastPlan.route?.points;
+        const idx = findViaInsertIndex(pt, selectedFrom, viaPoints, selectedTo, routedPts);
+        viaPoints.splice(idx, 0, pt);
+        syncViaUi();
+        runPlan({ fitBounds: false });
+        return;
+      }
+    }
+
+    // 3. Klick auf einen eingeblendeten Hydranten / eine Wasserstelle setzt diesen direkt als Startpunkt (P1)
+    const waterLayers = ['relay-water-icons', 'relay-water-circles'].filter((id) => map.getLayer(id));
+    if (waterLayers.length) {
+      const waterHits = map.queryRenderedFeatures(e.point, { layers: waterLayers });
       if (waterHits.length) {
         const hit = waterHits[0];
         const [lon, lat] = hit.geometry.coordinates;
         const label = hit.properties?.label || `Wasserstelle (${lat.toFixed(5)}, ${lon.toFixed(5)})`;
         ++planGeneration;
         selectedFrom = { lat, lon, label };
+        viaPoints = [];
+        addingViaMode = false;
         fromInput.value = label;
+        syncViaUi();
         if (selectedTo) {
           runPlan();
         } else {
@@ -612,6 +802,8 @@ async function initMap(initialLayerKey = 'ofm') {
     if (!selectedFrom || (selectedFrom && selectedTo)) {
       selectedFrom = { lat, lon: lng, label: tempLabel };
       selectedTo = null;
+      viaPoints = [];
+      addingViaMode = false;
       lastPlan = null;
       fromInput.value = tempLabel;
       toInput.value = '';
@@ -742,7 +934,7 @@ function renderElevationSvg(plan) {
   elevationChart.replaceChildren(svg);
 }
 
-function renderResult(plan) {
+function renderResult(plan, { fitBounds = true } = {}) {
   clearMapOverlays();
   ensureRouteLayers();
 
@@ -761,6 +953,9 @@ function renderResult(plan) {
     addMarker(p, p.label, isSource ? 'source' : '', popup, isSource ? 'from' : null);
   }
 
+  // Ziehbare Stützpunkte (1, 2, …)
+  viaPoints.forEach((pt, idx) => addViaMarker(pt, idx));
+
   // Hindernis-Marker (Bahnübergang, Hauptstraße, Furt, Schranke)
   for (const obs of plan.obstacles || []) {
     if (!Number.isFinite(obs.lat) || !Number.isFinite(obs.lon)) continue;
@@ -776,15 +971,25 @@ function renderResult(plan) {
     'to'
   );
 
-  // Ausschnitt sauber einpassen
-  const bounds = coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
-  map.fitBounds(bounds, { padding: 60, duration: 400 });
+  syncViaUi();
+
+  // Ausschnitt sauber einpassen (nicht bei Stützpunkt-/Marker-Feinjustierung)
+  if (fitBounds) {
+    const bounds = coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
+    map.fitBounds(bounds, { padding: 60, duration: 400 });
+  }
 
   // KPI-Karten
   const s = plan.stats;
   const sign = s.netElevationChangeM > 0 ? '+' : '';
   const routeLabel =
-    plan.route.mode === 'direct' ? 'Luftlinie' : plan.route.mode === 'sw' ? 'Schlauchwagen' : 'Feld- & Waldwege';
+    plan.route.mode === 'direct'
+      ? 'Luftlinie'
+      : plan.route.mode === 'custom'
+        ? 'Eigene Strecke'
+        : plan.route.mode === 'sw'
+          ? 'Schlauchwagen'
+          : 'Feld- & Waldwege';
   const kpis = [
     { label: 'Strecke', value: `${s.totalDistanceM} m`, sub: `${routeLabel} · ${plan.direction.compassDe}` },
     { label: 'Höhenprofil', value: `${sign}${s.netElevationChangeM} Hm`, sub: `Anstieg ${s.totalAscentM} m · max. ${s.maxElevationM} m` },
@@ -890,7 +1095,7 @@ function renderResult(plan) {
   resultPanel.hidden = false;
 }
 
-async function runPlan() {
+async function runPlan({ fitBounds = true } = {}) {
   const gen = ++planGeneration;
   calcBtn.disabled = true;
   setStatus('Berechne Route, Höhenprofil und Hydraulik …');
@@ -902,6 +1107,10 @@ async function runPlan() {
     if (!fromPt || !toPt) {
       throw new Error('Bitte Start und Ziel eingeben oder zwei Punkte auf der Karte anklicken.');
     }
+    if (fromPt !== selectedFrom || toPt !== selectedTo) {
+      viaPoints = [];
+      addingViaMode = false;
+    }
     selectedFrom = fromPt;
     selectedTo = toPt;
     fromInput.value = selectedFrom.label;
@@ -910,6 +1119,7 @@ async function runPlan() {
     const plan = await planWaterSupply({
       from: selectedFrom,
       to: selectedTo,
+      viaPoints,
       flowLpm: Number(flowSelect.value),
       lines: Number(linesSelect.value),
       routeMode: modeSelect.value,
@@ -918,7 +1128,7 @@ async function runPlan() {
     if (gen !== planGeneration) return;
 
     lastPlan = plan;
-    renderResult(plan);
+    renderResult(plan, { fitBounds });
     setStatus(`Fertig (${plan.route.source} · ${plan.elevation.source}, ${plan.elevation.tilesLoaded} Kachel(n)).`);
   } catch (err) {
     if (gen !== planGeneration) return;
@@ -933,16 +1143,52 @@ form.addEventListener('submit', (e) => {
   runPlan();
 });
 
+modeSelect.addEventListener('change', () => {
+  if (selectedFrom && selectedTo) {
+    runPlan({ fitBounds: false });
+  }
+});
+
+addViaBtn?.addEventListener('click', () => {
+  if (!selectedFrom || !selectedTo) return;
+  addingViaMode = !addingViaMode;
+  syncViaUi();
+  if (addingViaMode) {
+    setStatus('Stützpunkt-Modus aktiv: Klicke auf die Karte (z. B. Unterführung/Brücke), um Zwischenpunkte zu setzen.');
+  } else {
+    setStatus('Stützpunkt-Modus beendet.');
+  }
+});
+
+clearViaBtn?.addEventListener('click', () => {
+  viaPoints = [];
+  addingViaMode = false;
+  syncViaUi();
+  if (selectedFrom && selectedTo) runPlan({ fitBounds: false });
+  else drawSelectionMarkers();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && addingViaMode) {
+    addingViaMode = false;
+    syncViaUi();
+    setStatus('Stützpunkt-Modus beendet.');
+  }
+});
+
 resetBtn.addEventListener('click', () => {
   planGeneration++;
   selectedFrom = null;
   selectedTo = null;
+  viaPoints = [];
+  addingViaMode = false;
   lastPlan = null;
   calcBtn.disabled = false;
   fromInput.value = '';
   toInput.value = '';
   resultPanel.hidden = true;
   clearMapOverlays();
+  syncViaUi();
   setStatus('Zurückgesetzt. Wähle ein Beispiel oder klicke Start & Ziel auf der Karte.');
 });
 
@@ -951,7 +1197,13 @@ function buildPrintableHtmlSheet(plan, mapDataUrl) {
   const a = plan.assumptions;
   const lineLabel = s.lines === 1 ? 'Einfach-B (75 mm)' : s.lines === 2 ? 'Doppel-B (2× 75 mm)' : `${s.lines}× B`;
   const routeLabel =
-    plan.route.mode === 'direct' ? 'Luftlinie' : plan.route.mode === 'sw' ? 'Schlauchwagen-Wege' : 'Feld- & Waldwege';
+    plan.route.mode === 'direct'
+      ? 'Luftlinie'
+      : plan.route.mode === 'custom'
+        ? 'Eigene Strecke'
+        : plan.route.mode === 'sw'
+          ? 'Schlauchwagen-Wege'
+          : 'Feld- & Waldwege';
   const now = new Date();
   const dateStr = now.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const timeStr = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -1163,8 +1415,11 @@ for (const btn of document.querySelectorAll('[data-preset]')) {
     if (!preset) return;
     selectedFrom = { ...preset.from };
     selectedTo = { ...preset.to };
+    viaPoints = [];
+    addingViaMode = false;
     fromInput.value = selectedFrom.label;
     toInput.value = selectedTo.label;
+    syncViaUi();
     runPlan();
   });
 }
