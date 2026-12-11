@@ -13,7 +13,7 @@ import {
   reverseGeocodePlace
 } from '../src/js/water-supply/index.js';
 import { ensureEuropeReady, fetchPipelinePmtiles } from '../src/js/pipeline.js';
-import { Config } from '../src/js/config.js';
+import { Config, ELEVATION_ATTRIBUTION, ELEVATION_TEXT_ATTRIBUTION } from '../src/js/config.js';
 import { loadBasemapManifest } from '../src/js/basemap-manifest.js';
 import { buildFireStyle } from '../src/js/basemap-style.js';
 import { rasterizeIcons } from '../src/js/basemap-icons.js';
@@ -127,7 +127,11 @@ async function readPmtilesBounds(url) {
 /** Quellenangabe der sichtbaren Ebene als Text für den A4-Export (Teile mit „ · “ getrennt). */
 function shownAttributionText() {
   const cfg = Config.layers[shownLayerKey];
-  return String(cfg?.textAttr || '').split(' | ').filter(Boolean).join(' · ');
+  const base = String(cfg?.textAttr || '').split(' | ').filter(Boolean).join(' · ');
+  if (terrain3dActive && !/Mapzen Terrain Tiles/i.test(base)) {
+    return base ? `${base} · ${ELEVATION_TEXT_ATTRIBUTION}` : ELEVATION_TEXT_ATTRIBUTION;
+  }
+  return base;
 }
 
 let cartoVectorActive = false;
@@ -429,7 +433,8 @@ function ensureTerrainSource() {
     tiles: [DEFAULT_TERRARIUM_URL],
     tileSize: 256,
     encoding: 'terrarium',
-    maxzoom: 12
+    maxzoom: 12,
+    attribution: ELEVATION_ATTRIBUTION.replace(/^\|\s*/, '')
   });
 }
 
@@ -449,6 +454,7 @@ function applyTerrainState({ animate = false } = {}) {
       }
     } else {
       map.setTerrain(null);
+      if (map.getSource('relay-terrain-dem')) map.removeSource('relay-terrain-dem');
       if (animate && (map.getPitch() > 0 || map.getBearing() !== 0)) {
         map.easeTo({ pitch: 0, bearing: 0, duration: 500 });
       }

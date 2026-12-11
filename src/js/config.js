@@ -41,7 +41,7 @@ const CARTO_ATTRIBUTION = '&copy; <a href="https://carto.com/attribution/" targe
 // Die Quellen der Mapzen Terrain Tiles verlangen Namensnennung (https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 // Für DACHLiLu: EU-DEM (Copernicus), DGM Österreich (CC BY 3.0 AT) und SRTM (USGS). Volltext in docs/DATENQUELLEN.md und
 // im Dialog „Info & Recht“; Karte und Export nennen die Kurzform mit Link.
-const ELEVATION_ATTRIBUTION =
+export const ELEVATION_ATTRIBUTION =
   '| Relief: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener noreferrer">Mapzen Terrain Tiles</a> ' +
   '(Copernicus EU-DEM, &copy; offene Daten Österreichs DGM, USGS SRTM)';
 export const ELEVATION_TEXT_ATTRIBUTION = "Relief: Mapzen Terrain Tiles (Copernicus EU-DEM, © offene Daten Österreichs DGM, USGS SRTM)";
