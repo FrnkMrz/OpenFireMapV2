@@ -90,7 +90,7 @@ OpenStreetMap describes every object with tags in the form `key=value`. The pres
 | Defibrillator | `emergency=defibrillator` | plus `indoor=yes/no`, `defibrillator:location=…`, `opening_hours=…` |
 | Fire station | `amenity=fire_station` | building or site of the fire service |
 
-The [map symbols](/symbols/) page shows how the tags appear in OpenFireMap. The [OpenStreetMap wiki](https://wiki.openstreetmap.org/wiki/Tag:emergency%3Dfire_hydrant) describes them in detail.
+The [map symbols](/symbols/) page shows how the tags appear in OpenFireMap, and includes an interactive [OSM Tag Helper](/symbols/#tag-helper) to assemble and copy tags for hydrants, suction points, water tanks, or defibrillators with a live symbol preview. The [OpenStreetMap wiki](https://wiki.openstreetmap.org/wiki/Tag:emergency%3Dfire_hydrant) describes them in detail.
 
 ## When does the change appear? {#anzeige}
 
