@@ -75,6 +75,19 @@ describe('hydraulics', () => {
     }
   });
 
+  it('platziert die abschließende Verstärkerpumpe symmetrisch im Abschnitt statt schon nach 100 m (405 m, -9 Hm)', () => {
+    // Praxisbeispiel Schnaittach: 405 m mit -9 Hm Gefälle @ 800 l/min
+    // P1 allein liefert ~4,0 bar (< 5 bar); P2 soll mittig (~200 m) stehen, nicht bei 100 m!
+    const profile = makeProfile(400, (d) => 353 - (d / 405) * 9);
+    profile.push({ lat: 49.54365, lon: 11.337, distanceM: 405, elevationM: 344 });
+    const res = calculateWaterSupply(profile, { flowLpm: 800, lines: 1 });
+
+    expect(res.stats.pumpCount).toBe(2);
+    expect(res.pumps[1].distanceM).toBeGreaterThanOrEqual(180);
+    expect(res.pumps[1].distanceM).toBeLessThanOrEqual(220);
+    expect(res.stats.endPressureBar).toBeGreaterThanOrEqual(5.0);
+  });
+
   it('Doppel-B spart bei 1.200 l/min über 1.000 m deutlich Pumpen ein und warnt bei Einfach-B', () => {
     const profile = makeProfile(1000, () => 380);
     const single = calculateWaterSupply(profile, { flowLpm: 1200, lines: 1 });

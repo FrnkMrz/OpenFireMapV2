@@ -147,7 +147,9 @@ export async function planWaterSupply(params) {
       source: route.source,
       points: route.points,
       obstacles,
-      obstaclesChecked: Boolean(route.obstaclesChecked)
+      obstaclesChecked: Boolean(route.obstaclesChecked),
+      startSnapped: Boolean(route.startSnapped),
+      endSnapped: Boolean(route.endSnapped)
     },
     obstacles,
     elevation: {
