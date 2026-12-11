@@ -30,20 +30,22 @@ if (typeof window !== 'undefined') {
   // das ab und lädt die Seite einmalig sauber neu (mit 15-s-Schutz gegen Endlosschleifen).
   window.addEventListener('vite:preloadError', (event) => {
     const key = 'ofm_chunk_reload_at';
-    let lastReload;
-    try {
-      lastReload = Number(sessionStorage.getItem(key) || 0);
-    } catch {
-      lastReload = 0;
-    }
     const now = Date.now();
-    if (navigator.onLine !== false && (!lastReload || now - lastReload > 15_000)) {
-      event.preventDefault();
+    let canAutoReload = false;
+    if (navigator.onLine !== false) {
       try {
-        sessionStorage.setItem(key, String(now));
+        const lastReload = Number(sessionStorage.getItem(key) || 0);
+        if (!lastReload || now - lastReload > 15_000) {
+          sessionStorage.setItem(key, String(now));
+          canAutoReload = true;
+        }
       } catch {
-        // Private Mode o. Ä. ignorieren
+        // Ohne speicherbaren Reload-Schutz (z. B. gesperrter sessionStorage) nicht automatisch neu laden
+        canAutoReload = false;
       }
+    }
+    if (canAutoReload) {
+      event.preventDefault();
       window.location.reload();
       return;
     }
