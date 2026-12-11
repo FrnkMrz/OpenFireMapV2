@@ -279,4 +279,74 @@ describe('planner & tool-schema', () => {
     expect(plan.warnings[0].severity).toBe('critical');
     expect(formatPlanSummary(plan)).toContain('Bahnübergang');
   });
+
+  it('übergibt viaPoints an BRouter (lonlats=from|v1|to) und OSRM-Fallback', async () => {
+    const brouterUrls = [];
+    const mockBrouterFetch = async (url) => {
+      if (url.endsWith('/profile')) {
+        return { ok: true, json: async () => ({ profileid: 'custom_via_test' }) };
+      }
+      brouterUrls.push(url);
+      return {
+        ok: true,
+        json: async () => ({
+          features: [
+            {
+              geometry: {
+                coordinates: [
+                  [11.3358, 49.542],
+                  [11.3345, 49.5418],
+                  [11.3328, 49.5412]
+                ]
+              }
+            }
+          ]
+        })
+      };
+    };
+
+    const via = [{ lat: 49.5418, lon: 11.3345 }];
+    const plan = await planWaterSupply({
+      from: { lat: 49.542, lon: 11.3358, label: 'Hydrant' },
+      to: { lat: 49.5412, lon: 11.3328, label: 'Ziel' },
+      viaPoints: via,
+      routeMode: 'tracks',
+      fetchImpl: mockBrouterFetch,
+      elevationProvider: async (pts) => ({
+        samples: pts.map((p) => ({ ...p, elevationM: 350 })),
+        tilesLoaded: 1,
+        source: 'Test DEM'
+      })
+    });
+
+    expect(brouterUrls).toHaveLength(1);
+    expect(decodeURIComponent(brouterUrls[0])).toContain('lonlats=11.3358,49.542|11.3345,49.5418|11.3328,49.5412');
+    expect(plan.route.viaPoints).toEqual(via);
+  });
+
+  it('berechnet eigene Stützpunkt-Strecke im Modus custom direkt über alle viaPoints', async () => {
+    const plan = await planWaterSupply({
+      from: { lat: 49.54, lon: 11.337, label: 'Hydrant' },
+      to: { lat: 49.544, lon: 11.337, label: 'Ziel' },
+      viaPoints: [
+        { lat: 49.542, lon: 11.34 }, // bewusster Umweg über Brücke / Unterführung
+        { lat: 49.543, lon: 11.339 }
+      ],
+      routeMode: 'custom',
+      elevationProvider: async (pts) => ({
+        samples: pts.map((p) => ({ ...p, elevationM: 350 })),
+        tilesLoaded: 1,
+        source: 'Test DEM'
+      })
+    });
+
+    expect(plan.route.mode).toBe('custom');
+    expect(plan.route.obstaclesChecked).toBe(false);
+    expect(plan.route.points).toHaveLength(4);
+    expect(plan.route.viaPoints).toHaveLength(2);
+    // Deutlich länger als direkte ~445 m wegen der Stützpunkte
+    expect(plan.stats.totalDistanceM).toBeGreaterThan(600);
+    expect(plan.warnings.some((w) => w.type === 'custom_route_notice')).toBe(true);
+    expect(formatPlanSummary(plan)).toContain('Eigene Strecke');
+  });
 });

@@ -73,6 +73,7 @@
             <select id="mode-select" name="routeMode">
               <option value="tracks" selected>Feld- &amp; Waldwege (Feuerwehr)</option>
               <option value="sw">Befahrbare Wege (Schlauchwagen)</option>
+              <option value="custom">Selbst zeichnen (Stützpunkte)</option>
               <option value="direct">Luftlinie / Querfeldein</option>
             </select>
           </div>
@@ -107,7 +108,12 @@
           <button type="button" class="btn-secondary" id="reset-btn">Zurücksetzen</button>
         </div>
 
-        <p class="hint">Tipp: Zwei Klicks auf die Karte setzen Start &amp; Ziel. <strong>P1</strong> (Start) und <strong>Z</strong> (Ziel) kannst du danach jederzeit direkt auf der Karte verschieben.</p>
+        <div id="via-bar" class="via-bar" hidden>
+          <button type="button" class="chip" id="add-via-btn" aria-pressed="false">+ Stützpunkt setzen</button>
+          <button type="button" class="chip" id="clear-via-btn" hidden>Stützpunkte löschen</button>
+        </div>
+
+        <p class="hint">Tipp: Klick auf Hydrant oder Karte setzt <strong>P1</strong> &amp; <strong>Z</strong>. Klick auf die rote Linie setzt ziehbare Stützpunkte (z. B. Unterführung/Brücke) – Rechtsklick entfernt sie.</p>
       </form>
 
       <div id="status" class="status" role="status" aria-live="polite"></div>

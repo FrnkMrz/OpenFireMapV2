@@ -44,9 +44,16 @@ export async function planWaterSupply(params) {
   const elevationFn = params.elevationProvider ?? sampleElevationProfile;
   const hoseLengthM = params.hoseLengthM ?? DEFAULT_HYDRAULICS.hoseLengthM;
 
+  const viaPoints = Array.isArray(params.viaPoints)
+    ? params.viaPoints
+        .filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lon))
+        .map((p) => ({ lat: p.lat, lon: p.lon }))
+    : [];
+
   // 1. Strecke bestimmen
   const route = await routeFn(params.from, params.to, {
     mode: params.routeMode ?? 'tracks',
+    viaPoints,
     fetchImpl: params.fetchImpl
   });
 
@@ -105,6 +112,12 @@ export async function planWaterSupply(params) {
       severity: 'info',
       message: 'Luftlinie prüft keine Hindernisse wie Bahnlinien, Autobahnen oder Gewässer — Verlauf auf der Karte prüfen.'
     });
+  } else if (route.mode === 'custom') {
+    warnings.push({
+      type: 'custom_route_notice',
+      severity: 'info',
+      message: 'Eigene Strecke über Stützpunkte — Verlauf (z. B. Unterführung, Brücke, Durchlass) auf der Karte und vor Ort prüfen.'
+    });
   }
 
   // 5. Automatischer Vergleich mit Doppel-B-Leitung, wenn Einfach-B >= 2 Pumpen braucht
@@ -146,6 +159,7 @@ export async function planWaterSupply(params) {
       mode: route.mode,
       source: route.source,
       points: route.points,
+      viaPoints,
       obstacles,
       obstaclesChecked: Boolean(route.obstaclesChecked),
       startSnapped: Boolean(route.startSnapped),

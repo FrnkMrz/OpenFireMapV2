@@ -103,6 +103,37 @@ html, body {
   color: var(--accent-dark);
 }
 
+.chip[aria-pressed="true"] {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+  color: #fff;
+}
+
+.via-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.via-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.via-popup button {
+  align-self: flex-start;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--accent-dark);
+  border-radius: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .form {
   display: flex;
   flex-direction: column;
@@ -490,8 +521,15 @@ html, body {
 
 .pump-badge.source { background: #2563eb; cursor: grab; }
 .pump-badge.target { background: #16a34a; cursor: grab; }
+.pump-badge.via {
+  background: #334155;
+  border-color: #ffffff;
+  font-size: 11px;
+  cursor: grab;
+}
 .pump-badge.source:active,
-.pump-badge.target:active { cursor: grabbing; }
+.pump-badge.target:active,
+.pump-badge.via:active { cursor: grabbing; }
 
 @media (max-width: 900px) {
   .layout {

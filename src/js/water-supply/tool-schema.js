@@ -89,7 +89,13 @@ export function formatPlanSummary(plan) {
   const lineLabel = s.lines === 1 ? 'Einfach-B' : s.lines === 2 ? 'Doppel-B' : `${s.lines}× B`;
   const sign = s.netElevationChangeM > 0 ? '+' : '';
   const routeLabel =
-    plan.route.mode === 'direct' ? 'Luftlinie' : plan.route.mode === 'sw' ? 'Schlauchwagen-Wege' : 'Feld- & Waldwege';
+    plan.route.mode === 'direct'
+      ? 'Luftlinie'
+      : plan.route.mode === 'custom'
+        ? 'Eigene Strecke'
+        : plan.route.mode === 'sw'
+          ? 'Schlauchwagen-Wege'
+          : 'Feld- & Waldwege';
   const lines = [
     `${lineLabel}-Leitung: ${plan.from.label} → ${plan.to.label} (${s.flowLpm} l/min, ${plan.assumptions.pumpOutBar} bar)`,
     `• Strecke: ${s.totalDistanceM} m (${routeLabel}, Richtung ${plan.direction.compassDe})`,
