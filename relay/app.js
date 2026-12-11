@@ -3,6 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol, PMTiles } from 'pmtiles';
 import {
+  DEFAULT_TERRARIUM_URL,
   detectVectorObstaclesFromMap,
   extractWaterSources,
   formatPlanSummary,
@@ -418,6 +419,74 @@ function ensureRouteLayers() {
   });
 }
 
+let terrain3dActive = false;
+let terrainToggleBtn = null;
+
+function ensureTerrainSource() {
+  if (!map || map.getSource('relay-terrain-dem')) return;
+  map.addSource('relay-terrain-dem', {
+    type: 'raster-dem',
+    tiles: [DEFAULT_TERRARIUM_URL],
+    tileSize: 256,
+    encoding: 'terrarium',
+    maxzoom: 12
+  });
+}
+
+function applyTerrainState({ animate = false } = {}) {
+  if (!map || !mapReady) return;
+  if (terrainToggleBtn) {
+    terrainToggleBtn.setAttribute('aria-pressed', String(terrain3dActive));
+    terrainToggleBtn.classList.toggle('is-active', terrain3dActive);
+    terrainToggleBtn.title = terrain3dActive ? '3D-Gelände ausschalten (2D-Ansicht)' : '3D-Gelände einschalten';
+  }
+  try {
+    if (terrain3dActive) {
+      ensureTerrainSource();
+      map.setTerrain({ source: 'relay-terrain-dem', exaggeration: 1.6 });
+      if (animate && map.getPitch() < 35) {
+        map.easeTo({ pitch: 58, duration: 600 });
+      }
+    } else {
+      map.setTerrain(null);
+      if (animate && (map.getPitch() > 0 || map.getBearing() !== 0)) {
+        map.easeTo({ pitch: 0, bearing: 0, duration: 500 });
+      }
+    }
+  } catch {
+    // WebGL-Fallback ohne Terrain-Support still abfangen
+  }
+}
+
+function createTerrainToggleControl() {
+  let container = null;
+  return {
+    onAdd() {
+      container = document.createElement('div');
+      container.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'relay-3d-btn';
+      btn.textContent = '3D';
+      btn.setAttribute('aria-label', '3D-Gelände umschalten');
+      btn.setAttribute('aria-pressed', String(terrain3dActive));
+      btn.title = '3D-Gelände einschalten';
+      btn.addEventListener('click', () => {
+        terrain3dActive = !terrain3dActive;
+        applyTerrainState({ animate: true });
+      });
+      terrainToggleBtn = btn;
+      container.appendChild(btn);
+      return container;
+    },
+    onRemove() {
+      terrainToggleBtn = null;
+      container?.remove();
+      container = null;
+    }
+  };
+}
+
 async function initMap(initialLayerKey = 'ofm') {
   const protocol = new Protocol();
   pmtilesProtocol = protocol;
@@ -435,10 +504,12 @@ async function initMap(initialLayerKey = 'ofm') {
     style,
     center: [ROLLHOFEN_CENTER.lon, ROLLHOFEN_CENTER.lat],
     zoom: 13.5,
+    maxPitch: 75,
     canvasContextAttributes: { preserveDrawingBuffer: true }
   });
 
-  map.addControl(new maplibregl.NavigationControl(), 'top-right');
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  map.addControl(createTerrainToggleControl(), 'top-right');
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
   syncCartoLogo(cartoVector);
 
@@ -452,6 +523,7 @@ async function initMap(initialLayerKey = 'ofm') {
       // Icons optional
     }
     ensureRouteLayers();
+    applyTerrainState({ animate: false });
     if (lastPlan && map.getSource('hose-route')) {
       map.getSource('hose-route').setData({
         type: 'Feature',
