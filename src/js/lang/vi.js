@@ -259,5 +259,8 @@ export const strings = {
     photos_beta_label: "Beta: ảnh đối tượng vẫn đang được thử nghiệm. Mở trợ giúp (thẻ mới)",
     relay_from_here: "Tuyến vòi từ đây",
     relay_keyboard_hint: "Nhấn S: bắt đầu tuyến vòi từ đây."
+,
+    relay_page_link: "Lập kế hoạch tuyến vòi",
+    relay_page_hint: "Tính toán tuyến vòi đường dài với biểu đồ độ cao, máy bơm và xuất A4."
 };
 export default strings;

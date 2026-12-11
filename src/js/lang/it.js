@@ -261,5 +261,8 @@ export const strings = {
     photos_beta_label: "Beta: le foto degli oggetti sono ancora in prova. Apri la guida (nuova scheda)",
     relay_from_here: "Linea di manichette da qui",
     relay_keyboard_hint: "Premi S: avvia la linea di manichette da qui."
+,
+    relay_page_link: "Pianifica linea manichette",
+    relay_page_hint: "Calcola linee a lunga distanza con profilo altimetrico, pompe ed esportazione A4."
 };
 export default strings;

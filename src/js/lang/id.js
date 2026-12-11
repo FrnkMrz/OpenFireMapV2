@@ -259,5 +259,8 @@ export const strings = {
     photos_beta_label: "Beta: foto objek masih diuji. Buka bantuan (tab baru)",
     relay_from_here: "Jalur selang dari sini",
     relay_keyboard_hint: "Tekan S: mulai jalur selang dari sini."
+,
+    relay_page_link: "Rencanakan jalur selang",
+    relay_page_hint: "Hitung jalur selang jarak jauh dengan profil elevasi, pompa, dan ekspor A4."
 };
 export default strings;

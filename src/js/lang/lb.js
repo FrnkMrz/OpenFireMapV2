@@ -261,5 +261,8 @@ export const strings = {
     photos_beta_label: "Beta: Objetsfotoe ginn nach getest. Hëllef opmaachen (neien Tab)",
     relay_from_here: "Schlauchleitung vun hei",
     relay_keyboard_hint: "Tast S: Schlauchleitung vun hei starten."
+,
+    relay_page_link: "Schlauchleitung plangen",
+    relay_page_hint: "Laang Streck mat Héichteprofil, Pompelen an DIN-A4-Export berechnen."
 };
 export default strings;

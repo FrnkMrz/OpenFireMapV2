@@ -259,5 +259,8 @@ export const strings = {
     photos_beta_label: "بیٹا: اشیاء کی تصاویر کی ابھی جانچ ہو رہی ہے۔ مدد کھولیں (نیا ٹیب)",
     relay_from_here: "یہاں سے ہوز لائن",
     relay_keyboard_hint: "S دبائیں: یہاں سے ہوز لائن شروع کریں۔"
+,
+    relay_page_link: "ہوز ریلے کی منصوبہ بندی",
+    relay_page_hint: "اونچائی پروفائل، پمپوں اور A4 ایکسپورٹ کے ساتھ طویل فاصلے کی ہوز لائن کا حساب لگائیں۔"
 };
 export default strings;

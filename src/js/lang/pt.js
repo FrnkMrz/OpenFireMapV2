@@ -261,5 +261,8 @@ export const strings = {
     photos_beta_label: "Beta: as fotos de objetos ainda estão em teste. Abrir ajuda (novo separador)",
     relay_from_here: "Linha de mangueiras a partir daqui",
     relay_keyboard_hint: "Prima S: iniciar a linha de mangueiras a partir daqui."
+,
+    relay_page_link: "Planear linha de mangueiras",
+    relay_page_hint: "Calcule linhas de longa distância com perfil de elevação, bombas e exportação A4."
 };
 export default strings;

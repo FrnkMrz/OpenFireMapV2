@@ -259,5 +259,8 @@ export const strings = {
     photos_beta_label: "تجريبي: صور المواقع لا تزال قيد الاختبار. فتح المساعدة (علامة تبويب جديدة)",
     relay_from_here: "خط خراطيم من هنا",
     relay_keyboard_hint: "اضغط S: ابدأ خط الخراطيم من هنا."
+,
+    relay_page_link: "تخطيط خط الخراطيم",
+    relay_page_hint: "حساب خطوط الإمداد الطويلة مع ملف الارتفاع والمضخات وتصدير A4."
 };
 export default strings;

@@ -261,5 +261,8 @@ export const strings = {
     photos_beta_label: "Bèta: objectfoto’s worden nog getest. Help openen (nieuw tabblad)",
     relay_from_here: "Slangleiding vanaf hier",
     relay_keyboard_hint: "Druk op S: start een slangleiding vanaf hier."
+,
+    relay_page_link: "Slangtraject plannen",
+    relay_page_hint: "Bereken lange slangtrajecten met hoogteprofiel, pompen en A4-export."
 };
 export default strings;

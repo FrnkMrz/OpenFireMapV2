@@ -261,5 +261,8 @@ export const strings = {
     photos_beta_label: "Bêta : les photos d’objets sont encore en test. Ouvrir l’aide (nouvel onglet)",
     relay_from_here: "Établissement de tuyaux depuis ici",
     relay_keyboard_hint: "Touche S : démarrer l’établissement de tuyaux depuis ici."
+,
+    relay_page_link: "Planifier un relais de tuyaux",
+    relay_page_hint: "Calculez une ligne longue distance avec profil d’élévation, pompes et export A4."
 };
 export default strings;

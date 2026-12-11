@@ -259,5 +259,8 @@ export const strings = {
     photos_beta_label: "Бета: фотографии объектов ещё тестируются. Открыть справку (новая вкладка)",
     relay_from_here: "Рукавная линия отсюда",
     relay_keyboard_hint: "Клавиша S: начать рукавную линию отсюда."
+,
+    relay_page_link: "Спланировать рукавную линию",
+    relay_page_hint: "Расчёт дальней подачи воды с профилем высот, насосами и экспортом A4."
 };
 export default strings;

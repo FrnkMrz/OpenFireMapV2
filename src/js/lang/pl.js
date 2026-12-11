@@ -261,5 +261,8 @@ export const strings = {
     photos_beta_label: "Beta: zdjęcia obiektów są jeszcze testowane. Otwórz pomoc (nowa karta)",
     relay_from_here: "Linia wężowa stąd",
     relay_keyboard_hint: "Klawisz S: rozpocznij linię wężową stąd."
+,
+    relay_page_link: "Zaplanuj linię wężową",
+    relay_page_hint: "Oblicz dalekie przetłaczanie wody z profilem wysokości, pompami i eksportem A4."
 };
 export default strings;
