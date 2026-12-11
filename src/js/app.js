@@ -29,9 +29,8 @@ if (typeof window !== 'undefined') {
   // Lädt ein länger offener Tab dann ein Lazy-Modul nach, fängt `vite:preloadError`
   // das ab und lädt die Seite einmalig sauber neu (mit 15-s-Schutz gegen Endlosschleifen).
   window.addEventListener('vite:preloadError', (event) => {
-    event.preventDefault();
     const key = 'ofm_chunk_reload_at';
-    let lastReload = 0;
+    let lastReload;
     try {
       lastReload = Number(sessionStorage.getItem(key) || 0);
     } catch {
@@ -39,6 +38,7 @@ if (typeof window !== 'undefined') {
     }
     const now = Date.now();
     if (navigator.onLine !== false && (!lastReload || now - lastReload > 15_000)) {
+      event.preventDefault();
       try {
         sessionStorage.setItem(key, String(now));
       } catch {
@@ -47,6 +47,7 @@ if (typeof window !== 'undefined') {
       window.location.reload();
       return;
     }
+    // Event nicht abbrechen, damit aufrufende Module (z. B. Export) den Fehler sauber fangen können
     showNotification('OpenFireMap wurde aktualisiert — bitte Seite neu laden.', 'warning', 10000);
   });
 }
