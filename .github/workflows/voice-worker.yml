@@ -77,7 +77,7 @@ jobs:
 
           if [ "$DRY_RUN" = "true" ]; then
             echo "Dry-Run angefordert — prüfe Worker-Bundle ohne Deployment."
-            npx -y wrangler@4 deploy --dry-run
+            npx -y wrangler@4.171.0 deploy --dry-run
             exit 0
           fi
 
@@ -87,8 +87,8 @@ jobs:
               exit 1
             fi
             echo "::notice::CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID nicht gesetzt — führe nur Dry-Run aus."
-            npx -y wrangler@4 deploy --dry-run
+            npx -y wrangler@4.171.0 deploy --dry-run
             exit 0
           fi
 
-          npx -y wrangler@4 deploy
+          npx -y wrangler@4.171.0 deploy

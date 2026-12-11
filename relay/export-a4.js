@@ -13,6 +13,7 @@ import { ELEVATION_TEXT_ATTRIBUTION } from '../src/js/config.js';
 const A4_W = 1240;
 const A4_H = 1754;
 const TILE_SIZE = 256;
+const BAYERN_ATTRIBUTION = '© Bayerische Vermessungsverwaltung (OpenData)';
 const BAYERN_TILE_URL = 'https://wmtsod1.bayernwolke.de/wmts/by_webkarte/smerc/{z}/{x}/{y}';
 
 /** Quellenangabe der Höhendaten (Mapzen Terrain Tiles) ohne das Präfix „Relief:“ der Karte. */
@@ -299,7 +300,8 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
     drawCartoLogo(ctx, await loadCartoLogoImage(), { x: x + 10, bottom: y + h - 10, height: 18, align: 'left' });
   }
 
-  const attrLabel = (vectorDrawn && vector.attribution) || tileAttribution || 'Karte: © Bayerische Vermessungsverwaltung (OpenData)';
+  const attribution = (vectorDrawn && vector.attribution) || tileAttribution || BAYERN_ATTRIBUTION;
+  const attrLabel = `Karte: ${attribution}`;
   ctx.font = '11px system-ui, -apple-system, sans-serif';
   const attrW = Math.min(w - 16, Math.ceil(ctx.measureText(attrLabel).width) + 20);
   ctx.fillStyle = 'rgba(255,255,255,0.88)';
@@ -316,6 +318,7 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.restore();
+  return attribution;
 }
 
 function drawElevationSection(ctx, plan, x, y, w, h) {
@@ -670,7 +673,7 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttributio
  * für das echte HTML-/PDF-Druckblatt mit klickbaren GPS-Links.
  *
  * @param {Awaited<ReturnType<import('../src/planner.js').planWaterSupply>>} plan
- * @param {{ map?: any, width?: number, height?: number }} [options]
+ * @param {{ map?: any, width?: number, height?: number, cartoLogo?: boolean, liveAttribution?: string }} [options]
  * @returns {Promise<string>}
  */
 export async function renderMapImageDataUrl(plan, { map, width = 1136, height = 520, cartoLogo = false, liveAttribution = '' } = {}) {

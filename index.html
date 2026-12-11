@@ -19,6 +19,7 @@
         default-src 'self';
         base-uri 'self';
         object-src 'none';
+        form-action 'none';
         script-src 'self';
         style-src 'self' 'unsafe-inline';
         img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de https://frnkmrz.github.io https://ff-rollhofen.github.io https://s3.amazonaws.com/elevation-tiles-prod/;
@@ -767,7 +768,10 @@
                             <strong>Grundkarte OpenFireMap und Ortsplan:</strong> Daten &copy; OpenStreetMap-Mitwirkende (ODbL),
                             aufbereitet mit <a href="https://protomaps.com/" target="_blank" rel="noopener noreferrer"
                                 class="focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs">Protomaps</a>;
-                            Schrift Noto Sans (SIL Open Font License 1.1).
+                            Schriften Noto Sans und Barlow (SIL Open Font License 1.1).
+                        </li>
+                        <li>
+                            <strong>Höhen, Strecken und Ortssuche:</strong> Mapzen Terrarium Open Data, BRouter, OSRM und Photon.
                         </li>
                         <li>
                             <strong>Geländeschummerung der Grundkarte OpenFireMap:</strong> <a
@@ -784,7 +788,7 @@
                                 href="https://tailwindcss.com/" target="_blank" rel="noopener noreferrer"
                                 class="focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs">Tailwind CSS</a>, <a
                                 href="https://maplibre.org/" target="_blank" rel="noopener noreferrer"
-                                class="focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs">MapLibre GL JS</a> (Vektorkarten und Ortsplan).
+                                class="focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs">MapLibre GL JS</a> (Vektorkarten und Ortsplan), jsPDF, PMTiles und fflate.
                         </li>
                     </ul>
                 </section>

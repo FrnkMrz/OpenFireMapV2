@@ -54,7 +54,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' http://localhost:* ws://localhost:*; base-uri 'self'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' http://localhost:* ws://localhost:*; base-uri 'self'; object-src 'none'; form-action 'none'" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>Datenschutz – OpenFireMap.org</title>
     <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png" />
@@ -140,7 +140,7 @@
         <ul>
           <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): Ebenen „Voyager (CARTO)“ (beim Start voreingestellt, wenn die Karte außerhalb von Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg aufgeht), „Druck (Hell)“ und „Nacht (Dunkel)“ als Vektorkarten (Stil von basemaps.cartocdn.com, Kartendaten, Schriften und Symbole von tiles.basemaps.cartocdn.com; Ihr Browser zeichnet die Karte selbst), außerdem die Karte der Overlay-Seite, die Ergänzung der OpenFireMap-Ebenen außerhalb ihres Gebiets (siehe unten) sowie die Karte im Positions-Kartenbild und im Export des Schlauchleitungsrechners bei aktiver Vektorebene. Lässt sich eine Vektorkarte nicht laden (z. B. ohne WebGL), lädt der Browser stattdessen Rasterkacheln derselben Karte von basemaps.cartocdn.com;</li>
           <li><strong>Esri</strong> (Esri Inc., USA; server.arcgisonline.com): Ebene „Satellit (Esri)“;</li>
-          <li><strong>OpenTopoMap</strong> (opentopomap.org): Ebene „Topographisch (OSM)“;</li>
+          <li><strong>OpenTopoMap</strong> (opentopomap.org, Stefan Erhardt, Deutschland): Ebene „Topographisch (OSM)“;</li>
           <li><strong>OpenStreetMap Foundation</strong> (Vereinigtes Königreich; tile.openstreetmap.org): Ebene „OSM (Intl)“ und Overlay-Seite;</li>
           <li><strong>FOSSGIS e.V.</strong> (Deutschland; tile.openstreetmap.de): Ebene „OSM (DE Style)“;</li>
           <li><strong>Bayerische Vermessungsverwaltung</strong> (Deutschland; bayernwolke.de): Ebenen „BayernAtlas“ und „Bayern Luftbild“;</li>
@@ -173,10 +173,10 @@
         <p>
           <strong>Objektfotos</strong> (nur wenn Sie im Ebenenmenü „Objektfotos“ einschalten, Standard aus): Fotos von
           Hydranten, Ansaugpunkten, Zisternen, Defibrillatoren und Wachen veröffentlichen Feuerwehren in eigenen Verzeichnissen bei GitHub Pages
-          (GitHub, Inc., USA). Ab Zoom 15 lädt Ihr Browser die Liste der Verzeichnisse (frnkmrz.github.io) und von den
+          (GitHub, Inc., USA). Ab Zoom 15 lädt Ihr Browser die Liste der Verzeichnisse auf frnkmrz.github.io und von den dort gelisteten
           Verzeichnissen, deren Gebiet den Ausschnitt berührt oder die kein Gebiet angeben, eine Übersicht. Öffnen Sie die Details eines Objekts,
           für das die Übersicht Fotos meldet, lädt er die Fotoliste der festen Kachel (etwa 100 × 100 m) um das Objekt,
-          Bilder erst, wenn Sie „Fotos in der Nähe“ wählen. Schalten Sie zusätzlich „Fehlende Fotos zeigen“ ein, lädt er
+          Bilder erst, wenn Sie „Fotos in der Nähe“ wählen. Veröffentlichte Verzeichnisse liegen derzeit unter frnkmrz.github.io und ff-rollhofen.github.io. Schalten Sie zusätzlich „Fehlende Fotos zeigen“ ein, lädt er
           die Fotolisten aller Kacheln mit Fotos im Ausschnitt (ohne Bilder), um Objekte ohne Foto zu markieren, beim Export als GPX oder CSV ebenso für den Export-Bereich. Die Abrufe gehen ohne Cookies und ohne Referrer; GitHub
           erhält Ihre IP-Adresse, Browserangaben und welche Dateien abgerufen werden, damit grob das Gebiet. Für die
           Fotos verantwortlich ist die jeweils genannte Feuerwehr, ihr Kontakt steht im Foto-Dialog („Problem melden“).
@@ -211,7 +211,7 @@
           und bei vollständigem Start und Ziel direkt neu berechnet. Erst wenn Sie diese Funktion aktiv öffnen und ein Ziel auf der Karte wählen oder eine Strecke berechnen,
           ruft Ihr Browser direkt folgende Dienste auf (dabei werden Ihre IP-Adresse, Browserangaben sowie
           die jeweiligen Start-/Zielkoordinaten, Suchbegriffe oder Kachelnummern übertragen):
-          <strong>BRouter</strong> (brouter.de; Ausweichserver <strong>OSRM</strong>, router.project-osrm.org) für das
+          <strong>BRouter</strong> (brouter.de, Betrieb mit Infrastruktur des FOSSGIS e. V., Deutschland; Ausweichserver <strong>OSRM</strong>, router.project-osrm.org, FOSSGIS e. V., Deutschland) für das
           Wege-Routing, <strong>Photon</strong> (photon.komoot.io, komoot GmbH, Deutschland) für Ortssuche und
           Ortsnamen-Auflösung sowie <strong>Amazon S3</strong> (s3.amazonaws.com, Amazon Web Services, Inc., USA) für offene
           Terrarium-Höhenkacheln.
@@ -338,7 +338,7 @@
         <ul>
           <li><strong>CARTO</strong> (CartoDB Inc., USA; basemaps.cartocdn.com): layers "Voyager (CARTO)" (preselected at start when the map opens outside Germany, Austria, Switzerland, Liechtenstein and Luxembourg), "Print (Light)" and "Night (Dark)" as vector maps (style from basemaps.cartocdn.com, map data, fonts and symbols from tiles.basemaps.cartocdn.com; your browser draws the map itself), the map on the overlay page, the map underneath the OpenFireMap layers outside their area (see below), and the map in the position map card and in the hose relay calculator's image while a vector layer is active. If a vector map cannot be loaded (e.g. without WebGL), the browser loads raster tiles of the same map from basemaps.cartocdn.com instead;</li>
           <li><strong>Esri</strong> (Esri Inc., USA; server.arcgisonline.com): layer "Satellite (Esri)";</li>
-          <li><strong>OpenTopoMap</strong> (opentopomap.org): layer "Topographic (OSM)";</li>
+          <li><strong>OpenTopoMap</strong> (opentopomap.org, Stefan Erhardt, Germany): layer "Topographic (OSM)";</li>
           <li><strong>OpenStreetMap Foundation</strong> (United Kingdom; tile.openstreetmap.org): layer "OSM (Intl)" and overlay page;</li>
           <li><strong>FOSSGIS e.V.</strong> (Germany; tile.openstreetmap.de): layer "OSM (DE Style)";</li>
           <li><strong>Bavarian Surveying Administration</strong> (Germany; bayernwolke.de): layers "Bavaria Base" and "Bavaria Aerial";</li>
@@ -368,10 +368,10 @@
         <p>
           <strong>Object photos</strong> (only if you switch on "Object photos" in the layer menu, off by default): fire
           brigades publish photos of hydrants, suction points, water tanks, defibrillators and stations in their own directories on GitHub Pages
-          (GitHub, Inc., USA). From zoom 15 your browser loads the list of directories (frnkmrz.github.io) and an overview
-          from the directories whose area touches the map view or that state no area. When you open the details of an object for which the
+          (GitHub, Inc., USA). From zoom 15 your browser loads the list of directories on frnkmrz.github.io and an overview
+          from the listed directories whose area touches the map view or that state no area. When you open the details of an object for which the
           overview reports photos, it loads the photo list of the fixed tile (about 100 × 100 m) around the object, images
-          only when you choose "Photos nearby". If you also switch on "Show missing photos", it loads the photo lists of all
+          only when you choose "Photos nearby". Published directories currently use frnkmrz.github.io and ff-rollhofen.github.io. If you also switch on "Show missing photos", it loads the photo lists of all
           tiles with photos in the map view (without images) to mark objects without a photo, and likewise for the export area when you export GPX or CSV. Requests are sent without cookies and without referrer; GitHub receives
           your IP address, browser details and which files are requested, and thus the rough area. The fire brigade named
           with each photo is responsible for it; its contact is shown in the photo dialog ("Report a problem"). Legal
@@ -405,7 +405,7 @@
           and recalculated automatically when both start and destination are present. Only when you actively open this tool and calculate a route
           does your browser contact the following services directly (transmitting your IP address, browser details
           and the requested start/end coordinates, search terms or tile indices):
-          <strong>BRouter</strong> (brouter.de; fallback <strong>OSRM</strong>, router.project-osrm.org) for path routing,
+          <strong>BRouter</strong> (brouter.de, operated with infrastructure provided by FOSSGIS e. V., Germany; fallback <strong>OSRM</strong>, router.project-osrm.org, FOSSGIS e. V., Germany) for path routing,
           <strong>Photon</strong> (photon.komoot.io, komoot GmbH, Germany) for place search and reverse geocoding,
           and <strong>Amazon S3</strong> (s3.amazonaws.com, Amazon Web Services, Inc., USA) for open Terrarium elevation tiles.
           Legal basis: Art. 6(1)(f) GDPR (legitimate interest in providing the requested planning feature).

@@ -23,6 +23,7 @@ import {
 
 const MAX_AUDIO_BYTES = 1_000_000;
 const MAX_UPLOAD_BODY_BYTES = 1_100_000; // Content-Length-Obergrenze vor formData()
+const MAX_COMMAND_BODY_BYTES = 16 * 1024;
 const MAX_TEXT_CHARS = 400;
 const MAX_HISTORY_ITEMS = 2;
 const DEFAULT_ALLOWED_ORIGINS = ['https://openfiremap.org'];
@@ -443,6 +444,36 @@ function timingSafeEqual(a, b) {
   return diff === 0;
 }
 
+// Begrenzt auch Anfragen ohne Content-Length, bevor der JSON-Parser Daten übernimmt.
+async function readCommandBody(request) {
+  if (Number(request.headers.get('Content-Length')) > MAX_COMMAND_BODY_BYTES) {
+    throw Object.assign(new Error('Textbefehl zu groß.'), { status: 413 });
+  }
+  if (!request.body) throw Object.assign(new Error('JSON fehlt.'), { status: 400 });
+  const reader = request.body.getReader();
+  const buffer = new Uint8Array(MAX_COMMAND_BODY_BYTES);
+  let length = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (length + value.byteLength > buffer.byteLength) {
+        void reader.cancel().catch(() => {});
+        throw Object.assign(new Error('Textbefehl zu groß.'), { status: 413 });
+      }
+      buffer.set(value, length);
+      length += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(buffer.subarray(0, length)));
+  } catch {
+    throw Object.assign(new Error('Ungültiges JSON.'), { status: 400 });
+  }
+}
+
 export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch } = {}) {
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: corsHeaders(request, env) });
@@ -537,7 +568,7 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
         }
       }
     } else if (path === '/v1/command') {
-      const body = await request.json();
+      const body = await readCommandBody(request);
       text = typeof body?.text === 'string' ? body.text.trim().slice(0, MAX_TEXT_CHARS) : '';
       if (!text) {
         return jsonResponse({ error: 'Textbefehl fehlt.' }, 400, request, env);
@@ -563,6 +594,8 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
     return jsonResponse(result, 200, request, env);
   } catch (err) {
     const status = Number.isInteger(err?.status) ? err.status : 500;
+    if (status === 413) return jsonResponse({ error: 'Textbefehl ist zu groß (maximal 16 KiB).' }, status, request, env);
+    if (status === 400) return jsonResponse({ error: 'Ungültiger JSON-Textbefehl.' }, status, request, env);
     // Keine internen Anbieter-Fehlermeldungen 1:1 nach außen geben
     const safeError =
       status === 503

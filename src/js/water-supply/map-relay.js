@@ -159,9 +159,11 @@ function makeBadgeIcon(label, role) {
           : role === 'obstacle-warning'
             ? 'is-obstacle-warning'
             : '';
+  const badge = document.createElement('span');
+  badge.textContent = label;
   return L.divIcon({
     className: `ofm-relay-badge ${cls}`.trim(),
-    html: label,
+    html: badge,
     iconSize: [26, 26],
     iconAnchor: [13, 13]
   });

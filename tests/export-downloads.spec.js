@@ -25,7 +25,10 @@ async function prepare(page) {
     await page.goto('/?lang=de#14/49.555/11.35/voyager');
     await page.locator('#export-btn-trigger').click();
     await page.locator('#select-view-btn').click();
-    await page.locator('#zoom-15').click();
+    await expect(page.locator('#selection-info')).toBeVisible();
+    const zoom = page.locator('#zoom-15');
+    await zoom.click();
+    await expect(zoom).toHaveAttribute('aria-pressed', 'true');
 }
 
 async function confirmDownload(page, format, title) {
