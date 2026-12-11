@@ -11,7 +11,7 @@ import {
   planWaterSupply,
   reverseGeocodePlace
 } from '../src/js/water-supply/index.js';
-import { fetchPipelinePmtiles } from '../src/js/pipeline.js';
+import { ensureEuropeReady, fetchPipelinePmtiles } from '../src/js/pipeline.js';
 import { Config } from '../src/js/config.js';
 import { loadBasemapManifest } from '../src/js/basemap-manifest.js';
 import { buildFireStyle } from '../src/js/basemap-style.js';
@@ -336,8 +336,12 @@ async function refreshWaterSourcesOverlay() {
   const controller = new AbortController();
   waterSourcesAbort = controller;
   try {
-    const result = await fetchPipelinePmtiles(map.getBounds(), 'pois', {
-      zoom: Math.round(zoom),
+    const bounds = map.getBounds();
+    const roundedZoom = Math.round(zoom);
+    await ensureEuropeReady(bounds, roundedZoom);
+    if (controller.signal.aborted) return;
+    const result = await fetchPipelinePmtiles(bounds, 'pois', {
+      zoom: roundedZoom,
       signal: controller.signal,
       standalone: true
     });

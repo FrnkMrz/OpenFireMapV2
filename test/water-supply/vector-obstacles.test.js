@@ -117,4 +117,30 @@ describe('vector-obstacles (Schnittprüfung für Snapping-Anschlussstücke & Luf
     const hits = findVectorObstaclesInFeatures(plan, [railFeature, motorwayFeature]);
     expect(hits.map((h) => h.type)).toEqual(['motorway_crossing', 'railway_crossing']);
   });
+
+  it('stuft Bahn- oder Autobahnbrücken (is_bridge / brunnel=bridge) als Hinweis statt kritischen Blocker ein', () => {
+    const plan = {
+      route: {
+        mode: 'direct',
+        obstaclesChecked: false,
+        points: [
+          { lat: 49.5522, lon: 11.3380 },
+          { lat: 49.5522, lon: 11.3415 }
+        ],
+        obstacles: []
+      },
+      obstacles: [],
+      warnings: []
+    };
+
+    const railBridge = { ...railFeature, properties: { kind: 'rail', is_bridge: true } };
+    const motorwayBridge = { ...motorwayFeature, properties: { class: 'motorway', brunnel: 'bridge' } };
+    const hits = findVectorObstaclesInFeatures(plan, [railBridge, motorwayBridge]);
+
+    expect(hits).toHaveLength(2);
+    expect(hits.every((h) => h.severity === 'warning')).toBe(true);
+    expect(hits[0].label).toBe('Autobahnbrücke');
+    expect(hits[1].label).toBe('Bahnbrücke');
+    expect(hits[1].message).toContain('Unterführung');
+  });
 });

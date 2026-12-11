@@ -19,6 +19,14 @@ const IGNORED_RAIL_DETAILS = new Set(['tram', 'disused', 'abandoned', 'subway', 
 const MOTORWAY_VALUES = new Set(['motorway', 'motorway_link', 'trunk', 'trunk_link']);
 
 /**
+ * Prüft, ob ein Vektorkarten-Feature eine Brücke (höhenfreie Überführung) darstellt.
+ */
+function isBridgeFeature(feature) {
+  const p = feature?.properties || {};
+  return p.is_bridge === true || p.is_bridge === 1 || p.brunnel === 'bridge';
+}
+
+/**
  * Klassifiziert ein Vektorkarten-Feature (Protomaps oder CARTO/OpenMapTiles) als
  * kritisches Schlauchleitungs-Hindernis (`railway_crossing` | `motorway_crossing`) oder `null`.
  * Tunnel werden bewusst ausgeschlossen.
@@ -170,18 +178,30 @@ export function findVectorObstaclesInFeatures(plan, features) {
 
           const distM = Math.round(cumDist[segIdx] + hit.t * segLen);
           const isRail = obsType === 'railway_crossing';
+          const isBridge = isBridgeFeature(feature);
           const contextHint = isSnapEdge ? ' (Anschluss zum gewählten Punkt)' : '';
+          let label;
+          let message;
+          if (isBridge) {
+            label = isRail ? 'Bahnbrücke' : 'Autobahnbrücke';
+            message = isRail
+              ? `Bahnbrücke bei ca. ${distM} m${contextHint} — Durchgang / Unterführung unter den Gleisen vor Ort prüfen.`
+              : `Autobahnbrücke bei ca. ${distM} m${contextHint} — Durchgang / Unterführung vor Ort prüfen.`;
+          } else {
+            label = isRail ? 'Bahnstrecke' : 'Autobahn / Kraftfahrstraße';
+            message = isRail
+              ? `Bahnstrecke bei ca. ${distM} m${contextHint} — Schlauchleitung kreuzt Gleise ohne Über-/Unterführung. Anderen Ziel-/Startpunkt oder Wasserstelle auf gleicher Gleisseite wählen.`
+              : `Autobahn / Kraftfahrstraße bei ca. ${distM} m${contextHint} — nicht mit Schlauchleitung überquerbar. Brücke/Unterführung oder andere Wasserstelle wählen.`;
+          }
           found.push({
             type: obsType,
-            severity: 'critical',
-            label: isRail ? 'Bahnstrecke' : 'Autobahn / Kraftfahrstraße',
+            severity: isBridge ? 'warning' : 'critical',
+            label,
             distanceM: distM,
             lat: hit.lat,
             lon: hit.lon,
             source: 'vector_map',
-            message: isRail
-              ? `Bahnstrecke bei ca. ${distM} m${contextHint} — Schlauchleitung kreuzt Gleise ohne Über-/Unterführung. Anderen Ziel-/Startpunkt oder Wasserstelle auf gleicher Gleisseite wählen.`
-              : `Autobahn / Kraftfahrstraße bei ca. ${distM} m${contextHint} — nicht mit Schlauchleitung überquerbar. Brücke/Unterführung oder andere Wasserstelle wählen.`
+            message
           });
         }
       }
