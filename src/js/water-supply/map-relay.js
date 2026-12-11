@@ -15,7 +15,14 @@ import { State } from '../state.js';
 import { Config } from '../config.js';
 import { getLang } from '../i18n.js';
 import { isOtherDialogOpen, registerDialog, unregisterDialog } from '../ui.js';
-import { compareWaterSources, geocodePlace, planWaterSupply, reverseGeocodePlace } from './index.js';
+import {
+  compareWaterSources,
+  detectVectorObstaclesFromMap,
+  geocodePlace,
+  mergeObstaclesIntoPlan,
+  planWaterSupply,
+  reverseGeocodePlace
+} from './index.js';
 
 // Bewusst nur Deutsch und Englisch (wie /relay/ und /overlay/): Fachbegriffe der Wasserförderung über lange
 // Wegstrecken (B-Schläuche, Verstärkerpumpen, Doppel-B) folgen deutscher Feuerwehrnorm, andere Sprachen sehen Englisch.
@@ -467,6 +474,67 @@ async function exportPlanAsPdf() {
   }
 }
 
+function getActiveMaplibreMap() {
+  const layers = Object.values(State.map?._layers || {});
+  const glLayer = layers.find((l) => typeof l?.getMaplibreMap === 'function');
+  return glLayer ? glLayer.getMaplibreMap() : null;
+}
+
+function renderWarningsList(plan) {
+  if (!ui) return;
+  if (plan.warnings.length) {
+    ui.warnings.hidden = false;
+    const hasCritical = plan.warnings.some((w) => w.severity === 'critical');
+    ui.warnings.classList.toggle('has-critical', hasCritical);
+    ui.warnings.replaceChildren(
+      ...plan.warnings.map((w) => {
+        const cls = w.severity === 'critical' ? 'is-critical' : w.severity === 'info' ? 'is-info' : '';
+        const item = el('li', cls ? { class: cls } : {}, w.message);
+        if (Number.isFinite(w.lat) && Number.isFinite(w.lon)) {
+          item.classList.add('is-clickable');
+          item.addEventListener('click', () => State.map?.panTo([w.lat, w.lon]));
+        }
+        return item;
+      })
+    );
+  } else {
+    ui.warnings.hidden = true;
+    ui.warnings.classList.remove('has-critical');
+    ui.warnings.replaceChildren();
+  }
+}
+
+function addObstacleMarkers(obstacles) {
+  if (!relayLayer) return;
+  for (const obs of obstacles || []) {
+    if (!Number.isFinite(obs.lat) || !Number.isFinite(obs.lon)) continue;
+    const role = obs.severity === 'critical' ? 'obstacle-critical' : 'obstacle-warning';
+    L.marker([obs.lat, obs.lon], {
+      icon: makeBadgeIcon('!', role),
+      zIndexOffset: 950
+    })
+      .bindPopup(textPopup(obs.message))
+      .addTo(relayLayer);
+  }
+}
+
+function scheduleVectorObstacleCheck(plan, gen) {
+  const gl = getActiveMaplibreMap();
+  if (!gl) return;
+  const runCheck = () => {
+    if (gen !== generation || lastPlan !== plan) return;
+    const extra = detectVectorObstaclesFromMap(gl, plan);
+    const added = mergeObstaclesIntoPlan(plan, extra);
+    if (!added.length) return;
+    addObstacleMarkers(added);
+    renderWarningsList(plan);
+  };
+  runCheck();
+  if (typeof gl.once === 'function') {
+    gl.once('idle', runCheck);
+  }
+}
+
 function renderResult(plan) {
   lastPlan = plan;
   const L10N = txt();
@@ -493,16 +561,7 @@ function renderResult(plan) {
     if (isSource) bindDraggable(m, 'from');
   }
 
-  for (const obs of plan.obstacles || []) {
-    if (!Number.isFinite(obs.lat) || !Number.isFinite(obs.lon)) continue;
-    const role = obs.severity === 'critical' ? 'obstacle-critical' : 'obstacle-warning';
-    L.marker([obs.lat, obs.lon], {
-      icon: makeBadgeIcon('!', role),
-      zIndexOffset: 950
-    })
-      .bindPopup(textPopup(obs.message))
-      .addTo(relayLayer);
-  }
+  addObstacleMarkers(plan.obstacles);
 
   const targetMarker = L.marker([plan.to.lat, plan.to.lon], {
     icon: makeBadgeIcon('Z', 'target'),
@@ -548,26 +607,8 @@ function renderResult(plan) {
     ui.tip.replaceChildren();
   }
 
-  if (plan.warnings.length) {
-    ui.warnings.hidden = false;
-    const hasCritical = plan.warnings.some((w) => w.severity === 'critical');
-    ui.warnings.classList.toggle('has-critical', hasCritical);
-    ui.warnings.replaceChildren(
-      ...plan.warnings.map((w) => {
-        const cls = w.severity === 'critical' ? 'is-critical' : w.severity === 'info' ? 'is-info' : '';
-        const item = el('li', cls ? { class: cls } : {}, w.message);
-        if (Number.isFinite(w.lat) && Number.isFinite(w.lon)) {
-          item.classList.add('is-clickable');
-          item.addEventListener('click', () => State.map?.panTo([w.lat, w.lon]));
-        }
-        return item;
-      })
-    );
-  } else {
-    ui.warnings.hidden = true;
-    ui.warnings.classList.remove('has-critical');
-    ui.warnings.replaceChildren();
-  }
+  renderWarningsList(plan);
+  scheduleVectorObstacleCheck(plan, generation);
 
   ui.pumps.replaceChildren(
     ...plan.pumps.map((p) => {

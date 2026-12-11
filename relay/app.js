@@ -2,7 +2,16 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol, PMTiles } from 'pmtiles';
-import { formatPlanSummary, geocodePlace, planWaterSupply, reverseGeocodePlace } from '../src/js/water-supply/index.js';
+import {
+  detectVectorObstaclesFromMap,
+  extractWaterSources,
+  formatPlanSummary,
+  geocodePlace,
+  mergeObstaclesIntoPlan,
+  planWaterSupply,
+  reverseGeocodePlace
+} from '../src/js/water-supply/index.js';
+import { fetchPipelinePmtiles } from '../src/js/pipeline.js';
 import { Config } from '../src/js/config.js';
 import { loadBasemapManifest } from '../src/js/basemap-manifest.js';
 import { buildFireStyle } from '../src/js/basemap-style.js';
@@ -282,8 +291,109 @@ function drawSelectionMarkers() {
   if (selectedTo) addMarker(selectedTo, 'Z', 'target', `${selectedTo.label} (ziehbar)`, 'to');
 }
 
+let lastWaterSourcesGeoJson = { type: 'FeatureCollection', features: [] };
+let waterSourcesAbort = null;
+let waterSourcesTimer = null;
+
+const WATER_KIND_CODE = {
+  underground: 'U',
+  pillar: 'O',
+  wall: 'W',
+  pipe: 'R',
+  suction_point: 'S',
+  water_tank: 'B',
+  fire_water_pond: 'T',
+  hydrant: 'H'
+};
+
+function waterSourcesToGeoJson(elements) {
+  const sources = extractWaterSources(elements, { lang: 'de' });
+  return {
+    type: 'FeatureCollection',
+    features: sources.map((src) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [src.lon, src.lat] },
+      properties: {
+        id: src.id,
+        kind: src.kind,
+        code: WATER_KIND_CODE[src.kind] || 'H',
+        isNatural: src.kind === 'suction_point' || src.kind === 'water_tank' || src.kind === 'fire_water_pond',
+        label: src.label
+      }
+    }))
+  };
+}
+
+async function refreshWaterSourcesOverlay() {
+  if (!map || !mapReady || !map.getSource('relay-water-sources')) return;
+  const zoom = map.getZoom();
+  if (zoom < 13) {
+    lastWaterSourcesGeoJson = { type: 'FeatureCollection', features: [] };
+    map.getSource('relay-water-sources').setData(lastWaterSourcesGeoJson);
+    return;
+  }
+  if (waterSourcesAbort) waterSourcesAbort.abort();
+  const controller = new AbortController();
+  waterSourcesAbort = controller;
+  try {
+    const result = await fetchPipelinePmtiles(map.getBounds(), 'pois', {
+      zoom: Math.round(zoom),
+      signal: controller.signal,
+      standalone: true
+    });
+    if (controller.signal.aborted) return;
+    const elements = Array.isArray(result) ? result : result?.elements || [];
+    lastWaterSourcesGeoJson = waterSourcesToGeoJson(elements);
+    map.getSource('relay-water-sources')?.setData(lastWaterSourcesGeoJson);
+  } catch {
+    // Pipeline außerhalb des Abdeckungsgebiets oder abgebrochen: still ignorieren
+  }
+}
+
+function scheduleWaterSourcesRefresh() {
+  clearTimeout(waterSourcesTimer);
+  waterSourcesTimer = setTimeout(refreshWaterSourcesOverlay, 250);
+}
+
 function ensureRouteLayers() {
-  if (!map || map.getSource('hose-route')) return;
+  if (!map) return;
+  if (!map.getSource('relay-water-sources')) {
+    map.addSource('relay-water-sources', {
+      type: 'geojson',
+      data: lastWaterSourcesGeoJson
+    });
+    map.addLayer({
+      id: 'relay-water-circles',
+      type: 'circle',
+      source: 'relay-water-sources',
+      minzoom: 13,
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 4.5, 15, 7, 17, 10],
+        'circle-color': ['case', ['get', 'isNatural'], '#2563eb', '#dc2626'],
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 13, 1.2, 16, 2]
+      }
+    });
+    if (map.getStyle()?.glyphs) {
+      map.addLayer({
+        id: 'relay-water-labels',
+        type: 'symbol',
+        source: 'relay-water-sources',
+        minzoom: 15,
+        layout: {
+          'text-field': ['get', 'code'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 15, 9, 17, 11],
+          'text-allow-overlap': true,
+          'text-ignore-placement': true
+        },
+        paint: {
+          'text-color': '#ffffff'
+        }
+      });
+    }
+  }
+
+  if (map.getSource('hose-route')) return;
   map.addSource('hose-route', {
     type: 'geojson',
     data: { type: 'FeatureCollection', features: [] }
@@ -352,10 +462,25 @@ async function initMap(initialLayerKey = 'ofm') {
   map.on('load', () => {
     mapReady = true;
     restoreStyleOverlays();
+    refreshWaterSourcesOverlay();
   });
 
   map.on('style.load', () => {
-    if (mapReady) restoreStyleOverlays();
+    if (mapReady) {
+      restoreStyleOverlays();
+      refreshWaterSourcesOverlay();
+    }
+  });
+
+  map.on('moveend', () => {
+    if (mapReady) scheduleWaterSourcesRefresh();
+  });
+
+  map.on('mouseenter', 'relay-water-circles', () => {
+    map.getCanvas().style.cursor = 'pointer';
+  });
+  map.on('mouseleave', 'relay-water-circles', () => {
+    map.getCanvas().style.cursor = '';
   });
 
   if (basemapSelect) {
@@ -376,6 +501,28 @@ async function initMap(initialLayerKey = 'ofm') {
   map.on('click', async (e) => {
     // Klick direkt auf einen bestehenden Marker (z. B. Popup öffnen) nicht als neuen Kartenpunkt werten
     if (e.originalEvent?.target?.closest?.('.maplibregl-marker')) return;
+
+    // Klick auf einen eingeblendeten Hydranten / eine Wasserstelle setzt diesen direkt als Startpunkt (P1)
+    if (map.getLayer('relay-water-circles')) {
+      const waterHits = map.queryRenderedFeatures(e.point, { layers: ['relay-water-circles'] });
+      if (waterHits.length) {
+        const hit = waterHits[0];
+        const [lon, lat] = hit.geometry.coordinates;
+        const label = hit.properties?.label || `Wasserstelle (${lat.toFixed(5)}, ${lon.toFixed(5)})`;
+        ++planGeneration;
+        selectedFrom = { lat, lon, label };
+        fromInput.value = label;
+        if (selectedTo) {
+          runPlan();
+        } else {
+          lastPlan = null;
+          resultPanel.hidden = true;
+          drawSelectionMarkers();
+          setStatus(`Start (P1) auf ${label} gesetzt. Jetzt Ziel auf der Karte anklicken oder Adresse eingeben.`);
+        }
+        return;
+      }
+    }
 
     const gen = ++planGeneration;
     const { lat, lng } = e.lngLat;
@@ -600,23 +747,44 @@ function renderResult(plan) {
     doubleBTip.replaceChildren();
   }
 
+  const renderWarnings = (p) => {
+    if (p.warnings.length) {
+      warningsList.hidden = false;
+      warningsList.classList.toggle('has-critical', p.warnings.some((w) => w.severity === 'critical'));
+      warningsList.replaceChildren(
+        ...p.warnings.map((w) => {
+          const li = document.createElement('li');
+          if (w.severity === 'critical') li.className = 'is-critical';
+          li.textContent = w.message;
+          return li;
+        })
+      );
+    } else {
+      warningsList.hidden = true;
+      warningsList.classList.remove('has-critical');
+      warningsList.replaceChildren();
+    }
+  };
+
   // Warnungen
-  if (plan.warnings.length) {
-    warningsList.hidden = false;
-    warningsList.classList.toggle('has-critical', plan.warnings.some((w) => w.severity === 'critical'));
-    warningsList.replaceChildren(
-      ...plan.warnings.map((w) => {
-        const li = document.createElement('li');
-        if (w.severity === 'critical') li.className = 'is-critical';
-        li.textContent = w.message;
-        return li;
-      })
-    );
-  } else {
-    warningsList.hidden = true;
-    warningsList.classList.remove('has-critical');
-    warningsList.replaceChildren();
-  }
+  renderWarnings(plan);
+
+  // Vektorkarten-Schnittprüfung (z. B. Bahnstrecke im Ziel-Snapping-Anschlussstück oder bei Luftlinie)
+  const genAtRender = planGeneration;
+  const runVectorObstacleCheck = () => {
+    if (genAtRender !== planGeneration || lastPlan !== plan) return;
+    const extra = detectVectorObstaclesFromMap(map, plan);
+    const added = mergeObstaclesIntoPlan(plan, extra);
+    if (!added.length) return;
+    for (const obs of added) {
+      if (!Number.isFinite(obs.lat) || !Number.isFinite(obs.lon)) continue;
+      addMarker(obs, '!', obs.severity === 'critical' ? 'obstacle-critical' : 'obstacle-warning', obs.message);
+    }
+    renderWarnings(plan);
+    aiSummaryText.textContent = formatPlanSummary(plan);
+  };
+  runVectorObstacleCheck();
+  map.once('idle', runVectorObstacleCheck);
 
   // Pumpenliste
   pumpsList.replaceChildren(

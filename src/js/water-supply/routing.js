@@ -302,7 +302,10 @@ async function routeWithBrouter(from, to, mode, { brouterUrl = DEFAULT_BROUTER_U
   }
   const rawPoints = coords.map(([lon, lat]) => ({ lat, lon }));
   const startSnapM = haversineDistanceM(from, rawPoints[0]);
-  const initialOffsetM = startSnapM > 2 ? startSnapM : 0;
+  const endSnapM = haversineDistanceM(rawPoints[rawPoints.length - 1], to);
+  const startSnapped = startSnapM > 2;
+  const endSnapped = endSnapM > 2;
+  const initialOffsetM = startSnapped ? startSnapM : 0;
   const points = attachRequestedEndpoints(rawPoints, from, to);
   const messages = data?.features?.[0]?.properties?.messages;
   const obstaclesChecked = Array.isArray(messages) && messages.length >= 2;
@@ -315,6 +318,8 @@ async function routeWithBrouter(from, to, mode, { brouterUrl = DEFAULT_BROUTER_U
     points,
     obstacles,
     obstaclesChecked,
+    startSnapped,
+    endSnapped,
     mode,
     source: usedCustom ? `BRouter (Feuerwehr-Profil: ${modeLabel})` : `BRouter (${fallbackProfile})`
   };
