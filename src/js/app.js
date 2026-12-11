@@ -24,6 +24,31 @@ import { warmupPipeline } from './pipeline.js';
 // Expose State globally for tests and debugging
 if (typeof window !== 'undefined') {
   window.State = State;
+
+  // Nach einem frischen Deployment ändert Vite die Hashes nachgeladener JS-Module.
+  // Lädt ein länger offener Tab dann ein Lazy-Modul nach, fängt `vite:preloadError`
+  // das ab und lädt die Seite einmalig sauber neu (mit 15-s-Schutz gegen Endlosschleifen).
+  window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    const key = 'ofm_chunk_reload_at';
+    let lastReload = 0;
+    try {
+      lastReload = Number(sessionStorage.getItem(key) || 0);
+    } catch {
+      lastReload = 0;
+    }
+    const now = Date.now();
+    if (navigator.onLine !== false && (!lastReload || now - lastReload > 15_000)) {
+      try {
+        sessionStorage.setItem(key, String(now));
+      } catch {
+        // Private Mode o. Ä. ignorieren
+      }
+      window.location.reload();
+      return;
+    }
+    showNotification('OpenFireMap wurde aktualisiert — bitte Seite neu laden.', 'warning', 10000);
+  });
 }
 
 /**

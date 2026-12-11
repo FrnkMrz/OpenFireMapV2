@@ -63,6 +63,8 @@ const TEXTS = {
     exportedPng: (name) => `DIN-A4-Bild bereit (${name}).`,
     exportedPdf: (name) => `DIN-A4-PDF erstellt (${name}).`,
     exportFailed: (msg) => `Export fehlgeschlagen: ${msg}`,
+    staleChunkError: 'OpenFireMap wurde inzwischen aktualisiert — bitte Seite einmal neu laden.',
+    reloadBtn: 'Neu laden',
     openFull: 'Im Vollbild öffnen (/relay/)',
     notFound: (q) => `Ort nicht gefunden: „${q}“`,
     needBoth: 'Bitte zuerst ein Ziel auf der Karte anklicken oder eingeben.',
@@ -110,6 +112,8 @@ const TEXTS = {
     exportedPng: (name) => `A4 image ready (${name}).`,
     exportedPdf: (name) => `A4 PDF created (${name}).`,
     exportFailed: (msg) => `Export failed: ${msg}`,
+    staleChunkError: 'OpenFireMap was updated in the meantime — please reload the page.',
+    reloadBtn: 'Reload',
     openFull: 'Open full page (/relay/)',
     notFound: (q) => `Place not found: “${q}”`,
     needBoth: 'Please click a target on the map or enter an address first.',
@@ -147,6 +151,26 @@ function el(tag, attrs = {}, ...children) {
   }
   node.append(...children.filter((c) => c != null));
   return node;
+}
+
+function isStaleChunkError(err) {
+  const msg = String(err?.message || err || '');
+  return /Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module|ChunkLoadError/i.test(
+    msg
+  );
+}
+
+function showExportError(err) {
+  if (!ui) return;
+  const L10N = txt();
+  if (isStaleChunkError(err)) {
+    ui.status.className = 'ofm-relay-status is-error';
+    const btn = el('button', { type: 'button', class: 'ofm-relay-tip-btn' }, L10N.reloadBtn);
+    btn.addEventListener('click', () => window.location.reload());
+    ui.status.replaceChildren(el('span', {}, `${L10N.staleChunkError} `), btn);
+    return;
+  }
+  setStatus(L10N.exportFailed(err?.message || String(err)), true);
 }
 
 function setStatus(msg, isError = false) {
@@ -427,7 +451,7 @@ async function exportPlanAsPng() {
     if (gen === generation && ui) setStatus(L10N.exportedPng(filename));
   } catch (err) {
     if (err?.name !== 'AbortError' && gen === generation && ui) {
-      setStatus(L10N.exportFailed(err?.message || String(err)), true);
+      showExportError(err);
     }
   } finally {
     if (ui) {
@@ -465,7 +489,7 @@ async function exportPlanAsPdf() {
     pdf.save(filename);
     if (gen === generation && ui) setStatus(L10N.exportedPdf(filename));
   } catch (err) {
-    if (gen === generation && ui) setStatus(L10N.exportFailed(err?.message || String(err)), true);
+    if (gen === generation && ui) showExportError(err);
   } finally {
     if (ui) {
       ui.exportPngBtn.disabled = false;
