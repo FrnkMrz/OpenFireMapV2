@@ -46,15 +46,16 @@ test.describe('Export-Auswahl per Tastatur', () => {
         await openMap(page);
         await openExportByKeyboard(page);
         for (const [fmt, expected] of [['a4l', 1.4142], ['a4p', 0.7071]]) {
-            await page.locator(`#fmt-${fmt}`).click();
+            const format = page.locator(`#fmt-${fmt}`);
+            await format.click();
+            await expect(format).toHaveAttribute('aria-pressed', 'true');
             await page.locator('#select-view-btn').click();
-            const ratio = await page.evaluate(() => {
+            await expect.poll(() => page.evaluate(() => {
                 const b = window.State.selection.finalBounds;
+                if (!b) return null;
                 const lngScale = Math.cos(((b.getNorth() + b.getSouth()) / 2) * Math.PI / 180);
                 return ((b.getEast() - b.getWest()) * lngScale) / (b.getNorth() - b.getSouth());
-            });
-            expect(ratio).toBeGreaterThan(expected - 0.02);
-            expect(ratio).toBeLessThan(expected + 0.02);
+            })).toBeCloseTo(expected, 2);
         }
     });
 
@@ -62,11 +63,14 @@ test.describe('Export-Auswahl per Tastatur', () => {
         await openMap(page);
         await openExportByKeyboard(page);
         await page.locator('#select-view-btn').click();
+        await expect(page.locator('#selection-info')).toBeVisible();
         const first = (await selection(page)).bounds;
         await page.evaluate(() => window.State.map.setView([48.14, 11.60], 17, { animate: false }));
         await page.locator('#select-view-btn').click();
-        const second = (await selection(page)).bounds;
-        expect(second).not.toBe(first);
+        await expect.poll(async () => {
+            const { bounds } = await selection(page);
+            return Boolean(bounds && bounds !== first);
+        }).toBe(true);
         expect(await page.evaluate(() => Object.values(window.State.map._layers).filter(l => l._latlngs && l.options.interactive === false && l.options.fillOpacity === 0.2).length)).toBe(1);
     });
 
@@ -101,6 +105,7 @@ test.describe('Export-Auswahl per Tastatur', () => {
         await openMap(page);
         await openExportByKeyboard(page);
         await page.locator('#select-view-btn').click();
+        await expect(page.locator('#selection-info')).toBeVisible();
         const before = await selection(page);
         await page.keyboard.press('Escape'); // schließt nur den Dialog
         await page.keyboard.press('Escape'); // kein Auswahlmodus aktiv: nichts zu tun

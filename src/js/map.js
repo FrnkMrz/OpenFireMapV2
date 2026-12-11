@@ -223,7 +223,6 @@ export function initMapLogic() {
         startZoom = permalink.zoom;
         startLayer = permalink.layer;
         console.log('[Permalink] Starte mit Hash-Position:', permalink);
-
     }
 
     State.map = L.map('map', {
@@ -744,7 +743,7 @@ export function initMapLogic() {
         }
     });
 
-    // Zoom-Anzeige: bei jeder Zoomänderung und einmal sofort. Die Startposition (Permalink, gespeicherte Ansicht)
+    // Zoom-Anzeige: bei jeder Zoomänderung und einmal sofort. Die Startposition (Permalink oder Standardansicht)
     // setzt schon der L.map-Konstruktor, bevor dieser Listener existiert; sonst bliebe der Platzhalter 14.0 aus index.html stehen.
     const updateZoomDisplay = () => {
         const el = document.getElementById('zoom-val');

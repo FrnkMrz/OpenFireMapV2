@@ -63,7 +63,7 @@ export async function warmupPipeline() {
     // von DACHLiLu liegt). Blockiert nie; ohne Schalter passiert nichts.
     loadEuropeData();
 
-    // Start-Koordinaten ermitteln (Permalink > localStorage > Config)
+    // Start-Koordinaten ermitteln (Permalink vor Standardposition)
     let lat = null;
     let lon = null;
 
@@ -78,21 +78,6 @@ export async function warmupPipeline() {
             lat = lt;
             lon = ln;
           }
-        }
-      }
-
-      if (lat == null) {
-        try {
-          const saved = localStorage.getItem('ofm_last_view');
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            if (Array.isArray(parsed.center) && parsed.center.length === 2) {
-              lat = parsed.center[0];
-              lon = parsed.center[1];
-            }
-          }
-        } catch {
-          // ignore
         }
       }
     }
