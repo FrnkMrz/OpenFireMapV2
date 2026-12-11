@@ -261,5 +261,8 @@ export const strings = {
     photos_beta_label: "Beta: fotografie objektů se teprve testují. Otevřít nápovědu (nová karta)",
     relay_from_here: "Hadicové vedení odsud",
     relay_keyboard_hint: "Klávesa S: spustí hadicové vedení odsud."
+,
+    relay_page_link: "Naplánovat hadicové vedení",
+    relay_page_hint: "Výpočet dálkové dopravy vody s výškovým profilem, čerpadly a exportem A4."
 };
 export default strings;

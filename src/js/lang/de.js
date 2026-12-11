@@ -330,5 +330,8 @@ export const strings = {
     photos_beta_label: "Beta: Objektfotos werden noch getestet. Hilfe öffnen (neuer Tab)",
     relay_from_here: "Schlauchleitung von hier",
     relay_keyboard_hint: "Taste S: Schlauchleitung von hier starten."
+,
+    relay_page_link: "Schlauchleitung planen",
+    relay_page_hint: "Lange Wegstrecke mit Höhenprofil, Pumpen und DIN-A4-Export berechnen."
 };
 export default strings;

@@ -259,5 +259,8 @@ export const strings = {
     photos_beta_label: "बीटा: वस्तु फ़ोटो का अभी परीक्षण हो रहा है। सहायता खोलें (नया टैब)",
     relay_from_here: "यहाँ से होज़ लाइन",
     relay_keyboard_hint: "S दबाएँ: यहाँ से होज़ लाइन शुरू करें।"
+,
+    relay_page_link: "होस रिले योजना",
+    relay_page_hint: "ऊँचाई प्रोफ़ाइल, पंप और A4 निर्यात के साथ लंबी होस लाइन की गणना करें।"
 };
 export default strings;

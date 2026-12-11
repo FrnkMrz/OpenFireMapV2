@@ -169,6 +169,11 @@
                     <span data-i18n="menu_search">Suche</span>
                 </button>
 
+                <a id="mobile-open-relay" href="/relay/"
+                    class="w-full bg-white/5 hover:bg-white/10 py-3 rounded-xl text-sm font-semibold border border-white/10 focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-center">
+                    <span data-i18n="relay_page_link">Schlauchleitung planen</span>
+                </a>
+
                 <a id="mobile-open-symbols" href="/symbols/"
                     class="w-full bg-white/5 hover:bg-white/10 py-3 rounded-xl text-sm font-semibold border border-white/10 focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-center">
                     <span data-i18n="symbols_page_link">Kartenzeichen</span>
@@ -452,6 +457,20 @@
                     <span data-i18n="photo_gaps_toggle">Fehlende Fotos zeigen</span>
                 </button>
             </div>
+            <div class="border-t border-white/10 mt-3 pt-3">
+                <a id="layer-open-relay" href="/relay/"
+                    class="w-full text-left px-3 py-2 rounded-xl text-sm font-medium transition-all hover:bg-white/10 flex items-center gap-2 text-slate-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 17l5-5 4 4 7-9" />
+                        <circle cx="4" cy="17" r="1.5" fill="currentColor" />
+                        <circle cx="20" cy="7" r="1.5" fill="currentColor" />
+                    </svg>
+                    <span class="flex-1 min-w-0 truncate" data-i18n="relay_page_link">Schlauchleitung planen</span>
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                </a>
+            </div>
         </div>
 
         <div id="export-menu" role="dialog" aria-labelledby="export-title" aria-modal="true" tabindex="-1"
@@ -666,6 +685,16 @@
                                 <span class="min-w-0 flex-1">
                                     <span class="block text-sm font-semibold text-white" data-i18n="help_page_link">Hilfe &amp; Anleitung</span>
                                     <span class="block leading-snug text-slate-400" data-i18n="help_page_hint">Karte, Export, Ortsplan und Hydranten eintragen – Schritt für Schritt erklärt.</span>
+                                </span>
+                                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-slate-400 group-hover:text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/relay/" class="group flex min-h-[48px] items-center gap-3 px-3 py-2 text-left hover:bg-slate-900/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500">
+                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-500/15 text-red-300"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 17l5-5 4 4 7-9" /></svg></span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-sm font-semibold text-white" data-i18n="relay_page_link">Schlauchleitung planen</span>
+                                    <span class="block leading-snug text-slate-400" data-i18n="relay_page_hint">Lange Wegstrecke mit Höhenprofil, Pumpen und DIN-A4-Export berechnen.</span>
                                 </span>
                                 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0 text-slate-400 group-hover:text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                             </a>

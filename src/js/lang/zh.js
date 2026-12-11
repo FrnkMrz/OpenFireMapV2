@@ -261,5 +261,8 @@ export const strings = {
     photos_beta_label: "测试版：设施照片仍在测试中。打开帮助（新标签页）",
     relay_from_here: "从这里铺设水带",
     relay_keyboard_hint: "按 S：从这里开始铺设水带。"
+,
+    relay_page_link: "规划水带中继",
+    relay_page_hint: "计算长距离供水路线、高程剖面、水泵配置与 A4 导出。"
 };
 export default strings;

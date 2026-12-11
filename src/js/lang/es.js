@@ -261,5 +261,8 @@ export const strings = {
     photos_beta_label: "Beta: las fotos de objetos aún están en pruebas. Abrir ayuda (nueva pestaña)",
     relay_from_here: "Línea de mangueras desde aquí",
     relay_keyboard_hint: "Pulse S: iniciar la línea de mangueras desde aquí."
+,
+    relay_page_link: "Planificar tendido de mangueras",
+    relay_page_hint: "Calcula tendidos largos con perfil de elevación, bombas y exportación A4."
 };
 export default strings;

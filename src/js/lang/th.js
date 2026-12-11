@@ -261,5 +261,8 @@ export const strings = {
     photos_beta_label: "เบต้า: รูปภาพวัตถุยังอยู่ระหว่างการทดสอบ เปิดความช่วยเหลือ (แท็บใหม่)",
     relay_from_here: "แนวสายดับเพลิงจากที่นี่",
     relay_keyboard_hint: "กด S: เริ่มแนวสายดับเพลิงจากที่นี่"
+,
+    relay_page_link: "วางแผนแนวสายส่งน้ำ",
+    relay_page_hint: "คำนวณแนวสายส่งน้ำระยะไกลพร้อมโปรไฟล์ความสูง ปั๊ม และการส่งออก A4"
 };
 export default strings;

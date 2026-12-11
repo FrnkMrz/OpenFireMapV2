@@ -259,5 +259,8 @@ export const strings = {
     photos_beta_label: "Beta: nesne fotoğrafları hâlâ test ediliyor. Yardımı aç (yeni sekme)",
     relay_from_here: "Buradan hortum hattı",
     relay_keyboard_hint: "S tuşu: buradan hortum hattını başlatın."
+,
+    relay_page_link: "Hortum hattı planla",
+    relay_page_hint: "Yükseklik profili, pompalar ve A4 dışa aktarma ile uzun mesafe hattı hesaplayın."
 };
 export default strings;

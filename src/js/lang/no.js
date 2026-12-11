@@ -261,5 +261,8 @@ export const strings = {
     photos_beta_label: "Beta: objektbilder testes fortsatt. Åpne hjelp (ny fane)",
     relay_from_here: "Slangeutlegg herfra",
     relay_keyboard_hint: "Trykk S: start slangeutlegg herfra."
+,
+    relay_page_link: "Planlegg slangeutlegg",
+    relay_page_hint: "Beregn langdistanse slangeledninger med høydeprofil, pumper og A4-eksport."
 };
 export default strings;
