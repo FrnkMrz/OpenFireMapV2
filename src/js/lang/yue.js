@@ -262,7 +262,6 @@ export const strings = {
     relay_from_here: "由呢度鋪水帶",
     relay_keyboard_hint: "撳 S：由呢度開始鋪水帶。"
 ,
-    relay_page_link: "規劃水帶中繼",
-    relay_page_hint: "計算長距離供水路線、高程剖面、水泵配置同 A4 匯出。"
+    relay_page_link: "規劃水帶中繼"
 };
 export default strings;

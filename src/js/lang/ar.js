@@ -260,7 +260,6 @@ export const strings = {
     relay_from_here: "خط خراطيم من هنا",
     relay_keyboard_hint: "اضغط S: ابدأ خط الخراطيم من هنا."
 ,
-    relay_page_link: "تخطيط خط الخراطيم",
-    relay_page_hint: "حساب خطوط الإمداد الطويلة مع ملف الارتفاع والمضخات وتصدير A4."
+    relay_page_link: "تخطيط خط الخراطيم"
 };
 export default strings;

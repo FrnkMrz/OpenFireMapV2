@@ -262,7 +262,6 @@ export const strings = {
     relay_from_here: "여기서 호스 연장",
     relay_keyboard_hint: "S 키: 여기서 호스 연장을 시작합니다."
 ,
-    relay_page_link: "호스 중계 계획",
-    relay_page_hint: "고도 프로필, 펌프 배치 및 A4 내보내기를 포함한 장거리 송수 경로를 계산합니다."
+    relay_page_link: "호스 중계 계획"
 };
 export default strings;

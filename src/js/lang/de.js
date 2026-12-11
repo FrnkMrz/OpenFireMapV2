@@ -331,7 +331,6 @@ export const strings = {
     relay_from_here: "Schlauchleitung von hier",
     relay_keyboard_hint: "Taste S: Schlauchleitung von hier starten."
 ,
-    relay_page_link: "Schlauchleitung planen",
-    relay_page_hint: "Lange Wegstrecke mit Höhenprofil, Pumpen und DIN-A4-Export berechnen."
+    relay_page_link: "Schlauchleitung planen"
 };
 export default strings;

@@ -262,7 +262,6 @@ export const strings = {
     relay_from_here: "Slangeudlægning herfra",
     relay_keyboard_hint: "Tast S: start slangeudlægning herfra."
 ,
-    relay_page_link: "Planlæg slangeudlægning",
-    relay_page_hint: "Beregn langdistance-slangeledninger med højdeprofil, pumper og A4-eksport."
+    relay_page_link: "Planlæg slangeudlægning"
 };
 export default strings;

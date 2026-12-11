@@ -262,7 +262,6 @@ export const strings = {
     relay_from_here: "Établissement de tuyaux depuis ici",
     relay_keyboard_hint: "Touche S : démarrer l’établissement de tuyaux depuis ici."
 ,
-    relay_page_link: "Planifier un relais de tuyaux",
-    relay_page_hint: "Calculez une ligne longue distance avec profil d’élévation, pompes et export A4."
+    relay_page_link: "Planifier un relais de tuyaux"
 };
 export default strings;

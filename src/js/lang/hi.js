@@ -260,7 +260,6 @@ export const strings = {
     relay_from_here: "यहाँ से होज़ लाइन",
     relay_keyboard_hint: "S दबाएँ: यहाँ से होज़ लाइन शुरू करें।"
 ,
-    relay_page_link: "होस रिले योजना",
-    relay_page_hint: "ऊँचाई प्रोफ़ाइल, पंप और A4 निर्यात के साथ लंबी होस लाइन की गणना करें।"
+    relay_page_link: "होस रिले योजना"
 };
 export default strings;

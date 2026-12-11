@@ -260,7 +260,6 @@ export const strings = {
     relay_from_here: "یہاں سے ہوز لائن",
     relay_keyboard_hint: "S دبائیں: یہاں سے ہوز لائن شروع کریں۔"
 ,
-    relay_page_link: "ہوز ریلے کی منصوبہ بندی",
-    relay_page_hint: "اونچائی پروفائل، پمپوں اور A4 ایکسپورٹ کے ساتھ طویل فاصلے کی ہوز لائن کا حساب لگائیں۔"
+    relay_page_link: "ہوز ریلے کی منصوبہ بندی"
 };
 export default strings;

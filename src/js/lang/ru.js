@@ -260,7 +260,6 @@ export const strings = {
     relay_from_here: "Рукавная линия отсюда",
     relay_keyboard_hint: "Клавиша S: начать рукавную линию отсюда."
 ,
-    relay_page_link: "Спланировать рукавную линию",
-    relay_page_hint: "Расчёт дальней подачи воды с профилем высот, насосами и экспортом A4."
+    relay_page_link: "Спланировать рукавную линию"
 };
 export default strings;

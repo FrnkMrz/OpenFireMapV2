@@ -333,7 +333,6 @@ export const strings = {
     relay_from_here: "Hose relay from here",
     relay_keyboard_hint: "Press S: start hose relay from here."
 ,
-    relay_page_link: "Plan hose relay",
-    relay_page_hint: "Calculate long-distance hose lines with elevation profile, pumps, and A4 export."
+    relay_page_link: "Plan hose relay"
 };
 export default strings;

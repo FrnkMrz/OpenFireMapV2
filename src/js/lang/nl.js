@@ -262,7 +262,6 @@ export const strings = {
     relay_from_here: "Slangleiding vanaf hier",
     relay_keyboard_hint: "Druk op S: start een slangleiding vanaf hier."
 ,
-    relay_page_link: "Slangtraject plannen",
-    relay_page_hint: "Bereken lange slangtrajecten met hoogteprofiel, pompen en A4-export."
+    relay_page_link: "Slangtraject plannen"
 };
 export default strings;
