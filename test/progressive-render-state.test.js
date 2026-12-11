@@ -718,6 +718,8 @@ describe('Progressives Rendern: Zustand, Status-Flackern & Export-Konsistenz', (
   // =========================================================================
   describe('10. Pufferring bei kleiner Bewegung', () => {
     it('Bewegung innerhalb activeFetchBounds bricht laufenden Puffer-Request NICHT ab', async () => {
+      const mapModule = await startMapLogic();
+
       const boundsA = State.map.getBounds();
       State.cachedPoiElements = [{ id: 'h_A' }];
       State.loadedPoiBounds = boundsA;
@@ -728,14 +730,13 @@ describe('Progressives Rendern: Zustand, Status-Flackern & Export-Konsistenz', (
       const controllerFetch = new AbortController();
       State.controllers.fetch = controllerFetch;
       const bufferPromise = new Promise(() => {});
+      State.pendingBufferFetches.clear();
       State.pendingBufferFetches.add(bufferPromise);
 
       // activeFetchBounds deckt Nürnberg + Puffer ab (inkl. der neuen Position!)
       State.activeFetchBounds = {
         contains: (b) => true // deckt die neue Position voll ab!
       };
-
-      const mapModule = await startMapLogic();
 
       // Nutzer bewegt sich leicht innerhalb des Pufferbereichs
       mapModule._testing.onViewChange();
