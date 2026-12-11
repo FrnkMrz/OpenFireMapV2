@@ -19,9 +19,9 @@ import {
 } from '../src/js/photos/photos.js';
 import { PhotoReader } from '../src/js/photos/vendor/reader/index.js';
 
-// Rollhofen-Beispiel: ein Hydrant, das Foto liegt 12 m entfernt
+// Rollhofen-Beispiel: ein Hydrant, das Foto liegt ~8 m entfernt
 const HYDRANT = { lat: 49.5480, lon: 11.3400 };
-const PHOTO = { id: 'a1b2c3d4e5f60718', kind: 'fire_hydrant', lat: 49.54811, lon: 11.34001, w: 1600, h: 1200, date: '2026-12-06', bearing: 90 };
+const PHOTO = { id: 'a1b2c3d4e5f60718', kind: 'fire_hydrant', lat: 49.54807, lon: 11.34001, w: 1600, h: 1200, date: '2026-12-06', bearing: 90 };
 
 async function readerWithPhoto(photo = PHOTO) {
     const { cellKey, cellOf } = await import('../src/js/photos/vendor/core/geo.js');
@@ -144,7 +144,7 @@ describe('hasPhotosNear / decorateMarkerTooltip', () => {
     });
 
     it('kein Knopf, wenn das Foto zwar in der Zelle, aber außerhalb des Radius liegt', async () => {
-        // Gleiche Zelle wie der Hydrant, Foto aber 44 m entfernt (Hydranten-Radius 30 m)
+        // Gleiche Zelle wie der Hydrant, Foto aber 44 m entfernt (Hydranten-Radius 12 m)
         const far = { ...PHOTO, lat: HYDRANT.lat - 0.0004, lon: HYDRANT.lon };
         const { reader } = await readerWithPhoto(far);
         _testing.setReader(reader);

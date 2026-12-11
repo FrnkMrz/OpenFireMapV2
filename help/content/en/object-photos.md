@@ -43,7 +43,7 @@ The switch is off by default. Your browser remembers the setting.
 - A fire brigade photographs its hydrants and stations on site, usually with a phone.
 - On a separate editing page it blacks out house numbers, licence plates, names and people. The page removes camera data and the time of day; only position, viewing direction and date are kept.
 - A second person from the fire brigade checks and approves every photo. Only then is it published, in the brigade's own photo directory on GitHub Pages.
-- Photos are matched **only by GPS position**, not via OpenStreetMap. Photos of the same kind within 30 m are shown (fire stations 60 m), from all fire brigades together, the newest 6.
+- Photos are matched **only by GPS position**, not via OpenStreetMap. Photos of the same kind within 12 m for hydrants, 30 m for suction points, water tanks, and defibrillators, and 60 m for fire stations are shown, from all fire brigades together, the newest 6.
 - Fire brigades may take photos anywhere; their areas may overlap.
 
 The tools are open: [open-object-photos on GitHub](https://github.com/FrnkMrz/open-object-photos).
@@ -72,7 +72,7 @@ Rollhofen with “Show missing photos”: counter (1), hydrant without a photo (
 
 The check runs from zoom level 15; below that the counter only shows a hint. Where no fire brigade collects photos, it says “No fire brigade collects object photos here yet” and no symbol is marked.
 
-**When does an object count as photographed?** By the same rule as “Photos nearby”: a photo of the same type lies at most 30 m away (fire stations 60 m). The checklist and the info window therefore always agree. If two hydrants stand close together, a single photo can count for both. To be sure, open “Photos nearby” on the object.
+**When does an object count as photographed?** By the same rule as “Photos nearby”: a photo of the same type lies at most 12 m away for hydrants, 30 m for suction points, water tanks, and defibrillators, or 60 m for fire stations. The checklist and the info window therefore always agree. If two hydrants stand very close together, a single photo can count for both. To be sure, open “Photos nearby” on the object.
 
 **There is no ticking off.** An object only fades once the fire brigade has reviewed and published the new photo. Until then it stays on the map as “photo missing”.
 

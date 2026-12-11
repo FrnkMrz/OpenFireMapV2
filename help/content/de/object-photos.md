@@ -44,7 +44,7 @@ Der Schalter ist ab Werk aus. Die Einstellung merkt sich der Browser.
 - Eine Feuerwehr fotografiert ihre Hydranten und Wachen vor Ort, meist mit dem Handy.
 - Auf einer eigenen Bearbeiten-Seite schwärzt sie Hausnummern, Kennzeichen, Namen und Personen. Die Seite entfernt Kameradaten und Uhrzeit, behalten werden nur Position, Blickrichtung und Datum.
 - Eine zweite Person der Feuerwehr prüft jedes Foto und gibt es frei. Erst dann wird es veröffentlicht, im eigenen Fotoverzeichnis der Feuerwehr auf GitHub Pages.
-- Die Zuordnung läuft **nur über die GPS-Position**, nicht über OpenStreetMap. Gezeigt werden Fotos derselben Art im Umkreis von 30 m (Feuerwachen 60 m), von allen Feuerwehren zusammen, die neuesten 6.
+- Die Zuordnung läuft **nur über die GPS-Position**, nicht über OpenStreetMap. Gezeigt werden Fotos derselben Art im Umkreis von 12 m bei Hydranten, 30 m bei Saugstellen, Behältern und Defibrillatoren sowie 60 m bei Feuerwachen, von allen Feuerwehren zusammen, die neuesten 6.
 - Feuerwehren dürfen überall fotografieren, ihre Gebiete dürfen sich überschneiden.
 
 Die Werkzeuge dafür sind offen: [open-object-photos auf GitHub](https://github.com/FrnkMrz/open-object-photos).
@@ -73,7 +73,7 @@ Rollhofen mit „Fehlende Fotos zeigen“: Zähler (1), Hydrant ohne Foto (2), H
 
 Geprüft wird ab Zoomstufe 15, darunter zeigt der Zähler nur einen Hinweis. Wo keine Feuerwehr Fotos sammelt, sagt er „Hier sammelt noch keine Feuerwehr Objektfotos“, und kein Symbol wird markiert.
 
-**Wann gilt ein Objekt als fotografiert?** Nach derselben Regel wie „Fotos in der Nähe“: Ein Foto derselben Art liegt höchstens 30 m entfernt (Feuerwachen 60 m). Checkliste und Infofenster sagen deshalb immer dasselbe. Stehen zwei Hydranten dicht beieinander, kann ein einziges Foto beide als fotografiert zählen. Wer es genau wissen will, öffnet am Objekt „Fotos in der Nähe“.
+**Wann gilt ein Objekt als fotografiert?** Nach derselben Regel wie „Fotos in der Nähe“: Ein Foto derselben Art liegt höchstens 12 m bei Hydranten, 30 m bei Saugstellen, Behältern und Defibrillatoren oder 60 m bei Feuerwachen entfernt. Checkliste und Infofenster sagen deshalb immer dasselbe. Stehen zwei Hydranten sehr dicht beieinander, kann ein einziges Foto beide als fotografiert zählen. Wer es genau wissen will, öffnet am Objekt „Fotos in der Nähe“.
 
 **Abhaken gibt es nicht.** Ein Objekt wird erst blass, wenn die Feuerwehr das neue Foto geprüft und veröffentlicht hat. Bis dahin steht es weiter als „Foto fehlt“ auf der Karte.
 

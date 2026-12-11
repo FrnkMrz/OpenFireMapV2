@@ -177,7 +177,7 @@ export const Config = {
     allowedHosts: ['frnkmrz.github.io', 'ff-rollhofen.github.io'],
     storageKey: 'ofm_photos',
     minZoom: 15,
-    radiusM: { fire_hydrant: 30, suction_point: 30, water_tank: 30, defibrillator: 30, fire_station: 60 },
+    radiusM: { fire_hydrant: 12, suction_point: 30, water_tank: 30, defibrillator: 30, fire_station: 60 },
     fetchRadiusM: 100,
     registryRetryMs: 60 * 1000,
     refreshMs: 5 * 60 * 1000, // Verzeichnisstand (Manifeste, Zellindizes) höchstens so lange behalten, dann neu laden
