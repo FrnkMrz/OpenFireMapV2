@@ -541,8 +541,19 @@ function ensureRouteLayers() {
   });
 }
 
+const TERRAIN_EXAGGERATION_STEPS = [
+  { value: 1.0, label: '1×', hint: 'realistisch / Alpen' },
+  { value: 1.5, label: '1,5×', hint: 'Mittelgebirge / Standard' },
+  { value: 2.0, label: '2×', hint: 'Flachland / verstärkt' }
+];
 let terrain3dActive = false;
+let terrainExaggerationIdx = 1; // Standard: 1,5× (Mittelgebirge)
 let terrainToggleBtn = null;
+let terrainFactorBtn = null;
+
+function currentTerrainStep() {
+  return TERRAIN_EXAGGERATION_STEPS[terrainExaggerationIdx] || TERRAIN_EXAGGERATION_STEPS[1];
+}
 
 function ensureTerrainSource() {
   if (!map || map.getSource('relay-terrain-dem')) return;
@@ -558,15 +569,22 @@ function ensureTerrainSource() {
 
 function applyTerrainState({ animate = false } = {}) {
   if (!map || !mapReady) return;
+  const step = currentTerrainStep();
   if (terrainToggleBtn) {
     terrainToggleBtn.setAttribute('aria-pressed', String(terrain3dActive));
     terrainToggleBtn.classList.toggle('is-active', terrain3dActive);
     terrainToggleBtn.title = terrain3dActive ? '3D-Gelände ausschalten (2D-Ansicht)' : '3D-Gelände einschalten';
   }
+  if (terrainFactorBtn) {
+    terrainFactorBtn.hidden = !terrain3dActive;
+    terrainFactorBtn.textContent = step.label;
+    terrainFactorBtn.title = `3D-Überhöhung: ${step.label} (${step.hint}) – Klick zum Wechseln`;
+    terrainFactorBtn.setAttribute('aria-label', `3D-Überhöhung ${step.label} (${step.hint}) wechseln`);
+  }
   try {
     if (terrain3dActive) {
       ensureTerrainSource();
-      map.setTerrain({ source: 'relay-terrain-dem', exaggeration: 1.6 });
+      map.setTerrain({ source: 'relay-terrain-dem', exaggeration: step.value });
       if (animate && map.getPitch() < 35) {
         map.easeTo({ pitch: 58, duration: 600 });
       }
@@ -600,11 +618,27 @@ function createTerrainToggleControl() {
         applyTerrainState({ animate: true });
       });
       terrainToggleBtn = btn;
-      container.appendChild(btn);
+
+      const step = currentTerrainStep();
+      const factorBtn = document.createElement('button');
+      factorBtn.type = 'button';
+      factorBtn.className = 'relay-3d-factor-btn';
+      factorBtn.textContent = step.label;
+      factorBtn.hidden = !terrain3dActive;
+      factorBtn.title = `3D-Überhöhung: ${step.label} (${step.hint}) – Klick zum Wechseln`;
+      factorBtn.setAttribute('aria-label', `3D-Überhöhung ${step.label} (${step.hint}) wechseln`);
+      factorBtn.addEventListener('click', () => {
+        terrainExaggerationIdx = (terrainExaggerationIdx + 1) % TERRAIN_EXAGGERATION_STEPS.length;
+        applyTerrainState({ animate: false });
+      });
+      terrainFactorBtn = factorBtn;
+
+      container.append(btn, factorBtn);
       return container;
     },
     onRemove() {
       terrainToggleBtn = null;
+      terrainFactorBtn = null;
       container?.remove();
       container = null;
     }
