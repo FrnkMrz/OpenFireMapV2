@@ -262,7 +262,6 @@ export const strings = {
     relay_from_here: "Línea de mangueras desde aquí",
     relay_keyboard_hint: "Pulse S: iniciar la línea de mangueras desde aquí."
 ,
-    relay_page_link: "Planificar tendido de mangueras",
-    relay_page_hint: "Calcula tendidos largos con perfil de elevación, bombas y exportación A4."
+    relay_page_link: "Planificar tendido de mangueras"
 };
 export default strings;

@@ -260,7 +260,6 @@ export const strings = {
     relay_from_here: "এখান থেকে হোস লাইন",
     relay_keyboard_hint: "S চাপুন: এখান থেকে হোস লাইন শুরু করুন।"
 ,
-    relay_page_link: "হোস রিলে পরিকল্পনা",
-    relay_page_hint: "উচ্চতার প্রোফাইল, পাম্প এবং A4 এক্সপোর্টসহ দীর্ঘ হোস লাইন গণনা করুন।"
+    relay_page_link: "হোস রিলে পরিকল্পনা"
 };
 export default strings;

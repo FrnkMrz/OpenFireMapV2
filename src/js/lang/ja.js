@@ -262,7 +262,6 @@ export const strings = {
     relay_from_here: "ここからホース延長",
     relay_keyboard_hint: "Sキー：ここからホース延長を開始します。"
 ,
-    relay_page_link: "ホース中継を計画",
-    relay_page_hint: "標高断面・ポンプ配置・A4出力を含む長距離送水ルートを計算します。"
+    relay_page_link: "ホース中継を計画"
 };
 export default strings;

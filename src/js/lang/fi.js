@@ -262,7 +262,6 @@ export const strings = {
     relay_from_here: "Letkulinja tästä",
     relay_keyboard_hint: "Paina S: aloita letkulinja tästä."
 ,
-    relay_page_link: "Suunnittele letkulinja",
-    relay_page_hint: "Laske pitkän matkan vedensiirto korkeusprofiililla, pumpuilla ja A4-viennillä."
+    relay_page_link: "Suunnittele letkulinja"
 };
 export default strings;

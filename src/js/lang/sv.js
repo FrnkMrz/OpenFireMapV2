@@ -262,7 +262,6 @@ export const strings = {
     relay_from_here: "Slangutlägg härifrån",
     relay_keyboard_hint: "Tryck S: starta slangutlägg härifrån."
 ,
-    relay_page_link: "Planera slangdragning",
-    relay_page_hint: "Beräkna långväga slangdragningar med höjdprofil, pumpar och A4-export."
+    relay_page_link: "Planera slangdragning"
 };
 export default strings;

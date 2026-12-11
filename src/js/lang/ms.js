@@ -262,7 +262,6 @@ export const strings = {
     relay_from_here: "Talian hos dari sini",
     relay_keyboard_hint: "Tekan S: mulakan talian hos dari sini."
 ,
-    relay_page_link: "Rancang laluan hos",
-    relay_page_hint: "Kira laluan hos jarak jauh dengan profil ketinggian, pam dan eksport A4."
+    relay_page_link: "Rancang laluan hos"
 };
 export default strings;

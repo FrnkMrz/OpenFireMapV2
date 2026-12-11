@@ -260,7 +260,6 @@ export const strings = {
     relay_from_here: "Jalur selang dari sini",
     relay_keyboard_hint: "Tekan S: mulai jalur selang dari sini."
 ,
-    relay_page_link: "Rencanakan jalur selang",
-    relay_page_hint: "Hitung jalur selang jarak jauh dengan profil elevasi, pompa, dan ekspor A4."
+    relay_page_link: "Rencanakan jalur selang"
 };
 export default strings;

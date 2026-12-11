@@ -262,7 +262,6 @@ export const strings = {
     relay_from_here: "Linia wężowa stąd",
     relay_keyboard_hint: "Klawisz S: rozpocznij linię wężową stąd."
 ,
-    relay_page_link: "Zaplanuj linię wężową",
-    relay_page_hint: "Oblicz dalekie przetłaczanie wody z profilem wysokości, pompami i eksportem A4."
+    relay_page_link: "Zaplanuj linię wężową"
 };
 export default strings;
