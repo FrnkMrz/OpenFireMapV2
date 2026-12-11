@@ -3,6 +3,7 @@ import {
   BROUTER_PROFILE_SW,
   BROUTER_PROFILE_TRACKS,
   extractBrouterObstacles,
+  findViaInsertIndex,
   formatPlanSummary,
   planWaterSupply,
   reverseGeocodePlace,
@@ -348,5 +349,27 @@ describe('planner & tool-schema', () => {
     expect(plan.stats.totalDistanceM).toBeGreaterThan(600);
     expect(plan.warnings.some((w) => w.type === 'custom_route_notice')).toBe(true);
     expect(formatPlanSummary(plan)).toContain('Eigene Strecke');
+  });
+
+  it('ordnet Stützpunkt-Klicks auf gerouteten Umwegen der korrekten Etappe entlang der Route zu', () => {
+    const from = { lat: 49.54, lon: 11.33 };
+    const via1 = { lat: 49.54, lon: 11.34 };
+    const to = { lat: 49.54, lon: 11.35 };
+    // Erster Abschnitt (from -> via1) macht einen Bogen nach Osten vorbei an via1 Richtung to,
+    // sodass der Umwegpunkt geometrisch näher an der Sehne via1->to liegt als an from->via1.
+    const routedPoints = [
+      from,
+      { lat: 49.541, lon: 11.345 }, // Umweg noch VOR via1
+      via1,
+      to
+    ];
+    const clickedOnDetourBeforeVia1 = { lat: 49.541, lon: 11.3445 };
+
+    // Mit gerouteter Geometrie: korrekt vor via1 (Index 0)
+    expect(findViaInsertIndex(clickedOnDetourBeforeVia1, from, [via1], to, routedPoints)).toBe(0);
+    // Klick auf dem zweiten Abschnitt (zwischen via1 und to): korrekt nach via1 (Index 1)
+    expect(findViaInsertIndex({ lat: 49.54, lon: 11.346 }, from, [via1], to, routedPoints)).toBe(1);
+    // Ohne geroutete Geometrie (custom/Luftlinie): klassischer Sehnen-Vergleich
+    expect(findViaInsertIndex({ lat: 49.54, lon: 11.335 }, from, [via1], to, null)).toBe(0);
   });
 });

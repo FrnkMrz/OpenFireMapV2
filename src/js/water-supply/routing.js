@@ -284,6 +284,108 @@ function normalizeViaPoints(viaPoints) {
     .map((p) => ({ lat: p.lat, lon: p.lon }));
 }
 
+function projectPointOnSegmentMeters(p, a, b) {
+  const cosLat = Math.cos(((a.lat + b.lat) * 0.5 * Math.PI) / 180);
+  const toX = (lon) => lon * 111320 * cosLat;
+  const toY = (lat) => lat * 110540;
+  const px = toX(p.lon);
+  const py = toY(p.lat);
+  const ax = toX(a.lon);
+  const ay = toY(a.lat);
+  const bx = toX(b.lon);
+  const by = toY(b.lat);
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  let t = lenSq > 0 ? ((px - ax) * dx + (py - ay) * dy) / lenSq : 0;
+  t = Math.max(0, Math.min(1, t));
+  const cx = ax + t * dx;
+  const cy = ay + t * dy;
+  return {
+    distSq: (px - cx) ** 2 + (py - cy) ** 2,
+    t,
+    segLenM: Math.sqrt(lenSq)
+  };
+}
+
+function projectPointAlongPolyline(pt, polyline, minAlongM = 0) {
+  let cumM = 0;
+  let bestDistSq = Infinity;
+  let bestAlongM = minAlongM;
+  for (let i = 0; i < polyline.length - 1; i++) {
+    const proj = projectPointOnSegmentMeters(pt, polyline[i], polyline[i + 1]);
+    const segStartM = cumM;
+    const segEndM = cumM + proj.segLenM;
+    if (segEndM >= minAlongM) {
+      let t = proj.t;
+      if (segStartM + t * proj.segLenM < minAlongM && proj.segLenM > 0) {
+        t = Math.min(1, (minAlongM - segStartM) / proj.segLenM);
+      }
+      const alongM = segStartM + t * proj.segLenM;
+      // Bei korrigiertem t Abstand zum geklemmten Punkt bestimmen
+      let distSq = proj.distSq;
+      if (t !== proj.t) {
+        const clamped = {
+          lat: polyline[i].lat + t * (polyline[i + 1].lat - polyline[i].lat),
+          lon: polyline[i].lon + t * (polyline[i + 1].lon - polyline[i].lon)
+        };
+        distSq = projectPointOnSegmentMeters(pt, clamped, clamped).distSq;
+      }
+      if (distSq < bestDistSq) {
+        bestDistSq = distSq;
+        bestAlongM = alongM;
+      }
+    }
+    cumM = segEndM;
+  }
+  return { alongM: bestAlongM, distSq: bestDistSq };
+}
+
+/**
+ * Bestimmt die passende Einfügeposition eines neuen Stützpunkts `pt` zwischen `from`, `vias` und `to`.
+ * Liegt eine geroutete Streckengeometrie `routePoints` vor, wird der Klick entlang dieser
+ * tatsächlichen Geometrie den jeweiligen Etappen (monoton je bestehendem Stützpunkt) zugeordnet,
+ * damit Umwege eines Routenabschnitts nicht fälschlich einer anderen Luftlinien-Sehne zugeschlagen werden.
+ *
+ * @param {{ lat: number, lon: number }} pt
+ * @param {{ lat: number, lon: number }} from
+ * @param {Array<{ lat: number, lon: number }>} vias
+ * @param {{ lat: number, lon: number }} to
+ * @param {Array<{ lat: number, lon: number }> | null} [routePoints]
+ * @returns {number}
+ */
+export function findViaInsertIndex(pt, from, vias, to, routePoints = null) {
+  if (!Array.isArray(vias) || vias.length === 0) return 0;
+
+  if (Array.isArray(routePoints) && routePoints.length >= 2) {
+    let minAlongM = 0;
+    const viaAlongM = [];
+    for (const via of vias) {
+      const proj = projectPointAlongPolyline(via, routePoints, minAlongM);
+      viaAlongM.push(proj.alongM);
+      minAlongM = proj.alongM;
+    }
+    const clickProj = projectPointAlongPolyline(pt, routePoints, 0);
+    let idx = 0;
+    while (idx < viaAlongM.length && clickProj.alongM > viaAlongM[idx]) {
+      idx++;
+    }
+    return idx;
+  }
+
+  const anchors = [from, ...vias, to];
+  let bestIdx = vias.length;
+  let bestDistSq = Infinity;
+  for (let i = 0; i < anchors.length - 1; i++) {
+    const { distSq } = projectPointOnSegmentMeters(pt, anchors[i], anchors[i + 1]);
+    if (distSq < bestDistSq) {
+      bestDistSq = distSq;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
 async function routeWithBrouter(from, to, mode, { viaPoints = [], brouterUrl = DEFAULT_BROUTER_URL, fetchImpl = globalThis.fetch } = {}) {
   const base = brouterUrl.replace(/\/$/, '');
   const profileText = mode === 'sw' ? BROUTER_PROFILE_SW : BROUTER_PROFILE_TRACKS;
