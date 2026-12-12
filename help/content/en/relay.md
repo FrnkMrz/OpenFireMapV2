@@ -15,6 +15,7 @@ For incidents away from the hydrant network, on remote farms, or in forests, fir
 - **Elevation profile every 20 m:** accounts for climbs, descents, and crests using Terrarium elevation tiles.
 - **Pump placements (P1 … Pn):** calculates source and booster pumps using German fire-service hydraulic guidelines (FwDV) and automatically checks whether a **double-B line** saves pumps.
 - **Obstacle detection:** avoids motorways and railway level crossings and warns clearly whenever an obstacle cannot be bypassed.
+- **Custom waypoints & 3D terrain (`/relay/`):** draggable waypoints to guide routes through underpasses or bridges, a *Draw manually* mode, and toggleable 3D terrain.
 - **Share & print:** generates a ready-to-share A4 data sheet as PNG or PDF with one click.
 
 ## Starting directly on the main map {#hauptkarte}
@@ -33,6 +34,8 @@ You can launch the calculator straight from any water source on the main map:
 :::
 
 Both **P1** and **Z** can be dragged directly on the map to adjust the layout; the calculator immediately recomputes distance, elevation, and pumps. Clicking any pump in the list pans the map straight to its location.
+
+You can also open the full-screen planner directly from the **Export / Download menu** (desktop) or the **main menu** (mobile) via **Plan hose relay**.
 
 :::tip Tip: Double-B line
 When a single-B line requires at least two pumps and laying two parallel B lines saves at least one booster pump, the panel automatically shows a hint with a one-click switch button.
@@ -57,8 +60,8 @@ In practice, a hose line cannot simply cross railway tracks or motorways. Two sa
 | **Warning (amber)** | Primary / secondary road | Plan hose ramps and traffic protection |
 | **Warning (amber)** | Gate / bollard / barrier *(vehicle mode)* | Verify vehicle access for the hose layer |
 
-:::note Note on straight-line mode
-In **Straight line (cross-country)** mode, no road routing takes place and railway lines, motorways, or waterways are not checked automatically. The panel displays a reminder – always inspect the straight-line path directly on the map.
+:::note Note on straight-line & manual-draw modes
+In **Straight line (cross-country)** and **Draw manually (waypoints)** modes, no BRouter road routing takes place. When a vector basemap is active, the calculator still checks drawn segments for visible railway and motorway crossings (bridges as amber warnings, at-grade tracks in red) – always inspect the path directly on the map and on site.
 :::
 
 ## Comparing water sources around the target {#vergleich}
@@ -77,7 +80,7 @@ When several hydrants or suction points could serve an incident, click **Compare
 ## Sharing, printing, and full-screen mode (/relay/) {#export}
 
 :::figure relay-full frame=browser
-Standalone full-screen calculator at /relay/ with basemap selector, elevation profile, pump table, and export controls.
+Standalone full-screen calculator at /relay/ with 3D terrain enabled (3D & 1.5×), authentic OpenFireMap water-source symbols, calculated route, waypoint controls, and export buttons.
 :::
 
 Right below the summary figures in the panel, three handoff options are available:
@@ -85,6 +88,15 @@ Right below the summary figures in the panel, three handoff options are availabl
 - **Share image / PNG:** generates a complete A4 data sheet as a PNG image including the active basemap, hose route, pump and obstacle markers, elevation chart, pump table, and hydraulic basis. On mobile devices it opens the native share sheet (e.g. WhatsApp); on desktop it downloads the file.
 - **PDF (A4):** saves the same data sheet as a ready-to-print PDF file.
 - **Open full screen (`/relay/`):** opens the standalone page **[openfiremap.org/relay](/relay/)** (interface in German) for large screens or pre-planning. Start, target, hydraulic settings, and the active basemap are passed locally via the URL fragment (`#…`) and are never sent to the server.
+
+## 3D terrain, symbols, and waypoints on /relay/ {#vollbild}
+
+The standalone planner at **[openfiremap.org/relay](/relay/)** provides extra tools for detailed pre-planning:
+
+- **Authentic water-source symbols & one-click start:** From zoom 13 (dots) and 14.5 (symbols), hydrants (`U`, `O`, wall hydrant, standpipe) and fire water sources (suction point, tank, pond) appear with the familiar OpenFireMap symbols on **every** basemap (including satellite and regional maps). Hovering shows type and nominal diameter; clicking sets the source directly as start (**P1**).
+- **Draggable waypoints (detours & underpasses):** **Clicking directly on the red hose line** – or using **+ Stützpunkt setzen** – inserts a draggable waypoint (`1`, `2`, …) in the matching leg. This lets you steer a routed hose line through a known railway underpass, bridge, or specific track. **Drag** to adjust, **right-click** (or use the remove button in its popup) to delete.
+- **Draw manually (waypoints) mode:** Connects `P1 → 1 → 2 → … → Z` straight point-to-point – ideal for routes across meadows, steps, footbridges, or culverts without a mapped OSM path. Elevation profile, pump placements, vector obstacle checks, and A4 export update automatically.
+- **3D terrain & exaggeration toggle (`1× / 1.5× / 2×`):** Click the **3D** button in the top-right map controls to enable real 3D terrain (Terrarium elevation tiles); rotate and tilt with the right mouse button or two-finger drag. Directly below the 3D button, the factor toggle switches live between **`1×`** (true scale – ideal for Alpine/high-mountain terrain), **`1.5×`** (default – ideal for rolling hills and low mountain ranges), and **`2×`** (flat terrain / gentle slopes).
 
 ## Calculation basis and limits {#grenzen}
 
