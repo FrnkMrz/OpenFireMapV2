@@ -15,6 +15,7 @@ Bei Bränden abseits des Hydrantennetzes, in Aussiedlerhöfen oder im Wald muss 
 - **Höhenprofil alle 20 m:** berücksichtigt Steigungen, Gefälle und Kuppen auf Basis von Terrarium-Höhendaten.
 - **Pumpenstandorte (P1 … Pn):** berechnet Entnahme- und Verstärkerpumpen nach FwDV-Richtwerten und prüft automatisch, ob eine **Doppel-B-Leitung** Pumpen spart.
 - **Hindernis-Prüfung:** meidet Autobahnen und Bahnübergänge und warnt sichtbar, wenn ein Hindernis nicht umgangen werden kann.
+- **Eigene Stützpunkte & 3D-Gelände (`/relay/`):** ziehbare Zwischenpunkte für bekannte Unterführungen/Brücken, Modus *Selbst zeichnen* und zuschaltbares 3D-Gelände.
 - **Teilen & Drucken:** erzeugt mit einem Klick ein DIN-A4-Datenblatt als PNG-Bild oder PDF.
 
 ## Direkt auf der Hauptkarte starten {#hauptkarte}
@@ -33,6 +34,8 @@ Du kannst den Rechner direkt aus jeder Wasserentnahmestelle auf der Hauptkarte s
 :::
 
 Sowohl **P1** als auch **Z** lassen sich anschließend direkt auf der Karte per Maus oder Finger verschieben; der Rechner berechnet Strecke, Höhenprofil und Pumpen automatisch neu. Ein Klick auf eine Pumpe in der Liste zentriert die Karte genau auf diesen Standort.
+
+Du kannst den Vollbild-Rechner außerdem direkt über das **Export-/Download-Menü** (Desktop) bzw. das **Hauptmenü** (Mobil) unter **Schlauchleitung planen** öffnen.
 
 :::tip Tipp: Doppel-B-Leitung
 Braucht eine Einfach-B-Leitung mindestens zwei Pumpen und spart eine parallele zweite B-Leitung mindestens eine Verstärkerpumpe ein, zeigt das Panel automatisch einen Hinweis mit einem direkten Umschalt-Knopf an.
@@ -57,8 +60,8 @@ Eine Schlauchleitung lässt sich im Einsatz nicht einfach über Gleise oder Auto
 | **Hinweis (gelb)** | Bundes- / Staatsstraße | Schlauchbrücken und Verkehrsabsicherung einplanen |
 | **Hinweis (gelb)** | Schranke / Poller / Tor *(nur SW)* | Zufahrt für den Schlauchwagen prüfen |
 
-:::note Hinweis zur Luftlinie
-Im Modus **Luftlinie (Querfeldein)** erfolgt kein Wege-Routing und damit keine automatische Prüfung auf Bahnlinien, Autobahnen oder Gewässer. Das Panel zeigt dafür einen eigenen Hinweis an – prüfe den Verlauf in diesem Modus immer direkt auf der Karte.
+:::note Hinweis zu Luftlinie & Selbst zeichnen
+In den Modi **Luftlinie (Querfeldein)** und **Selbst zeichnen (Stützpunkte)** erfolgt kein Wege-Routing über BRouter. Bei aktiver Vektorkarte prüft der Rechner die gezeichneten Abschnitte zusätzlich auf sichtbare Bahn- und Autobahn-Kreuzungen (Brücken als gelber Hinweis, höhengleiche Gleise rot) – prüfe den Verlauf dennoch immer direkt auf der Karte und vor Ort.
 :::
 
 ## Wasserstellen rund um das Ziel vergleichen {#vergleich}
@@ -77,7 +80,7 @@ Wenn rund um eine Einsatzstelle mehrere Hydranten oder Saugstellen infrage komme
 ## Teilen, drucken und Vollbild (/relay/) {#export}
 
 :::figure relay-full frame=browser
-Eigenständige Vollbild-Ansicht unter /relay/ mit eigener Hintergrundkarten-Auswahl, Höhenprofil, Pumpenliste und Export.
+Eigenständige Vollbild-Ansicht unter /relay/ mit aktiviertem 3D-Gelände (3D & 1,5×), echten OpenFireMap-Wasserstellen-Symbolen, berechneter Route, Stützpunkt-Schaltfläche und Export.
 :::
 
 Direkt unter den Kennzahlen im Panel stehen drei Wege zur Weitergabe bereit:
@@ -85,6 +88,15 @@ Direkt unter den Kennzahlen im Panel stehen drei Wege zur Weitergabe bereit:
 - **Bild teilen / PNG:** erzeugt ein fertiges DIN-A4-Datenblatt als PNG-Bild mit aktiver Hintergrundkarte, Route, Pumpen- und Hindernis-Markern, Höhenprofil, Pumpen-Tabelle und Rechengrundlage. Auf Smartphones öffnet sich direkt das Teilen-Menü (z. B. für WhatsApp oder Messenger), am Computer startet der Download.
 - **PDF (DIN A4):** speichert dasselbe Datenblatt als druckfertige PDF-Datei.
 - **Im Vollbild öffnen (`/relay/`):** öffnet die eigenständige Seite **[openfiremap.org/relay](/relay/)** für große Bildschirme oder die Vorplanung. Start, Ziel, Hydraulik-Parameter und aktive Hintergrundkarte werden dabei über das URL-Fragment (`#…`) lokal im Browser übergeben und nicht an den Server übertragen.
+
+## 3D-Gelände, Symbole und Stützpunkte auf /relay/ {#vollbild}
+
+Auf der eigenständigen Planungsseite **[openfiremap.org/relay](/relay/)** stehen zusätzliche Werkzeuge für die detaillierte Vorplanung bereit:
+
+- **Echte Wasserstellen-Symbole & Direktklick:** Ab Zoomstufe 13 (Punkte) bzw. 14,5 (Symbole) erscheinen Hydranten (`U`, `O`, Wandhydrant, Steigleitung) und Löschwasserstellen (Saugstelle, Behälter, Teich) mit den gewohnten OpenFireMap-Symbolen auf **allen** Hintergrundkarten (inkl. Satellit und BayernAtlas). Ein Hover zeigt Typ und Nennweite, ein Klick setzt die Stelle direkt als Start (**P1**).
+- **Ziehbare Stützpunkte (Umleitungen & Unterführungen):** Ein **Klick direkt auf die rote Schlauchlinie** – oder auf **+ Stützpunkt setzen** – fügt einen ziehbaren Zwischenpunkt (`1`, `2`, …) an der passenden Etappe ein. So kannst du eine Route gezielt über eine bekannte Bahn-Unterführung, Brücke oder einen bestimmten Weg zwingen. **Ziehen** verschiebt den Punkt, **Rechtsklick** (oder der Entfernen-Knopf im Popup) löscht ihn wieder.
+- **Modus „Selbst zeichnen (Stützpunkte)“:** Verbindet `P1 → 1 → 2 → … → Z` direkt Punkt-zu-Punkt – ideal für Strecken über Wiesen, Treppen, Fußgängerbrücken oder Durchlässe ohne kartierten OSM-Weg. Höhenprofil, Pumpenstandorte, Vektor-Hindernisprüfung und DIN-A4-Export aktualisieren sich automatisch.
+- **3D-Gelände & Überhöhungsfaktor (`1× / 1,5× / 2×`):** Über den **3D**-Button oben rechts schaltest du echtes 3D-Gelände (Terrarium-Höhendaten) ein; die Karte lässt sich per rechter Maustaste oder Zwei-Finger-Geste drehen und kippen. Direkt unter dem 3D-Button wechselt der Faktor-Schalter live zwischen **`1×`** (realistisch – ideal für die Alpen / Hochgebirge), **`1,5×`** (Standard – ideal für Mittelgebirge) und **`2×`** (Flachland / sanfte Kuppen).
 
 ## Rechengrundlage und Grenzen {#grenzen}
 
