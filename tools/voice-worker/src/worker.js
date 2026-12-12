@@ -34,12 +34,74 @@ const DEFAULT_CF_LLM_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct';
 const WHISPER_FIRE_PROMPT =
   'Feuerwehr, OpenFireMap, Unterflurhydrant, Überflurhydrant, Wandhydrant, Saugstelle, Löschwasserteich, Löschwasserbehälter, Zisterne, DN 80, DN 100, DN 150, Doppel-B, Schlauchleitung, BayernAtlas, Defibrillator, fehlende Fotos.';
 
-// Schutzgrenzen: Mit Binding VOICE_RATE_LIMITER (Workers Rate Limiting, [[ratelimits]] in wrangler.toml) zählt das
-// Minutenlimit je IP über alle Isolates eines Cloudflare-Standorts (laut Cloudflare je Standort, nicht weltweit, und
-// nur ungefähr). Zusätzlich bleiben die In-Memory-Grenzen je Isolate (Minutenlimit als Rückfallebene ohne Binding,
-// Tagesbudget). Ein weltweit verbindliches Tagesbudget bräuchte ein Durable Object; bis dahin schützt der Token.
+// Schutzgrenzen:
+// - Mit Binding VOICE_RATE_LIMITER ([[ratelimits]] in wrangler.toml) zählt das Minutenlimit je IP über alle Isolates
+//   eines Cloudflare-Standorts.
+// - Mit Binding VOICE_DAILY_BUDGET (Durable Object `DailyBudgetCounter`) zählt das Tagesbudget (`DAILY_LIMIT`) atomar
+//   und weltweit verbindlich über alle Rechenzentren und Isolate-Neustarts hinweg.
+// - Ohne Bindings (z. B. lokale Tests) greifen die In-Memory-Grenzen je Isolate als Rückfallebene.
 const ipHits = new Map();
 let dailyCount = { day: '', count: 0 };
+
+/**
+ * Weltweit verbindlicher Tageszähler (Cloudflare Durable Object, SQLite-Backend).
+ * Zählt atomar pro UTC-Tag (`YYYY-MM-DD`) unter genau einem globalen Schlüssel (`global-daily-budget`).
+ */
+export class DailyBudgetCounter {
+  constructor(state) {
+    this.state = state;
+  }
+
+  async fetch(request) {
+    if (request.method !== 'POST') {
+      return new Response('Method Not Allowed', { status: 405 });
+    }
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400 });
+    }
+    const rawLimit = Number(body?.limit);
+    const perDay = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.floor(rawLimit) : 500;
+    const day =
+      typeof body?.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.day)
+        ? body.day
+        : new Date().toISOString().slice(0, 10);
+    const key = `day:${day}`;
+
+    const run = async () => {
+      const current = Number(await this.state.storage.get(key)) || 0;
+      if (current >= perDay) {
+        return { allowed: false, count: current, limit: perDay, day };
+      }
+      const next = current + 1;
+      await this.state.storage.put(key, next);
+      // Alte Tageseinträge aufräumen, damit der Speicher dauerhaft bei genau 1 Schlüssel bleibt
+      if (typeof this.state.storage.list === 'function' && typeof this.state.storage.delete === 'function') {
+        const entries = await this.state.storage.list({ prefix: 'day:' });
+        const stale = [];
+        for (const k of entries.keys()) {
+          if (k !== key) stale.push(k);
+        }
+        if (stale.length) {
+          await this.state.storage.delete(stale);
+        }
+      }
+      return { allowed: true, count: next, limit: perDay, day };
+    };
+
+    const result =
+      typeof this.state.blockConcurrencyWhile === 'function'
+        ? await this.state.blockConcurrencyWhile(run)
+        : await run();
+
+    return new Response(JSON.stringify(result), {
+      status: result.allowed ? 200 : 429,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
+  }
+}
 
 function resetDailyIfNeeded(now = Date.now()) {
   const day = new Date(now).toISOString().slice(0, 10);
@@ -48,10 +110,12 @@ function resetDailyIfNeeded(now = Date.now()) {
   }
 }
 
-export function checkRateLimits({ ip, now = Date.now(), perMinute = 20, perDay = 500 }) {
-  resetDailyIfNeeded(now);
-  if (dailyCount.count >= perDay) {
-    return { allowed: false, reason: 'daily_limit' };
+export function checkRateLimits({ ip, now = Date.now(), perMinute = 20, perDay = 500, skipDaily = false }) {
+  if (!skipDaily) {
+    resetDailyIfNeeded(now);
+    if (dailyCount.count >= perDay) {
+      return { allowed: false, reason: 'daily_limit' };
+    }
   }
   const key = ip || 'unknown';
   const windowStart = now - 60_000;
@@ -62,8 +126,48 @@ export function checkRateLimits({ ip, now = Date.now(), perMinute = 20, perDay =
   }
   recent.push(now);
   ipHits.set(key, recent);
+  if (!skipDaily) {
+    dailyCount.count += 1;
+  }
+  return { allowed: true };
+}
+
+function consumeIsolateDailyBudget(perDay, now = Date.now()) {
+  resetDailyIfNeeded(now);
+  if (dailyCount.count >= perDay) {
+    return { allowed: false, reason: 'daily_limit' };
+  }
   dailyCount.count += 1;
   return { allowed: true };
+}
+
+async function consumeGlobalDailyBudget(env, perDay, now = Date.now()) {
+  const binding = env?.VOICE_DAILY_BUDGET;
+  if (!binding || typeof binding.idFromName !== 'function' || typeof binding.get !== 'function') {
+    return null;
+  }
+  const day = new Date(now).toISOString().slice(0, 10);
+  try {
+    const id = binding.idFromName('global-daily-budget');
+    const stub = binding.get(id);
+    const req = new Request('https://daily-budget/consume', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ limit: perDay, day })
+    });
+    const res = await stub.fetch(req);
+    if (res.status === 429) {
+      return { allowed: false, reason: 'daily_limit' };
+    }
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data && data.allowed === false) {
+      return { allowed: false, reason: 'daily_limit' };
+    }
+    return { allowed: true };
+  } catch {
+    return null;
+  }
 }
 
 export function resetRateLimitsForTests() {
@@ -502,6 +606,11 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
     return jsonResponse({ error: 'Origin required' }, 403, request, env);
   }
 
+  const rawPerMinute = Number(env.RATE_LIMIT_PER_MIN);
+  const perMinute = Number.isFinite(rawPerMinute) && rawPerMinute > 0 ? Math.floor(rawPerMinute) : 20;
+  const rawPerDay = Number(env.DAILY_LIMIT);
+  const perDay = Number.isFinite(rawPerDay) && rawPerDay > 0 ? Math.floor(rawPerDay) : 500;
+
   const ip = request.headers.get('CF-Connecting-IP') || 'local';
   if (env.VOICE_RATE_LIMITER && typeof env.VOICE_RATE_LIMITER.limit === 'function') {
     let shared;
@@ -514,13 +623,16 @@ export async function handleWorkerRequest(request, env = {}, { fetchImpl = fetch
       return jsonResponse({ error: 'Rate limit exceeded', reason: 'ip_rate_limit' }, 429, request, env);
     }
   }
-  const limit = checkRateLimits({
-    ip,
-    perMinute: Number(env.RATE_LIMIT_PER_MIN) || 20,
-    perDay: Number(env.DAILY_LIMIT) || 500
-  });
-  if (!limit.allowed) {
-    return jsonResponse({ error: 'Rate limit exceeded', reason: limit.reason }, 429, request, env);
+  // 1. Minutenlimit je IP zuerst prüfen (damit Spammer das globale Tagesbudget nicht verbrauchen)
+  const minuteCheck = checkRateLimits({ ip, perMinute, perDay, skipDaily: true });
+  if (!minuteCheck.allowed) {
+    return jsonResponse({ error: 'Rate limit exceeded', reason: minuteCheck.reason }, 429, request, env);
+  }
+  // 2. Globales Tagesbudget (Durable Object VOICE_DAILY_BUDGET) oder Rückfall auf Isolate-Zähler
+  const globalDaily = await consumeGlobalDailyBudget(env, perDay);
+  const dailyCheck = globalDaily ?? consumeIsolateDailyBudget(perDay);
+  if (!dailyCheck.allowed) {
+    return jsonResponse({ error: 'Rate limit exceeded', reason: dailyCheck.reason }, 429, request, env);
   }
 
   const url = new URL(request.url);
