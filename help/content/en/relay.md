@@ -35,7 +35,7 @@ You can launch the calculator straight from any water source on the main map:
 
 Both **P1** and **Z** can be dragged directly on the map to adjust the layout; the calculator immediately recomputes distance, elevation, and pumps. Clicking any pump in the list pans the map straight to its location.
 
-You can also open the full-screen planner directly from the **Export / Download menu** (desktop) or the **main menu** (mobile) via **Plan hose relay**.
+You can also open the full-screen planner directly from the **Export & Tools** menu (desktop, section **Tools**) or the **main menu** (mobile) via **Plan hose relay**.
 
 :::tip Tip: Double-B line
 When a single-B line requires at least two pumps and laying two parallel B lines saves at least one booster pump, the panel automatically shows a hint with a one-click switch button.

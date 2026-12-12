@@ -19,7 +19,7 @@ Export finns bara på dator. För en formgiven plan med rutnät, gateregister oc
 
 ## Steg för steg {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Exportmenyn.
 :::
 
@@ -27,10 +27,10 @@ Exportmenyn.
 1. **Öppna exportmenyn:** knappen med nedåtpil uppe till vänster bredvid kartlagren.
 2. **Välj bildförhållande (1):** **Fritt** för valfritt område, **A4 liggande** eller **A4 stående** för A4-arkets proportioner.
 3. **Välj område:** **Välj område på kartan (2)** låter dig dra en rektangel. **Använd synligt område (3)** tar den aktuella vyn (i A4-proportioner om det är valt). Om du inte väljer något exporteras den synliga vyn.
-4. **Välj detaljnivå (4):** zoom 15 till 18. Högre nivå ger mer detaljer och en större fil. För en gata passar 18; för en hel stad är 16 bättre.
-5. Välj för PNG/PDF bakgrundskartan **FÄRG** eller **S/V** (se [nedan](#farbe)).
-6. Välj för PNG/PDF **PLAN** eller **ENDAST KARTA** (se [nedan](#nur-karte)).
-7. **Välj format:** brandpostkarta som **PNG (5)** eller **PDF**, brandposter som **GPX (6)** eller **CSV**.
+4. **Välj format:** brandpostkarta som **PNG (4)** eller **PDF**, brandposter som **GPX (5)** eller **CSV**. Vid PNG/PDF öppnas fönstret **Skapa karta** med inställningarna nedan.
+5. **Välj detaljnivå:** zoom 15 till 18. Högre nivå ger mer detaljer och en större fil. För en gata passar 18; för en hel stad är 16 bättre.
+6. Välj för PNG/PDF bakgrundskartan **FÄRG** eller **S/V** (se [nedan](#farbe)).
+7. Välj för PNG/PDF **PLAN** eller **ENDAST KARTA** (se [nedan](#nur-karte)).
 8. **Kontrollera titeln:** OpenFireMap föreslår en titel med ortsnamnet. Ändra vid behov och klicka på **Skapa**.
 :::
 
@@ -52,7 +52,7 @@ Byt till bakgrunden **Utskrift (Light)** före export. Symbolerna syns bäst och
 
 ## Färg eller svartvitt {#farbe}
 
-Under **Bakgrundskarta (PNG/PDF)** ritar **FÄRG** kartan i sina vanliga färger. **S/V** ritar bakgrundskartan i kraftiga gråtoner med hög kontrast, avsett för laserskrivare och kopiatorer. Räddningstjänstens symboler och kommungränser förblir i färg. Flygbilder görs bara om till gråskala. Inställningen sparas inte.
+Under **Bakgrundskarta** ritar **FÄRG** kartan i sina vanliga färger. **S/V** ritar bakgrundskartan i kraftiga gråtoner med hög kontrast, avsett för laserskrivare och kopiatorer. Räddningstjänstens symboler och kommungränser förblir i färg. Flygbilder görs bara om till gråskala. Inställningen sparas inte.
 
 ## Endast karta {#nur-karte}
 

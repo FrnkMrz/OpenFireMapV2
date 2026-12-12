@@ -19,24 +19,26 @@ Export is only available on a computer. For a designed plan with grid, street in
 
 ## Step by step {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 The export menu.
 :::
 
 :::steps
-1. **Open the export menu:** the button with the down arrow, at the top left next to map layers.
+1. **Open the export menu:** the button with the down arrow, at the top left next to map layers. The menu is called **Export & Tools**.
 2. **Choose the aspect ratio (1):** **Free** for any area, **A4 landscape** or **A4 portrait** for the proportions of an A4 sheet.
 3. **Set the area:** **Select Area on Map (2)** lets you drag a rectangle on the map. **Use visible area (3)** takes the current view (in A4 proportions if chosen). If you select nothing, OpenFireMap exports the visible view.
-4. **Choose the detail level (4):** zoom 15 to 18. Higher means more detail and a larger file. Below the buttons you see how large an area the chosen level covers: zoom 18 reaches about 3 × 3 km. If the browser cannot create images that large, it is about 1.5 × 1.5 km; the note below the buttons always applies to your browser. If the area is larger, the export automatically uses the next lower level and tells you beforehand.
-5. **Choose the base map (PNG/PDF only):** **Colour** draws the map in its normal colours, **B/W** in strong greys for black-and-white printers (see [below](#farbe)).
-6. **Choose the layout (PNG/PDF only):** **Plan** gives the finished plan with frame, header and footer, **Map only** just the map area (see [below](#nur-karte)).
-7. **Click a format:** hydrant map as **PNG (5)** or **PDF**, hydrants as **GPX (6)** or **CSV**.
+4. **Click a format:** hydrant map as **PNG (4)** or **PDF**, hydrants as **GPX (5)** or **CSV**. PNG and PDF open the **Create map** dialog with the following settings; GPX and CSV only ask for the title.
+5. **Choose the detail level:** zoom 15 to 18. Higher means more detail and a larger file. Below the buttons you see how large an area the chosen level covers: zoom 18 reaches about 3 × 3 km. If the browser cannot create images that large, it is about 1.5 × 1.5 km; the note below the buttons always applies to your browser. If the area is larger, the export automatically uses the next lower level and tells you beforehand.
+6. **Choose the base map:** **Colour** draws the map in its normal colours, **B/W** in strong greys for black-and-white printers (see [below](#farbe)).
+7. **Choose the layout:** **Plan** gives the finished plan with frame, header and footer, **Map only** just the map area (see [below](#nur-karte)).
 8. **Check the title:** OpenFireMap suggests a title with the place name. Change it if needed and click **Create**. With **Map only**, the title is only used for the file name.
 :::
 
 :::figure title frame=plain
-The title is suggested and can be changed before creating the plan.
+The "Create map" dialog: title, detail level, base map and layout.
 :::
+
+Under **Tools** in the same menu you start [hose relay planning](../relay/). It is not an export but a tool of its own.
 
 While the plan is being created, a progress window shows what is happening. **Cancel Process** stops the export at any time.
 
@@ -59,7 +61,7 @@ The file name contains date, time, detail level and title, for example `2026-11-
 
 ## Colour or black and white {#farbe}
 
-Under **Base map (PNG/PDF)** you choose how the map under the symbols looks:
+Under **Base map** you choose how the map under the symbols looks:
 
 - **Colour:** the base map in its normal colours. Right for colour printers and anything viewed on screen.
 - **B/W:** the base map in strong greys with high contrast, meant for laser printers and copiers. Buildings, road edges and water stay distinguishable instead of blurring into pale grey.

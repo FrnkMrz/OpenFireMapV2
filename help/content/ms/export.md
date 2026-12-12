@@ -19,7 +19,7 @@ Eksport hanya tersedia pada komputer. Untuk pelan tersusun dengan grid, indeks j
 
 ## Langkah demi langkah {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Menu eksport.
 :::
 
@@ -27,10 +27,10 @@ Menu eksport.
 1. **Buka menu eksport:** butang anak panah ke bawah di kiri atas, bersebelahan lapisan peta.
 2. **Pilih nisbah aspek (1):** **Bebas** untuk sebarang kawasan, **A4 landskap** atau **A4 potret** untuk nisbah kertas A4.
 3. **Tetapkan kawasan:** **Pilih kawasan pada peta (2)** membolehkan anda menyeret segi empat. **Gunakan kawasan yang kelihatan (3)** mengambil paparan semasa (dalam nisbah A4 jika dipilih). Jika tiada pilihan, paparan semasa dieksport.
-4. **Pilih tahap butiran (4):** zum 15 hingga 18. Tahap lebih tinggi memberi lebih butiran dan fail lebih besar. Untuk jalan, 18 sesuai; untuk seluruh bandar, 16 lebih baik.
-5. Untuk PNG/PDF, pilih peta asas **WARNA** atau **H/P** (lihat [di bawah](#farbe)).
-6. Untuk PNG/PDF, pilih **PELAN** atau **PETA SAHAJA** (lihat [di bawah](#nur-karte)).
-7. **Klik format:** peta pili bomba sebagai **PNG (5)** atau **PDF**, data pili sebagai **GPX (6)** atau **CSV**.
+4. **Klik format:** peta pili bomba sebagai **PNG (4)** atau **PDF**, data pili sebagai **GPX (5)** atau **CSV**. Untuk PNG/PDF, dialog **Cipta peta** dibuka dengan tetapan berikut.
+5. **Pilih tahap butiran:** zum 15 hingga 18. Tahap lebih tinggi memberi lebih butiran dan fail lebih besar. Untuk jalan, 18 sesuai; untuk seluruh bandar, 16 lebih baik.
+6. Untuk PNG/PDF, pilih peta asas **WARNA** atau **H/P** (lihat [di bawah](#farbe)).
+7. Untuk PNG/PDF, pilih **PELAN** atau **PETA SAHAJA** (lihat [di bawah](#nur-karte)).
 8. **Semak tajuk:** OpenFireMap mencadangkan tajuk berdasarkan nama tempat. Ubah jika perlu dan klik **Cipta**.
 :::
 
@@ -52,7 +52,7 @@ Pilih latar **Cetak (Light)** sebelum mengeksport. Simbol paling menonjol dan pe
 
 ## Warna atau hitam putih {#farbe}
 
-Di bawah **Peta asas (PNG/PDF)**, **WARNA** melukis peta dalam warna biasa. **H/P** melukis peta asas dalam rona kelabu yang kuat dengan kontras tinggi, untuk pencetak laser dan mesin fotokopi. Simbol bomba dan sempadan perbandaran kekal berwarna. Imej udara hanya ditukar kepada skala kelabu. Tetapan ini tidak disimpan.
+Di bawah **Peta asas**, **WARNA** melukis peta dalam warna biasa. **H/P** melukis peta asas dalam rona kelabu yang kuat dengan kontras tinggi, untuk pencetak laser dan mesin fotokopi. Simbol bomba dan sempadan perbandaran kekal berwarna. Imej udara hanya ditukar kepada skala kelabu. Tetapan ini tidak disimpan.
 
 ## Peta sahaja {#nur-karte}
 

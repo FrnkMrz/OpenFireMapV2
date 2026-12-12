@@ -19,7 +19,7 @@ Eksport jest dostępny tylko na komputerze. Do planu z siatką i indeksem ulic u
 
 ## Krok po kroku {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Menu eksportu.
 :::
 
@@ -27,10 +27,10 @@ Menu eksportu.
 1. Otwórz eksport przyciskiem ze strzałką w dół.
 2. Wybierz format dowolny lub A4 poziomo/pionowo.
 3. Zaznacz prostokąt albo wybierz **Use visible area**.
-4. Ustaw poziom szczegółów od 15 do 18.
-5. Dla PNG/PDF wybierz mapę bazową **KOLOR** lub **C/B** (zob. [niżej](#farbe)).
-6. Dla PNG/PDF wybierz **PLAN** lub **TYLKO MAPA** (zob. [niżej](#nur-karte)).
-7. Wybierz PNG, PDF, GPX lub CSV.
+4. Wybierz PNG, PDF, GPX lub CSV. Przy PNG/PDF otwiera się okno **Utwórz plan** z poniższymi ustawieniami.
+5. Ustaw poziom szczegółów od 15 do 18.
+6. Dla PNG/PDF wybierz mapę bazową **KOLOR** lub **C/B** (zob. [niżej](#farbe)).
+7. Dla PNG/PDF wybierz **PLAN** lub **TYLKO MAPA** (zob. [niżej](#nur-karte)).
 8. Sprawdź tytuł i kliknij **Create**.
 :::
 
@@ -42,7 +42,7 @@ PNG i PDF zawierają mapę, tytuł, skalę, datę i atrybucję OpenStreetMap.
 
 ## Kolor czy czerń i biel {#farbe}
 
-W sekcji **Mapa bazowa (PNG/PDF)** opcja **KOLOR** rysuje mapę w zwykłych barwach. **C/B** rysuje mapę bazową w wyrazistych odcieniach szarości z wysokim kontrastem, z myślą o drukarkach laserowych i kopiarkach. Symbole straży pożarnej i granice gmin pozostają kolorowe. Zdjęcia lotnicze są tylko zamieniane na skalę szarości. Ustawienie nie jest zapisywane.
+W sekcji **Mapa bazowa** opcja **KOLOR** rysuje mapę w zwykłych barwach. **C/B** rysuje mapę bazową w wyrazistych odcieniach szarości z wysokim kontrastem, z myślą o drukarkach laserowych i kopiarkach. Symbole straży pożarnej i granice gmin pozostają kolorowe. Zdjęcia lotnicze są tylko zamieniane na skalę szarości. Ustawienie nie jest zapisywane.
 
 ## Tylko mapa {#nur-karte}
 

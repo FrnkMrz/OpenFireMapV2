@@ -19,7 +19,7 @@ Dışa aktarma yalnızca bilgisayarda kullanılabilir. Izgara ve sokak indeksi i
 
 ## Adım adım {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Dışa aktarma menüsü.
 :::
 
@@ -27,10 +27,10 @@ Dışa aktarma menüsü.
 1. Aşağı ok düğmesiyle dışa aktarma menüsünü açın.
 2. Serbest biçimi veya yatay/dikey A4’ü seçin.
 3. Haritada bir dikdörtgen çizin ya da **Use visible area** seçin.
-4. 15–18 arasında ayrıntı düzeyini seçin.
-5. PNG/PDF için altlık haritayı **RENKLİ** veya **S/B** seçin (bkz. [aşağıda](#farbe)).
-6. PNG/PDF için **PLAN** veya **YALNIZCA HARİTA** seçin (bkz. [aşağıda](#nur-karte)).
-7. PNG, PDF, GPX veya CSV biçimini seçin.
+4. PNG, PDF, GPX veya CSV biçimini seçin. PNG/PDF seçildiğinde aşağıdaki ayarlarla **Harita oluştur** penceresi açılır.
+5. 15–18 arasında ayrıntı düzeyini seçin.
+6. PNG/PDF için altlık haritayı **RENKLİ** veya **S/B** seçin (bkz. [aşağıda](#farbe)).
+7. PNG/PDF için **PLAN** veya **YALNIZCA HARİTA** seçin (bkz. [aşağıda](#nur-karte)).
 8. Başlığı kontrol edip **Create**’e basın.
 :::
 
@@ -42,7 +42,7 @@ PNG ve PDF harita alanını, başlığı, ölçeği, tarihi ve OpenStreetMap atf
 
 ## Renkli veya siyah-beyaz {#farbe}
 
-**Altlık harita (PNG/PDF)** altında **RENKLİ** haritayı normal renkleriyle çizer. **S/B** altlık haritayı yüksek kontrastlı koyu gri tonlarla çizer; lazer yazıcılar ve fotokopi makineleri için uygundur. İtfaiye sembolleri ve belediye sınırları renkli kalır. Hava fotoğrafları yalnızca gri tonlamaya çevrilir. Ayar kaydedilmez.
+**Altlık harita** altında **RENKLİ** haritayı normal renkleriyle çizer. **S/B** altlık haritayı yüksek kontrastlı koyu gri tonlarla çizer; lazer yazıcılar ve fotokopi makineleri için uygundur. İtfaiye sembolleri ve belediye sınırları renkli kalır. Hava fotoğrafları yalnızca gri tonlamaya çevrilir. Ayar kaydedilmez.
 
 ## Yalnızca harita {#nur-karte}
 
