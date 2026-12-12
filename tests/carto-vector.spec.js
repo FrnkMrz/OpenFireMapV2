@@ -239,8 +239,12 @@ async function prepareExport(page, key, layout) {
     await page.locator('#select-view-btn').click();
     await page.evaluate(() => window.State.map.panBy([2000, 1500], { animate: false }));
     // Export-Zoom 17 > Kartenzoom: Bild größer als der Bildschirm, mehrere Blöcke
-    await page.locator('#zoom-17').click();
-    await page.locator(`#layout-${layout}`).click();
+    // Zoom und Gestaltung stehen im Dialog „Plan erstellen“: hier direkt setzen, die Tests öffnen ihn danach selbst
+    await page.evaluate(async (mode) => {
+        const m = await import('/src/js/export.js');
+        m.setExportZoom(17);
+        m.setExportLayout(mode);
+    }, layout);
 }
 
 test.describe('CARTO-Vektorkarten im Export', () => {

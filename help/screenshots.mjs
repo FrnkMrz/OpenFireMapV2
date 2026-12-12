@@ -98,11 +98,18 @@ async function shot(page, name, lang, clip) {
 
 const exportSpots = {
   format: { selector: '#fmt-free', where: 'left' },
-  zoom: { selector: '#zoom-15', where: 'left' },
   select: { selector: '#select-btn', where: 'left' },
   view: { selector: '#select-view-btn', where: 'left' },
   png: { selector: '#png-btn', where: 'left' },
-  gpx: { selector: '#gpx-btn', where: 'left' }
+  gpx: { selector: '#gpx-btn', where: 'left' },
+  relay: { selector: '#export-open-relay', where: 'left' }
+};
+
+// Dialog „Plan erstellen“ (nach PNG/PDF): Zoom, Grundkarte und Gestaltung stehen seit dem Aufräumen des Export-Menüs dort
+const titleSpots = {
+  zoom: { selector: '#zoom-15', where: 'left' },
+  color: { selector: '#color-color', where: 'left' },
+  layout: { selector: '#layout-plan', where: 'left' }
 };
 
 const DESKTOP = { width: 1440, height: 900 };
@@ -210,7 +217,9 @@ try {
     // Titel-Dialog (Ortsname kommt von Nominatim)
     await d.click('#png-btn');
     await d.waitForTimeout(3500);
-    result[lang].sizes.title = await shot(d, 'title', lang, await clipAround(d, '#export-title-modal', DESKTOP, { top: 40, right: 40, bottom: 40, left: 40 }));
+    const titleClip = await clipAround(d, '#export-title-modal', DESKTOP, { top: 40, right: 40, bottom: 40, left: 40 });
+    result[lang].sizes.title = await shot(d, 'title', lang, titleClip);
+    result[lang].title = await measure(d, titleSpots, DESKTOP, titleClip);
     await d.keyboard.press('Escape');
     await d.waitForTimeout(400);
 

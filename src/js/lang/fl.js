@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "Topografisch (OSM)",
         layer_osm: "OSM (Intl)",
         layer_osmde: "OSM (DE Stijl)",
-        export_header: "Export Eigenschappen",
+        export_header: "Export & tools",
         format_label: "Formaat (Verhouding)",
         fmt_free: "VRIJ",
         fmt_a4l: "A4 LIGGEND",
         fmt_a4p: "A4 STAAND",
-        color_label: "Basiskaart (PNG/PDF)",
+        color_label: "Basiskaart",
         color_color: "KLEUR",
         color_bw: "Z/W",
         color_bw_title: "Basiskaart in grijstinten met hoog contrast, bijv. voor laserprinters. Symbolen blijven in kleur.",
         aria_color_group: "Kleur van de basiskaart kiezen",
-        layout_label: "Opmaak (PNG/PDF)",
+        layout_label: "Opmaak",
         layout_plan: "PLAN",
         layout_plan_title: "Kant-en-klaar plan met kader, titel, datum, schaal en bronvermelding.",
         layout_plain: "ENKEL KAART",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "Slangleiding vanaf hier",
     relay_keyboard_hint: "Druk op S: start een slangleiding vanaf hier."
 ,
-    relay_page_link: "Slangtraject plannen"
+    relay_page_link: "Slangtraject plannen",
+    export_section_area: "Uitsnede",
+    export_section_files: "Exporteren",
+    tools_section: "Tools",
+    relay_tool_hint: "Lang slangtraject met hoogteprofiel en pompen",
+    export_tile_image: "Afbeelding",
+    export_tile_print: "Om af te drukken",
+    export_tile_gps: "Voor navigatie & gps",
+    export_tile_table: "Tabel",
+    export_plan_header: "Kaart maken"
 };
 export default strings;

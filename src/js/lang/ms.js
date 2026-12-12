@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "Topografi (OSM)",
         layer_osm: "OSM (Antarabangsa)",
         layer_osmde: "OSM (Gaya DE)",
-        export_header: "Sifat Eksport",
+        export_header: "Eksport & alat",
         format_label: "Format (Nisbah)",
         fmt_free: "BEBAS",
         fmt_a4l: "A4 LANDSKAP",
         fmt_a4p: "A4 POTRET",
-        color_label: "Peta asas (PNG/PDF)",
+        color_label: "Peta asas",
         color_color: "WARNA",
         color_bw: "H/P",
         color_bw_title: "Peta asas dalam skala kelabu berkontras tinggi, cth. untuk pencetak laser. Simbol kekal berwarna.",
         aria_color_group: "Pilih warna peta asas",
-        layout_label: "Susun atur (PNG/PDF)",
+        layout_label: "Susun atur",
         layout_plan: "PELAN",
         layout_plan_title: "Pelan siap dengan bingkai, tajuk, tarikh, skala dan atribusi.",
         layout_plain: "PETA SAHAJA",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "Talian hos dari sini",
     relay_keyboard_hint: "Tekan S: mulakan talian hos dari sini."
 ,
-    relay_page_link: "Rancang laluan hos"
+    relay_page_link: "Rancang laluan hos",
+    export_section_area: "Kawasan",
+    export_section_files: "Eksport",
+    tools_section: "Alat",
+    relay_tool_hint: "Laluan hos jauh dengan profil ketinggian dan pam",
+    export_tile_image: "Imej",
+    export_tile_print: "Untuk dicetak",
+    export_tile_gps: "Untuk navigasi & GPS",
+    export_tile_table: "Jadual",
+    export_plan_header: "Cipta peta"
 };
 export default strings;

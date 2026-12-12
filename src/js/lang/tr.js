@@ -36,17 +36,17 @@ export const strings = {
   layer_topo: "Topo",
   layer_osm: "OpenStreetMap",
   layer_osmde: "OSM DE",
-  export_header: "Dışa aktar",
+  export_header: "Dışa aktarma ve araçlar",
   format_label: "Biçim",
   fmt_free: "Serbest",
   fmt_a4l: "A4 yatay",
   fmt_a4p: "A4 dikey",
-  color_label: "Altlık harita (PNG/PDF)",
+  color_label: "Altlık harita",
   color_color: "RENKLİ",
   color_bw: "S/B",
   color_bw_title: "Altlık harita yüksek kontrastlı gri tonlamada, ör. lazer yazıcılar için. Semboller renkli kalır.",
   aria_color_group: "Altlık harita rengini seçin",
-  layout_label: "Düzen (PNG/PDF)",
+  layout_label: "Düzen",
   layout_plan: "PLAN",
   layout_plan_title: "Çerçeve, başlık, tarih, ölçek ve kaynak bilgisiyle hazır plan.",
   layout_plain: "YALNIZCA HARİTA",
@@ -260,6 +260,15 @@ export const strings = {
     relay_from_here: "Buradan hortum hattı",
     relay_keyboard_hint: "S tuşu: buradan hortum hattını başlatın."
 ,
-    relay_page_link: "Hortum hattı planla"
+    relay_page_link: "Hortum hattı planla",
+    export_section_area: "Alan",
+    export_section_files: "Dışa aktar",
+    tools_section: "Araçlar",
+    relay_tool_hint: "Yükselti profili ve pompalarla uzun hortum hattı",
+    export_tile_image: "Görsel",
+    export_tile_print: "Yazdırmak için",
+    export_tile_gps: "Navigasyon ve GPS için",
+    export_tile_table: "Tablo",
+    export_plan_header: "Harita oluştur"
 };
 export default strings;

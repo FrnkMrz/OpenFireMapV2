@@ -26,9 +26,8 @@ async function prepare(page) {
     await page.locator('#export-btn-trigger').click();
     await page.locator('#select-view-btn').click();
     await expect(page.locator('#selection-info')).toBeVisible();
-    const zoom = page.locator('#zoom-15');
-    await zoom.click();
-    await expect(zoom).toHaveAttribute('aria-pressed', 'true');
+    await page.evaluate(async () => (await import('/src/js/export.js')).setExportZoom(15)); // Zoom steht im Dialog „Plan erstellen“
+    await expect(page.locator('#zoom-15')).toHaveAttribute('aria-pressed', 'true');
 }
 
 async function confirmDownload(page, format, title) {
@@ -38,6 +37,33 @@ async function confirmDownload(page, format, title) {
     await page.locator('#export-confirm-ok').click();
     return download;
 }
+
+test('PNG/PDF öffnen „Plan erstellen“ mit Einstellungen, GPX/CSV nur den Titel', async ({ page }) => {
+    await page.route(REVERSE, route => route.fulfill({ json: { address: { city: 'Testort' } } }));
+    await prepare(page);
+    const header = page.locator('#export-confirm-header');
+    const options = page.locator('#export-plan-options');
+
+    await page.locator('#pdf-btn').click();
+    await expect(header).toHaveText('Plan erstellen');
+    await expect(options).toBeVisible();
+    await expect(page.locator('#zoom-limit-hint')).not.toBeEmpty();
+    await page.locator('#zoom-16').click();
+    await expect(page.locator('#zoom-16')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#export-confirm-cancel').click();
+    await expect(page.locator('#export-title-modal')).toBeHidden();
+
+    await page.locator('#export-btn-trigger').click();
+    await page.locator('#gpx-btn').click();
+    await expect(options).toBeHidden();
+    await expect(header).not.toHaveText('Plan erstellen');
+    await page.locator('#export-confirm-cancel').click();
+
+    // Die Wahl bleibt beim nächsten Plan erhalten
+    await page.locator('#export-btn-trigger').click();
+    await page.locator('#png-btn').click();
+    await expect(page.locator('#zoom-16')).toHaveAttribute('aria-pressed', 'true');
+});
 
 test('der Ortsvorschlag respektiert ein bearbeitetes und wieder geleertes Feld', async ({ page }) => {
     await page.addInitScript(() => {
@@ -144,10 +170,12 @@ test('„Nur Karte“ lässt Rahmen und Kopf weg und schreibt die Quellenangabe 
     const plan = pngSize(await readFile(planFile));
 
     await page.locator('#export-btn-trigger').click();
+    await page.locator('#png-btn').click();
+    // Gestaltung steht im Dialog „Plan erstellen“; der Hinweis folgt dem Wechsel sofort
+    await expect(page.locator('#export-confirm-plain-hint')).toBeHidden();
     await page.locator('#layout-plain').click();
     await expect(page.locator('#layout-plain')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#layout-plan')).toHaveAttribute('aria-pressed', 'false');
-    await page.locator('#png-btn').click();
     await expect(page.locator('#export-confirm-plain-hint')).toBeVisible();
     await expect(page.locator('#export-confirm-title')).toHaveAttribute('aria-describedby', 'export-confirm-plain-hint');
     await page.locator('#export-confirm-title').fill('Karte');

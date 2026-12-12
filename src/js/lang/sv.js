@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "Topografisk (OSM)",
         layer_osm: "OSM (Intl)",
         layer_osmde: "OSM (DE Stil)",
-        export_header: "Exportegenskaper",
+        export_header: "Export och verktyg",
         format_label: "Format (Förhållande)",
         fmt_free: "FRI",
         fmt_a4l: "A4 LIGGANDE",
         fmt_a4p: "A4 STÅENDE",
-        color_label: "Bakgrundskarta (PNG/PDF)",
+        color_label: "Bakgrundskarta",
         color_color: "FÄRG",
         color_bw: "S/V",
         color_bw_title: "Bakgrundskarta i gråskala med hög kontrast, t.ex. för laserskrivare. Symbolerna förblir i färg.",
         aria_color_group: "Välj färg på bakgrundskartan",
-        layout_label: "Layout (PNG/PDF)",
+        layout_label: "Layout",
         layout_plan: "PLAN",
         layout_plan_title: "Färdig plan med ram, titel, datum, skala och källhänvisning.",
         layout_plain: "ENDAST KARTA",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "Slangutlägg härifrån",
     relay_keyboard_hint: "Tryck S: starta slangutlägg härifrån."
 ,
-    relay_page_link: "Planera slangdragning"
+    relay_page_link: "Planera slangdragning",
+    export_section_area: "Utsnitt",
+    export_section_files: "Exportera",
+    tools_section: "Verktyg",
+    relay_tool_hint: "Lång slangutläggning med höjdprofil och pumpar",
+    export_tile_image: "Bild",
+    export_tile_print: "För utskrift",
+    export_tile_gps: "För navigering och GPS",
+    export_tile_table: "Tabell",
+    export_plan_header: "Skapa karta"
 };
 export default strings;

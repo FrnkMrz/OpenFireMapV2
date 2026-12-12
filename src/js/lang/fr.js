@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "Topographique (OSM)",
         layer_osm: "OSM (Intl)",
         layer_osmde: "OSM (Style DE)",
-        export_header: "Propriétés d'exportation",
+        export_header: "Export et outils",
         format_label: "Format (Ratio)",
         fmt_free: "LIBRE",
         fmt_a4l: "A4 PAYSAGE",
         fmt_a4p: "A4 PORTRAIT",
-        color_label: "Fond de carte (PNG/PDF)",
+        color_label: "Fond de carte",
         color_color: "COULEUR",
         color_bw: "N/B",
         color_bw_title: "Fond de carte en niveaux de gris contrastés, p. ex. pour imprimante laser. Les symboles restent en couleur.",
         aria_color_group: "Choisir la couleur du fond de carte",
-        layout_label: "Mise en page (PNG/PDF)",
+        layout_label: "Mise en page",
         layout_plan: "PLAN",
         layout_plan_title: "Plan complet avec cadre, titre, date, échelle et mentions des sources.",
         layout_plain: "CARTE SEULE",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "Établissement de tuyaux depuis ici",
     relay_keyboard_hint: "Touche S : démarrer l’établissement de tuyaux depuis ici."
 ,
-    relay_page_link: "Planifier un relais de tuyaux"
+    relay_page_link: "Planifier un relais de tuyaux",
+    export_section_area: "Zone",
+    export_section_files: "Exporter",
+    tools_section: "Outils",
+    relay_tool_hint: "Établissement long avec profil d’altitude et pompes",
+    export_tile_image: "Image",
+    export_tile_print: "Pour imprimer",
+    export_tile_gps: "Pour navigation et GPS",
+    export_tile_table: "Tableau",
+    export_plan_header: "Créer le plan"
 };
 export default strings;

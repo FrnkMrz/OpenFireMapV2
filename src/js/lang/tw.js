@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "地形 (OSM)",
         layer_osm: "OSM (國際)",
         layer_osmde: "OSM (德國樣式)",
-        export_header: "匯出屬性",
+        export_header: "匯出與工具",
         format_label: "格式 (比例)",
         fmt_free: "自由",
         fmt_a4l: "A4 橫向",
         fmt_a4p: "A4 縱向",
-        color_label: "底圖 (PNG/PDF)",
+        color_label: "底圖",
         color_color: "彩色",
         color_bw: "黑白",
         color_bw_title: "底圖為高對比灰階,例如用於雷射印表機。符號維持彩色。",
         aria_color_group: "選擇底圖顏色",
-        layout_label: "版面 (PNG/PDF)",
+        layout_label: "版面",
         layout_plan: "圖面",
         layout_plan_title: "含外框、標題、日期、比例尺與來源標示的完整圖面。",
         layout_plain: "僅地圖",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "從這裡鋪設水帶",
     relay_keyboard_hint: "按 S：從這裡開始鋪設水帶。"
 ,
-    relay_page_link: "規劃水帶中繼"
+    relay_page_link: "規劃水帶中繼",
+    export_section_area: "範圍",
+    export_section_files: "匯出",
+    tools_section: "工具",
+    relay_tool_hint: "含高程剖面與幫浦的長距離水帶中繼",
+    export_tile_image: "圖片",
+    export_tile_print: "列印用",
+    export_tile_gps: "導航與 GPS 用",
+    export_tile_table: "表格",
+    export_plan_header: "建立地圖"
 };
 export default strings;

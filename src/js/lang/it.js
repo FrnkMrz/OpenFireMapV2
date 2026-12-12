@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "Topografico (OSM)",
         layer_osm: "OSM (Intl)",
         layer_osmde: "OSM (Stile DE)",
-        export_header: "Proprietà esportazione",
+        export_header: "Esporta e strumenti",
         format_label: "Formato",
         fmt_free: "LIBERO",
         fmt_a4l: "A4 ORIZZONTALE",
         fmt_a4p: "A4 VERTICALE",
-        color_label: "Mappa di base (PNG/PDF)",
+        color_label: "Mappa di base",
         color_color: "COLORE",
         color_bw: "B/N",
         color_bw_title: "Mappa di base in scala di grigi ad alto contrasto, ad es. per stampanti laser. I simboli restano a colori.",
         aria_color_group: "Scegli il colore della mappa di base",
-        layout_label: "Impaginazione (PNG/PDF)",
+        layout_label: "Impaginazione",
         layout_plan: "PIANTA",
         layout_plan_title: "Pianta completa con cornice, titolo, data, scala e attribuzione.",
         layout_plain: "SOLO MAPPA",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "Linea di manichette da qui",
     relay_keyboard_hint: "Premi S: avvia la linea di manichette da qui."
 ,
-    relay_page_link: "Pianifica linea manichette"
+    relay_page_link: "Pianifica linea manichette",
+    export_section_area: "Area",
+    export_section_files: "Esporta",
+    tools_section: "Strumenti",
+    relay_tool_hint: "Linea lunga con profilo altimetrico e pompe",
+    export_tile_image: "Immagine",
+    export_tile_print: "Da stampare",
+    export_tile_gps: "Per navigatore e GPS",
+    export_tile_table: "Tabella",
+    export_plan_header: "Crea mappa"
 };
 export default strings;

@@ -17,8 +17,8 @@ test('Export mit der Ebene OpenFireMap fällt ohne Basiskarte auf Rasterkacheln 
 
     await page.locator('#export-btn-trigger').click();
     await page.locator('#select-view-btn').click();
-    await page.locator('#zoom-16').click();
     await page.locator('#png-btn').click();
+    await page.locator('#zoom-16').click(); // im Dialog „Plan erstellen“
     await page.locator('#export-confirm-title').fill('Rückfall');
     const download = page.waitForEvent('download');
     await page.locator('#export-confirm-ok').click();

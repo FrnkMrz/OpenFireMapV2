@@ -36,17 +36,17 @@ export const strings = {
   layer_topo: "Топо",
   layer_osm: "OpenStreetMap",
   layer_osmde: "OSM DE",
-  export_header: "Экспорт",
+  export_header: "Экспорт и инструменты",
   format_label: "Формат",
   fmt_free: "Свободно",
   fmt_a4l: "A4 альбом",
   fmt_a4p: "A4 портрет",
-  color_label: "Подложка (PNG/PDF)",
+  color_label: "Подложка",
   color_color: "ЦВЕТ",
   color_bw: "Ч/Б",
   color_bw_title: "Подложка в контрастных оттенках серого, например для лазерных принтеров. Символы остаются цветными.",
   aria_color_group: "Выберите цвет подложки",
-  layout_label: "Оформление (PNG/PDF)",
+  layout_label: "Оформление",
   layout_plan: "ПЛАН",
   layout_plan_title: "Готовый план с рамкой, заголовком, датой, масштабом и указанием источников.",
   layout_plain: "ТОЛЬКО КАРТА",
@@ -260,6 +260,15 @@ export const strings = {
     relay_from_here: "Рукавная линия отсюда",
     relay_keyboard_hint: "Клавиша S: начать рукавную линию отсюда."
 ,
-    relay_page_link: "Спланировать рукавную линию"
+    relay_page_link: "Спланировать рукавную линию",
+    export_section_area: "Область",
+    export_section_files: "Экспорт",
+    tools_section: "Инструменты",
+    relay_tool_hint: "Длинная рукавная линия с профилем высот и насосами",
+    export_tile_image: "Изображение",
+    export_tile_print: "Для печати",
+    export_tile_gps: "Для навигатора и GPS",
+    export_tile_table: "Таблица",
+    export_plan_header: "Создать план"
 };
 export default strings;

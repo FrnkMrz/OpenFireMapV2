@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "Topográfico (OSM)",
         layer_osm: "OSM (Intl)",
         layer_osmde: "OSM (Estilo DE)",
-        export_header: "Propriedades de Exportação",
+        export_header: "Exportar e ferramentas",
         format_label: "Formato (Proporção)",
         fmt_free: "LIVRE",
         fmt_a4l: "A4 PAISAGEM",
         fmt_a4p: "A4 RETRATO",
-        color_label: "Mapa base (PNG/PDF)",
+        color_label: "Mapa base",
         color_color: "COR",
         color_bw: "P/B",
         color_bw_title: "Mapa base em tons de cinza de alto contraste, p. ex. para impressoras laser. Os símbolos continuam coloridos.",
         aria_color_group: "Escolher a cor do mapa base",
-        layout_label: "Layout (PNG/PDF)",
+        layout_label: "Layout",
         layout_plan: "PLANTA",
         layout_plan_title: "Planta pronta com moldura, título, data, escala e atribuição.",
         layout_plain: "SÓ MAPA",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "Linha de mangueiras a partir daqui",
     relay_keyboard_hint: "Prima S: iniciar a linha de mangueiras a partir daqui."
 ,
-    relay_page_link: "Planear linha de mangueiras"
+    relay_page_link: "Planear linha de mangueiras",
+    export_section_area: "Área",
+    export_section_files: "Exportar",
+    tools_section: "Ferramentas",
+    relay_tool_hint: "Linha longa com perfil de elevação e bombas",
+    export_tile_image: "Imagem",
+    export_tile_print: "Para imprimir",
+    export_tile_gps: "Para navegação e GPS",
+    export_tile_table: "Tabela",
+    export_plan_header: "Criar mapa"
 };
 export default strings;

@@ -32,11 +32,29 @@ import { photoGapsExportAvailable } from './photos/photo-gaps-mode.js';
 const withTitleConfirm = (lazyFnName) => () => openTitleConfirmation(lazyFnName);
 let pendingExportAction = null;
 let exportTitleLookup = null;
+let pendingExportFn = null; // Welcher Export den Dialog geöffnet hat (exportAsPNG, exportAsPDF, ...)
+
+const isPlanExport = (fnName) => fnName === 'exportAsPNG' || fnName === 'exportAsPDF';
+
+/**
+ * „Nur Karte“ zeichnet keinen Titel: Hinweis, dass er nur den Dateinamen bestimmt (nur PNG/PDF).
+ * Läuft beim Öffnen und bei jedem Wechsel der Gestaltung im Dialog.
+ * aria-describedby nur, solange der Hinweis sichtbar ist (versteckter Text würde sonst trotzdem vorgelesen).
+ */
+function updatePlainHint() {
+    const input = document.getElementById('export-confirm-title');
+    const plainHint = document.getElementById('export-confirm-plain-hint');
+    const show = State.exportLayout === 'plain' && isPlanExport(pendingExportFn);
+    plainHint?.classList.toggle('hidden', !show);
+    if (show) input?.setAttribute('aria-describedby', 'export-confirm-plain-hint');
+    else input?.removeAttribute('aria-describedby');
+}
 
 function closeExportTitleModal() {
     exportTitleLookup?.abort();
     exportTitleLookup = null;
     pendingExportAction = null;
+    pendingExportFn = null;
     document.getElementById('export-title-modal')?.classList.add('hidden');
 }
 
@@ -78,20 +96,26 @@ function openTitleConfirmation(exportFnName) {
     const exportMenu = document.getElementById('export-menu');
     if (exportMenu) exportMenu.classList.add('hidden');
 
-    // 2. Dialog öffnen
+    // 2. Dialog öffnen. PNG/PDF: „Plan erstellen“ mit Zoom, Grundkarte und Gestaltung; GPX/CSV: nur der Titel.
     const modal = document.getElementById('export-title-modal');
     if (modal) {
+        pendingExportFn = exportFnName;
+        const planExport = isPlanExport(exportFnName);
+        const planOptions = document.getElementById('export-plan-options');
+        if (planOptions) planOptions.hidden = !planExport;
+        const header = document.getElementById('export-confirm-header');
+        if (header) {
+            // data-i18n mitsetzen, damit ein Sprachwechsel bei offenem Dialog den passenden Text behält
+            const key = planExport ? 'export_plan_header' : 'export_confirm_header';
+            header.dataset.i18n = key;
+            header.textContent = t(key);
+        }
         modal.classList.remove('hidden');
+        if (planExport) getExport().then((m) => m.updateZoomLimitHint()).catch(() => {});
 
         // 3. Titel vorladen (Logik hierhin verschoben)
         const input = document.getElementById('export-confirm-title');
-        // „Nur Karte“ zeichnet keinen Titel: Hinweis, dass er nur den Dateinamen bestimmt (nur PNG/PDF).
-        // aria-describedby nur, solange der Hinweis sichtbar ist (versteckter Text würde sonst trotzdem vorgelesen)
-        const plainHint = document.getElementById('export-confirm-plain-hint');
-        const showPlainHint = State.exportLayout === 'plain' && (exportFnName === 'exportAsPNG' || exportFnName === 'exportAsPDF');
-        plainHint?.classList.toggle('hidden', !showPlainHint);
-        if (showPlainHint) input?.setAttribute('aria-describedby', 'export-confirm-plain-hint');
-        else input?.removeAttribute('aria-describedby');
+        updatePlainHint();
         if (input) {
             const center = State.selection.finalBounds?.getCenter() ?? State.map?.getCenter();
             input.value = "";
@@ -831,7 +855,7 @@ export function setupUI() {
         addClick(`color-${mode}`, async () => { const m = await getExport(); m.setExportColorMode(mode); });
     });
     ['plan', 'plain'].forEach(mode => {
-        addClick(`layout-${mode}`, async () => { const m = await getExport(); m.setExportLayout(mode); });
+        addClick(`layout-${mode}`, async () => { const m = await getExport(); m.setExportLayout(mode); updatePlainHint(); });
     });
 
     // 6. Export-Aktionen & Bestätigungs-Dialog
