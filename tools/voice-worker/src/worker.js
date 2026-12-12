@@ -64,25 +64,26 @@ export class DailyBudgetCounter {
     }
     const rawLimit = Number(body?.limit);
     const perDay = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.floor(rawLimit) : 500;
-    const day =
-      typeof body?.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.day)
-        ? body.day
-        : new Date().toISOString().slice(0, 10);
-    const key = `day:${day}`;
+    const explicitDay =
+      typeof body?.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.day) ? body.day : null;
 
     const run = async () => {
+      // Tag erst innerhalb des serialisierten Durable-Object-Abschnitts bestimmen, damit
+      // verzögerte Anfragen um Mitternacht UTC niemals einen neueren Tageszähler überschreiben.
+      const day = explicitDay || new Date().toISOString().slice(0, 10);
+      const key = `day:${day}`;
       const current = Number(await this.state.storage.get(key)) || 0;
       if (current >= perDay) {
         return { allowed: false, count: current, limit: perDay, day };
       }
       const next = current + 1;
       await this.state.storage.put(key, next);
-      // Alte Tageseinträge aufräumen, damit der Speicher dauerhaft bei genau 1 Schlüssel bleibt
+      // Nur streng ältere Tageseinträge aufräumen (ISO-8601-Schlüssel sind lexikografisch sortiert)
       if (typeof this.state.storage.list === 'function' && typeof this.state.storage.delete === 'function') {
         const entries = await this.state.storage.list({ prefix: 'day:' });
         const stale = [];
         for (const k of entries.keys()) {
-          if (k !== key) stale.push(k);
+          if (k < key) stale.push(k);
         }
         if (stale.length) {
           await this.state.storage.delete(stale);
@@ -141,19 +142,18 @@ function consumeIsolateDailyBudget(perDay, now = Date.now()) {
   return { allowed: true };
 }
 
-async function consumeGlobalDailyBudget(env, perDay, now = Date.now()) {
+async function consumeGlobalDailyBudget(env, perDay) {
   const binding = env?.VOICE_DAILY_BUDGET;
   if (!binding || typeof binding.idFromName !== 'function' || typeof binding.get !== 'function') {
     return null;
   }
-  const day = new Date(now).toISOString().slice(0, 10);
   try {
     const id = binding.idFromName('global-daily-budget');
     const stub = binding.get(id);
     const req = new Request('https://daily-budget/consume', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ limit: perDay, day })
+      body: JSON.stringify({ limit: perDay })
     });
     const res = await stub.fetch(req);
     if (res.status === 429) {

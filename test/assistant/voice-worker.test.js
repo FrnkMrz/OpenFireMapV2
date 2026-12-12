@@ -364,6 +364,24 @@ describe('tools/voice-worker', () => {
       expect(await blocked.json()).toEqual({ error: 'Rate limit exceeded', reason: 'daily_limit' });
     });
 
+    it('löscht beim Aufräumen niemals neuere Tageszähler (Mitternachts-Schutz)', async () => {
+      const { store, binding } = createMockDurableObjectNamespace();
+      const counter = binding.get('global-daily-budget');
+      const callDay = (day, limit = 1) =>
+        counter.fetch(
+          new Request('https://daily-budget/consume', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ limit, day })
+          })
+        );
+
+      expect((await callDay('2026-12-13', 1)).status).toBe(200);
+      expect((await callDay('2026-12-12', 1)).status).toBe(200);
+      expect(store.get('day:2026-12-13')).toBe(1); // neuerer Tag bleibt erhalten!
+      expect((await callDay('2026-12-13', 1)).status).toBe(429);
+    });
+
     it('fällt bei gestörtem Durable Object sauber auf den Isolate-Tageszähler zurück', async () => {
       const aiRun = vi.fn().mockResolvedValue({ tool_calls: [{ name: 'map_control', arguments: { zoomDelta: 1 } }] });
       const brokenBinding = {
