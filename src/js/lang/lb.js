@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "Topographesch (OSM)",
         layer_osm: "OSM (Intl)",
         layer_osmde: "OSM (DE Stil)",
-        export_header: "Export-Eegeschaften",
+        export_header: "Export & Geschir",
         format_label: "Format (Verhältnis)",
         fmt_free: "FRÄI",
         fmt_a4l: "A4 QUER",
         fmt_a4p: "A4 HÉICH",
-        color_label: "Grondkaart (PNG/PDF)",
+        color_label: "Grondkaart",
         color_color: "FAARF",
         color_bw: "S/W",
         color_bw_title: "Grondkaart a Growtéin mat héijem Kontrast, z. B. fir Laserdrécker. Symboler bleiwe faarweg.",
         aria_color_group: "Faarf vun der Grondkaart auswielen",
-        layout_label: "Gestaltung (PNG/PDF)",
+        layout_label: "Gestaltung",
         layout_plan: "PLAN",
         layout_plan_title: "Fäerdege Plang mat Rumm, Titel, Datum, Moossstaf a Quellenugab.",
         layout_plain: "NËMMEN KAART",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "Schlauchleitung vun hei",
     relay_keyboard_hint: "Tast S: Schlauchleitung vun hei starten."
 ,
-    relay_page_link: "Schlauchleitung plangen"
+    relay_page_link: "Schlauchleitung plangen",
+    export_section_area: "Ausschnëtt",
+    export_section_files: "Exportéieren",
+    tools_section: "Geschir",
+    relay_tool_hint: "Laang Wäitstreck mat Héichteprofil a Pompelen",
+    export_tile_image: "Bild",
+    export_tile_print: "Fir ze drécken",
+    export_tile_gps: "Navi & GPS",
+    export_tile_table: "Tabell",
+    export_plan_header: "Plang erstellen"
 };
 export default strings;

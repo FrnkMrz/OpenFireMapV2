@@ -210,11 +210,15 @@ test.describe('Menü- und Karten-Struktur', () => {
 
     test('Grundkarte Farbe/S-W im Export ist eine Gruppe aus Buttons mit aria-pressed', async ({ page }) => {
         await gotoReady(page);
-        const group = page.locator('#export-menu [role="group"]:has(#color-bw)');
+        const group = page.locator('#export-plan-options [role="group"]:has(#color-bw)');
         await expect(group).toHaveAttribute('aria-label', /.+/);
         await expect(page.locator('#color-color')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#color-bw')).toHaveAttribute('aria-pressed', 'false');
-        await jsClick(page, '#export-btn-trigger');
+        // Die Gruppe steht im Dialog „Plan erstellen“ (nur PNG/PDF)
+        await page.evaluate(() => {
+            document.getElementById('export-plan-options').hidden = false;
+            document.getElementById('export-title-modal').classList.remove('hidden');
+        });
         await page.locator('#color-bw').click();
         await expect(page.locator('#color-bw')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#color-color')).toHaveAttribute('aria-pressed', 'false');

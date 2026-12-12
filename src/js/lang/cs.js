@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "Topografická (OSM)",
         layer_osm: "OSM (Intl)",
         layer_osmde: "OSM (DE Styl)",
-        export_header: "Vlastnosti exportu",
+        export_header: "Export a nástroje",
         format_label: "Formát",
         fmt_free: "VOLNÝ",
         fmt_a4l: "A4 NA ŠÍŘKU",
         fmt_a4p: "A4 NA VÝŠKU",
-        color_label: "Podkladová mapa (PNG/PDF)",
+        color_label: "Podkladová mapa",
         color_color: "BAREVNĚ",
         color_bw: "Č/B",
         color_bw_title: "Podkladová mapa v kontrastních odstínech šedi, např. pro laserové tiskárny. Symboly zůstávají barevné.",
         aria_color_group: "Vyberte barvu podkladové mapy",
-        layout_label: "Úprava (PNG/PDF)",
+        layout_label: "Úprava",
         layout_plan: "PLÁN",
         layout_plan_title: "Hotový plán s rámečkem, názvem, datem, měřítkem a uvedením zdrojů.",
         layout_plain: "JEN MAPA",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "Hadicové vedení odsud",
     relay_keyboard_hint: "Klávesa S: spustí hadicové vedení odsud."
 ,
-    relay_page_link: "Naplánovat hadicové vedení"
+    relay_page_link: "Naplánovat hadicové vedení",
+    export_section_area: "Výřez",
+    export_section_files: "Exportovat",
+    tools_section: "Nástroje",
+    relay_tool_hint: "Dálková doprava vody s výškovým profilem a čerpadly",
+    export_tile_image: "Obrázek",
+    export_tile_print: "K tisku",
+    export_tile_gps: "Pro navigaci a GPS",
+    export_tile_table: "Tabulka",
+    export_plan_header: "Vytvořit plán"
 };
 export default strings;

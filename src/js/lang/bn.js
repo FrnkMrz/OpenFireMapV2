@@ -36,17 +36,17 @@ export const strings = {
   layer_topo: "টোপো",
   layer_osm: "OpenStreetMap",
   layer_osmde: "OSM DE",
-  export_header: "রপ্তানি",
+  export_header: "রপ্তানি ও সরঞ্জাম",
   format_label: "ফরম্যাট",
   fmt_free: "স্বাধীন",
   fmt_a4l: "A4 ল্যান্ডস্কেপ",
   fmt_a4p: "A4 পোর্ট্রেট",
-  color_label: "ভিত্তি মানচিত্র (PNG/PDF)",
+  color_label: "ভিত্তি মানচিত্র",
   color_color: "রঙিন",
   color_bw: "সাদা-কালো",
   color_bw_title: "ভিত্তি মানচিত্র উচ্চ কনট্রাস্টের ধূসর রঙে, যেমন লেজার প্রিন্টারের জন্য। প্রতীকগুলো রঙিন থাকে।",
   aria_color_group: "ভিত্তি মানচিত্রের রং বেছে নিন",
-  layout_label: "বিন্যাস (PNG/PDF)",
+  layout_label: "বিন্যাস",
   layout_plan: "প্ল্যান",
   layout_plan_title: "ফ্রেম, শিরোনাম, তারিখ, স্কেল ও উৎসসহ তৈরি প্ল্যান।",
   layout_plain: "শুধু মানচিত্র",
@@ -260,6 +260,15 @@ export const strings = {
     relay_from_here: "এখান থেকে হোস লাইন",
     relay_keyboard_hint: "S চাপুন: এখান থেকে হোস লাইন শুরু করুন।"
 ,
-    relay_page_link: "হোস রিলে পরিকল্পনা"
+    relay_page_link: "হোস রিলে পরিকল্পনা",
+    export_section_area: "এলাকা",
+    export_section_files: "রপ্তানি",
+    tools_section: "সরঞ্জাম",
+    relay_tool_hint: "উচ্চতা প্রোফাইল ও পাম্পসহ দীর্ঘ পাইপলাইন",
+    export_tile_image: "ছবি",
+    export_tile_print: "মুদ্রণের জন্য",
+    export_tile_gps: "নেভিগেশন ও GPS-এর জন্য",
+    export_tile_table: "টেবিল",
+    export_plan_header: "মানচিত্র তৈরি করুন"
 };
 export default strings;

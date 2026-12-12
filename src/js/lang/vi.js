@@ -36,17 +36,17 @@ export const strings = {
   layer_topo: "Địa hình",
   layer_osm: "OpenStreetMap",
   layer_osmde: "OSM DE",
-  export_header: "Xuất",
+  export_header: "Xuất & công cụ",
   format_label: "Định dạng",
   fmt_free: "Tự do",
   fmt_a4l: "A4 ngang",
   fmt_a4p: "A4 dọc",
-  color_label: "Bản đồ nền (PNG/PDF)",
+  color_label: "Bản đồ nền",
   color_color: "MÀU",
   color_bw: "Đ/T",
   color_bw_title: "Bản đồ nền thang xám độ tương phản cao, ví dụ cho máy in laser. Ký hiệu vẫn giữ màu.",
   aria_color_group: "Chọn màu bản đồ nền",
-  layout_label: "Bố cục (PNG/PDF)",
+  layout_label: "Bố cục",
   layout_plan: "BẢN ĐỒ",
   layout_plan_title: "Bản đồ hoàn chỉnh có khung, tiêu đề, ngày, tỷ lệ và ghi nguồn.",
   layout_plain: "CHỈ BẢN ĐỒ",
@@ -260,6 +260,15 @@ export const strings = {
     relay_from_here: "Tuyến vòi từ đây",
     relay_keyboard_hint: "Nhấn S: bắt đầu tuyến vòi từ đây."
 ,
-    relay_page_link: "Lập kế hoạch tuyến vòi"
+    relay_page_link: "Lập kế hoạch tuyến vòi",
+    export_section_area: "Khu vực",
+    export_section_files: "Xuất",
+    tools_section: "Công cụ",
+    relay_tool_hint: "Tuyến vòi dài với mặt cắt độ cao và máy bơm",
+    export_tile_image: "Hình ảnh",
+    export_tile_print: "Để in",
+    export_tile_gps: "Cho dẫn đường & GPS",
+    export_tile_table: "Bảng",
+    export_plan_header: "Tạo bản đồ"
 };
 export default strings;

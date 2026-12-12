@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "ภูมิประเทศ (OSM)",
         layer_osm: "OSM (สากล)",
         layer_osmde: "OSM (สไตล์เยอรมัน)",
-        export_header: "คุณสมบัติการส่งออก",
+        export_header: "ส่งออกและเครื่องมือ",
         format_label: "รูปแบบ (อัตราส่วน)",
         fmt_free: "อิสระ",
         fmt_a4l: "A4 แนวนอน",
         fmt_a4p: "A4 แนวตั้ง",
-        color_label: "แผนที่ฐาน (PNG/PDF)",
+        color_label: "แผนที่ฐาน",
         color_color: "สี",
         color_bw: "ขาวดำ",
         color_bw_title: "แผนที่ฐานแบบสีเทาคอนทราสต์สูง เช่น สำหรับเครื่องพิมพ์เลเซอร์ สัญลักษณ์ยังคงเป็นสี",
         aria_color_group: "เลือกสีของแผนที่ฐาน",
-        layout_label: "รูปแบบ (PNG/PDF)",
+        layout_label: "รูปแบบ",
         layout_plan: "แผนผัง",
         layout_plan_title: "แผนผังสำเร็จพร้อมกรอบ ชื่อ วันที่ มาตราส่วน และแหล่งที่มา",
         layout_plain: "เฉพาะแผนที่",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "แนวสายดับเพลิงจากที่นี่",
     relay_keyboard_hint: "กด S: เริ่มแนวสายดับเพลิงจากที่นี่"
 ,
-    relay_page_link: "วางแผนแนวสายส่งน้ำ"
+    relay_page_link: "วางแผนแนวสายส่งน้ำ",
+    export_section_area: "พื้นที่",
+    export_section_files: "ส่งออก",
+    tools_section: "เครื่องมือ",
+    relay_tool_hint: "แนวสายส่งน้ำระยะไกลพร้อมโปรไฟล์ความสูงและปั๊ม",
+    export_tile_image: "รูปภาพ",
+    export_tile_print: "สำหรับพิมพ์",
+    export_tile_gps: "สำหรับการนำทางและ GPS",
+    export_tile_table: "ตาราง",
+    export_plan_header: "สร้างแผนที่"
 };
 export default strings;

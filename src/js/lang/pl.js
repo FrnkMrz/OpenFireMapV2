@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "Topograficzna (OSM)",
         layer_osm: "OSM (Intl)",
         layer_osmde: "OSM (Styl DE)",
-        export_header: "Właściwości eksportu",
+        export_header: "Eksport i narzędzia",
         format_label: "Format",
         fmt_free: "WOLNY",
         fmt_a4l: "A4 POZIOMO",
         fmt_a4p: "A4 PIONOWO",
-        color_label: "Mapa bazowa (PNG/PDF)",
+        color_label: "Mapa bazowa",
         color_color: "KOLOR",
         color_bw: "C/B",
         color_bw_title: "Mapa bazowa w kontrastowej skali szarości, np. do drukarek laserowych. Symbole pozostają kolorowe.",
         aria_color_group: "Wybierz kolor mapy bazowej",
-        layout_label: "Układ (PNG/PDF)",
+        layout_label: "Układ",
         layout_plan: "PLAN",
         layout_plan_title: "Gotowy plan z ramką, tytułem, datą, skalą i źródłami.",
         layout_plain: "TYLKO MAPA",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "Linia wężowa stąd",
     relay_keyboard_hint: "Klawisz S: rozpocznij linię wężową stąd."
 ,
-    relay_page_link: "Zaplanuj linię wężową"
+    relay_page_link: "Zaplanuj linię wężową",
+    export_section_area: "Obszar",
+    export_section_files: "Eksportuj",
+    tools_section: "Narzędzia",
+    relay_tool_hint: "Długi odcinek węży z profilem wysokości i pompami",
+    export_tile_image: "Obraz",
+    export_tile_print: "Do druku",
+    export_tile_gps: "Do nawigacji i GPS",
+    export_tile_table: "Tabela",
+    export_plan_header: "Utwórz plan"
 };
 export default strings;

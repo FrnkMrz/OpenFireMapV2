@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "地形図 (OSM)",
         layer_osm: "OSM (国際)",
         layer_osmde: "OSM (ドイツ様式)",
-        export_header: "エクスポート設定",
+        export_header: "エクスポートとツール",
         format_label: "形式 (比率)",
         fmt_free: "自由",
         fmt_a4l: "A4 横",
         fmt_a4p: "A4 縦",
-        color_label: "背景地図 (PNG/PDF)",
+        color_label: "背景地図",
         color_color: "カラー",
         color_bw: "白黒",
         color_bw_title: "背景地図を高コントラストのグレースケールに(レーザープリンター向けなど)。記号はカラーのままです。",
         aria_color_group: "背景地図の色を選択",
-        layout_label: "レイアウト (PNG/PDF)",
+        layout_label: "レイアウト",
         layout_plan: "図面",
         layout_plan_title: "枠、タイトル、日付、縮尺、出典表示付きの完成図。",
         layout_plain: "地図のみ",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "ここからホース延長",
     relay_keyboard_hint: "Sキー：ここからホース延長を開始します。"
 ,
-    relay_page_link: "ホース中継を計画"
+    relay_page_link: "ホース中継を計画",
+    export_section_area: "範囲",
+    export_section_files: "エクスポート",
+    tools_section: "ツール",
+    relay_tool_hint: "高低差プロファイルとポンプを含む長距離送水",
+    export_tile_image: "画像",
+    export_tile_print: "印刷用",
+    export_tile_gps: "ナビ・GPS用",
+    export_tile_table: "表",
+    export_plan_header: "地図を作成"
 };
 export default strings;

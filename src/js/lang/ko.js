@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "지형도 (OSM)",
         layer_osm: "OSM (국제)",
         layer_osmde: "OSM (독일 스타일)",
-        export_header: "내보내기 속성",
+        export_header: "내보내기 및 도구",
         format_label: "형식 (비율)",
         fmt_free: "자유",
         fmt_a4l: "A4 가로",
         fmt_a4p: "A4 세로",
-        color_label: "배경 지도 (PNG/PDF)",
+        color_label: "배경 지도",
         color_color: "컬러",
         color_bw: "흑백",
         color_bw_title: "배경 지도를 고대비 회색조로(예: 레이저 프린터용). 기호는 컬러로 유지됩니다.",
         aria_color_group: "배경 지도 색상 선택",
-        layout_label: "레이아웃 (PNG/PDF)",
+        layout_label: "레이아웃",
         layout_plan: "도면",
         layout_plan_title: "테두리, 제목, 날짜, 축척, 출처가 포함된 완성 도면.",
         layout_plain: "지도만",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "여기서 호스 연장",
     relay_keyboard_hint: "S 키: 여기서 호스 연장을 시작합니다."
 ,
-    relay_page_link: "호스 중계 계획"
+    relay_page_link: "호스 중계 계획",
+    export_section_area: "영역",
+    export_section_files: "내보내기",
+    tools_section: "도구",
+    relay_tool_hint: "고도 프로필과 펌프를 포함한 장거리 송수",
+    export_tile_image: "이미지",
+    export_tile_print: "인쇄용",
+    export_tile_gps: "내비게이션 및 GPS용",
+    export_tile_table: "표",
+    export_plan_header: "지도 만들기"
 };
 export default strings;

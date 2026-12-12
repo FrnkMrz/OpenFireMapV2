@@ -36,17 +36,17 @@ export const strings = {
   layer_topo: "टोपो",
   layer_osm: "OpenStreetMap",
   layer_osmde: "OSM DE",
-  export_header: "निर्यात",
+  export_header: "निर्यात और टूल",
   format_label: "फ़ॉर्मेट",
   fmt_free: "स्वतंत्र",
   fmt_a4l: "A4 लैंडस्केप",
   fmt_a4p: "A4 पोर्ट्रेट",
-  color_label: "आधार नक्शा (PNG/PDF)",
+  color_label: "आधार नक्शा",
   color_color: "रंगीन",
   color_bw: "श्वेत-श्याम",
   color_bw_title: "आधार नक्शा उच्च कंट्रास्ट ग्रेस्केल में, जैसे लेज़र प्रिंटर के लिए। चिह्न रंगीन रहते हैं।",
   aria_color_group: "आधार नक्शे का रंग चुनें",
-  layout_label: "लेआउट (PNG/PDF)",
+  layout_label: "लेआउट",
   layout_plan: "प्लान",
   layout_plan_title: "फ़्रेम, शीर्षक, तारीख़, पैमाना और स्रोत सहित तैयार प्लान।",
   layout_plain: "केवल नक्शा",
@@ -260,6 +260,15 @@ export const strings = {
     relay_from_here: "यहाँ से होज़ लाइन",
     relay_keyboard_hint: "S दबाएँ: यहाँ से होज़ लाइन शुरू करें।"
 ,
-    relay_page_link: "होस रिले योजना"
+    relay_page_link: "होस रिले योजना",
+    export_section_area: "क्षेत्र",
+    export_section_files: "निर्यात करें",
+    tools_section: "टूल",
+    relay_tool_hint: "ऊँचाई प्रोफ़ाइल और पंपों के साथ लंबी होज़ लाइन",
+    export_tile_image: "छवि",
+    export_tile_print: "प्रिंट के लिए",
+    export_tile_gps: "नेविगेशन और GPS के लिए",
+    export_tile_table: "तालिका",
+    export_plan_header: "नक्शा बनाएँ"
 };
 export default strings;

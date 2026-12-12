@@ -39,17 +39,17 @@ export const strings = {
     layer_topo: "Topographic (OSM)",
     layer_osm: "OSM (Intl)",
     layer_osmde: "OSM (DE Style)",
-    export_header: "Export Properties",
+    export_header: "Export & Tools",
     format_label: "Aspect Ratio",
     fmt_free: "FREE",
     fmt_a4l: "A4 LANDSCAPE",
     fmt_a4p: "A4 PORTRAIT",
-    color_label: "Base map (PNG/PDF)",
+    color_label: "Base map",
     color_color: "COLOUR",
     color_bw: "B/W",
     color_bw_title: "Base map in high-contrast greyscale, e.g. for laser printers. Symbols stay in colour.",
     aria_color_group: "Choose base map colour",
-    layout_label: "Layout (PNG/PDF)",
+    layout_label: "Layout",
     layout_plan: "PLAN",
     layout_plan_title: "Finished plan with frame, title, date, scale and attribution.",
     layout_plain: "MAP ONLY",
@@ -333,6 +333,15 @@ export const strings = {
     relay_from_here: "Hose relay from here",
     relay_keyboard_hint: "Press S: start hose relay from here."
 ,
-    relay_page_link: "Plan hose relay"
+    relay_page_link: "Plan hose relay",
+    export_section_area: "Area",
+    export_section_files: "Export",
+    tools_section: "Tools",
+    relay_tool_hint: "Long-distance relay with elevation profile and pumps",
+    export_tile_image: "Image",
+    export_tile_print: "For printing",
+    export_tile_gps: "Navigation & GPS",
+    export_tile_table: "Spreadsheet",
+    export_plan_header: "Create map"
 };
 export default strings;

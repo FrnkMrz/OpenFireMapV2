@@ -39,17 +39,17 @@ export const strings = {
     layer_topo: "Topographisch (OSM)",
     layer_osm: "OSM (Intl)",
     layer_osmde: "OSM (DE Style)",
-    export_header: "Export-Eigenschaften",
+    export_header: "Export & Werkzeuge",
     format_label: "Format-Vorlage (Verhältnis)",
     fmt_free: "FREI",
     fmt_a4l: "DIN QUER",
     fmt_a4p: "DIN HOCH",
-    color_label: "Grundkarte (PNG/PDF)",
+    color_label: "Grundkarte",
     color_color: "FARBE",
     color_bw: "S/W",
     color_bw_title: "Grundkarte in Graustufen mit hohem Kontrast, z. B. für Laserdrucker. Symbole bleiben farbig.",
     aria_color_group: "Farbe der Grundkarte auswählen",
-    layout_label: "Gestaltung (PNG/PDF)",
+    layout_label: "Gestaltung",
     layout_plan: "PLAN",
     layout_plan_title: "Fertiger Plan mit Rahmen, Titel, Datum, Maßstab und Quellenangabe.",
     layout_plain: "NUR KARTE",
@@ -331,6 +331,15 @@ export const strings = {
     relay_from_here: "Schlauchleitung von hier",
     relay_keyboard_hint: "Taste S: Schlauchleitung von hier starten."
 ,
-    relay_page_link: "Schlauchleitung planen"
+    relay_page_link: "Schlauchleitung planen",
+    export_section_area: "Ausschnitt",
+    export_section_files: "Exportieren",
+    tools_section: "Werkzeuge",
+    relay_tool_hint: "Lange Wegstrecke mit Höhenprofil und Pumpen",
+    export_tile_image: "Bild",
+    export_tile_print: "Zum Drucken",
+    export_tile_gps: "Navi & GPS",
+    export_tile_table: "Tabelle",
+    export_plan_header: "Plan erstellen"
 };
 export default strings;

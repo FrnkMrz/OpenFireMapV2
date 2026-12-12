@@ -16,7 +16,7 @@ async function prepare(page) {
     await page.goto('/?lang=de#16/49.555/11.35/voyager');
     await page.locator('#export-btn-trigger').click();
     await page.locator('#select-view-btn').click();
-    await page.locator('#zoom-18').click();
+    await page.evaluate(async () => (await import('/src/js/export.js')).setExportZoom(18)); // Zoom steht im Dialog „Plan erstellen“
     await expect(page.locator('#zoom-18')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('#btn-satellite').evaluate(button => button.click());
     await expect(page.locator('#btn-satellite')).toHaveAttribute('aria-pressed', 'true');

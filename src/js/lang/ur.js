@@ -36,17 +36,17 @@ export const strings = {
   layer_topo: "ٹوپو",
   layer_osm: "OpenStreetMap",
   layer_osmde: "OSM DE",
-  export_header: "ایکسپورٹ",
+  export_header: "ایکسپورٹ اور ٹولز",
   format_label: "فارمیٹ",
   fmt_free: "آزاد",
   fmt_a4l: "A4 لینڈ اسکیپ",
   fmt_a4p: "A4 پورٹریٹ",
-  color_label: "بنیادی نقشہ (PNG/PDF)",
+  color_label: "بنیادی نقشہ",
   color_color: "رنگین",
   color_bw: "سیاہ و سفید",
   color_bw_title: "بنیادی نقشہ زیادہ کنٹراسٹ والے سرمئی رنگوں میں، مثلاً لیزر پرنٹر کے لیے۔ علامات رنگین رہتی ہیں۔",
   aria_color_group: "بنیادی نقشے کا رنگ منتخب کریں",
-  layout_label: "ترتیب (PNG/PDF)",
+  layout_label: "ترتیب",
   layout_plan: "پلان",
   layout_plan_title: "فریم، عنوان، تاریخ، پیمانہ اور ماخذ کے ساتھ مکمل پلان۔",
   layout_plain: "صرف نقشہ",
@@ -260,6 +260,15 @@ export const strings = {
     relay_from_here: "یہاں سے ہوز لائن",
     relay_keyboard_hint: "S دبائیں: یہاں سے ہوز لائن شروع کریں۔"
 ,
-    relay_page_link: "ہوز ریلے کی منصوبہ بندی"
+    relay_page_link: "ہوز ریلے کی منصوبہ بندی",
+    export_section_area: "علاقہ",
+    export_section_files: "ایکسپورٹ کریں",
+    tools_section: "ٹولز",
+    relay_tool_hint: "بلندی پروفائل اور پمپوں کے ساتھ طویل ہوز لائن",
+    export_tile_image: "تصویر",
+    export_tile_print: "پرنٹ کے لیے",
+    export_tile_gps: "نیویگیشن اور GPS کے لیے",
+    export_tile_table: "جدول",
+    export_plan_header: "نقشہ بنائیں"
 };
 export default strings;

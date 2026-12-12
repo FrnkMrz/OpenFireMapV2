@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "Topografisk (OSM)",
         layer_osm: "OSM (Intl)",
         layer_osmde: "OSM (DE Stil)",
-        export_header: "Eksportegenskaper",
+        export_header: "Eksport og verktøy",
         format_label: "Format (Forhold)",
         fmt_free: "FRI",
         fmt_a4l: "A4 LIGGENDE",
         fmt_a4p: "A4 STÅENDE",
-        color_label: "Bakgrunnskart (PNG/PDF)",
+        color_label: "Bakgrunnskart",
         color_color: "FARGE",
         color_bw: "S/H",
         color_bw_title: "Bakgrunnskart i gråtoner med høy kontrast, f.eks. for laserskrivere. Symbolene forblir i farger.",
         aria_color_group: "Velg farge på bakgrunnskartet",
-        layout_label: "Oppsett (PNG/PDF)",
+        layout_label: "Oppsett",
         layout_plan: "PLAN",
         layout_plan_title: "Ferdig plan med ramme, tittel, dato, målestokk og kildehenvisning.",
         layout_plain: "BARE KART",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "Slangeutlegg herfra",
     relay_keyboard_hint: "Trykk S: start slangeutlegg herfra."
 ,
-    relay_page_link: "Planlegg slangeutlegg"
+    relay_page_link: "Planlegg slangeutlegg",
+    export_section_area: "Utsnitt",
+    export_section_files: "Eksporter",
+    tools_section: "Verktøy",
+    relay_tool_hint: "Lang slangeutlegging med høydeprofil og pumper",
+    export_tile_image: "Bilde",
+    export_tile_print: "For utskrift",
+    export_tile_gps: "For navigasjon og GPS",
+    export_tile_table: "Tabell",
+    export_plan_header: "Lag kart"
 };
 export default strings;

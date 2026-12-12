@@ -36,17 +36,17 @@ export const strings = {
   layer_topo: "طبوغرافي",
   layer_osm: "OpenStreetMap",
   layer_osmde: "OSM DE",
-  export_header: "تصدير",
+  export_header: "التصدير والأدوات",
   format_label: "التنسيق",
   fmt_free: "حر",
   fmt_a4l: "A4 أفقي",
   fmt_a4p: "A4 عمودي",
-  color_label: "الخريطة الأساسية (PNG/PDF)",
+  color_label: "الخريطة الأساسية",
   color_color: "ملوّن",
   color_bw: "أبيض/أسود",
   color_bw_title: "الخريطة الأساسية بتدرج رمادي عالي التباين، مثلًا للطابعات الليزرية. تبقى الرموز ملوّنة.",
   aria_color_group: "اختر لون الخريطة الأساسية",
-  layout_label: "التنسيق (PNG/PDF)",
+  layout_label: "التنسيق",
   layout_plan: "مخطط",
   layout_plan_title: "مخطط جاهز بإطار وعنوان وتاريخ ومقياس رسم وذكر المصادر.",
   layout_plain: "الخريطة فقط",
@@ -260,6 +260,15 @@ export const strings = {
     relay_from_here: "خط خراطيم من هنا",
     relay_keyboard_hint: "اضغط S: ابدأ خط الخراطيم من هنا."
 ,
-    relay_page_link: "تخطيط خط الخراطيم"
+    relay_page_link: "تخطيط خط الخراطيم",
+    export_section_area: "المنطقة",
+    export_section_files: "تصدير",
+    tools_section: "أدوات",
+    relay_tool_hint: "خط طويل مع مقطع الارتفاع والمضخات",
+    export_tile_image: "صورة",
+    export_tile_print: "للطباعة",
+    export_tile_gps: "للملاحة وGPS",
+    export_tile_table: "جدول",
+    export_plan_header: "إنشاء الخريطة"
 };
 export default strings;

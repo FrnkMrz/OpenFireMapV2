@@ -36,17 +36,17 @@ export const strings = {
   layer_topo: "Topografi",
   layer_osm: "OpenStreetMap",
   layer_osmde: "OSM DE",
-  export_header: "Ekspor",
+  export_header: "Ekspor & alat",
   format_label: "Format",
   fmt_free: "Bebas",
   fmt_a4l: "A4 lanskap",
   fmt_a4p: "A4 potret",
-  color_label: "Peta dasar (PNG/PDF)",
+  color_label: "Peta dasar",
   color_color: "WARNA",
   color_bw: "H/P",
   color_bw_title: "Peta dasar dalam skala abu-abu berkontras tinggi, mis. untuk printer laser. Simbol tetap berwarna.",
   aria_color_group: "Pilih warna peta dasar",
-  layout_label: "Tata letak (PNG/PDF)",
+  layout_label: "Tata letak",
   layout_plan: "DENAH",
   layout_plan_title: "Denah siap pakai dengan bingkai, judul, tanggal, skala, dan atribusi.",
   layout_plain: "HANYA PETA",
@@ -260,6 +260,15 @@ export const strings = {
     relay_from_here: "Jalur selang dari sini",
     relay_keyboard_hint: "Tekan S: mulai jalur selang dari sini."
 ,
-    relay_page_link: "Rencanakan jalur selang"
+    relay_page_link: "Rencanakan jalur selang",
+    export_section_area: "Area",
+    export_section_files: "Ekspor",
+    tools_section: "Alat",
+    relay_tool_hint: "Jalur selang panjang dengan profil elevasi dan pompa",
+    export_tile_image: "Gambar",
+    export_tile_print: "Untuk dicetak",
+    export_tile_gps: "Untuk navigasi & GPS",
+    export_tile_table: "Tabel",
+    export_plan_header: "Buat peta"
 };
 export default strings;

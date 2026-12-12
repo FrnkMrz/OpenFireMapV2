@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "Topografisk (OSM)",
         layer_osm: "OSM (Intl)",
         layer_osmde: "OSM (DE Stil)",
-        export_header: "Eksportegenskaber",
+        export_header: "Eksport og værktøjer",
         format_label: "Format (Forhold)",
         fmt_free: "FRI",
         fmt_a4l: "A4 LIGGENDE",
         fmt_a4p: "A4 STÅENDE",
-        color_label: "Baggrundskort (PNG/PDF)",
+        color_label: "Baggrundskort",
         color_color: "FARVE",
         color_bw: "S/H",
         color_bw_title: "Baggrundskort i gråtoner med høj kontrast, fx til laserprintere. Symboler forbliver i farver.",
         aria_color_group: "Vælg baggrundskortets farve",
-        layout_label: "Layout (PNG/PDF)",
+        layout_label: "Layout",
         layout_plan: "PLAN",
         layout_plan_title: "Færdig plan med ramme, titel, dato, målestok og kildeangivelse.",
         layout_plain: "KUN KORT",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "Slangeudlægning herfra",
     relay_keyboard_hint: "Tast S: start slangeudlægning herfra."
 ,
-    relay_page_link: "Planlæg slangeudlægning"
+    relay_page_link: "Planlæg slangeudlægning",
+    export_section_area: "Udsnit",
+    export_section_files: "Eksportér",
+    tools_section: "Værktøjer",
+    relay_tool_hint: "Lang slangeudlægning med højdeprofil og pumper",
+    export_tile_image: "Billede",
+    export_tile_print: "Til udskrivning",
+    export_tile_gps: "Til navigation og GPS",
+    export_tile_table: "Tabel",
+    export_plan_header: "Opret kort"
 };
 export default strings;

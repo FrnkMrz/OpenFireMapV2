@@ -36,17 +36,17 @@ export const strings = {
         layer_topo: "Topografinen (OSM)",
         layer_osm: "OSM (Intl)",
         layer_osmde: "OSM (DE Tyyli)",
-        export_header: "Viennin ominaisuudet",
+        export_header: "Vienti ja työkalut",
         format_label: "Muoto (Suhde)",
         fmt_free: "VAPAA",
         fmt_a4l: "A4 VAAKA",
         fmt_a4p: "A4 PYSTY",
-        color_label: "Taustakartta (PNG/PDF)",
+        color_label: "Taustakartta",
         color_color: "VÄRI",
         color_bw: "M/V",
         color_bw_title: "Taustakartta harmaasävyinä suurella kontrastilla, esim. lasertulostimille. Symbolit pysyvät värillisinä.",
         aria_color_group: "Valitse taustakartan väri",
-        layout_label: "Asettelu (PNG/PDF)",
+        layout_label: "Asettelu",
         layout_plan: "SUUNNITELMA",
         layout_plan_title: "Valmis kartta kehyksellä, otsikolla, päivämäärällä, mittakaavalla ja lähdetiedoilla.",
         layout_plain: "VAIN KARTTA",
@@ -262,6 +262,15 @@ export const strings = {
     relay_from_here: "Letkulinja tästä",
     relay_keyboard_hint: "Paina S: aloita letkulinja tästä."
 ,
-    relay_page_link: "Suunnittele letkulinja"
+    relay_page_link: "Suunnittele letkulinja",
+    export_section_area: "Alue",
+    export_section_files: "Vie",
+    tools_section: "Työkalut",
+    relay_tool_hint: "Pitkä letkulinja korkeusprofiililla ja pumpuilla",
+    export_tile_image: "Kuva",
+    export_tile_print: "Tulostettavaksi",
+    export_tile_gps: "Navigointiin ja GPS:ään",
+    export_tile_table: "Taulukko",
+    export_plan_header: "Luo kartta"
 };
 export default strings;
