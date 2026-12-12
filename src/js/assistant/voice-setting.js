@@ -12,6 +12,8 @@ import { readLocalPreference, writeLocalPreference } from '../local-preferences.
 
 let handle = null;
 let starting = null;
+// Letzter gewünschter Zustand: entscheidet, wenn ein Laden noch läuft und dazwischen geschaltet wurde
+let wantOn = false;
 
 /** Darf die Sprachbedienung überhaupt angeboten werden (Notbremse)? */
 export function isVoiceAvailable() {
@@ -32,7 +34,13 @@ export function shouldStartVoice(search = globalThis.window?.location?.search ||
   return isVoicePreferenceOn();
 }
 
+function disposeVoice() {
+  handle?.destroy();
+  handle = null;
+}
+
 async function startVoice() {
+  wantOn = true;
   if (handle) return handle;
   if (!starting) {
     starting = import('./voice-ui.js')
@@ -40,16 +48,23 @@ async function startVoice() {
         handle = m.initVoiceAssistant();
         return handle;
       })
-      .finally(() => { starting = null; });
+      .finally(() => {
+        starting = null;
+        // Während des Ladens ausgeschaltet (und nicht wieder an): gleich wieder entfernen
+        if (!wantOn) disposeVoice();
+      });
   }
   return starting;
 }
 
 async function stopVoice() {
-  // Läuft der Start noch, erst abwarten, sonst bliebe der Knopf nach dem Ausschalten stehen
-  if (starting) await starting.catch(() => null);
-  handle?.destroy();
-  handle = null;
+  wantOn = false;
+  // Läuft der Start noch, räumt dessen Abschluss auf (oder lässt die Sprachbedienung an, falls inzwischen wieder eingeschaltet)
+  if (starting) {
+    await starting.catch(() => null);
+    return;
+  }
+  disposeVoice();
 }
 
 function renderToggle(btn, on) {

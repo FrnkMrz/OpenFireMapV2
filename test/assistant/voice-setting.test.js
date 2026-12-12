@@ -104,6 +104,19 @@ describe('assistant/voice-setting', () => {
     expect(initVoiceAssistant).not.toHaveBeenCalled();
   });
 
+  it('Aus und wieder an während des Ladens: am Ende ist die Sprachbedienung an', async () => {
+    const m = await freshModule();
+    const btn = mountToggle();
+    m.initVoiceSetting();
+    btn.click(); // aus
+    btn.click(); // wieder an, beides vor dem Ende des dynamischen Imports
+    await flush();
+    await flush();
+    expect(btn.getAttribute('aria-pressed')).toBe('true');
+    expect(document.getElementById('ofm-voice-root')).not.toBeNull();
+    expect(destroy).not.toHaveBeenCalled();
+  });
+
   it('Ausschalten während des Ladens lässt keinen Knopf zurück', async () => {
     const m = await freshModule();
     const btn = mountToggle();

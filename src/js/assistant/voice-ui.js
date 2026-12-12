@@ -464,6 +464,7 @@ export function initVoiceAssistant(options = {}) {
 
   let isRecording = false;
   let isBusy = false;
+  let disposed = false; // destroy() gelaufen (z. B. Sprachbedienung in „Info & Recht“ abgeschaltet)
   let autoHideTimer = null;
   let recordingTimerId = null;
   let recordingStartedAt = 0;
@@ -1001,6 +1002,11 @@ export function initVoiceAssistant(options = {}) {
     tonePlayer.unlock();
     try {
       await recorder.start();
+      if (disposed) {
+        // Während der Mikrofon-Freigabe abgeschaltet: keine Aufnahme ohne sichtbare Bedienung
+        recorder.cancel();
+        return;
+      }
       isRecording = true;
       recordingStartedAt = Date.now();
       tonePlayer.play('start');
@@ -1014,6 +1020,7 @@ export function initVoiceAssistant(options = {}) {
     } catch (err) {
       stopRecordingTimer();
       isRecording = false;
+      if (disposed) return;
       setButtonVisual('idle');
       renderStatusMessage(err?.message || 'Mikrofon konnte nicht gestartet werden.', true);
     }
@@ -1098,6 +1105,7 @@ export function initVoiceAssistant(options = {}) {
 
   return {
     destroy() {
+      disposed = true;
       cancelAutoHide();
       stopRecordingTimer();
       tonePlayer.close();

@@ -69,6 +69,25 @@ describe('assistant/speech', () => {
     expect(trackStop).toHaveBeenCalledTimes(1);
   });
 
+  it('cancel() während der Mikrofon-Freigabe: Stream wird geschlossen, keine Aufnahme startet', async () => {
+    const trackStop = vi.fn();
+    let grant;
+    const mediaDevices = {
+      getUserMedia: vi.fn(() => new Promise((resolve) => { grant = () => resolve({ getTracks: () => [{ stop: trackStop }] }); }))
+    };
+    const Rec = createFakeMediaRecorderClass({ chunkSize: 512 });
+    const created = vi.fn();
+    class CountingRec extends Rec { constructor(...a) { super(...a); created(); } }
+    const rec = createVoiceRecorder({ mediaDevices, MediaRecorderClass: CountingRec });
+
+    const started = rec.start();
+    rec.cancel(); // z. B. Sprachbedienung abgeschaltet, während der Browser noch fragt
+    grant();
+    await expect(started).rejects.toMatchObject({ code: 'recording_cancelled' });
+    expect(trackStop).toHaveBeenCalledTimes(1);
+    expect(created).not.toHaveBeenCalled();
+  });
+
   it('bewahrt die Aufnahme beim automatischen Zeitlimit (onAutoStop + stop())', async () => {
     vi.useFakeTimers();
     try {
