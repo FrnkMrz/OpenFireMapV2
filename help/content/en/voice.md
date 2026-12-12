@@ -7,8 +7,8 @@ order: 6.8
 languages: de, en
 ---
 
-:::note Current status: Opt-in testing phase
-Voice control is currently in field testing and is disabled by default. It is only loaded when explicitly enabled (currently via `?voice=1`) and never accesses the microphone without your click on the microphone button.
+:::note Current status: testing phase
+Voice control is in field testing. The microphone button is shown on the map by default; the microphone is only accessed after you click it. If you don't need it, switch it off under **Info & Legal → Voice control**. The map remembers this in your browser until you switch it back on there.
 :::
 
 ## What you can control by voice {#befehle}

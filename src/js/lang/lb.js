@@ -271,6 +271,8 @@ export const strings = {
     export_tile_print: "Fir ze drécken",
     export_tile_gps: "Navi & GPS",
     export_tile_table: "Tabell",
-    export_plan_header: "Plang erstellen"
+    export_plan_header: "Plang erstellen",
+    voice_setting_label: "Sproochbedienung",
+    voice_setting_hint: "Mikrofon-Knäppchen op der Kaart weisen"
 };
 export default strings;

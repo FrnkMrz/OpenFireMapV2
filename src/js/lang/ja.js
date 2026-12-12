@@ -271,6 +271,8 @@ export const strings = {
     export_tile_print: "印刷用",
     export_tile_gps: "ナビ・GPS用",
     export_tile_table: "表",
-    export_plan_header: "地図を作成"
+    export_plan_header: "地図を作成",
+    voice_setting_label: "音声操作",
+    voice_setting_hint: "地図にマイクボタンを表示"
 };
 export default strings;

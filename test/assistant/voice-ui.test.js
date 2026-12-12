@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { State } from '../../src/js/state.js';
-import { parseVoiceFlagConfig, isAllowedVoiceEndpoint, initVoiceAssistant } from '../../src/js/assistant/voice-ui.js';
+import { parseVoiceFlagConfig, resolveVoiceEndpointConfig, isAllowedVoiceEndpoint, initVoiceAssistant } from '../../src/js/assistant/voice-ui.js';
 
 describe('assistant/voice-ui', () => {
   let instance = null;
@@ -30,6 +30,14 @@ describe('assistant/voice-ui', () => {
   afterEach(() => {
     instance?.destroy();
     instance = null;
+  });
+
+  it('nimmt ohne ?voice=1 den Standard-Endpunkt (Allowlist, lokal der Dev-Worker), Test-Parameter nur mit ?voice=1', () => {
+    expect(resolveVoiceEndpointConfig('', 'openfiremap.org')).toEqual({ endpoint: 'https://voice.openfiremap.org', provider: 'cloudflare', token: '' });
+    expect(resolveVoiceEndpointConfig('', 'localhost')?.endpoint).toBe('http://localhost:8787');
+    // voice_endpoint ohne ?voice=1 wird ignoriert
+    expect(resolveVoiceEndpointConfig('?voice_endpoint=https://attacker.github.io', 'openfiremap.org')?.endpoint).toBe('https://voice.openfiremap.org');
+    expect(resolveVoiceEndpointConfig('?voice=1&voice_endpoint=https://attacker.github.io/x', 'openfiremap.org')).toBeNull();
   });
 
   it('parst Feature-Flag ?voice=1 mit fester Endpoint-Allowlist (S2) und erlaubt localhost nur auf localhost', () => {

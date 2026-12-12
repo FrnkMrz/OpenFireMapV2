@@ -269,6 +269,8 @@ export const strings = {
     export_tile_print: "پرنٹ کے لیے",
     export_tile_gps: "نیویگیشن اور GPS کے لیے",
     export_tile_table: "جدول",
-    export_plan_header: "نقشہ بنائیں"
+    export_plan_header: "نقشہ بنائیں",
+    voice_setting_label: "آواز سے کنٹرول",
+    voice_setting_hint: "نقشے پر مائیکروفون بٹن دکھائیں"
 };
 export default strings;

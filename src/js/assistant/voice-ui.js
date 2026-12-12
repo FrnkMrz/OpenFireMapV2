@@ -95,6 +95,24 @@ export function parseVoiceFlagConfig(
   return { endpoint: normalizedEndpoint, provider, token };
 }
 
+/**
+ * Endpunkt für den Start: mit ?voice=1 aus den Test-Parametern (parseVoiceFlagConfig),
+ * sonst der Standard (localhost: lokaler Worker, sonst erster Eintrag der Allowlist).
+ * Ob die Sprachbedienung überhaupt startet, entscheidet voice-setting.js.
+ */
+export function resolveVoiceEndpointConfig(
+  search = globalThis.window?.location?.search || '',
+  hostname = globalThis.window?.location?.hostname || ''
+) {
+  if (new URLSearchParams(search).get('voice') === '1') return parseVoiceFlagConfig(search, hostname);
+  const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1';
+  const endpoint = isLocalHost
+    ? (Config.voice?.localDevEndpoint || DEFAULT_LOCAL_ENDPOINT)
+    : (Config.voice?.allowedEndpoints?.[0] || '');
+  if (!isAllowedVoiceEndpoint(endpoint, hostname)) return null;
+  return { endpoint: new URL(endpoint).origin, provider: 'cloudflare', token: '' };
+}
+
 /** Entfernt `voice_token` nach dem Einlesen aus der Adresszeile, damit es nicht im Verlauf bleibt. */
 function stripVoiceTokenFromUrl() {
   try {
@@ -434,7 +452,7 @@ function vibrateShort(pattern) {
  * @param {ReturnType<typeof createWorkerSpeechProvider>} [options.speechProvider]
  */
 export function initVoiceAssistant(options = {}) {
-  const flag = parseVoiceFlagConfig();
+  const flag = resolveVoiceEndpointConfig();
   const endpoint = options.endpoint || flag?.endpoint;
   const provider = options.provider || flag?.provider || 'cloudflare';
   const token = options.token ?? flag?.token ?? '';

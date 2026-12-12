@@ -271,6 +271,8 @@ export const strings = {
     export_tile_print: "打印用",
     export_tile_gps: "导航与 GPS 用",
     export_tile_table: "表格",
-    export_plan_header: "创建地图"
+    export_plan_header: "创建地图",
+    voice_setting_label: "语音控制",
+    voice_setting_hint: "在地图上显示麦克风按钮"
 };
 export default strings;

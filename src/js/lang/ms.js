@@ -271,6 +271,8 @@ export const strings = {
     export_tile_print: "Untuk dicetak",
     export_tile_gps: "Untuk navigasi & GPS",
     export_tile_table: "Jadual",
-    export_plan_header: "Cipta peta"
+    export_plan_header: "Cipta peta",
+    voice_setting_label: "Kawalan suara",
+    voice_setting_hint: "Tunjukkan butang mikrofon pada peta"
 };
 export default strings;

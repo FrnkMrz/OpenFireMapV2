@@ -271,6 +271,8 @@ export const strings = {
     export_tile_print: "Para imprimir",
     export_tile_gps: "Para navegación y GPS",
     export_tile_table: "Tabla",
-    export_plan_header: "Crear plano"
+    export_plan_header: "Crear plano",
+    voice_setting_label: "Control por voz",
+    voice_setting_hint: "Mostrar el botón de micrófono en el mapa"
 };
 export default strings;

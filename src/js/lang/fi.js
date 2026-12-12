@@ -271,6 +271,8 @@ export const strings = {
     export_tile_print: "Tulostettavaksi",
     export_tile_gps: "Navigointiin ja GPS:ään",
     export_tile_table: "Taulukko",
-    export_plan_header: "Luo kartta"
+    export_plan_header: "Luo kartta",
+    voice_setting_label: "Puheohjaus",
+    voice_setting_hint: "Näytä mikrofonipainike kartalla"
 };
 export default strings;

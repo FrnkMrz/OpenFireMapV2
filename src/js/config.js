@@ -537,11 +537,16 @@ export const Config = {
   },
 
   /**
-   * Opt-in Sprachbedienung (?voice=1, Prototyp):
-   * Feste Allowlist erlaubter Proxy-Endpunkte (verhindert Datenabfluss über präparierte Links).
-   * http://localhost:8787 wird nur auf localhost/127.0.0.1 zugelassen.
+   * Sprachbedienung (Mikrofon-Knopf auf der Karte, assistant/voice-setting.js):
+   * - enabled: Notbremse. false = nie laden, Schalter in „Info & Recht“ ausgeblendet (gilt auch für ?voice=1).
+   * - storageKey: Nutzerschalter in „Info & Recht“ ('0' = aus, '1' = an; ohne Eintrag an).
+   *   ?voice=1 lädt immer (Test, erlaubt voice_endpoint/voice_provider), ?voice=0 lässt sie für diesen Aufruf aus.
+   * - allowedEndpoints: feste Allowlist erlaubter Proxy-Endpunkte (verhindert Datenabfluss über präparierte Links).
+   *   http://localhost:8787 wird nur auf localhost/127.0.0.1 zugelassen.
    */
   voice: {
+    enabled: true,
+    storageKey: "ofm_voice",
     allowedEndpoints: [
       "https://voice.openfiremap.org",
     ],
