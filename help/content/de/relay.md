@@ -35,7 +35,7 @@ Du kannst den Rechner direkt aus jeder Wasserentnahmestelle auf der Hauptkarte s
 
 Sowohl **P1** als auch **Z** lassen sich anschließend direkt auf der Karte per Maus oder Finger verschieben; der Rechner berechnet Strecke, Höhenprofil und Pumpen automatisch neu. Ein Klick auf eine Pumpe in der Liste zentriert die Karte genau auf diesen Standort.
 
-Du kannst den Vollbild-Rechner außerdem direkt über das **Export-/Download-Menü** (Desktop) bzw. das **Hauptmenü** (Mobil) unter **Schlauchleitung planen** öffnen.
+Du kannst den Vollbild-Rechner außerdem direkt über das Menü **Export & Werkzeuge** (Desktop, Abschnitt **Werkzeuge**) bzw. das **Hauptmenü** (Mobil) unter **Schlauchleitung planen** öffnen.
 
 :::tip Tipp: Doppel-B-Leitung
 Braucht eine Einfach-B-Leitung mindestens zwei Pumpen und spart eine parallele zweite B-Leitung mindestens eine Verstärkerpumpe ein, zeigt das Panel automatisch einen Hinweis mit einem direkten Umschalt-Knopf an.

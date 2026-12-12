@@ -19,7 +19,7 @@ Export is alleen op een computer beschikbaar. Gebruik het [stadsplan](../town-pl
 
 ## Stap voor stap {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Het exportmenu.
 :::
 
@@ -27,10 +27,10 @@ Het exportmenu.
 1. Open het menu met de knop met de pijl omlaag.
 2. Kies vrije verhouding of A4 liggend/staand.
 3. Teken een rechthoek of kies **Use visible area**.
-4. Kies detailniveau 15 tot 18.
-5. Kies voor PNG/PDF de basiskaart in **KLEUR** of **Z/W** (zie [hieronder](#farbe)).
-6. Kies voor PNG/PDF **PLAN** of **ALLEEN KAART** (zie [hieronder](#nur-karte)).
-7. Kies PNG, PDF, GPX of CSV.
+4. Kies PNG, PDF, GPX of CSV. Bij PNG/PDF opent het venster **Kaart maken** met de volgende instellingen.
+5. Kies detailniveau 15 tot 18.
+6. Kies voor PNG/PDF de basiskaart in **KLEUR** of **Z/W** (zie [hieronder](#farbe)).
+7. Kies voor PNG/PDF **PLAN** of **ALLEEN KAART** (zie [hieronder](#nur-karte)).
 8. Controleer de titel en klik op **Create**.
 :::
 
@@ -42,7 +42,7 @@ PNG en PDF bevatten de kaart, titel, schaal, datum en OpenStreetMap-bronvermeldi
 
 ## Kleur of zwart-wit {#farbe}
 
-Onder **Basiskaart (PNG/PDF)** tekent **KLEUR** de kaart in de gewone kleuren. **Z/W** tekent de basiskaart in krachtige grijstinten met veel contrast, bedoeld voor laserprinters en kopieerapparaten. De brandweersymbolen en gemeentegrenzen blijven in kleur. Luchtfoto’s worden alleen naar grijstinten omgezet. De instelling wordt niet bewaard.
+Onder **Basiskaart** tekent **KLEUR** de kaart in de gewone kleuren. **Z/W** tekent de basiskaart in krachtige grijstinten met veel contrast, bedoeld voor laserprinters en kopieerapparaten. De brandweersymbolen en gemeentegrenzen blijven in kleur. Luchtfoto’s worden alleen naar grijstinten omgezet. De instelling wordt niet bewaard.
 
 ## Alleen kaart {#nur-karte}
 

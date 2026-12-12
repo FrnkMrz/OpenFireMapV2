@@ -19,7 +19,7 @@ Ekspor hanya tersedia di komputer. Untuk peta berdesain dengan kisi, indeks jala
 
 ## Langkah demi langkah {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Menu ekspor.
 :::
 
@@ -27,10 +27,10 @@ Menu ekspor.
 1. **Buka menu ekspor:** tombol panah ke bawah di kiri atas, di sebelah lapisan peta.
 2. **Pilih rasio (1):** **Free** untuk area apa pun, **A4 landscape** atau **A4 portrait** untuk proporsi kertas A4.
 3. **Atur area:** **Select Area on Map (2)** memungkinkan Anda menarik persegi di peta. **Use visible area (3)** memakai tampilan saat ini (dengan proporsi A4 jika dipilih). Jika tidak memilih area, tampilan yang terlihat akan diekspor.
-4. **Pilih tingkat detail (4):** zoom 15 sampai 18. Tingkat lebih tinggi menampilkan detail lebih banyak dan menghasilkan berkas lebih besar. Untuk satu jalan, gunakan 18; untuk seluruh kota, 16 lebih sesuai.
-5. Untuk PNG/PDF, pilih peta dasar **WARNA** atau **H/P** (lihat [di bawah](#farbe)).
-6. Untuk PNG/PDF, pilih **DENAH** atau **HANYA PETA** (lihat [di bawah](#nur-karte)).
-7. **Pilih format:** peta hidran sebagai **PNG (5)** atau **PDF**, objek sebagai **GPX (6)** atau **CSV**.
+4. **Pilih format:** peta hidran sebagai **PNG (4)** atau **PDF**, objek sebagai **GPX (5)** atau **CSV**. Untuk PNG/PDF, dialog **Buat peta** terbuka dengan pengaturan berikut.
+5. **Pilih tingkat detail:** zoom 15 sampai 18. Tingkat lebih tinggi menampilkan detail lebih banyak dan menghasilkan berkas lebih besar. Untuk satu jalan, gunakan 18; untuk seluruh kota, 16 lebih sesuai.
+6. Untuk PNG/PDF, pilih peta dasar **WARNA** atau **H/P** (lihat [di bawah](#farbe)).
+7. Untuk PNG/PDF, pilih **DENAH** atau **HANYA PETA** (lihat [di bawah](#nur-karte)).
 8. **Periksa judul:** OpenFireMap menyarankan judul berdasarkan nama tempat. Ubah bila perlu lalu klik **Create**.
 :::
 
@@ -52,7 +52,7 @@ Pilih latar **Print (Light)** sebelum ekspor. Simbol lebih mudah terlihat pada l
 
 ## Warna atau hitam-putih {#farbe}
 
-Di **Peta dasar (PNG/PDF)**, **WARNA** menggambar peta dengan warna biasanya. **H/P** menggambar peta dasar dalam nuansa abu-abu tegas dengan kontras tinggi, untuk printer laser dan mesin fotokopi. Simbol pemadam kebakaran dan batas wilayah tetap berwarna. Citra udara hanya diubah menjadi skala abu-abu. Pengaturan ini tidak disimpan.
+Di **Peta dasar**, **WARNA** menggambar peta dengan warna biasanya. **H/P** menggambar peta dasar dalam nuansa abu-abu tegas dengan kontras tinggi, untuk printer laser dan mesin fotokopi. Simbol pemadam kebakaran dan batas wilayah tetap berwarna. Citra udara hanya diubah menjadi skala abu-abu. Pengaturan ini tidak disimpan.
 
 ## Hanya peta {#nur-karte}
 

@@ -19,7 +19,7 @@ Export je dostupný pouze na počítači. Pro navržený plán s mřížkou, rej
 
 ## Krok za krokem {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Nabídka exportu.
 :::
 
@@ -27,10 +27,10 @@ Nabídka exportu.
 1. **Otevřete nabídku exportu:** tlačítko se šipkou dolů vlevo nahoře vedle vrstev mapy.
 2. **Zvolte poměr stran (1):** **Free** pro libovolnou oblast, **A4 landscape** nebo **A4 portrait** pro poměr stran papíru A4.
 3. **Nastavte oblast:** **Select Area on Map (2)** umožňuje tažením vybrat obdélník na mapě. **Use visible area (3)** použije aktuální zobrazení (při výběru formátu A4 v poměru A4). Pokud nic nevyberete, OpenFireMap exportuje viditelné zobrazení.
-4. **Zvolte úroveň detailů (4):** přiblížení 15 až 18. Vyšší úroveň znamená více detailů a větší soubor. Pro ulici je vhodná 18, pro celé město spíše 16.
-5. Pro PNG/PDF zvolte podkladovou mapu **BAREVNĚ** nebo **Č/B** (viz [níže](#farbe)).
-6. Pro PNG/PDF zvolte **PLÁN** nebo **JEN MAPA** (viz [níže](#nur-karte)).
-7. **Klikněte na formát:** mapa hydrantů jako **PNG (5)** nebo **PDF**, hydranty jako **GPX (6)** nebo **CSV**.
+4. **Klikněte na formát:** mapa hydrantů jako **PNG (4)** nebo **PDF**, hydranty jako **GPX (5)** nebo **CSV**. U PNG/PDF se otevře dialog **Vytvořit plán** s následujícím nastavením.
+5. **Zvolte úroveň detailů:** přiblížení 15 až 18. Vyšší úroveň znamená více detailů a větší soubor. Pro ulici je vhodná 18, pro celé město spíše 16.
+6. Pro PNG/PDF zvolte podkladovou mapu **BAREVNĚ** nebo **Č/B** (viz [níže](#farbe)).
+7. Pro PNG/PDF zvolte **PLÁN** nebo **JEN MAPA** (viz [níže](#nur-karte)).
 8. **Zkontrolujte nadpis:** OpenFireMap navrhne nadpis s názvem místa. V případě potřeby ho upravte a klikněte na **Create**.
 :::
 
@@ -52,7 +52,7 @@ Před exportem přepněte na podklad **Print (Light)**. Symboly pak lépe vynikn
 
 ## Barevně, nebo černobíle {#farbe}
 
-V části **Podkladová mapa (PNG/PDF)** vykreslí **BAREVNĚ** mapu v běžných barvách. **Č/B** vykreslí podkladovou mapu v sytých odstínech šedi s vysokým kontrastem, pro laserové tiskárny a kopírky. Hasičské symboly a hranice obcí zůstávají barevné. Letecké snímky se jen převedou do odstínů šedi. Nastavení se neukládá.
+V části **Podkladová mapa** vykreslí **BAREVNĚ** mapu v běžných barvách. **Č/B** vykreslí podkladovou mapu v sytých odstínech šedi s vysokým kontrastem, pro laserové tiskárny a kopírky. Hasičské symboly a hranice obcí zůstávají barevné. Letecké snímky se jen převedou do odstínů šedi. Nastavení se neukládá.
 
 ## Jen mapa {#nur-karte}
 

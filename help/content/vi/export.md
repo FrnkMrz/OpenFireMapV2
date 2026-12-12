@@ -19,7 +19,7 @@ Chỉ có thể xuất trên máy tính. Nếu cần sơ đồ thiết kế vớ
 
 ## Từng bước {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Menu xuất dữ liệu.
 :::
 
@@ -27,10 +27,10 @@ Menu xuất dữ liệu.
 1. **Mở menu xuất:** nút mũi tên xuống ở góc trên bên trái, cạnh lớp bản đồ.
 2. **Chọn tỷ lệ khung hình (1):** **Free** cho mọi khu vực, **A4 landscape** hoặc **A4 portrait** theo tỷ lệ giấy A4.
 3. **Đặt khu vực:** **Select Area on Map (2)** cho phép kéo hình chữ nhật trên bản đồ. **Use visible area (3)** lấy màn hình hiện tại (theo tỷ lệ A4 nếu đã chọn). Nếu không chọn, bản đồ đang thấy sẽ được xuất.
-4. **Chọn mức chi tiết (4):** mức 15 đến 18. Mức cao hơn có nhiều chi tiết và tệp lớn hơn. Dùng 18 cho một con phố, 16 cho cả thành phố.
-5. Với PNG/PDF, chọn bản đồ nền **MÀU** hoặc **Đ/T** (xem [bên dưới](#farbe)).
-6. Với PNG/PDF, chọn **BẢN ĐỒ** hoặc **CHỈ BẢN ĐỒ** (xem [bên dưới](#nur-karte)).
-7. **Chọn định dạng:** sơ đồ trụ nước là **PNG (5)** hoặc **PDF**, các điểm là **GPX (6)** hoặc **CSV**.
+4. **Chọn định dạng:** sơ đồ trụ nước là **PNG (4)** hoặc **PDF**, các điểm là **GPX (5)** hoặc **CSV**. Với PNG/PDF, hộp thoại **Tạo bản đồ** mở ra với các thiết lập sau.
+5. **Chọn mức chi tiết:** mức 15 đến 18. Mức cao hơn có nhiều chi tiết và tệp lớn hơn. Dùng 18 cho một con phố, 16 cho cả thành phố.
+6. Với PNG/PDF, chọn bản đồ nền **MÀU** hoặc **Đ/T** (xem [bên dưới](#farbe)).
+7. Với PNG/PDF, chọn **BẢN ĐỒ** hoặc **CHỈ BẢN ĐỒ** (xem [bên dưới](#nur-karte)).
 8. **Kiểm tra tiêu đề:** OpenFireMap gợi ý tên địa điểm. Sửa nếu cần rồi nhấn **Create**.
 :::
 
@@ -48,7 +48,7 @@ Tên tệp gồm ngày, giờ, mức chi tiết và tiêu đề, ví dụ `2026-
 
 ## Màu hay đen trắng {#farbe}
 
-Trong **Bản đồ nền (PNG/PDF)**, **MÀU** vẽ bản đồ với màu bình thường. **Đ/T** vẽ bản đồ nền bằng các sắc xám đậm, độ tương phản cao, dành cho máy in laser và máy photocopy. Ký hiệu cứu hỏa và ranh giới hành chính vẫn giữ màu. Ảnh hàng không chỉ được chuyển sang thang xám. Thiết lập này không được lưu.
+Trong **Bản đồ nền**, **MÀU** vẽ bản đồ với màu bình thường. **Đ/T** vẽ bản đồ nền bằng các sắc xám đậm, độ tương phản cao, dành cho máy in laser và máy photocopy. Ký hiệu cứu hỏa và ranh giới hành chính vẫn giữ màu. Ảnh hàng không chỉ được chuyển sang thang xám. Thiết lập này không được lưu.
 
 ## Chỉ bản đồ {#nur-karte}
 

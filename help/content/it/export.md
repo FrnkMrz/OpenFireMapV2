@@ -19,7 +19,7 @@ L’esportazione è disponibile solo su computer. Per un piano con griglia e ind
 
 ## Passaggi {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Menu di esportazione.
 :::
 
@@ -27,10 +27,10 @@ Menu di esportazione.
 1. Apri il menu con il pulsante a freccia verso il basso.
 2. Scegli formato libero o A4 orizzontale/verticale.
 3. Disegna un rettangolo oppure scegli **Use visible area**.
-4. Imposta il livello di dettaglio da 15 a 18.
-5. Per PNG/PDF scegli la mappa di base **COLORE** o **B/N** (vedi [sotto](#farbe)).
-6. Per PNG/PDF scegli **PIANTA** o **SOLO MAPPA** (vedi [sotto](#nur-karte)).
-7. Scegli PNG, PDF, GPX o CSV.
+4. Scegli PNG, PDF, GPX o CSV. Con PNG/PDF si apre la finestra **Crea mappa** con le impostazioni seguenti.
+5. Imposta il livello di dettaglio da 15 a 18.
+6. Per PNG/PDF scegli la mappa di base **COLORE** o **B/N** (vedi [sotto](#farbe)).
+7. Per PNG/PDF scegli **PIANTA** o **SOLO MAPPA** (vedi [sotto](#nur-karte)).
 8. Controlla il titolo e scegli **Create**.
 :::
 
@@ -42,7 +42,7 @@ PNG e PDF includono la mappa, il titolo, la scala, la data e l’attribuzione Op
 
 ## Colore o bianco e nero {#farbe}
 
-In **Mappa di base (PNG/PDF)**, **COLORE** disegna la mappa nei suoi colori normali. **B/N** disegna la mappa di base in grigi decisi con contrasto elevato, pensata per stampanti laser e fotocopiatrici. I simboli dei vigili del fuoco e i confini comunali restano a colori. Le immagini aeree vengono solo convertite in scala di grigi. L’impostazione non viene salvata.
+In **Mappa di base**, **COLORE** disegna la mappa nei suoi colori normali. **B/N** disegna la mappa di base in grigi decisi con contrasto elevato, pensata per stampanti laser e fotocopiatrici. I simboli dei vigili del fuoco e i confini comunali restano a colori. Le immagini aeree vengono solo convertite in scala di grigi. L’impostazione non viene salvata.
 
 ## Solo mappa {#nur-karte}
 

@@ -19,7 +19,7 @@ La exportación solo está disponible en ordenador. Para una hoja con cuadrícul
 
 ## Paso a paso {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Menú de exportación.
 :::
 
@@ -27,10 +27,10 @@ Menú de exportación.
 1. Abre el menú con el botón de flecha hacia abajo.
 2. Elige formato libre o A4 horizontal/vertical.
 3. Dibuja un rectángulo o elige **Use visible area**.
-4. Selecciona el nivel de detalle de 15 a 18.
-5. Para PNG/PDF, elige el mapa base en **COLOR** o **B/N** (ver [abajo](#farbe)).
-6. Para PNG/PDF, elige **PLANO** o **SOLO MAPA** (ver [abajo](#nur-karte)).
-7. Elige PNG, PDF, GPX o CSV.
+4. Elige PNG, PDF, GPX o CSV. Con PNG/PDF se abre el diálogo **Crear plano** con los ajustes siguientes.
+5. Selecciona el nivel de detalle de 15 a 18.
+6. Para PNG/PDF, elige el mapa base en **COLOR** o **B/N** (ver [abajo](#farbe)).
+7. Para PNG/PDF, elige **PLANO** o **SOLO MAPA** (ver [abajo](#nur-karte)).
 8. Revisa el título y pulsa **Create**.
 :::
 
@@ -42,7 +42,7 @@ PNG y PDF incluyen el mapa, título, escala, fecha y atribución de OpenStreetMa
 
 ## Color o blanco y negro {#farbe}
 
-En **Mapa base (PNG/PDF)**, **COLOR** dibuja el mapa con sus colores normales. **B/N** dibuja el mapa base en grises intensos con alto contraste, pensado para impresoras láser y fotocopiadoras. Los símbolos de bomberos y los límites municipales siguen en color. Las imágenes aéreas solo se pasan a escala de grises. El ajuste no se guarda.
+En **Mapa base**, **COLOR** dibuja el mapa con sus colores normales. **B/N** dibuja el mapa base en grises intensos con alto contraste, pensado para impresoras láser y fotocopiadoras. Los símbolos de bomberos y los límites municipales siguen en color. Las imágenes aéreas solo se pasan a escala de grises. El ajuste no se guarda.
 
 ## Solo mapa {#nur-karte}
 

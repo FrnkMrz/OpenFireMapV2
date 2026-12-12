@@ -19,7 +19,7 @@ A exportação só está disponível no computador. Para uma planta com grelha e
 
 ## Passo a passo {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Menu de exportação.
 :::
 
@@ -27,10 +27,10 @@ Menu de exportação.
 1. Abra o menu pelo botão com a seta para baixo.
 2. Escolha formato livre ou A4 horizontal/vertical.
 3. Desenhe um retângulo ou escolha **Use visible area**.
-4. Selecione o nível de detalhe de 15 a 18.
-5. Para PNG/PDF, escolha o mapa base em **COR** ou **P/B** (ver [abaixo](#farbe)).
-6. Para PNG/PDF, escolha **PLANTA** ou **SÓ MAPA** (ver [abaixo](#nur-karte)).
-7. Escolha PNG, PDF, GPX ou CSV.
+4. Escolha PNG, PDF, GPX ou CSV. Com PNG/PDF abre-se a janela **Criar mapa** com as definições seguintes.
+5. Selecione o nível de detalhe de 15 a 18.
+6. Para PNG/PDF, escolha o mapa base em **COR** ou **P/B** (ver [abaixo](#farbe)).
+7. Para PNG/PDF, escolha **PLANTA** ou **SÓ MAPA** (ver [abaixo](#nur-karte)).
 8. Confirme o título e selecione **Create**.
 :::
 
@@ -42,7 +42,7 @@ PNG e PDF incluem mapa, título, escala, data e atribuição OpenStreetMap.
 
 ## Cor ou preto e branco {#farbe}
 
-Em **Mapa base (PNG/PDF)**, **COR** desenha o mapa nas cores normais. **P/B** desenha o mapa base em cinzentos fortes com contraste elevado, pensado para impressoras laser e fotocopiadoras. Os símbolos dos bombeiros e os limites municipais continuam a cores. As imagens aéreas são apenas convertidas em tons de cinzento. A definição não é guardada.
+Em **Mapa base**, **COR** desenha o mapa nas cores normais. **P/B** desenha o mapa base em cinzentos fortes com contraste elevado, pensado para impressoras laser e fotocopiadoras. Os símbolos dos bombeiros e os limites municipais continuam a cores. As imagens aéreas são apenas convertidas em tons de cinzento. A definição não é guardada.
 
 ## Só mapa {#nur-karte}
 
