@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
+  DailyBudgetCounter,
   handleWorkerRequest,
   matchInstantVoiceCommand,
   resetRateLimitsForTests
@@ -309,11 +310,105 @@ describe('tools/voice-worker', () => {
     });
   });
 
-  it('wrangler.toml.example erlaubt in Produktion nur openfiremap.org als Origin', async () => {
+  describe('Weltweites Tagesbudget (Durable Object VOICE_DAILY_BUDGET)', () => {
+    function createMockDurableObjectNamespace() {
+      const store = new Map();
+      const state = {
+        storage: {
+          get: async (k) => store.get(k),
+          put: async (k, v) => {
+            store.set(k, v);
+          },
+          list: async ({ prefix = '' } = {}) => {
+            const out = new Map();
+            for (const [k, v] of store.entries()) {
+              if (k.startsWith(prefix)) out.set(k, v);
+            }
+            return out;
+          },
+          delete: async (keys) => {
+            for (const k of Array.isArray(keys) ? keys : [keys]) store.delete(k);
+          }
+        },
+        blockConcurrencyWhile: async (fn) => fn()
+      };
+      const counter = new DailyBudgetCounter(state);
+      return {
+        store,
+        binding: {
+          idFromName: (name) => name,
+          get: () => counter
+        }
+      };
+    }
+
+    it('zählt atomar bis DAILY_LIMIT, blockiert danach mit 429 vor dem KI-Aufruf und räumt alte Tage auf', async () => {
+      const { store, binding } = createMockDurableObjectNamespace();
+      store.set('day:2020-01-01', 99);
+      const aiRun = vi.fn().mockResolvedValue({ tool_calls: [{ name: 'map_control', arguments: { zoomDelta: 1 } }] });
+
+      const makeReq = () =>
+        new Request('http://localhost:8787/v1/command', {
+          method: 'POST',
+          headers: { Origin: 'https://openfiremap.org', 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.8' },
+          body: JSON.stringify({ text: 'Zoom rein', provider: 'cloudflare' })
+        });
+
+      const env = { AI: { run: aiRun }, DAILY_LIMIT: '2', VOICE_DAILY_BUDGET: binding };
+      expect((await handleWorkerRequest(makeReq(), env)).status).toBe(200);
+      expect(store.has('day:2020-01-01')).toBe(false); // alter Tag aufgeräumt
+      expect((await handleWorkerRequest(makeReq(), env)).status).toBe(200);
+
+      const blocked = await handleWorkerRequest(makeReq(), env);
+      expect(blocked.status).toBe(429);
+      expect(await blocked.json()).toEqual({ error: 'Rate limit exceeded', reason: 'daily_limit' });
+    });
+
+    it('löscht beim Aufräumen niemals neuere Tageszähler (Mitternachts-Schutz)', async () => {
+      const { store, binding } = createMockDurableObjectNamespace();
+      const counter = binding.get('global-daily-budget');
+      const callDay = (day, limit = 1) =>
+        counter.fetch(
+          new Request('https://daily-budget/consume', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ limit, day })
+          })
+        );
+
+      expect((await callDay('2026-12-13', 1)).status).toBe(200);
+      expect((await callDay('2026-12-12', 1)).status).toBe(200);
+      expect(store.get('day:2026-12-13')).toBe(1); // neuerer Tag bleibt erhalten!
+      expect((await callDay('2026-12-13', 1)).status).toBe(429);
+    });
+
+    it('fällt bei gestörtem Durable Object sauber auf den Isolate-Tageszähler zurück', async () => {
+      const aiRun = vi.fn().mockResolvedValue({ tool_calls: [{ name: 'map_control', arguments: { zoomDelta: 1 } }] });
+      const brokenBinding = {
+        idFromName: () => 'global-daily-budget',
+        get: () => ({ fetch: vi.fn().mockRejectedValue(new Error('do unavailable')) })
+      };
+      const makeReq = () =>
+        new Request('http://localhost:8787/v1/command', {
+          method: 'POST',
+          headers: { Origin: 'https://openfiremap.org', 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.9' },
+          body: JSON.stringify({ text: 'Zoom rein', provider: 'cloudflare' })
+        });
+      const env = { AI: { run: aiRun }, DAILY_LIMIT: '1', VOICE_DAILY_BUDGET: brokenBinding };
+      expect((await handleWorkerRequest(makeReq(), env)).status).toBe(200);
+      expect((await handleWorkerRequest(makeReq(), env)).status).toBe(429);
+    });
+  });
+
+  it('wrangler.toml.example erlaubt in Produktion nur openfiremap.org als Origin und bindet Rate-Limit + Durable Object', async () => {
     const { readFileSync } = await import('node:fs');
     const toml = readFileSync(`${process.cwd()}/tools/voice-worker/wrangler.toml.example`, 'utf8');
     const line = toml.split('\n').find((l) => l.startsWith('ALLOWED_ORIGINS'));
     expect(line).toBe('ALLOWED_ORIGINS = "https://openfiremap.org"');
     expect(toml).toMatch(/^\[\[ratelimits\]\]$/m);
+    expect(toml).toMatch(/^\[\[durable_objects\.bindings\]\]$/m);
+    expect(toml).toContain('name = "VOICE_DAILY_BUDGET"');
+    expect(toml).toContain('class_name = "DailyBudgetCounter"');
+    expect(toml).toContain('new_sqlite_classes = ["DailyBudgetCounter"]');
   });
 });

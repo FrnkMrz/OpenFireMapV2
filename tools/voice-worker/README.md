@@ -71,8 +71,8 @@ Der Workflow [`.github/workflows/voice-worker.yml`](../../.github/workflows/voic
 ## Sicherheit & Datenschutz
 - System-Prompt und Tool-Schemas werden direkt aus `src/js/assistant/registry.js` eingebunden (serverseitig fest).
 - Kein Logging von Audio, Transkripten oder Nutzereingaben.
-- Hartes Limit: max. 1 MB Audio, max. 400 Zeichen Text, Rate-Limit pro IP + Tagescap. Das Minutenlimit zählt mit dem
-  Binding `VOICE_RATE_LIMITER` (`[[ratelimits]]`, siehe `wrangler.toml.example`) über alle Isolates eines Standorts,
-  ohne Binding nur je Isolate. Das Tagesbudget zählt weiter je Isolate (weltweit verbindlich nur mit Durable Object),
-  darum in Produktion `VOICE_TEST_TOKEN` gesetzt lassen.
+- Hartes Limit: max. 1 MB Audio, max. 400 Zeichen Text, Rate-Limit pro IP + weltweites Tagescap. Das Minutenlimit zählt mit dem
+  Binding `VOICE_RATE_LIMITER` (`[[ratelimits]]`, siehe `wrangler.toml.example`) über alle Isolates eines Standorts;
+  das Tagesbudget (`DAILY_LIMIT`) zählt mit dem SQLite-Durable-Object `VOICE_DAILY_BUDGET` (`DailyBudgetCounter`) atomar
+  und weltweit verbindlich über alle Rechenzentren und Isolate-Neustarts hinweg (fällt ohne Binding auf den Isolate-Zähler zurück).
 - Optionales Secret `VOICE_TEST_TOKEN` schützt Test-Deployments vor fremder Nutzung (HTTP 401 ohne Token).
