@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { State } from '../../src/js/state.js';
-import { parseVoiceFlagConfig, isAllowedVoiceEndpoint, initVoiceAssistant } from '../../src/js/assistant/voice-ui.js';
+import { parseVoiceFlagConfig, resolveVoiceEndpointConfig, isAllowedVoiceEndpoint, initVoiceAssistant } from '../../src/js/assistant/voice-ui.js';
 
 describe('assistant/voice-ui', () => {
   let instance = null;
@@ -30,6 +30,45 @@ describe('assistant/voice-ui', () => {
   afterEach(() => {
     instance?.destroy();
     instance = null;
+  });
+
+  it('nimmt ohne ?voice=1 den Standard-Endpunkt (Allowlist, lokal der Dev-Worker), Test-Parameter nur mit ?voice=1', () => {
+    expect(resolveVoiceEndpointConfig('', 'openfiremap.org')).toEqual({ endpoint: 'https://voice.openfiremap.org', provider: 'cloudflare', token: '' });
+    expect(resolveVoiceEndpointConfig('', 'localhost')?.endpoint).toBe('http://localhost:8787');
+    // voice_endpoint ohne ?voice=1 wird ignoriert
+    expect(resolveVoiceEndpointConfig('?voice_endpoint=https://attacker.github.io', 'openfiremap.org')?.endpoint).toBe('https://voice.openfiremap.org');
+    expect(resolveVoiceEndpointConfig('?voice=1&voice_endpoint=https://attacker.github.io/x', 'openfiremap.org')).toBeNull();
+  });
+
+  it('destroy() während der Mikrofon-Freigabe: Aufnahme wird abgebrochen, kein Aufnahme-Timer läuft weiter', async () => {
+    window.sessionStorage.setItem('ofm_voice_consent_v1', '1');
+    let grant;
+    const recorder = {
+      isSupported: () => true,
+      start: vi.fn(() => new Promise((resolve) => { grant = resolve; })),
+      stop: vi.fn(),
+      cancel: vi.fn()
+    };
+    const tonePlayer = { unlock: vi.fn(), play: vi.fn(() => 0), close: vi.fn() };
+    const setIntervalSpy = vi.spyOn(globalThis, 'setInterval');
+    instance = initVoiceAssistant({
+      endpoint: 'http://localhost:8787',
+      provider: 'cloudflare',
+      recorder,
+      speechProvider: { provider: 'cloudflare', sendVoice: vi.fn(), sendText: vi.fn() },
+      tonePlayer
+    });
+    document.getElementById('ofm-voice-btn').click();
+    expect(recorder.start).toHaveBeenCalledTimes(1);
+    instance.destroy(); // Sprachbedienung abgeschaltet, während der Browser noch fragt
+    instance = null;
+    const cancelsBefore = recorder.cancel.mock.calls.length;
+    grant();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(recorder.cancel.mock.calls.length).toBeGreaterThan(cancelsBefore);
+    expect(tonePlayer.play).not.toHaveBeenCalledWith('start');
+    expect(setIntervalSpy).not.toHaveBeenCalled();
+    setIntervalSpy.mockRestore();
   });
 
   it('parst Feature-Flag ?voice=1 mit fester Endpoint-Allowlist (S2) und erlaubt localhost nur auf localhost', () => {

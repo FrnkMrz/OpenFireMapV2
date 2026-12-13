@@ -25,7 +25,7 @@ OpenFireMapV2 ist aktuell **v0.12.0**. Die Hauptkarte ist weltweit nutzbar: Auß
 - Exporte als PNG, PDF, GPX und CSV
 - **Schlauchleitungsrechner** (lange Wegstrecke): direkt im Hydranten-/Wasserstellen-Tooltip („Schlauchleitung von hier“) und als eigene Vollbildansicht unter [openfiremap.org/relay](https://openfiremap.org/relay/) mit Höhenprofil, Pumpenstandorten, Einfach-/Doppel-B-Vergleich sowie direktem PNG-Teilen- und DIN-A4-PDF-Export (Rechenhilfe mit Annahmen, kein Einsatzleitsystem; Spezifikation in [docs/water-supply.md](docs/water-supply.md))
 - optionale **Objektfotos** aus offenen Feuerwehr-Verzeichnissen (GitHub Pages) samt Modus **„Fehlende Fotos“** zur gezielten Datenpflege
-- optionaler **Voice-First-Prototyp** (`?voice=1`, standardmäßig aus, 0 Bytes Overhead ohne Parameter) über den schlanken Proxy `voice.openfiremap.org` ([tools/voice-worker/](tools/voice-worker/README.md)), inklusive deterministischem Positions-Kartenbild (PNG + Geo-Link)
+- **Sprachbedienung** (Testfunktion, Mikrofon-Knopf standardmäßig an, abschaltbar unter „Info & Recht“, Notbremse `Config.voice.enabled`; das Modul lädt erst nach dem Kartenstart) über den schlanken Proxy `voice.openfiremap.org` ([tools/voice-worker/](tools/voice-worker/README.md)), inklusive deterministischem Positions-Kartenbild (PNG + Geo-Link)
 - eigenständiger [Ortsplan](https://openfiremap.org/ortsplan/) für druckfertige PDF- und PNG-Pläne in Deutschland
 - Raster-Overlay-Demo, transparente PNG-Kacheln als Ausschnitts-ZIP und DACHLiLu-PMTiles (Deutschland, Österreich, Schweiz, Luxemburg, Liechtenstein) unter [openfiremap.org/overlay](https://openfiremap.org/overlay/), mit Leaflet-/MapLibre-Beispielen
 - eine mehrsprachige [Übersicht der Kartenzeichen](https://openfiremap.org/symbols/) für Hydranten, Löschwasserstellen, Feuerwachen und Defibrillatoren
@@ -50,7 +50,7 @@ Der Browser lädt bei PMTiles nur die für den sichtbaren Kartenausschnitt benö
 - [Hilfe & Anleitung](https://openfiremap.org/help/) – mehrsprachige Online-Hilfe direkt auf openfiremap.org
 - [Architektur](docs/ARCHITEKTUR.md) – Frontend, PMTiles, R2, Cache, Schlauchleitung, Objektfotos und Fallback-Logik
 - [Schlauchleitungsrechner (Spezifikation)](docs/water-supply.md) – Hydraulikmodell, Terrarium-Höhendaten und Tool-Schema
-- [Voice-Worker-Prototyp](tools/voice-worker/README.md) – Einrichtung und Betrieb des optionalen Sprach-Proxys (`?voice=1`)
+- [Voice-Worker-Prototyp](tools/voice-worker/README.md) – Einrichtung und Betrieb des Sprach-Proxys (Testparameter `?voice=1&voice_endpoint=…`)
 - [Datenquellen](docs/DATENQUELLEN.md) – OSM, Geofabrik, Overpass, Nominatim und Lizenzen
 - [FAQ](docs/FAQ.md) – häufige Fragen zu Ladezeiten, Aktualität, Offline-Nutzung und Barrierefreiheit
 - [Kartenzeichen](https://openfiremap.org/symbols/) – Symbole und ihre Bedeutung in allen unterstützten Sprachen

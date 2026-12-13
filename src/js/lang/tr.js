@@ -269,6 +269,8 @@ export const strings = {
     export_tile_print: "Yazdırmak için",
     export_tile_gps: "Navigasyon ve GPS için",
     export_tile_table: "Tablo",
-    export_plan_header: "Harita oluştur"
+    export_plan_header: "Harita oluştur",
+    voice_setting_label: "Sesli kontrol",
+    voice_setting_hint: "Haritada mikrofon düğmesini göster"
 };
 export default strings;

@@ -271,6 +271,8 @@ export const strings = {
     export_tile_print: "인쇄용",
     export_tile_gps: "내비게이션 및 GPS용",
     export_tile_table: "표",
-    export_plan_header: "지도 만들기"
+    export_plan_header: "지도 만들기",
+    voice_setting_label: "음성 제어",
+    voice_setting_hint: "지도에 마이크 버튼 표시"
 };
 export default strings;

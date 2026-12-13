@@ -271,6 +271,8 @@ export const strings = {
     export_tile_print: "Om af te drukken",
     export_tile_gps: "Voor navigatie & gps",
     export_tile_table: "Tabel",
-    export_plan_header: "Kaart maken"
+    export_plan_header: "Kaart maken",
+    voice_setting_label: "Spraakbediening",
+    voice_setting_hint: "Microfoonknop op de kaart tonen"
 };
 export default strings;

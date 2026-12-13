@@ -271,6 +271,8 @@ export const strings = {
     export_tile_print: "สำหรับพิมพ์",
     export_tile_gps: "สำหรับการนำทางและ GPS",
     export_tile_table: "ตาราง",
-    export_plan_header: "สร้างแผนที่"
+    export_plan_header: "สร้างแผนที่",
+    voice_setting_label: "สั่งงานด้วยเสียง",
+    voice_setting_hint: "แสดงปุ่มไมโครโฟนบนแผนที่"
 };
 export default strings;

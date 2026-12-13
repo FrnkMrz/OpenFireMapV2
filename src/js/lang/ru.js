@@ -269,6 +269,8 @@ export const strings = {
     export_tile_print: "Для печати",
     export_tile_gps: "Для навигатора и GPS",
     export_tile_table: "Таблица",
-    export_plan_header: "Создать план"
+    export_plan_header: "Создать план",
+    voice_setting_label: "Голосовое управление",
+    voice_setting_hint: "Показывать кнопку микрофона на карте"
 };
 export default strings;

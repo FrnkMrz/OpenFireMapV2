@@ -271,6 +271,8 @@ export const strings = {
     export_tile_print: "K tisku",
     export_tile_gps: "Pro navigaci a GPS",
     export_tile_table: "Tabulka",
-    export_plan_header: "Vytvořit plán"
+    export_plan_header: "Vytvořit plán",
+    voice_setting_label: "Hlasové ovládání",
+    voice_setting_hint: "Zobrazit tlačítko mikrofonu na mapě"
 };
 export default strings;

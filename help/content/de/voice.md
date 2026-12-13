@@ -7,8 +7,8 @@ order: 6.8
 languages: de, en
 ---
 
-:::note Aktueller Stand: Testphase (Opt-in)
-Die Sprachbedienung befindet sich aktuell in der Praxis-Testphase und ist standardmäßig ausgeschaltet. Sie wird erst nach bewusstem Einschalten (derzeit per Test-Parameter `?voice=1`) geladen und greift niemals ohne deinen Klick auf den Mikrofon-Knopf auf das Mikrofon zu.
+:::note Aktueller Stand: Testphase
+Die Sprachbedienung befindet sich in der Praxis-Testphase. Der Mikrofon-Knopf ist standardmäßig auf der Karte sichtbar; das Mikrofon wird erst nach deinem Klick darauf angesprochen. Wer ihn nicht braucht, schaltet ihn unter **Info & Recht → Sprachbedienung** aus. Die Karte merkt sich das in diesem Browser, bis du sie dort wieder einschaltest.
 :::
 
 ## Was du per Sprache steuern kannst {#befehle}

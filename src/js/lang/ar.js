@@ -269,6 +269,8 @@ export const strings = {
     export_tile_print: "للطباعة",
     export_tile_gps: "للملاحة وGPS",
     export_tile_table: "جدول",
-    export_plan_header: "إنشاء الخريطة"
+    export_plan_header: "إنشاء الخريطة",
+    voice_setting_label: "التحكم الصوتي",
+    voice_setting_hint: "إظهار زر الميكروفون على الخريطة"
 };
 export default strings;

@@ -310,6 +310,16 @@
     font-weight: bold;
 }
 
+/* Schalter Sprachbedienung in „Info & Recht“ (index.html #btn-voice, Zustand per aria-pressed) */
+.voice-toggle[aria-pressed="true"] .voice-switch {
+    background: #2563eb;
+    border-color: #60a5fa;
+}
+.voice-toggle[aria-pressed="true"] .voice-knob {
+    background: #ffffff;
+    transform: translateX(20px);
+}
+
 /* ANIMATIONEN & UI ELEMENTE
    ========================================================================== */
 
@@ -1149,7 +1159,7 @@ html.ofm-mobile-ui #data-info-popover {
     }
 }
 
-/* Voice-First KI-Assistent (?voice=1, lazy-loaded über assistant/voice-ui.js):
+/* Voice-First KI-Assistent (Standard an, lazy-loaded über assistant/voice-setting.js → voice-ui.js):
    - Mobile / schmale Fenster (html.ofm-mobile-ui oder <= 768 px): unten rechts,
      weil #status-box oben rechts und #mobile-locate-dock unten mittig sitzt.
    - Desktop (ab 769 px ohne Mobile-UI): unten mittig, damit der Mikrofon-Knopf
@@ -1158,7 +1168,9 @@ html.ofm-mobile-ui #data-info-popover {
     position: fixed;
     right: 16px;
     bottom: 34px;
-    z-index: 1250;
+    /* Über der Karte und den Leaflet-Bedienelementen (1000, DOM-Reihenfolge), aber unter allen Menüs und Dialogen
+       (Ebenen-/Export-Menü ab 1001): der Knopf ist jetzt standardmäßig da und darf geöffnete Menüs nicht verdecken. */
+    z-index: 1000;
     display: flex;
     flex-direction: column;
     align-items: flex-end;

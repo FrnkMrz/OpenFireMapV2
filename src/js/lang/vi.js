@@ -269,6 +269,8 @@ export const strings = {
     export_tile_print: "Để in",
     export_tile_gps: "Cho dẫn đường & GPS",
     export_tile_table: "Bảng",
-    export_plan_header: "Tạo bản đồ"
+    export_plan_header: "Tạo bản đồ",
+    voice_setting_label: "Điều khiển bằng giọng nói",
+    voice_setting_hint: "Hiện nút micro trên bản đồ"
 };
 export default strings;

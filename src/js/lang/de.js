@@ -340,6 +340,8 @@ export const strings = {
     export_tile_print: "Zum Drucken",
     export_tile_gps: "Navi & GPS",
     export_tile_table: "Tabelle",
-    export_plan_header: "Plan erstellen"
+    export_plan_header: "Plan erstellen",
+    voice_setting_label: "Sprachbedienung",
+    voice_setting_hint: "Mikrofon-Knopf auf der Karte anzeigen"
 };
 export default strings;

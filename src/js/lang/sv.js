@@ -271,6 +271,8 @@ export const strings = {
     export_tile_print: "För utskrift",
     export_tile_gps: "För navigering och GPS",
     export_tile_table: "Tabell",
-    export_plan_header: "Skapa karta"
+    export_plan_header: "Skapa karta",
+    voice_setting_label: "Röststyrning",
+    voice_setting_hint: "Visa mikrofonknappen på kartan"
 };
 export default strings;
