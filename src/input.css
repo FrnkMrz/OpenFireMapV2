@@ -804,6 +804,7 @@ html.ofm-mobile-ui #data-info-popover {
     width: min(350px, calc(100vw - 1.5rem));
     max-height: calc(100vh - 5.5rem);
     overflow-y: auto;
+    overflow-x: hidden;
     background: #ffffff;
     color: #0f172a;
     border: 1px solid #cbd5e1;
@@ -850,6 +851,7 @@ html.ofm-mobile-ui #data-info-popover {
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
+    min-width: 0;
 }
 
 .ofm-relay-field label {
@@ -860,12 +862,16 @@ html.ofm-mobile-ui #data-info-popover {
 
 .ofm-relay-field input,
 .ofm-relay-field select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
     padding: 0.35rem 0.5rem;
     border: 1px solid #cbd5e1;
     border-radius: 0.4rem;
     font-size: 0.8rem;
     background: #fff;
     color: #0f172a;
+    text-overflow: ellipsis;
 }
 
 .ofm-relay-field input[readonly] {
@@ -875,13 +881,13 @@ html.ofm-mobile-ui #data-info-popover {
 
 .ofm-relay-grid2 {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 0.45rem;
 }
 
 .ofm-relay-grid3 {
     display: grid;
-    grid-template-columns: 1fr 1.25fr 0.85fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 0.85fr);
     gap: 0.4rem;
 }
 
