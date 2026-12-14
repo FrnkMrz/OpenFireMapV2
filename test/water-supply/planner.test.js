@@ -372,4 +372,48 @@ describe('planner & tool-schema', () => {
     // Ohne geroutete Geometrie (custom/Luftlinie): klassischer Sehnen-Vergleich
     expect(findViaInsertIndex({ lat: 49.54, lon: 11.335 }, from, [via1], to, null)).toBe(0);
   });
+
+  it('verbindet geroutete Abschnitte mit einem Querfeldein-Teilstück (directAfter) im Hybrid-Routing', async () => {
+    const brouterUrls = [];
+    const fetchMock = async (url, init) => {
+      if (init?.method === 'POST') {
+        return { ok: true, json: async () => ({ name: 'custom_test' }) };
+      }
+      brouterUrls.push(String(url));
+      const decoded = decodeURIComponent(String(url));
+      const lonlatsMatch = decoded.match(/lonlats=([^&]+)/);
+      const pts = (lonlatsMatch?.[1] || '').split('|').map((pair) => pair.split(',').map(Number));
+      return {
+        ok: true,
+        json: async () => ({
+          features: [{ geometry: { coordinates: pts }, properties: {} }]
+        })
+      };
+    };
+
+    const via = [
+      { lat: 49.5418, lon: 11.3345, directAfter: true },
+      { lat: 49.5415, lon: 11.334 }
+    ];
+    const plan = await planWaterSupply({
+      from: { lat: 49.542, lon: 11.3358, label: 'Hydrant' },
+      to: { lat: 49.5412, lon: 11.3328, label: 'Ziel' },
+      viaPoints: via,
+      routeMode: 'tracks',
+      fetchImpl: fetchMock,
+      elevationProvider: async (pts) => ({
+        samples: pts.map((p) => ({ ...p, elevationM: 350 })),
+        tilesLoaded: 1,
+        source: 'Test DEM'
+      })
+    });
+
+    // Zwei BRouter-Blöcke (from -> via1 und via2 -> to), dazwischen direkter Querfeldein-Abschnitt (via1 -> via2)
+    expect(brouterUrls).toHaveLength(2);
+    expect(plan.route.segments.map((s) => s.type)).toEqual(['routed', 'direct', 'routed']);
+    expect(plan.route.offroadDistanceM).toBeGreaterThan(20);
+    expect(plan.route.source).toContain('+ Querfeldein');
+    expect(plan.route.viaPoints[0].directAfter).toBe(true);
+    expect(plan.warnings.some((w) => w.type === 'hybrid_offroad_notice')).toBe(true);
+  });
 });

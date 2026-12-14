@@ -47,7 +47,7 @@ export async function planWaterSupply(params) {
   const viaPoints = Array.isArray(params.viaPoints)
     ? params.viaPoints
         .filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lon))
-        .map((p) => ({ lat: p.lat, lon: p.lon }))
+        .map((p) => (p.directAfter ? { lat: p.lat, lon: p.lon, directAfter: true } : { lat: p.lat, lon: p.lon }))
     : [];
 
   // 1. Strecke bestimmen
@@ -118,6 +118,15 @@ export async function planWaterSupply(params) {
       severity: 'info',
       message: 'Eigene Strecke über Stützpunkte — Verlauf (z. B. Unterführung, Brücke, Durchlass) auf der Karte und vor Ort prüfen.'
     });
+  } else if (route.offroadDistanceM > 0) {
+    const isSw = route.mode === 'sw';
+    warnings.push({
+      type: 'hybrid_offroad_notice',
+      severity: isSw ? 'warning' : 'info',
+      message: isSw
+        ? `Enthält Querfeldein-Abschnitt (${route.offroadDistanceM} m, gestrichelt) — nicht mit Schlauchwagen befahrbar, Handverlegung und Gelände vor Ort prüfen.`
+        : `Enthält Querfeldein-Abschnitt (${route.offroadDistanceM} m, gestrichelt) — Begehbarkeit und Hindernisse (Zäune, Gräben) vor Ort prüfen.`
+    });
   }
 
   // 5. Automatischer Vergleich mit Doppel-B-Leitung, wenn Einfach-B >= 2 Pumpen braucht
@@ -159,6 +168,11 @@ export async function planWaterSupply(params) {
       mode: route.mode,
       source: route.source,
       points: route.points,
+      segments:
+        Array.isArray(route.segments) && route.segments.length
+          ? route.segments
+          : [{ type: route.mode === 'direct' || route.mode === 'custom' ? 'direct' : 'routed', points: route.points }],
+      offroadDistanceM: route.offroadDistanceM || 0,
       viaPoints,
       obstacles,
       obstaclesChecked: Boolean(route.obstaclesChecked),

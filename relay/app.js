@@ -270,23 +270,65 @@ function syncViaUi() {
   }
 }
 
+function buildRouteGeoJson(plan) {
+  const segments = Array.isArray(plan?.route?.segments) && plan.route.segments.length
+    ? plan.route.segments
+    : [{ type: 'routed', points: plan?.route?.points || [] }];
+  return {
+    type: 'FeatureCollection',
+    features: segments
+      .filter((seg) => Array.isArray(seg.points) && seg.points.length >= 2)
+      .map((seg) => ({
+        type: 'Feature',
+        properties: { segmentType: seg.type === 'direct' ? 'direct' : 'routed' },
+        geometry: {
+          type: 'LineString',
+          coordinates: seg.points.map((p) => [p.lon, p.lat])
+        }
+      }))
+  };
+}
+
 function addViaMarker(pt, idx) {
   const viaRef = pt;
-  const el = makeBadgeElement(String(idx + 1), 'via', 22);
-  el.title = `Stützpunkt ${idx + 1} – ziehen zum Verschieben, Rechtsklick zum Entfernen`;
+  const isOffroad = Boolean(pt.directAfter);
+  const el = makeBadgeElement(String(idx + 1), isOffroad ? 'via is-offroad' : 'via', 22);
+  el.title = `Stützpunkt ${idx + 1} – ziehen zum Verschieben, Klick für Optionen (Querfeldein / Entfernen), Rechtsklick zum Entfernen`;
 
   const popupWrap = document.createElement('div');
   popupWrap.className = 'via-popup';
   const info = document.createElement('div');
   info.textContent = `Stützpunkt ${idx + 1} (${pt.lat.toFixed(5)}, ${pt.lon.toFixed(5)})`;
+
+  const modeVal = modeSelect?.value || 'tracks';
+  const showOffroadToggle = modeVal !== 'direct' && modeVal !== 'custom';
+  let offroadBtn = null;
+  if (showOffroadToggle) {
+    offroadBtn = document.createElement('button');
+    offroadBtn.type = 'button';
+    offroadBtn.className = isOffroad ? 'is-offroad-btn is-active' : 'is-offroad-btn';
+    offroadBtn.textContent = isOffroad ? '✓ Querfeldein → zurück auf Wege' : 'Ab hier querfeldein (Luftlinie)';
+  }
+
   const removeBtn = document.createElement('button');
   removeBtn.type = 'button';
   removeBtn.textContent = 'Stützpunkt entfernen';
 
+  const popup = new maplibregl.Popup({ offset: 14 }).setDOMContent(popupWrap);
   const marker = new maplibregl.Marker({ element: el, draggable: true })
     .setLngLat([pt.lon, pt.lat])
-    .setPopup(new maplibregl.Popup({ offset: 14 }).setDOMContent(popupWrap))
+    .setPopup(popup)
     .addTo(map);
+
+  if (offroadBtn) {
+    offroadBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      viaRef.directAfter = !viaRef.directAfter;
+      popup.remove();
+      if (selectedFrom && selectedTo) runPlan({ fitBounds: false });
+      else drawSelectionMarkers();
+    });
+  }
 
   const removeSelf = () => {
     const currentIdx = viaPoints.indexOf(viaRef);
@@ -301,7 +343,7 @@ function addViaMarker(pt, idx) {
     ev.stopPropagation();
     removeSelf();
   });
-  popupWrap.append(info, removeBtn);
+  popupWrap.append(info, ...(offroadBtn ? [offroadBtn] : []), removeBtn);
 
   el.addEventListener('contextmenu', (ev) => {
     ev.preventDefault();
@@ -536,8 +578,17 @@ function ensureRouteLayers() {
     id: 'hose-route-line',
     type: 'line',
     source: 'hose-route',
+    filter: ['!=', ['get', 'segmentType'], 'direct'],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: { 'line-color': '#dc2626', 'line-width': 5 }
+  });
+  map.addLayer({
+    id: 'hose-route-direct',
+    type: 'line',
+    source: 'hose-route',
+    filter: ['==', ['get', 'segmentType'], 'direct'],
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': '#dc2626', 'line-width': 5, 'line-dasharray': [2.2, 1.8] }
   });
 }
 
@@ -683,13 +734,7 @@ async function initMap(initialLayerKey = 'ofm') {
     ensureRouteLayers();
     applyTerrainState({ animate: false });
     if (lastPlan && map.getSource('hose-route')) {
-      map.getSource('hose-route').setData({
-        type: 'Feature',
-        geometry: {
-          type: 'LineString',
-          coordinates: lastPlan.route.points.map((p) => [p.lon, p.lat])
-        }
-      });
+      map.getSource('hose-route').setData(buildRouteGeoJson(lastPlan));
     }
     try {
       const icons = await rasterizeIcons(Boolean(Config.layers[shownLayerKey]?.night));
@@ -749,7 +794,7 @@ async function initMap(initialLayerKey = 'ofm') {
     map.on('mouseleave', layerId, handleWaterLeave);
   }
 
-  for (const layerId of ['hose-route-line', 'hose-route-casing']) {
+  for (const layerId of ['hose-route-line', 'hose-route-direct', 'hose-route-casing']) {
     map.on('mouseenter', layerId, () => {
       map.getCanvas().style.cursor = addingViaMode ? 'crosshair' : 'copy';
     });
@@ -790,7 +835,7 @@ async function initMap(initialLayerKey = 'ofm') {
     }
 
     // 2. Klick direkt auf die rote Schlauchlinie fügt dort einen ziehbaren Stützpunkt ein
-    const routeLayers = ['hose-route-line', 'hose-route-casing'].filter((id) => map.getLayer(id));
+    const routeLayers = ['hose-route-line', 'hose-route-direct', 'hose-route-casing'].filter((id) => map.getLayer(id));
     if (lastPlan && selectedFrom && selectedTo && routeLayers.length) {
       const routeHits = map.queryRenderedFeatures(e.point, { layers: routeLayers });
       if (routeHits.length) {
@@ -973,10 +1018,7 @@ function renderResult(plan, { fitBounds = true } = {}) {
   ensureRouteLayers();
 
   const coords = plan.route.points.map((p) => [p.lon, p.lat]);
-  map.getSource('hose-route').setData({
-    type: 'Feature',
-    geometry: { type: 'LineString', coordinates: coords }
-  });
+  map.getSource('hose-route').setData(buildRouteGeoJson(plan));
 
   // Pumpen-Marker (P1 ziehbar)
   for (const p of plan.pumps) {

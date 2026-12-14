@@ -267,20 +267,30 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
     cy: y + latToWorldY(pt.lat, zoom) - originY
   });
 
-  ctx.beginPath();
-  plan.route.points.forEach((pt, idx) => {
-    const { cx, cy } = toCanvas(pt);
-    if (idx === 0) ctx.moveTo(cx, cy);
-    else ctx.lineTo(cx, cy);
-  });
+  const segments = Array.isArray(plan.route.segments) && plan.route.segments.length
+    ? plan.route.segments
+    : [{ type: 'routed', points: plan.route.points }];
+
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 10;
-  ctx.stroke();
-  ctx.strokeStyle = '#dc2626';
-  ctx.lineWidth = 6;
-  ctx.stroke();
+  for (const seg of segments) {
+    if (!Array.isArray(seg.points) || seg.points.length < 2) continue;
+    ctx.beginPath();
+    seg.points.forEach((pt, idx) => {
+      const { cx, cy } = toCanvas(pt);
+      if (idx === 0) ctx.moveTo(cx, cy);
+      else ctx.lineTo(cx, cy);
+    });
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 10;
+    ctx.stroke();
+    ctx.setLineDash(seg.type === 'direct' ? [12, 9] : []);
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
 
   for (const p of plan.pumps) {
     const { cx, cy } = toCanvas(p);
