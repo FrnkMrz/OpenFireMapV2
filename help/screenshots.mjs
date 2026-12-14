@@ -55,7 +55,7 @@ async function measure(page, spots, viewport, clip = { x: 0, y: 0, ...viewport }
 
 // Ein gut sichtbarer Hydrant nahe einer festen Stelle (Mitte oben), damit der Hotspot nicht am Rand klebt
 async function pickMarker(page, viewport) {
-  const markers = page.locator('.leaflet-marker-icon');
+  const markers = page.locator('.ofm-marker');
   const n = await markers.count();
   let best = null, bestD = Infinity;
   for (let i = 0; i < n; i++) {
@@ -68,12 +68,11 @@ async function pickMarker(page, viewport) {
 }
 
 async function settle(page) {
-  await page.waitForFunction(() => document.querySelectorAll('.leaflet-marker-icon').length > 30, null, { timeout: 60000 });
-  // Vektor-Grundkarte (MapLibre): warten, bis alle Kacheln gezeichnet sind
+  await page.waitForFunction(() => document.querySelectorAll('.ofm-marker').length > 30, null, { timeout: 60000 });
+  // Karte (MapLibre, seit #391 ohne Leaflet): warten, bis alle Kacheln gezeichnet sind
   await page.waitForFunction(() => {
-    const layers = Object.values(window.State?.map?._layers || {});
-    const gl = layers.find((l) => l.getMaplibreMap)?.getMaplibreMap();
-    return gl ? gl.loaded() && gl.areTilesLoaded() : layers.some((l) => l._url);
+    const gl = window.State?.map?.getNativeMap?.();
+    return !!gl && gl.loaded() && gl.areTilesLoaded();
   }, null, { timeout: 60000, polling: 250 });
   await waitForDataStatus(page);
   await page.waitForTimeout(3000);
@@ -152,7 +151,7 @@ const mobileSpots = {
 // Marker eines Zustands möglichst nahe der Bildmitte
 function pickGapMarker(cls) {
   return async (page, viewport) => {
-    const markers = page.locator(`.leaflet-marker-icon.${cls}`);
+    const markers = page.locator(`.ofm-marker.${cls}`);
     const n = await markers.count();
     let best = null, bestD = Infinity;
     for (let i = 0; i < n; i++) {
