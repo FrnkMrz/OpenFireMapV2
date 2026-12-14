@@ -281,7 +281,12 @@ function normalizeViaPoints(viaPoints) {
   if (!Array.isArray(viaPoints)) return [];
   return viaPoints
     .filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lon))
-    .map((p) => (p.directAfter ? { lat: p.lat, lon: p.lon, directAfter: true } : { lat: p.lat, lon: p.lon }));
+    .map((p) => {
+      const out = { lat: p.lat, lon: p.lon };
+      if (p.directAfter) out.directAfter = true;
+      if (p.routedAfter) out.routedAfter = true;
+      return out;
+    });
 }
 
 function polylineLengthM(points) {
@@ -522,11 +527,12 @@ export async function routeHoseLine(from, to, options = {}) {
   const mode = rawMode === 'road' ? 'tracks' : rawMode;
   const viaPoints = normalizeViaPoints(options.viaPoints);
 
-  if (mode === 'custom') {
+  const hasCustomRoutedSegment = mode === 'custom' && viaPoints.some((p) => p.routedAfter);
+  if (mode === 'custom' && !hasCustomRoutedSegment) {
     const points = [{ lat: from.lat, lon: from.lon }, ...viaPoints.map((p) => ({ lat: p.lat, lon: p.lon })), { lat: to.lat, lon: to.lon }];
     return {
       points,
-      segments: [{ type: 'direct', points }],
+      segments: [{ type: 'direct', points, obstaclesChecked: false, startSnapped: false, endSnapped: false }],
       offroadDistanceM: 0,
       obstacles: [],
       obstaclesChecked: false,
@@ -541,7 +547,7 @@ export async function routeHoseLine(from, to, options = {}) {
     const points = [{ lat: from.lat, lon: from.lon }, ...viaPoints.map((p) => ({ lat: p.lat, lon: p.lon })), { lat: to.lat, lon: to.lon }];
     return {
       points,
-      segments: [{ type: 'direct', points }],
+      segments: [{ type: 'direct', points, obstaclesChecked: false, startSnapped: false, endSnapped: false }],
       offroadDistanceM: 0,
       obstacles: [],
       obstaclesChecked: false,
@@ -550,8 +556,8 @@ export async function routeHoseLine(from, to, options = {}) {
     };
   }
 
-  const hasOffroadSegment = viaPoints.some((p) => p.directAfter);
-  if (!hasOffroadSegment) {
+  const hasOffroadSegment = mode !== 'custom' && viaPoints.some((p) => p.directAfter);
+  if (!hasOffroadSegment && !hasCustomRoutedSegment) {
     const single = await routeSingleLegBlock(from, to, viaPoints, mode, options);
     return {
       ...single,
@@ -566,25 +572,32 @@ export async function routeHoseLine(from, to, options = {}) {
     };
   }
 
-  // Hybrid-Routing: zusammenhängende geroutete Abschnitte gebündelt über BRouter/OSRM,
-  // als `directAfter` markierte Teilstücke direkt als Luftlinie (Querfeldein).
+  // Hybrid-Routing:
+  // - Im Wege-Modus: Standard = geroutet, `directAfter` = Querfeldein (Luftlinie).
+  // - Im Freihand-Modus (`custom`): Standard = Luftlinie, `routedAfter` = auf Straße/Weg (BRouter `tracks`).
+  const isCustomHybrid = mode === 'custom';
+  const routingProfileMode = isCustomHybrid ? 'tracks' : mode;
   const nodes = [
-    { lat: from.lat, lon: from.lon, directAfter: false },
-    ...viaPoints,
-    { lat: to.lat, lon: to.lon, directAfter: false }
+    { lat: from.lat, lon: from.lon, isDirectLeg: isCustomHybrid },
+    ...viaPoints.map((p) => ({
+      lat: p.lat,
+      lon: p.lon,
+      isDirectLeg: isCustomHybrid ? !p.routedAfter : Boolean(p.directAfter)
+    })),
+    { lat: to.lat, lon: to.lon, isDirectLeg: false }
   ];
 
   // Teilblöcke bilden: { type: 'routed' | 'direct', nodes: [...] }
   const blocks = [];
   let i = 0;
   while (i < nodes.length - 1) {
-    if (nodes[i].directAfter) {
+    if (nodes[i].isDirectLeg) {
       blocks.push({ type: 'direct', nodes: [nodes[i], nodes[i + 1]] });
       i += 1;
     } else {
       const startIdx = i;
       let endIdx = i + 1;
-      while (endIdx < nodes.length - 1 && !nodes[endIdx].directAfter) {
+      while (endIdx < nodes.length - 1 && !nodes[endIdx].isDirectLeg) {
         endIdx += 1;
       }
       blocks.push({ type: 'routed', nodes: nodes.slice(startIdx, endIdx + 1) });
@@ -618,7 +631,7 @@ export async function routeHoseLine(from, to, options = {}) {
       const bFrom = block.nodes[0];
       const bTo = block.nodes[block.nodes.length - 1];
       const bVias = block.nodes.slice(1, -1);
-      const res = await routeSingleLegBlock(bFrom, bTo, bVias, mode, options, cumDistM);
+      const res = await routeSingleLegBlock(bFrom, bTo, bVias, routingProfileMode, options, cumDistM);
       segPoints = res.points;
       if (res.mode === 'direct') segType = 'direct';
       segObstaclesChecked = Boolean(res.obstaclesChecked);

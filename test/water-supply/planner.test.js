@@ -467,4 +467,43 @@ describe('planner & tool-schema', () => {
     expect(railObs.distanceM).toBeGreaterThan(400);
     expect(railObs.message).toContain(`ca. ${railObs.distanceM} m`);
   });
+
+  it('rastet im Freihand-Modus (custom) einen per routedAfter markierten Abschnitt auf Straßen/Wege ein', async () => {
+    const brouterUrls = [];
+    const fetchMock = async (url, init) => {
+      if (init?.method === 'POST') {
+        return { ok: true, json: async () => ({ name: 'custom_test' }) };
+      }
+      brouterUrls.push(String(url));
+      const decoded = decodeURIComponent(String(url));
+      const lonlatsMatch = decoded.match(/lonlats=([^&]+)/);
+      const pts = (lonlatsMatch?.[1] || '').split('|').map((pair) => pair.split(',').map(Number));
+      return {
+        ok: true,
+        json: async () => ({
+          features: [{ geometry: { coordinates: pts }, properties: {} }]
+        })
+      };
+    };
+
+    const plan = await planWaterSupply({
+      from: { lat: 49.542, lon: 11.339, label: 'Hydrant' },
+      to: { lat: 49.541, lon: 11.331, label: 'Ziel' },
+      viaPoints: [
+        { lat: 49.542, lon: 11.336, routedAfter: true },
+        { lat: 49.5415, lon: 11.333 }
+      ],
+      routeMode: 'custom',
+      fetchImpl: fetchMock,
+      elevationProvider: async (pts) => ({
+        samples: pts.map((p) => ({ ...p, elevationM: 350 })),
+        tilesLoaded: 1,
+        source: 'Test DEM'
+      })
+    });
+
+    expect(brouterUrls).toHaveLength(1);
+    expect(plan.route.segments.map((s) => s.type)).toEqual(['direct', 'routed', 'direct']);
+    expect(plan.route.viaPoints[0].routedAfter).toBe(true);
+  });
 });

@@ -93,26 +93,25 @@ function attachPumpMovableRanges(pumps, samples, frictionPer100m, cfg, pinnedInd
     const nextIdx = isLast ? lastSampleIdx : pumps[k + 1].index;
     const requiredAtNext = isLast ? cfg.targetEndBar : cfg.minInletBar;
 
-    let minIndex = pump.index;
-    let maxIndex = pump.index;
-    let foundMin = false;
-
+    const validIndices = [];
     for (let c = prevIdx + 1; c < nextIdx; c++) {
       const okFromPrev = canReachIndexWithPressure(samples, prevIdx, c, cfg.minInletBar, frictionPer100m, cfg);
       if (!okFromPrev) break; // weiter hinten sinkt der Druck ab prevIdx nur weiter oder bleibt unzulässig
       const okToNext = canReachIndexWithPressure(samples, c, nextIdx, requiredAtNext, frictionPer100m, cfg);
       if (okToNext) {
-        if (!foundMin) {
-          minIndex = c;
-          foundMin = true;
-        }
-        maxIndex = c;
+        validIndices.push(c);
       }
     }
 
-    if (pump.index < minIndex) minIndex = pump.index;
-    if (pump.index > maxIndex) maxIndex = pump.index;
+    if (!validIndices.includes(pump.index)) {
+      validIndices.push(pump.index);
+      validIndices.sort((a, b) => a - b);
+    }
 
+    const minIndex = validIndices[0];
+    const maxIndex = validIndices[validIndices.length - 1];
+
+    pump.validIndices = validIndices;
     pump.minIndex = minIndex;
     pump.maxIndex = maxIndex;
     pump.minDistanceM = round(samples[minIndex].distanceM, 0);
@@ -212,6 +211,16 @@ export function calculateWaterSupply(samples, options = {}) {
             distanceM: round(samples[i].distanceM, 0),
             message: `Extrem steiler Abschnitt bei ${Math.round(samples[i].distanceM)} m: Druck fällt innerhalb eines Segments unter ${cfg.minInletBar} bar.`
           });
+        } else {
+          // Falls direkt nach der automatischen Vorgängerpumpe bei Index i die nächste Pumpe gepinnt ist,
+          // diesen Pin sofort prüfen, bevor die Schleife zu i + 1 weiterläuft.
+          const nextPinned = getPinnedTargetForNextPump();
+          if (nextPinned !== null && i === nextPinned && i > lastPumpIdx) {
+            boosterIndices.add(i);
+            pinnedIndices.add(i);
+            lastPumpIdx = i;
+            pressure = cfg.pumpOutBar;
+          }
         }
       } else {
         pressure = nextPressure;
