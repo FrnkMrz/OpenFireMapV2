@@ -414,7 +414,7 @@ export function createMapEngine(container, options) {
     /** Wechselt den MapLibre-Style; registrierte Overlays werden über `style.load` automatisch wiederhergestellt. */
     setStyle(nextStyle) {
       styleReady = false;
-      glMap.setStyle(nextStyle);
+      glMap.setStyle(nextStyle, { diff: false });
       return facade;
     },
 

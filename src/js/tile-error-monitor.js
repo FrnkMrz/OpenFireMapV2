@@ -47,16 +47,17 @@ export function monitorMapLibreTileErrors(glMap, { threshold, windowMs, isActive
     const allowedSources = Array.isArray(sourceIds) && sourceIds.length ? new Set(sourceIds) : null;
     const failedTiles = new Map();
     let notified = false;
+    let fallbackSeq = 0;
 
     const onError = (event) => {
         if (notified || !isActive()) return;
         if (allowedSources && event?.sourceId && !allowedSources.has(event.sourceId)) return;
 
-        // Kachel-Identifikation: bevorzugt kanonische Tile-ID, sonst URL/Fehlermeldung
+        // Kachel-Identifikation: bevorzugt kanonische Tile-ID oder URL, sonst fortlaufender Schlüssel pro Fehlerereignis
         const tileId = event?.tile?.tileID?.canonical;
         const key = tileId
             ? `${tileId.z}/${tileId.x}/${tileId.y}`
-            : event?.error?.url || event?.error?.message;
+            : event?.error?.url || (event?.tile?.uid != null ? `uid:${event.tile.uid}` : event?.error?.message ? `err:${++fallbackSeq}` : null);
         if (!key) return;
 
         const now = Date.now();

@@ -117,6 +117,30 @@ export function loadCartoStyle(url, { signal, timeoutMs = Config.cartoStyleTimeo
 }
 
 /**
+ * Lädt einen CARTO-Vektorstil für natives MapLibre GL, lokalisiert Beschriftungen auf `appLang`
+ * und gibt zusätzlich `originals` (Original-`text-field` je Ebene) für Sprachwechsel zur Laufzeit zurück.
+ */
+export async function loadLocalizedCartoStyle(styleUrl, appLang, opts = {}) {
+  const style = await loadCartoStyle(styleUrl, opts);
+  const originals = englishTextFields(style);
+  localizeStyle(style, appLang);
+  return { style, originals };
+}
+
+/**
+ * Aktualisiert die Beschriftungssprache eines bereits geladenen CARTO-Vektorstils im laufenden MapLibre-GL-Objekt,
+ * ohne den Stil oder Kacheln neu zu laden.
+ */
+export function applyCartoLanguageToMap(glMap, originals, appLang) {
+  if (!glMap || !originals || originals.size === 0) return;
+  const target = tileNameLang(appLang);
+  for (const [id, tf] of originals) {
+    if (!glMap.getLayer(id)) continue;
+    glMap.setLayoutProperty(id, "text-field", target ? localizeTextField(tf, target) : tf);
+  }
+}
+
+/**
  * Erzeugt die Leaflet-Ebene einer CARTO-Vektorkarte. Die Quellenangabe kommt aus der Ebenen-Konfiguration
  * (conf.attr), nicht aus dem Stil: so nimmt Leaflet sie beim Entfernen der Ebene sicher wieder weg.
  * Kachelfehler meldet die Ebene als Leaflet-Ereignis "tileerror" mit coords (wie eine Rasterebene), damit dieselbe

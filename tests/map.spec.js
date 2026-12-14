@@ -357,23 +357,22 @@ test('Maus: Klick auf ein Symbol bei Zoom 17 zeichnet nur den Radius, keine Deta
 
 test('OpenFireMap Nacht ist wählbar, verlinkbar und fällt dunkel zurück', async ({ page }) => {
     await page.route('**/basemap/de.json', route => route.fulfill({ status: 503, body: '' }));
+    const styleRequest = page.waitForRequest(/\/gl\/dark-matter-gl-style\/style\.json/);
     await gotoReady(page, '/?lang=de#14/49.555/11.35/ofm_night');
     await expect(page.locator('#btn-ofm_night')).toHaveAttribute('aria-pressed', 'true');
     // Kurztext: nicht „Nacht (Dunkel)“ wie mit dem Text der CARTO-Ebene
     await expect(page.locator('#btn-ofm_night')).toHaveText(/^\s*OpenFireMap · Nacht\s*$/);
-    await expect.poll(() => page.evaluate(() => {
-        const src = window.State.map.getNativeMap().getStyle()?.sources?.['ofm-basemap-raster'];
-        return Array.isArray(src?.tiles) && src.tiles.some(u => u.includes('/dark_all/'));
-    })).toBe(true);
+    // Ohne eigene Grundkarte: CARTO Dark Matter als Vektorkarte (mit Logo)
+    await styleRequest;
+    await expect(page.locator('#map .maplibregl-canvas')).toHaveCount(1);
+    await expect(page.locator('.carto-logo')).toBeVisible();
     await jsClick(page, '#btn-ofm');
     await expect(page.locator('#btn-ofm')).toHaveAttribute('aria-pressed', 'true');
     await jsClick(page, '#btn-ofm_night');
     await expect(page.locator('#btn-ofm_night')).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => page.evaluate(() => window.location.hash)).toContain('/ofm_night');
-    await expect.poll(() => page.evaluate(() => {
-        const src = window.State.map.getNativeMap().getStyle()?.sources?.['ofm-basemap-raster'];
-        return Array.isArray(src?.tiles) && src.tiles.some(u => u.includes('/dark_all/'));
-    })).toBe(true);
+    await expect(page.locator('#map .maplibregl-canvas')).toHaveCount(1);
+    await expect(page.locator('.carto-logo')).toBeVisible();
 });
 
 test('Start ohne Ebene: eigene Grundkarte in DACHLiLu, sonst Voyager', async ({ page }) => {

@@ -11,7 +11,8 @@ import { Config } from './config.js';
 import { defaultLayerFor, resolveLayer } from './default-layer.js';
 import { getElementLatLon } from './geometry.js';
 import { createGeoBounds } from './geo-bounds.js';
-import { t } from './i18n.js';
+import { t, getLang } from './i18n.js';
+import { createMapLibreCartoLogoControl } from './carto-logo.js';
 import { fetchBoundaryData, fetchOSMData, retryPoiDelta } from './api.js';
 import { isPipelineEligible, lon2tile, lat2tile, computeQueryZoom, isBoundaryElement } from './pipeline.js';
 import { showNotification, announceStatus } from './ui.js';
@@ -31,10 +32,12 @@ import {
     RASTER_SOURCE_ID,
 } from './basemap-ofm.js';
 
-// Ebene "OpenFireMap" (Vektor, basemap-ofm.js): Underlay-Umschalter und Request-Token
+// Ebene "OpenFireMap" & CARTO-Vektor: Underlay-Umschalter, Logo, Sprachwechsel und Request-Token
 let activeOfmIcons = null;
 let activeOfmBounds = null;
 let underlayMoveHandler = null;
+let cartoLogoControl = null;
+let cartoLangChangeHandler = null;
 let vectorRequestId = 0;
 let stopActiveBaseTileMonitor = null;
 
@@ -261,15 +264,17 @@ export function initMapLogic() {
 
     const initialLayerKey = resolveLayer(startLayer, startCenter[0], startCenter[1]);
     const initialConf = Config.layers[initialLayerKey] || Config.layers.voyager;
-    // Synchroner Erst-Style (Raster oder Underlay), damit die Karte ohne Wartezeit startet;
-    // bei Vektor-Ebenen schaltet setBaseLayer() direkt danach auf die PMTiles-Vektorkarte um.
-    const bootstrapStyleKey = initialConf.vector ? (initialConf.underlay || 'voyager') : initialLayerKey;
+    // Synchroner Erst-Style: bei Vektor-Ebenen leer (vermeidet unnötige Raster-Requests vor dem Vektor-Stil),
+    // bei reinen Raster-Ebenen direkt deren Raster-Style.
+    const bootstrapStyle = initialConf.vector
+        ? { version: 8, sources: {}, layers: [] }
+        : buildRasterStyle(initialLayerKey);
 
     try {
         State.map = createMapEngine('map', {
             center: startCenter,
             zoom: startZoom,
-            style: buildRasterStyle(bootstrapStyleKey),
+            style: bootstrapStyle,
             prefersReducedMotion,
             maxPitch: 70, // Echtes 3D-Gelände & Kippen/Drehen
             onContextLost: () => {
@@ -1032,8 +1037,27 @@ export function initMapLogic() {
     State.map.fire('moveend');
 }
 
+function setCartoLogo(visible) {
+    const glMap = State.map?.getNativeMap?.();
+    if (!visible) {
+        if (cartoLogoControl && glMap) {
+            try { glMap.removeControl(cartoLogoControl); } catch { /* ignore */ }
+        }
+        cartoLogoControl = null;
+        return;
+    }
+    if (cartoLogoControl || !glMap) return;
+    cartoLogoControl = createMapLibreCartoLogoControl();
+    glMap.addControl(cartoLogoControl, 'bottom-right');
+}
+
 function clearVectorBasemap() {
     vectorRequestId++;
+    setCartoLogo(false);
+    if (cartoLangChangeHandler) {
+        window.removeEventListener('ofm:langchange', cartoLangChangeHandler);
+        cartoLangChangeHandler = null;
+    }
     if (underlayMoveHandler && State.map) State.map.off('moveend', underlayMoveHandler);
     underlayMoveHandler = null;
     activeOfmIcons = null;
@@ -1041,9 +1065,68 @@ function clearVectorBasemap() {
 }
 
 /**
+ * CARTO-Vektorkarte (Voyager, Positron, Dark Matter; basemap-carto.js) nativ in MapLibre GL.
+ * Scheitert der Stil, erscheint der Raster-Zwilling (`conf.exportLayer`) mit einem Hinweis (ohne Logo).
+ */
+async function setCartoVectorLayer(key, conf) {
+    const requestId = vectorRequestId;
+    const glMap = State.map.getNativeMap();
+    let loaded = null;
+    let mod = null;
+    try {
+        mod = await import('./basemap-carto.js');
+        if (requestId !== vectorRequestId) return;
+        loaded = await mod.loadLocalizedCartoStyle(conf.styleUrl, getLang());
+    } catch (err) {
+        console.warn('[basemap] CARTO-Vektorkarte nicht geladen:', err);
+    }
+    if (requestId !== vectorRequestId) return;
+
+    if (!loaded) {
+        State.map.setStyle(buildRasterStyle(conf.exportLayer || 'voyager_raster'));
+        stopActiveBaseTileMonitor = monitorMapLibreTileErrors(glMap, {
+            ...DEFAULT_BASEMAP_TILE_ERROR_CONFIG,
+            sourceIds: [RASTER_SOURCE_ID],
+            isActive: () => State.activeLayerKey === key,
+            onUnavailable: showBasemapUnavailableAlert,
+        });
+        showNotification(t('basemap_vector_fallback'), 6000, 'warning');
+        return;
+    }
+
+    const { style, originals } = loaded;
+    const sourceIds = Object.keys(style.sources || {});
+    // Quellenangabe konsistent aus der Ebenen-Konfiguration (OSM + CARTO) setzen
+    if (sourceIds.length > 0 && conf.attr) {
+        for (const sid of sourceIds) {
+            style.sources[sid].attribution = sid === sourceIds[0] ? conf.attr : '';
+        }
+    }
+
+    State.map.setStyle(style);
+    if (conf.cartoLogo) setCartoLogo(true);
+
+    // Beschriftungssprache bei Sprachwechsel zur Laufzeit aktualisieren (ohne Neuladen)
+    const onLangChange = (ev) => {
+        if (requestId !== vectorRequestId) return;
+        const nextLang = ev?.detail?.lang ?? getLang();
+        mod.applyCartoLanguageToMap(glMap, originals, nextLang);
+    };
+    cartoLangChangeHandler = onLangChange;
+    window.addEventListener('ofm:langchange', onLangChange);
+
+    stopActiveBaseTileMonitor = monitorMapLibreTileErrors(glMap, {
+        ...DEFAULT_BASEMAP_TILE_ERROR_CONFIG,
+        sourceIds,
+        isActive: () => State.activeLayerKey === key,
+        onUnavailable: showBasemapUnavailableAlert,
+    });
+}
+
+/**
  * Ebene "OpenFireMap": Vektorkarte (Protomaps) mit eingebetteter CARTO-Underlay-Source,
  * die nur sichtbar geschaltet wird, solange der Ausschnitt über das Rechteck der Basiskarte hinausragt.
- * Fehlt die Basiskarte, greift direkt der Raster-Fallback (`conf.underlay`).
+ * Fehlt die Basiskarte, greift die CARTO-Vektorkarte (`conf.underlay`, mit automatischem Raster-Fallback).
  */
 async function setVectorBaseLayer(key, conf) {
     const requestId = vectorRequestId;
@@ -1073,7 +1156,12 @@ async function setVectorBaseLayer(key, conf) {
     if (requestId !== vectorRequestId) return;
 
     if (!created) {
-        // Basiskarte nicht veröffentlicht oder Manifest nicht erreichbar: Raster-Fallback
+        // Basiskarte nicht veröffentlicht oder Manifest nicht erreichbar: CARTO-Vektorkarte (mit eigenem Raster-Fallback)
+        const underlayConf = Config.layers[conf.underlay] || Config.layers.voyager;
+        if (underlayConf.vector === 'carto') {
+            await setCartoVectorLayer(key, underlayConf);
+            return;
+        }
         State.map.setStyle(buildRasterStyle(conf.underlay || 'voyager'));
         stopActiveBaseTileMonitor = monitorMapLibreTileErrors(glMap, {
             ...DEFAULT_BASEMAP_TILE_ERROR_CONFIG,
@@ -1122,7 +1210,13 @@ export function setBaseLayer(requestedKey) {
 
     const conf = Config.layers[key];
     const glMap = State.map.getNativeMap();
-    // Eigene OFM-Vektorkarte (CARTO-Vektorstyles folgen in einem separaten MR; solange nutzt buildRasterStyle den Raster-Zwilling)
+    if (conf.vector === 'carto') {
+        setCartoVectorLayer(key, conf).catch((err) => {
+            console.warn('[basemap] Unerwarteter Fehler beim Laden der CARTO-Vektorkarte:', err);
+        });
+        finishBaseLayerSwitch(key);
+        return;
+    }
     if (conf.vector === true) {
         setVectorBaseLayer(key, conf).catch((err) => {
             console.warn('[basemap] Unerwarteter Fehler beim Laden der Vektor-Ebene:', err);
