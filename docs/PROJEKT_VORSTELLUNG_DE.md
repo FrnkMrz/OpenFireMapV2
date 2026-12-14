@@ -31,7 +31,8 @@ Die R2-Synchronisation überträgt PMTiles zuerst, GeoJSON mit kürzerer Cache-D
 
 ## Aktuelle Messwerte und Funktionen
 
-- Version **v0.12.0**
+- Version **v26.12.1** (kalenderbasiertes Schema `YY.M.MICRO`: Jahr.Monat.Release)
+- native **MapLibre-GL-JS**-Hauptkarte inkl. optionalem 3D-Gelände, 3D-Gebäuden, eigener Feuerwehr-Grundkarte (hell/Nacht mit Geländeschummerung) und CARTO-Vektorkarten in App-Sprache
 - rund **1,2 Millionen** feuerwehrrelevante Objekte in der DACHLiLu-Pipeline, dazu rund **1,0 Millionen** in 40 europäischen Länder-Dateien (etwa 634 MB)
 - PMTiles-Datei mit etwa **182,4 MiB** (**191.243.978 Bytes**)
 - Cloudflare R2 als primäre öffentliche Pipeline-Quelle

@@ -31,7 +31,8 @@ The R2 publication flow uploads PMTiles first, GeoJSON with a shorter cache life
 
 ## Current facts and features
 
-- version **v0.12.0**
+- version **v26.12.1** (calendar-based `YY.M.MICRO` scheme: year.month.release)
+- native **MapLibre GL JS** main map with optional 3D terrain, 3D buildings, custom fire-service basemap (day/night with hillshading) and localized CARTO vector basemaps
 - approximately **1.2 million** fire-service-related objects in the DACHLiLu pipeline, plus roughly **1.0 million** in 40 European country files (about 634 MB)
 - PMTiles archive of approximately **182.4 MiB** (**191,243,978 bytes**)
 - Cloudflare R2 as the primary public pipeline source
