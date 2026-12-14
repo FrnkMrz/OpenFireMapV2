@@ -70,7 +70,7 @@ export const strings = {
   export_zoom_limit: "Thu phóng {z}: tối đa khoảng {km} × {km} km.",
   export_zoom_limit_over: "Khu vực này lớn hơn và sẽ được xuất ở mức thu phóng {to}.",
   cancel_btn: "Hủy",
-  zoom_info: "Phóng to để xem thêm chi tiết.",
+  zoom_info: "ZOOM",
   data_info: "Đang tải dữ liệu…",
   status_current: "Mới nhất",
   status_loading: "Đang tải…",

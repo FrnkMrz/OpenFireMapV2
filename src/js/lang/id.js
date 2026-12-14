@@ -70,7 +70,7 @@ export const strings = {
   export_zoom_limit: "Zoom {z}: hingga sekitar {km} × {km} km.",
   export_zoom_limit_over: "Area ini lebih besar dan akan diekspor dengan zoom {to}.",
   cancel_btn: "Batal",
-  zoom_info: "Perbesar untuk melihat lebih detail.",
+  zoom_info: "ZOOM",
   data_info: "Memuat data…",
   status_current: "Terbaru",
   status_loading: "Memuat…",
