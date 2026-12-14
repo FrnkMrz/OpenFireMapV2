@@ -2,48 +2,41 @@
 # WORKFLOW: Build and Deploy (GitHub Pages)
 #
 # ZWECK:
-# - Baut das Projekt automatisch bei jedem Push auf den main-Branch
-# - Führt den lokalen Build-Prozess nach (npm ci + npm run build)
-# - Deployt das Ergebnis aus dem Ordner `docs/` nach GitHub Pages
+# - Prüft jeden PR (Lint, Security, Unit-Tests mit Coverage, i18n, 4-fach geshardete
+#   Playwright-E2E-Tests, Produktions-Build)
+# - Baut und deployt bei jedem Push auf `main` schnell nach GitHub Pages (~1 min),
+#   ohne die bereits im PR geprüften E2E-Tests ein zweites Mal auszuführen
 #
-# WARUM:
-# - Verhindert, dass ein Commit ohne vorherigen Build live geht
-# - Verhindert "vergessenes npm run build"
-# - Stellt sicher, dass GitHub Pages IMMER aus einem sauberen Build entsteht
+# ARCHITEKTUR DER JOBS:
+#   changes  → bestimmt Änderungsart (planning_only / docs_only / run_e2e)
+#   checks   → npm ci, audit, lint, test:coverage, i18n:check, build (+ Pages-Artefakt auf main)
+#   e2e      → 4 parallele Playwright-Shards (nur bei PRs mit Code-/Hilfe-Änderungen & workflow_dispatch)
+#   build    → Pflicht-Check für Branch Protection (bündelt changes + checks + e2e; nie übersprungen)
+#   deploy   → GitHub Pages Deploy (nur bei Push auf main)
 #
 # WICHTIG:
 # - GitHub Pages muss in den Repo-Settings auf "GitHub Actions" als Source stehen
-# - Der Build erzeugt/aktualisiert den Ordner `docs/`
+# - Der Job-Name `build` ist als Required Check in der Branch Protection hinterlegt
 # ==========================================================================================
 
 name: Build and Deploy (GitHub Pages)
 
-# ------------------------------------------------------------------------------------------
-# Wann soll der Workflow laufen?
-# ------------------------------------------------------------------------------------------
 on:
-  # Bei jedem Push auf den main-Branch
   push:
     branches: ["main"]
   pull_request:
     branches: ["main"]
-
-  # Zusätzlich manuell auslösbar (Button "Run workflow" in GitHub UI)
   workflow_dispatch:
-
-# ------------------------------------------------------------------------------------------
-# Benötigte Berechtigungen für GitHub Pages Deploy
-# ------------------------------------------------------------------------------------------
-# ------------------------------------------------------------------------------------------
-# (Permissions are now scoped per job)
-# ------------------------------------------------------------------------------------------
+    inputs:
+      run_e2e:
+        description: "Playwright-E2E-Tests (4 Shards) mit ausführen"
+        type: boolean
+        default: true
 
 # ------------------------------------------------------------------------------------------
 # Parallele Läufe begrenzen – getrennt nach Branch bzw. PR:
 # - main: Läufe warten aufeinander, ein laufender Deploy wird nie abgebrochen
-#   (bei mehreren wartenden Läufen bleibt nur der neueste stehen)
 # - PRs: ein neuer Push bricht den veralteten Lauf desselben PRs ab
-# Eine gemeinsame Gruppe für alles hat dazu geführt, dass PR-Läufe den main-Deploy abbrachen.
 # ------------------------------------------------------------------------------------------
 concurrency:
   group: pages-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
@@ -52,151 +45,218 @@ concurrency:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
-# ==========================================================================================
-# JOB 1: BUILD
-# - Holt den Code
-# - Installiert Abhängigkeiten
-# - Führt den Build aus
-# - Lädt das Ergebnis (docs/) als Pages-Artefakt hoch
-# ==========================================================================================
 jobs:
-  build:
+  # ========================================================================================
+  # JOB 1: CHANGES
+  # - Ermittelt bei PRs, ob nur planning/ oder nur reine Markdown-Doku geändert wurde
+  # - Steuert, ob E2E-Tests laufen:
+  #     * Push auf main: E2E überspringen (bereits im PR geprüft → schneller Deploy)
+  #     * PR nur planning/: checks + E2E überspringen
+  #     * PR nur reine Doku (README/AGENTS/CLAUDE/CHANGELOG/docs/*.md/planning/):
+  #       checks laufen (Lint, Unit-Tests, Build), E2E überspringen
+  #     * PR mit Code, Tests, HTML, help/content/**, Workflows: checks + 4-Shard-E2E
+  #     * workflow_dispatch: je nach Input `run_e2e` (Standard: true)
+  # ========================================================================================
+  changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      planning_only: ${{ steps.detect.outputs.planning_only }}
+      docs_only: ${{ steps.detect.outputs.docs_only }}
+      run_e2e: ${{ steps.detect.outputs.run_e2e }}
+
+    steps:
+      - name: Checkout repository
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Bei PRs ist HEAD der Merge-Commit (Basis + PR); mit Tiefe 2 ist
+          # HEAD^1 (Basis) da und git diff zeigt genau die Änderungen des PRs.
+          fetch-depth: 2
+
+      - name: Detect change scope
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_RUN_E2E: ${{ inputs.run_e2e }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            echo "Geänderte Dateien:"
+            echo "$files"
+
+            if [ -n "$files" ] && ! echo "$files" | grep -qv '^planning/'; then
+              echo "planning_only=true" >> "$GITHUB_OUTPUT"
+              echo "docs_only=false" >> "$GITHUB_OUTPUT"
+              echo "run_e2e=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::Nur planning/ geändert – Prüfungen, E2E und Build werden übersprungen."
+            elif [ -n "$files" ] && ! echo "$files" | grep -Evq '^(planning/|docs/.*\.md$|(README|AGENTS|CLAUDE|CHANGELOG|CONTRIBUTING|SECURITY|USER_MANUAL)\.md$)'; then
+              echo "planning_only=false" >> "$GITHUB_OUTPUT"
+              echo "docs_only=true" >> "$GITHUB_OUTPUT"
+              echo "run_e2e=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::Nur reine Dokumentation geändert – Playwright-E2E wird übersprungen (Lint, Unit-Tests & Build laufen weiter)."
+            else
+              echo "planning_only=false" >> "$GITHUB_OUTPUT"
+              echo "docs_only=false" >> "$GITHUB_OUTPUT"
+              echo "run_e2e=true" >> "$GITHUB_OUTPUT"
+            fi
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "planning_only=false" >> "$GITHUB_OUTPUT"
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            if [ "$DISPATCH_RUN_E2E" = "false" ]; then
+              echo "run_e2e=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "run_e2e=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            # Push auf main: E2E lief bereits verpflichtend im PR → schneller Build & Deploy
+            echo "planning_only=false" >> "$GITHUB_OUTPUT"
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "run_e2e=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Push auf main – schneller Build & Deploy ohne wiederholten E2E-Lauf."
+          fi
+
+  # ========================================================================================
+  # JOB 2: CHECKS & BUILD (~55 s)
+  # - Läuft im PR parallel zu den 4 E2E-Shards
+  # - Läuft bei Push auf main als schneller Build-Schritt direkt vor dem Pages-Deploy
+  # ========================================================================================
+  checks:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.planning_only != 'true'
+    timeout-minutes: 10
     permissions:
       contents: read
 
     steps:
-      # --------------------------------------------------------------------
-      # Code aus dem Repository auschecken
-      # --------------------------------------------------------------------
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          # Bei PRs ist HEAD der Merge-Commit (Basis + PR); mit Tiefe 2 ist
-          # HEAD^1 (Basis) da und der nächste Schritt sieht genau die Änderungen des PRs.
-          fetch-depth: 2
 
-      # --------------------------------------------------------------------
-      # PR ändert nur planning/? Dann Prüfungen und Build überspringen.
-      #
-      # WARUM:
-      # - Notizen in planning/ fließen weder in den Build noch in Tests,
-      #   trotzdem dauerte jeder solche PR ~10 min (E2E).
-      # - Der Job selbst läuft weiter und endet grün: "build" ist Pflicht-Check,
-      #   ein Pfadfilter auf den ganzen Workflow ließe ihn nie melden.
-      #
-      # WICHTIG:
-      # - Nur bei pull_request. Push auf main baut immer (Deploy braucht das Artefakt).
-      # - Nur planning/, nicht alle *.md: help/content/**/*.md wird gebaut.
-      # - --no-renames: Eine aus src/ nach planning/ verschobene Datei zählt auch
-      #   mit ihrem alten Pfad, wird also nicht übersprungen.
-      # --------------------------------------------------------------------
-      - name: Detect planning-only PR
-        id: changes
-        if: github.event_name == 'pull_request'
-        run: |
-          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
-          echo "Geänderte Dateien:"
-          echo "$files"
-          if [ -n "$files" ] && ! echo "$files" | grep -qv '^planning/'; then
-            echo "planning_only=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::Nur planning/ geändert – Prüfungen und Build werden übersprungen."
-          else
-            echo "planning_only=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      # --------------------------------------------------------------------
-      # Node.js Umgebung einrichten
-      # - Version 20 (LTS)
-      # - npm Cache aktivieren für schnellere Builds
-      # --------------------------------------------------------------------
       - name: Setup Node.js
-        if: steps.changes.outputs.planning_only != 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: "22"
           cache: "npm"
 
-      # --------------------------------------------------------------------
-      # Abhängigkeiten installieren
-      # - npm ci ist reproduzierbar (nutzt package-lock.json)
-      # --------------------------------------------------------------------
       - name: Install dependencies
-        if: steps.changes.outputs.planning_only != 'true'
         run: npm ci
 
-      # --------------------------------------------------------------------
-      # Tests & Checks (inklusive Professional Setup)
-      # --------------------------------------------------------------------
       # Bricht bei High/Critical in Laufzeit-Abhängigkeiten ab (diese landen im Bundle).
       # Dev-Abhängigkeiten werden nur gemeldet, damit ein neues Advisory in Tooling
       # (Vite, Vitest, ...) nicht jedes Deployment blockiert.
       - name: Security Check (runtime dependencies)
-        if: steps.changes.outputs.planning_only != 'true'
         run: npm audit --omit=dev --audit-level=high
 
       - name: Security Check (dev dependencies, report only)
-        if: steps.changes.outputs.planning_only != 'true'
         run: npm audit --audit-level=high || echo '::warning::npm audit meldet High/Critical in Dev-Abhängigkeiten'
 
       - name: Run Linter
-        if: steps.changes.outputs.planning_only != 'true'
         run: npm run lint
 
       - name: Run Tests with Coverage
-        if: steps.changes.outputs.planning_only != 'true'
         run: npm run test:coverage
 
+      - name: Check i18n
+        run: npm run i18n:check
+
+      - name: Build project
+        env:
+          VITE_RASTER_MANIFEST_URL: ${{ vars.VITE_RASTER_MANIFEST_URL || 'https://raster-pilot.openfiremap.org/manifest.json' }}
+        run: npm run build
+
+      - name: Upload Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        with:
+          path: docs
+
+  # ========================================================================================
+  # JOB 3: E2E (Playwright, 4 parallele Shards → ~3,5–4 min statt ~14 min)
+  # - Jeder Shard behält workers: 1 aus playwright.config.js (kein Ressourcen-Konflikt)
+  # - Läuft in PRs mit Code-/HTML-/Hilfe-Änderungen und bei manuellem workflow_dispatch
+  # ========================================================================================
+  e2e:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.run_e2e == 'true'
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Cache Playwright browsers
-        if: steps.changes.outputs.planning_only != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ hashFiles('package-lock.json') }}
 
       - name: Install Playwright Browsers
-        if: steps.changes.outputs.planning_only != 'true'
         run: npx playwright install --with-deps chromium
 
-      - name: Run E2E Tests (Playwright)
-        if: steps.changes.outputs.planning_only != 'true'
-        run: npx playwright test
+      - name: Run E2E Tests (Shard ${{ matrix.shard }}/4)
+        run: npx playwright test --shard=${{ matrix.shard }}/4
 
-      - name: Check i18n
-        if: steps.changes.outputs.planning_only != 'true'
-        run: npm run i18n:check
+  # ========================================================================================
+  # JOB 4: BUILD (Pflicht-Check für Branch Protection)
+  # - Läuft immer (if: always()) und fasst changes, checks und e2e zu einem Status zusammen
+  # - Schlägt sauber fehl, wenn checks oder einer der 4 E2E-Shards fehlgeschlagen/abgebrochen ist
+  # ========================================================================================
+  build:
+    runs-on: ubuntu-latest
+    needs: [changes, checks, e2e]
+    if: always() && !cancelled()
+    timeout-minutes: 5
+    permissions:
+      contents: read
 
-      # --------------------------------------------------------------------
-      # Projekt bauen
-      # - kopiert src/static -> docs/
-      # - baut Tailwind CSS nach docs/assets/css/
-      # --------------------------------------------------------------------
-      - name: Build project
-        if: steps.changes.outputs.planning_only != 'true'
+    steps:
+      - name: Verify required upstream jobs
         env:
-          VITE_RASTER_MANIFEST_URL: ${{ vars.VITE_RASTER_MANIFEST_URL || 'https://raster-pilot.openfiremap.org/manifest.json' }}
-        run: npm run build
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+        run: |
+          echo "changes=$CHANGES_RESULT checks=$CHECKS_RESULT e2e=$E2E_RESULT"
+          if [ "$CHANGES_RESULT" != "success" ]; then
+            echo "::error::Job 'changes' fehlgeschlagen ($CHANGES_RESULT)."
+            exit 1
+          fi
+          if [ "$CHECKS_RESULT" != "success" ] && [ "$CHECKS_RESULT" != "skipped" ]; then
+            echo "::error::Job 'checks' fehlgeschlagen ($CHECKS_RESULT)."
+            exit 1
+          fi
+          if [ "$E2E_RESULT" != "success" ] && [ "$E2E_RESULT" != "skipped" ]; then
+            echo "::error::Job 'e2e' fehlgeschlagen ($E2E_RESULT)."
+            exit 1
+          fi
 
-      # --------------------------------------------------------------------
-      # Build-Ergebnis für GitHub Pages hochladen
-      # - GitHub Pages erwartet ein Artefakt
-      # - hier: kompletter docs/-Ordner
-      # --------------------------------------------------------------------
-      - name: Upload Pages artifact
-        if: steps.changes.outputs.planning_only != 'true'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
-        with:
-          path: docs
-
-# ==========================================================================================
-# JOB 2: DEPLOY
-# - Nimmt das Artefakt aus dem Build-Job
-# - Deployt es nach GitHub Pages
-# - Läuft nur, wenn der Build erfolgreich war
-# ==========================================================================================
+  # ========================================================================================
+  # JOB 5: DEPLOY
+  # - Nimmt das Pages-Artefakt aus `checks` und deployt nach GitHub Pages
+  # - Läuft nur bei Push auf main, wenn `checks` und `build` erfolgreich waren
+  # ========================================================================================
   deploy:
     runs-on: ubuntu-latest
-    needs: build
+    needs: [checks, build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     # Obergrenze für den ganzen Job: deploy-pages wartet selbst bis zu 10 min
     # auf GitHub Pages. Ohne Grenze stünde ein hängender Job bis zu 6 h.
@@ -207,41 +267,16 @@ jobs:
       # Nur für den Diagnose-Schritt unten: Deployment-Liste lesen
       deployments: read
 
-    # --------------------------------------------------------------------
-    # GitHub Pages Environment
-    # - ermöglicht später manuelle Freigaben (optional)
-    # - stellt page_url als Output bereit
-    # --------------------------------------------------------------------
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      # --------------------------------------------------------------------
-      # Deployment nach GitHub Pages
-      # --------------------------------------------------------------------
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
 
-      # --------------------------------------------------------------------
       # Diagnose bei fehlgeschlagenem Deploy (nur lesen, ändert nichts)
-      #
-      # WARUM:
-      # - Am 05.11.2026 blieb ein Pages-Deployment hängen. Danach scheiterte
-      #   jeder Deploy mit HTTP 400 ("Please cancel <sha> first"), obwohl
-      #   Pages das alte Deployment längst als storniert führte.
-      # - Abbrechen per API half nicht, GitHub hob die Sperre nach gut einer
-      #   Stunde selbst auf. Bei so einem Fehler also: warten, später
-      #   "Re-run failed jobs".
-      #
-      # WAS DER SCHRITT ZEIGT:
-      # - Pages-Konfiguration (Quelle, Status)
-      # - die letzten 10 Deployments der Umgebung github-pages mit
-      #   Umgebungs-Status und Pages-Status
-      #
-      # LÄUFT NUR, wenn ein vorheriger Schritt fehlschlägt (if: failure()).
-      # --------------------------------------------------------------------
       - name: Show Pages and deployment state
         if: failure()
         env:
@@ -256,10 +291,8 @@ jobs:
           gh api "repos/$REPO/deployments?environment=github-pages&per_page=10" \
             --jq '.[] | "\(.id) \(.sha) \(.created_at)"' |
           while read -r id sha created; do
-            # Jüngster Status des Umgebungs-Eintrags (z. B. success, failure, in_progress)
             env_state=$(gh api "repos/$REPO/deployments/$id/statuses?per_page=1" \
               --jq '.[0].state // "keiner"' 2>/dev/null || echo "?")
-            # Status bei Pages selbst (z. B. succeed, deployment_cancelled)
             pages_state=$(gh api "repos/$REPO/pages/deployments/$sha" \
               --jq '.status' 2>/dev/null || echo "-")
             echo "$id | ${sha:0:7} | $created | $env_state | $pages_state"
