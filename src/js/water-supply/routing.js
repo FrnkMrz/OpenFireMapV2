@@ -281,7 +281,55 @@ function normalizeViaPoints(viaPoints) {
   if (!Array.isArray(viaPoints)) return [];
   return viaPoints
     .filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lon))
-    .map((p) => ({ lat: p.lat, lon: p.lon }));
+    .map((p) => (p.directAfter ? { lat: p.lat, lon: p.lon, directAfter: true } : { lat: p.lat, lon: p.lon }));
+}
+
+function polylineLengthM(points) {
+  let total = 0;
+  for (let i = 1; i < points.length; i++) {
+    total += haversineDistanceM(points[i - 1], points[i]);
+  }
+  return total;
+}
+
+async function routeSingleLegBlock(from, to, viaPoints, mode, options) {
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+
+  // 1. Primär: BRouter mit maßgeschneidertem Feuerwehr-Profil
+  try {
+    return await routeWithBrouter(from, to, mode, {
+      viaPoints,
+      brouterUrl: options.brouterUrl ?? DEFAULT_BROUTER_URL,
+      fetchImpl
+    });
+  } catch (brouterErr) {
+    // 2. Fallback: OSRM
+    try {
+      const points = await routeWithOsrm(from, to, {
+        viaPoints,
+        osrmBaseUrl: options.osrmBaseUrl ?? DEFAULT_OSRM_BASE_URL,
+        fetchImpl
+      });
+      return {
+        points,
+        obstacles: [],
+        obstaclesChecked: false,
+        mode,
+        source: 'OSRM (Fallback)',
+        fallbackNotice: `BRouter nicht verfügbar (${brouterErr.message}); Ausweich-Routing über OSRM genutzt.`
+      };
+    } catch (osrmErr) {
+      // 3. Letzter Fallback: Luftlinie
+      return {
+        points: [{ lat: from.lat, lon: from.lon }, ...viaPoints.map((p) => ({ lat: p.lat, lon: p.lon })), { lat: to.lat, lon: to.lon }],
+        obstacles: [],
+        obstaclesChecked: false,
+        mode: 'direct',
+        source: 'Luftlinie (Fallback)',
+        fallbackNotice: `Wege-Routing nicht verfügbar (${brouterErr.message} / ${osrmErr.message}); es wurde mit Luftlinie gerechnet.`
+      };
+    }
+  }
 }
 
 function projectPointOnSegmentMeters(p, a, b) {
@@ -473,8 +521,11 @@ export async function routeHoseLine(from, to, options = {}) {
   const viaPoints = normalizeViaPoints(options.viaPoints);
 
   if (mode === 'custom') {
+    const points = [{ lat: from.lat, lon: from.lon }, ...viaPoints.map((p) => ({ lat: p.lat, lon: p.lon })), { lat: to.lat, lon: to.lon }];
     return {
-      points: [{ lat: from.lat, lon: from.lon }, ...viaPoints, { lat: to.lat, lon: to.lon }],
+      points,
+      segments: [{ type: 'direct', points }],
+      offroadDistanceM: 0,
       obstacles: [],
       obstaclesChecked: false,
       mode: 'custom',
@@ -485,8 +536,11 @@ export async function routeHoseLine(from, to, options = {}) {
   }
 
   if (mode === 'direct') {
+    const points = [{ lat: from.lat, lon: from.lon }, ...viaPoints.map((p) => ({ lat: p.lat, lon: p.lon })), { lat: to.lat, lon: to.lon }];
     return {
-      points: [{ lat: from.lat, lon: from.lon }, ...viaPoints, { lat: to.lat, lon: to.lon }],
+      points,
+      segments: [{ type: 'direct', points }],
+      offroadDistanceM: 0,
       obstacles: [],
       obstaclesChecked: false,
       mode: 'direct',
@@ -494,43 +548,106 @@ export async function routeHoseLine(from, to, options = {}) {
     };
   }
 
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  const hasOffroadSegment = viaPoints.some((p) => p.directAfter);
+  if (!hasOffroadSegment) {
+    const single = await routeSingleLegBlock(from, to, viaPoints, mode, options);
+    return {
+      ...single,
+      segments: [{ type: single.mode === 'direct' ? 'direct' : 'routed', points: single.points }],
+      offroadDistanceM: 0
+    };
+  }
 
-  // 1. Primär: BRouter mit maßgeschneidertem Feuerwehr-Profil
-  try {
-    return await routeWithBrouter(from, to, mode, {
-      viaPoints,
-      brouterUrl: options.brouterUrl ?? DEFAULT_BROUTER_URL,
-      fetchImpl
-    });
-  } catch (brouterErr) {
-    // 2. Fallback: OSRM
-    try {
-      const points = await routeWithOsrm(from, to, {
-        viaPoints,
-        osrmBaseUrl: options.osrmBaseUrl ?? DEFAULT_OSRM_BASE_URL,
-        fetchImpl
-      });
-      return {
-        points,
-        obstacles: [],
-        obstaclesChecked: false,
-        mode,
-        source: 'OSRM (Fallback)',
-        fallbackNotice: `BRouter nicht verfügbar (${brouterErr.message}); Ausweich-Routing über OSRM genutzt.`
-      };
-    } catch (osrmErr) {
-      // 3. Letzter Fallback: Luftlinie
-      return {
-        points: [{ lat: from.lat, lon: from.lon }, ...viaPoints, { lat: to.lat, lon: to.lon }],
-        obstacles: [],
-        obstaclesChecked: false,
-        mode: 'direct',
-        source: 'Luftlinie (Fallback)',
-        fallbackNotice: `Wege-Routing nicht verfügbar (${brouterErr.message} / ${osrmErr.message}); es wurde mit Luftlinie gerechnet.`
-      };
+  // Hybrid-Routing: zusammenhängende geroutete Abschnitte gebündelt über BRouter/OSRM,
+  // als `directAfter` markierte Teilstücke direkt als Luftlinie (Querfeldein).
+  const nodes = [
+    { lat: from.lat, lon: from.lon, directAfter: false },
+    ...viaPoints,
+    { lat: to.lat, lon: to.lon, directAfter: false }
+  ];
+
+  // Teilblöcke bilden: { type: 'routed' | 'direct', nodes: [...] }
+  const blocks = [];
+  let i = 0;
+  while (i < nodes.length - 1) {
+    if (nodes[i].directAfter) {
+      blocks.push({ type: 'direct', nodes: [nodes[i], nodes[i + 1]] });
+      i += 1;
+    } else {
+      const startIdx = i;
+      let endIdx = i + 1;
+      while (endIdx < nodes.length - 1 && !nodes[endIdx].directAfter) {
+        endIdx += 1;
+      }
+      blocks.push({ type: 'routed', nodes: nodes.slice(startIdx, endIdx + 1) });
+      i = endIdx;
     }
   }
+
+  const allPoints = [];
+  const segments = [];
+  const allObstacles = [];
+  let obstaclesChecked = false;
+  let startSnapped = false;
+  let endSnapped = false;
+  let routedSource = null;
+  let fallbackNotice = null;
+  let cumDistM = 0;
+  let offroadDistanceM = 0;
+
+  for (let bIdx = 0; bIdx < blocks.length; bIdx++) {
+    const block = blocks[bIdx];
+    let segPoints;
+    let segType = block.type;
+
+    if (block.type === 'direct') {
+      segPoints = block.nodes.map((p) => ({ lat: p.lat, lon: p.lon }));
+      offroadDistanceM += polylineLengthM(segPoints);
+    } else {
+      const bFrom = block.nodes[0];
+      const bTo = block.nodes[block.nodes.length - 1];
+      const bVias = block.nodes.slice(1, -1);
+      const res = await routeSingleLegBlock(bFrom, bTo, bVias, mode, options);
+      segPoints = res.points;
+      if (res.mode === 'direct') segType = 'direct';
+      if (res.obstaclesChecked) obstaclesChecked = true;
+      if (bIdx === 0 && res.startSnapped) startSnapped = true;
+      if (bIdx === blocks.length - 1 && res.endSnapped) endSnapped = true;
+      if (!routedSource && res.source) routedSource = res.source;
+      if (!fallbackNotice && res.fallbackNotice) fallbackNotice = res.fallbackNotice;
+      for (const obs of res.obstacles || []) {
+        allObstacles.push({
+          ...obs,
+          distanceM: Math.round(cumDistM + (Number.isFinite(obs.distanceM) ? obs.distanceM : 0))
+        });
+      }
+    }
+
+    segments.push({ type: segType, points: segPoints });
+    if (allPoints.length === 0) {
+      allPoints.push(...segPoints);
+    } else {
+      allPoints.push(...segPoints.slice(1));
+    }
+    cumDistM += polylineLengthM(segPoints);
+  }
+
+  const offroadRoundedM = Math.round(offroadDistanceM);
+  const result = {
+    points: allPoints,
+    segments,
+    offroadDistanceM: offroadRoundedM,
+    obstacles: allObstacles,
+    obstaclesChecked,
+    startSnapped,
+    endSnapped,
+    mode,
+    source: routedSource
+      ? `${routedSource} + Querfeldein (${offroadRoundedM} m)`
+      : `Querfeldein (${offroadRoundedM} m)`
+  };
+  if (fallbackNotice) result.fallbackNotice = fallbackNotice;
+  return result;
 }
 
 function formatPhotonFeature(f, fallback) {

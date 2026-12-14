@@ -134,6 +134,22 @@ html, body {
   cursor: pointer;
 }
 
+.via-popup button.is-offroad-btn {
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+  background: #eff6ff;
+}
+
+.via-popup button.is-offroad-btn.is-active {
+  color: #92400e;
+  border-color: #fcd34d;
+  background: #fffbeb;
+}
+
+.pump-badge.via.is-offroad {
+  box-shadow: 0 0 0 2px #f59e0b, 0 2px 6px rgba(15, 23, 42, 0.35);
+}
+
 .form {
   display: flex;
   flex-direction: column;
