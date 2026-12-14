@@ -110,6 +110,70 @@ html, body {
   color: #fff;
 }
 
+.chip-edit {
+  border-color: #1d4ed8;
+  color: #1d4ed8;
+  background: #eff6ff;
+  font-weight: 600;
+}
+
+.chip-edit[aria-pressed="true"] {
+  background: #047857;
+  border-color: #047857;
+  color: #fff;
+}
+
+.edit-mode-banner {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  max-width: calc(100% - 2rem);
+  padding: 0.45rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(6, 78, 59, 0.94);
+  color: #ecfdf5;
+  font-size: 0.8rem;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.28);
+}
+
+.edit-mode-banner[hidden] {
+  display: none;
+}
+
+.edit-mode-banner button {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.22rem 0.65rem;
+  background: #ffffff;
+  color: #065f46;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.edit-mode-banner button:hover {
+  background: #d1fae5;
+}
+
+.pump-badge.is-editable {
+  box-shadow: 0 0 0 2.5px #ffffff, 0 0 0 4.5px #10b981, 0 2px 8px rgba(15, 23, 42, 0.35);
+  cursor: grab;
+}
+
+.pump-badge.is-editable:active {
+  cursor: grabbing;
+}
+
+.pump-badge.via.is-routed-snap {
+  box-shadow: 0 0 0 2px #2563eb, 0 2px 6px rgba(15, 23, 42, 0.35);
+}
+
 .via-bar {
   display: flex;
   flex-wrap: wrap;

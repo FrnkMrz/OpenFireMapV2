@@ -47,7 +47,11 @@ const basemapSelect = document.getElementById('basemap-select');
 const calcBtn = document.getElementById('calc-btn');
 const resetBtn = document.getElementById('reset-btn');
 const viaBar = document.getElementById('via-bar');
+const editModeBtn = document.getElementById('edit-mode-btn');
+const editModeBanner = document.getElementById('edit-mode-banner');
+const editModeDoneBtn = document.getElementById('edit-mode-done-btn');
 const addViaBtn = document.getElementById('add-via-btn');
+const snapRoadsBtn = document.getElementById('snap-roads-btn');
 const clearViaBtn = document.getElementById('clear-via-btn');
 const statusEl = document.getElementById('status');
 const resultPanel = document.getElementById('result-panel');
@@ -66,6 +70,7 @@ let selectedFrom = null;
 let selectedTo = null;
 let viaPoints = [];
 let pinnedBoosterIndices = {};
+let editMode = false;
 let addingViaMode = false;
 let lastPlan = null;
 let planGeneration = 0;
@@ -258,18 +263,56 @@ function makeBadgeElement(text, cls = '', sizePx = 28) {
 function syncViaUi() {
   const hasEndpoints = Boolean(selectedFrom && selectedTo);
   if (viaBar) viaBar.hidden = !hasEndpoints;
-  if (!hasEndpoints) addingViaMode = false;
+  if (!hasEndpoints) {
+    editMode = false;
+    addingViaMode = false;
+  }
+  if (!editMode) {
+    addingViaMode = false;
+  }
+  if (editModeBtn) {
+    editModeBtn.setAttribute('aria-pressed', String(editMode));
+    editModeBtn.textContent = editMode ? '✓ Bearbeiten beenden' : '✎ Leitung bearbeiten';
+  }
+  if (editModeBanner) {
+    editModeBanner.hidden = !(hasEndpoints && editMode);
+  }
   if (addViaBtn) {
+    addViaBtn.hidden = !editMode;
     addViaBtn.setAttribute('aria-pressed', String(addingViaMode));
     addViaBtn.textContent = addingViaMode ? 'Stützpunkt-Modus beenden' : '+ Stützpunkt setzen';
   }
+  if (snapRoadsBtn) {
+    snapRoadsBtn.hidden = !(editMode && modeSelect?.value === 'custom');
+  }
   if (clearViaBtn) {
-    clearViaBtn.hidden = viaPoints.length === 0;
+    clearViaBtn.hidden = !(editMode && viaPoints.length > 0);
     clearViaBtn.textContent = `Stützpunkte löschen (${viaPoints.length})`;
   }
   if (map) {
     map.getCanvas().style.cursor = addingViaMode ? 'crosshair' : '';
   }
+}
+
+function setEditMode(next) {
+  const enabled = Boolean(next) && Boolean(selectedFrom && selectedTo);
+  if (editMode === enabled) {
+    syncViaUi();
+    return;
+  }
+  editMode = enabled;
+  if (!editMode) addingViaMode = false;
+  syncViaUi();
+  if (lastPlan) {
+    renderResult(lastPlan, { fitBounds: false });
+  } else {
+    drawSelectionMarkers();
+  }
+  setStatus(
+    editMode
+      ? 'Bearbeitungsmodus aktiv: P1, Z, Stützpunkte und grün markierte Pumpen lassen sich ziehen.'
+      : 'Bearbeitungsmodus beendet (Ansicht-Modus).'
+  );
 }
 
 function buildRouteGeoJson(plan) {
@@ -293,23 +336,38 @@ function buildRouteGeoJson(plan) {
 
 function addViaMarker(pt, idx) {
   const viaRef = pt;
-  const isOffroad = Boolean(pt.directAfter);
-  const el = makeBadgeElement(String(idx + 1), isOffroad ? 'via is-offroad' : 'via', 22);
-  el.title = `Stützpunkt ${idx + 1} – ziehen zum Verschieben, Klick für Optionen (Querfeldein / Entfernen), Rechtsklick zum Entfernen`;
+  const modeVal = modeSelect?.value || 'tracks';
+  const isCustomMode = modeVal === 'custom';
+  const isOffroad = !isCustomMode && Boolean(pt.directAfter);
+  const isRoutedSnap = isCustomMode && Boolean(pt.routedAfter);
+  const cls = [
+    'via',
+    isOffroad ? 'is-offroad' : '',
+    isRoutedSnap ? 'is-routed-snap' : '',
+    editMode ? 'is-editable' : ''
+  ].filter(Boolean).join(' ');
+  const el = makeBadgeElement(String(idx + 1), cls, 22);
+  el.title = editMode
+    ? `Stützpunkt ${idx + 1} – ziehen zum Verschieben, Klick für Optionen, Rechtsklick zum Entfernen`
+    : `Stützpunkt ${idx + 1} – zum Bearbeiten „Leitung bearbeiten“ aktivieren`;
 
   const popupWrap = document.createElement('div');
   popupWrap.className = 'via-popup';
   const info = document.createElement('div');
   info.textContent = `Stützpunkt ${idx + 1} (${pt.lat.toFixed(5)}, ${pt.lon.toFixed(5)})`;
 
-  const modeVal = modeSelect?.value || 'tracks';
-  const showOffroadToggle = modeVal !== 'direct' && modeVal !== 'custom';
-  let offroadBtn = null;
+  const showOffroadToggle = !isCustomMode && modeVal !== 'direct';
+  let segmentBtn = null;
   if (showOffroadToggle) {
-    offroadBtn = document.createElement('button');
-    offroadBtn.type = 'button';
-    offroadBtn.className = isOffroad ? 'is-offroad-btn is-active' : 'is-offroad-btn';
-    offroadBtn.textContent = isOffroad ? '✓ Querfeldein → zurück auf Wege' : 'Ab hier querfeldein (Luftlinie)';
+    segmentBtn = document.createElement('button');
+    segmentBtn.type = 'button';
+    segmentBtn.className = isOffroad ? 'is-offroad-btn is-active' : 'is-offroad-btn';
+    segmentBtn.textContent = isOffroad ? '✓ Querfeldein → zurück auf Wege' : 'Ab hier querfeldein (Luftlinie)';
+  } else if (isCustomMode) {
+    segmentBtn = document.createElement('button');
+    segmentBtn.type = 'button';
+    segmentBtn.className = isRoutedSnap ? 'is-offroad-btn is-active' : 'is-offroad-btn';
+    segmentBtn.textContent = isRoutedSnap ? '✓ Auf Straße/Weg → zurück auf Freihand' : 'Ab hier auf Straße/Weg legen';
   }
 
   const removeBtn = document.createElement('button');
@@ -317,15 +375,19 @@ function addViaMarker(pt, idx) {
   removeBtn.textContent = 'Stützpunkt entfernen';
 
   const popup = new maplibregl.Popup({ offset: 14 }).setDOMContent(popupWrap);
-  const marker = new maplibregl.Marker({ element: el, draggable: true })
+  const marker = new maplibregl.Marker({ element: el, draggable: editMode })
     .setLngLat([pt.lon, pt.lat])
     .setPopup(popup)
     .addTo(map);
 
-  if (offroadBtn) {
-    offroadBtn.addEventListener('click', (ev) => {
+  if (segmentBtn) {
+    segmentBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      viaRef.directAfter = !viaRef.directAfter;
+      if (isCustomMode) {
+        viaRef.routedAfter = !viaRef.routedAfter;
+      } else {
+        viaRef.directAfter = !viaRef.directAfter;
+      }
       popup.remove();
       if (selectedFrom && selectedTo) runPlan({ fitBounds: false });
       else drawSelectionMarkers();
@@ -345,7 +407,7 @@ function addViaMarker(pt, idx) {
     ev.stopPropagation();
     removeSelf();
   });
-  popupWrap.append(info, ...(offroadBtn ? [offroadBtn] : []), removeBtn);
+  popupWrap.append(info, ...(segmentBtn ? [segmentBtn] : []), removeBtn);
 
   el.addEventListener('contextmenu', (ev) => {
     ev.preventDefault();
@@ -366,18 +428,63 @@ function addViaMarker(pt, idx) {
   activeMarkers.push(marker);
 }
 
-function setPumpRangeHighlight(plan, minIdx, maxIdx) {
+function buildContiguousRuns(indices) {
+  if (!Array.isArray(indices) || indices.length < 2) return [];
+  const runs = [];
+  let start = indices[0];
+  let prev = indices[0];
+  for (let i = 1; i < indices.length; i++) {
+    if (indices[i] === prev + 1) {
+      prev = indices[i];
+    } else {
+      if (prev > start) runs.push([start, prev]);
+      start = indices[i];
+      prev = indices[i];
+    }
+  }
+  if (prev > start) runs.push([start, prev]);
+  return runs;
+}
+
+function setPumpRangeHighlight(plan, validIndices) {
   if (!map || !mapReady || !map.getSource('hose-pump-range')) return;
   const profile = plan?.profile;
-  if (!Array.isArray(profile) || maxIdx <= minIdx) {
+  const runs = buildContiguousRuns(validIndices);
+  if (!Array.isArray(profile) || !runs.length) {
     clearPumpRangeHighlight();
     return;
   }
-  const coords = profile.slice(minIdx, maxIdx + 1).map((p) => [p.lon, p.lat]);
-  map.getSource('hose-pump-range').setData({
+  const features = runs.map(([s, e]) => ({
     type: 'Feature',
-    geometry: { type: 'LineString', coordinates: coords }
-  });
+    geometry: {
+      type: 'LineString',
+      coordinates: profile.slice(s, e + 1).map((p) => [p.lon, p.lat])
+    }
+  }));
+  map.getSource('hose-pump-range').setData({ type: 'FeatureCollection', features });
+}
+
+function showAllPumpRanges(plan) {
+  if (!map || !mapReady || !map.getSource('hose-pump-range')) return;
+  const profile = plan?.profile;
+  if (!Array.isArray(profile) || !Array.isArray(plan?.pumps)) {
+    clearPumpRangeHighlight();
+    return;
+  }
+  const features = [];
+  for (const p of plan.pumps) {
+    if (p.role !== 'booster' || !Array.isArray(p.validIndices) || p.validIndices.length < 2) continue;
+    for (const [s, e] of buildContiguousRuns(p.validIndices)) {
+      features.push({
+        type: 'Feature',
+        geometry: {
+          type: 'LineString',
+          coordinates: profile.slice(s, e + 1).map((pt) => [pt.lon, pt.lat])
+        }
+      });
+    }
+  }
+  map.getSource('hose-pump-range').setData({ type: 'FeatureCollection', features });
 }
 
 function clearPumpRangeHighlight() {
@@ -385,11 +492,12 @@ function clearPumpRangeHighlight() {
   map.getSource('hose-pump-range').setData({ type: 'FeatureCollection', features: [] });
 }
 
-function findClosestSampleIndexInRange(profile, lat, lon, minIdx, maxIdx) {
-  let bestIdx = minIdx;
+function findClosestSampleIndexInValidSet(profile, lat, lon, validIndices) {
+  let bestIdx = validIndices[0];
   let bestDistSq = Infinity;
   const cosLat = Math.cos((lat * Math.PI) / 180);
-  for (let i = minIdx; i <= maxIdx && i < profile.length; i++) {
+  for (const i of validIndices) {
+    if (i < 0 || i >= profile.length) continue;
     const dx = (profile[i].lon - lon) * cosLat;
     const dy = profile[i].lat - lat;
     const dSq = dx * dx + dy * dy;
@@ -402,12 +510,16 @@ function findClosestSampleIndexInRange(profile, lat, lon, minIdx, maxIdx) {
 }
 
 function addBoosterMarker(plan, pump, pumpNumber) {
-  const canDrag = Number.isInteger(pump.minIndex) && Number.isInteger(pump.maxIndex) && pump.maxIndex > pump.minIndex;
-  const cls = [canDrag ? 'is-draggable' : '', pump.pinned ? 'is-pinned' : ''].filter(Boolean).join(' ');
+  const validIndices = Array.isArray(pump.validIndices) && pump.validIndices.length ? pump.validIndices : [pump.index];
+  const hasRange = validIndices.length > 1;
+  const canDrag = editMode && hasRange;
+  const cls = [canDrag ? 'is-editable' : '', pump.pinned ? 'is-pinned' : ''].filter(Boolean).join(' ');
   const el = makeBadgeElement(pump.label, cls);
   el.title = canDrag
-    ? `${pump.label} – entlang der Leitung verschiebbar (${pump.minDistanceM} m – ${pump.maxDistanceM} m)`
-    : `${pump.label} bei ${pump.distanceM} m`;
+    ? `${pump.label} – entlang der grünen Leitung verschiebbar (${pump.minDistanceM} m – ${pump.maxDistanceM} m)`
+    : hasRange
+      ? `${pump.label} – zum Verschieben „Leitung bearbeiten“ einschalten (${pump.minDistanceM} m – ${pump.maxDistanceM} m)`
+      : `${pump.label} bei ${pump.distanceM} m (kein hydraulischer Spielraum)`;
 
   const popupWrap = document.createElement('div');
   popupWrap.className = 'via-popup';
@@ -415,12 +527,14 @@ function addBoosterMarker(plan, pump, pumpNumber) {
   info.textContent = `${pump.label} bei ${pump.distanceM} m (${pump.hosesFromStart} B-Schläuche · ${pump.elevationM} m ü. NN · Eingang ${pump.inletBar} bar)`;
   popupWrap.append(info);
 
-  if (canDrag) {
-    const rangeInfo = document.createElement('div');
-    rangeInfo.className = 'pump-range-hint';
-    rangeInfo.textContent = `Verschiebbar auf Leitung: ${pump.minDistanceM} m – ${pump.maxDistanceM} m`;
-    popupWrap.append(rangeInfo);
-  }
+  const rangeInfo = document.createElement('div');
+  rangeInfo.className = 'pump-range-hint';
+  rangeInfo.textContent = hasRange
+    ? editMode
+      ? `Verschiebbar auf Leitung: ${pump.minDistanceM} m – ${pump.maxDistanceM} m`
+      : `Verschiebbar (${pump.minDistanceM} m – ${pump.maxDistanceM} m) – „Leitung bearbeiten“ aktivieren`
+    : 'Fixiert – kein hydraulischer Spielraum ohne zusätzliche Pumpe.';
+  popupWrap.append(rangeInfo);
 
   const popup = new maplibregl.Popup({ offset: 18 }).setDOMContent(popupWrap);
   const marker = new maplibregl.Marker({
@@ -453,12 +567,12 @@ function addBoosterMarker(plan, pump, pumpNumber) {
     marker.on('dragstart', () => {
       popup.remove();
       lastSnappedIdx = pump.index;
-      setPumpRangeHighlight(plan, pump.minIndex, pump.maxIndex);
+      setPumpRangeHighlight(plan, validIndices);
       setStatus(`${pump.label} verschieben: zulässiger Bereich ${pump.minDistanceM} m – ${pump.maxDistanceM} m (grün markiert).`);
     });
     marker.on('drag', () => {
       const { lat, lng } = marker.getLngLat();
-      const idx = findClosestSampleIndexInRange(plan.profile, lat, lng, pump.minIndex, pump.maxIndex);
+      const idx = findClosestSampleIndexInValidSet(plan.profile, lat, lng, validIndices);
       lastSnappedIdx = idx;
       const pt = plan.profile[idx];
       if (pt) {
@@ -467,8 +581,10 @@ function addBoosterMarker(plan, pump, pumpNumber) {
       }
     });
     marker.on('dragend', () => {
-      clearPumpRangeHighlight();
-      if (!lastPlan) return;
+      if (!lastPlan) {
+        clearPumpRangeHighlight();
+        return;
+      }
       pinnedBoosterIndices[pumpNumber] = lastSnappedIdx;
       lastPlan = recalculatePlanHydraulics(lastPlan, pinnedBoosterIndices);
       renderResult(lastPlan, { fitBounds: false });
@@ -492,9 +608,11 @@ function clearMapOverlays() {
 }
 
 function addMarker(pt, label, cls, popupText, draggableKind = null) {
+  const canDrag = Boolean(draggableKind) && editMode;
+  const fullCls = [cls, canDrag ? 'is-editable' : ''].filter(Boolean).join(' ');
   const marker = new maplibregl.Marker({
-    element: makeBadgeElement(label, cls),
-    draggable: Boolean(draggableKind)
+    element: makeBadgeElement(label, fullCls),
+    draggable: canDrag
   })
     .setLngLat([pt.lon, pt.lat])
     .setPopup(new maplibregl.Popup({ offset: 18 }).setText(popupText))
@@ -926,6 +1044,7 @@ async function initMap(initialLayerKey = 'ofm') {
 
   for (const layerId of ['hose-route-line', 'hose-route-direct', 'hose-route-casing']) {
     map.on('mouseenter', layerId, () => {
+      if (!editMode) return;
       map.getCanvas().style.cursor = addingViaMode ? 'crosshair' : 'copy';
     });
     map.on('mouseleave', layerId, () => {
@@ -964,9 +1083,9 @@ async function initMap(initialLayerKey = 'ofm') {
       return;
     }
 
-    // 2. Klick direkt auf die rote Schlauchlinie fügt dort einen ziehbaren Stützpunkt ein
+    // 2. Klick direkt auf die rote Schlauchlinie fügt im Bearbeitungsmodus dort einen ziehbaren Stützpunkt ein
     const routeLayers = ['hose-route-line', 'hose-route-direct', 'hose-route-casing'].filter((id) => map.getLayer(id));
-    if (lastPlan && selectedFrom && selectedTo && routeLayers.length) {
+    if (editMode && lastPlan && selectedFrom && selectedTo && routeLayers.length) {
       const routeHits = map.queryRenderedFeatures(e.point, { layers: routeLayers });
       if (routeHits.length) {
         const pt = { lat: e.lngLat.lat, lon: e.lngLat.lng };
@@ -1149,6 +1268,11 @@ function renderResult(plan, { fitBounds = true } = {}) {
 
   const coords = plan.route.points.map((p) => [p.lon, p.lat]);
   map.getSource('hose-route').setData(buildRouteGeoJson(plan));
+  if (editMode) {
+    showAllPumpRanges(plan);
+  } else {
+    clearPumpRangeHighlight();
+  }
 
   // Pumpen-Marker (P1 frei ziehbar, Verstärkerpumpen P2..Pn im zulässigen Bereich entlang der Leitung ziehbar)
   for (let i = 0; i < plan.pumps.length; i++) {
@@ -1363,9 +1487,33 @@ form.addEventListener('submit', (e) => {
 });
 
 modeSelect.addEventListener('change', () => {
+  if (modeSelect.value === 'custom' && selectedFrom && selectedTo) {
+    editMode = true;
+  }
+  syncViaUi();
   if (selectedFrom && selectedTo) {
     runPlan({ fitBounds: false });
   }
+});
+
+editModeBtn?.addEventListener('click', () => {
+  setEditMode(!editMode);
+});
+
+editModeDoneBtn?.addEventListener('click', () => {
+  setEditMode(false);
+});
+
+snapRoadsBtn?.addEventListener('click', () => {
+  if (!selectedFrom || !selectedTo) return;
+  for (const vp of viaPoints) {
+    delete vp.routedAfter;
+    delete vp.directAfter;
+  }
+  modeSelect.value = 'tracks';
+  syncViaUi();
+  runPlan({ fitBounds: false });
+  setStatus('Freihand-Strecke über alle Stützpunkte auf Straßen & Wege eingerastet.');
 });
 
 addViaBtn?.addEventListener('click', () => {
@@ -1388,10 +1536,14 @@ clearViaBtn?.addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && addingViaMode) {
-    addingViaMode = false;
-    syncViaUi();
-    setStatus('Stützpunkt-Modus beendet.');
+  if (e.key === 'Escape') {
+    if (addingViaMode) {
+      addingViaMode = false;
+      syncViaUi();
+      setStatus('Stützpunkt-Modus beendet.');
+    } else if (editMode) {
+      setEditMode(false);
+    }
   }
 });
 
@@ -1400,6 +1552,8 @@ resetBtn.addEventListener('click', () => {
   selectedFrom = null;
   selectedTo = null;
   viaPoints = [];
+  pinnedBoosterIndices = {};
+  editMode = false;
   addingViaMode = false;
   lastPlan = null;
   calcBtn.disabled = false;

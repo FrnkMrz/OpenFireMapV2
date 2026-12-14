@@ -133,4 +133,34 @@ describe('hydraulics', () => {
     expect(movedMax.pumps[1].inletBar).toBeGreaterThanOrEqual(1.5);
     expect(movedMax.stats.endPressureBar).toBeGreaterThanOrEqual(5.0);
   });
+
+  it('schließt ungültige Lücken auf welligem Gelände aus validIndices aus und wendet Pins direkt nach automatischer Pumpe an', () => {
+    // 1. Welliges Gelände: jeder Index in validIndices muss Ziel mit >= 5 bar ohne Zusatzpumpe erreichen
+    const wavy = makeProfile(800, (d) => 350 + 10 * Math.sin((d / 20) * (Math.PI / 4)));
+    const autoWavy = calculateWaterSupply(wavy, { flowLpm: 800, lines: 1 });
+    const lastPump = autoWavy.pumps[autoWavy.pumps.length - 1];
+    expect(Array.isArray(lastPump.validIndices)).toBe(true);
+    for (const idx of lastPump.validIndices) {
+      const moved = calculateWaterSupply(wavy, {
+        flowLpm: 800,
+        lines: 1,
+        pinnedBoosterIndices: { [autoWavy.pumps.length]: idx }
+      });
+      expect(moved.stats.endPressureBar).toBeGreaterThanOrEqual(5.0);
+    }
+
+    // 2. Flache 800 m: P3 direkt an Index 28 nach automatischer P2 (Index 27) pinnen
+    const flat800 = makeProfile(800, () => 350);
+    const autoFlat = calculateWaterSupply(flat800, { flowLpm: 800, lines: 1 });
+    expect(autoFlat.pumps).toHaveLength(3);
+    const p3 = autoFlat.pumps[2];
+    const targetIdx = p3.validIndices[0];
+    const movedP3 = calculateWaterSupply(flat800, {
+      flowLpm: 800,
+      lines: 1,
+      pinnedBoosterIndices: { 3: targetIdx }
+    });
+    expect(movedP3.pumps[2].index).toBe(targetIdx);
+    expect(movedP3.pumps[2].pinned).toBe(true);
+  });
 });

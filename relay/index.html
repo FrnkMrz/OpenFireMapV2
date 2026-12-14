@@ -109,11 +109,13 @@
         </div>
 
         <div id="via-bar" class="via-bar" hidden>
-          <button type="button" class="chip" id="add-via-btn" aria-pressed="false">+ Stützpunkt setzen</button>
+          <button type="button" class="chip chip-edit" id="edit-mode-btn" aria-pressed="false">✎ Leitung bearbeiten</button>
+          <button type="button" class="chip" id="add-via-btn" aria-pressed="false" hidden>+ Stützpunkt setzen</button>
+          <button type="button" class="chip" id="snap-roads-btn" hidden>Auf Wege einrasten</button>
           <button type="button" class="chip" id="clear-via-btn" hidden>Stützpunkte löschen</button>
         </div>
 
-        <p class="hint">Tipp: Klick auf Hydrant oder Karte setzt <strong>P1</strong> &amp; <strong>Z</strong>. Klick auf die rote Linie setzt ziehbare Stützpunkte (z. B. Unterführung/Brücke) – Rechtsklick entfernt sie.</p>
+        <p class="hint">Tipp: Klick auf Hydrant oder Karte setzt <strong>P1</strong> &amp; <strong>Z</strong>. Zum Verschieben von Pumpen, Stützpunkten oder Querfeldein-Abschnitten einfach <strong>„Leitung bearbeiten“</strong> einschalten.</p>
       </form>
 
       <div id="status" class="status" role="status" aria-live="polite"></div>
@@ -146,6 +148,10 @@
     </aside>
 
     <main class="map-wrap">
+      <div id="edit-mode-banner" class="edit-mode-banner" role="status" hidden>
+        <span>Bearbeitungsmodus: <strong>P1, Z, Stützpunkte &amp; Pumpen (grün)</strong> ziehen · Klick auf rote Linie = Stützpunkt</span>
+        <button type="button" id="edit-mode-done-btn">Fertig</button>
+      </div>
       <div id="map" role="region" aria-label="Interaktive Karte für Schlauchleitungsplanung"></div>
     </main>
   </div>

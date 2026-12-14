@@ -47,7 +47,12 @@ export async function planWaterSupply(params) {
   const viaPoints = Array.isArray(params.viaPoints)
     ? params.viaPoints
         .filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lon))
-        .map((p) => (p.directAfter ? { lat: p.lat, lon: p.lon, directAfter: true } : { lat: p.lat, lon: p.lon }))
+        .map((p) => {
+          const out = { lat: p.lat, lon: p.lon };
+          if (p.directAfter) out.directAfter = true;
+          if (p.routedAfter) out.routedAfter = true;
+          return out;
+        })
     : [];
 
   // 1. Strecke bestimmen
