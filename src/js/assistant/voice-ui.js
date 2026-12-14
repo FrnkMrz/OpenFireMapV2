@@ -203,41 +203,65 @@ async function geocodeViaNominatim(query, ctx = {}) {
   return { lat, lon, label: data[0].display_name || query };
 }
 
-let highlightLayer = null;
 let highlightClearTimer = null;
+
+const EMPTY_HIGHLIGHT_FC = { type: 'FeatureCollection', features: [] };
+let highlightGeoJson = EMPTY_HIGHLIGHT_FC;
+
+function ensureVoiceHighlightLayer(glMap) {
+  if (!glMap) return;
+  if (!glMap.getSource('ofm-voice-highlights')) {
+    glMap.addSource('ofm-voice-highlights', { type: 'geojson', data: highlightGeoJson });
+  } else {
+    glMap.getSource('ofm-voice-highlights').setData(highlightGeoJson);
+  }
+  if (!glMap.getLayer('ofm-voice-highlights-circle')) {
+    glMap.addLayer({
+      id: 'ofm-voice-highlights-circle',
+      type: 'circle',
+      source: 'ofm-voice-highlights',
+      paint: {
+        'circle-radius': 16,
+        'circle-color': '#ef4444',
+        'circle-opacity': 0.18,
+        'circle-stroke-color': '#dc2626',
+        'circle-stroke-width': 3,
+      },
+    });
+  }
+}
 
 function clearMapHighlights() {
   if (highlightClearTimer != null) {
     clearTimeout(highlightClearTimer);
     highlightClearTimer = null;
   }
-  if (highlightLayer && State.map) {
-    try {
-      State.map.removeLayer(highlightLayer);
-    } catch {
-      // ignore
-    }
+  highlightGeoJson = EMPTY_HIGHLIGHT_FC;
+  const glMap = State.map?.getNativeMap?.();
+  if (glMap?.getSource?.('ofm-voice-highlights')) {
+    glMap.getSource('ofm-voice-highlights').setData(EMPTY_HIGHLIGHT_FC);
   }
-  highlightLayer = null;
 }
 
 function showMapHighlights(matches = []) {
   clearMapHighlights();
-  if (!State.map || !globalThis.L?.circleMarker || !matches.length) return;
-  const group = globalThis.L.layerGroup();
+  if (!State.map || !matches.length) return;
+  const features = [];
   for (const m of matches.slice(0, 20)) {
     if (!Number.isFinite(m.lat) || !Number.isFinite(m.lon)) continue;
-    globalThis.L.circleMarker([m.lat, m.lon], {
-      radius: 16,
-      color: '#dc2626',
-      weight: 3,
-      fillColor: '#ef4444',
-      fillOpacity: 0.18,
-      interactive: false
-    }).addTo(group);
+    features.push({
+      type: 'Feature',
+      properties: {},
+      geometry: { type: 'Point', coordinates: [m.lon, m.lat] },
+    });
   }
-  group.addTo(State.map);
-  highlightLayer = group;
+  if (!features.length) return;
+  highlightGeoJson = { type: 'FeatureCollection', features };
+  State.map.registerStyleRestorer?.('ofm-voice-highlights', ensureVoiceHighlightLayer);
+  const glMap = State.map.getNativeMap?.();
+  if (glMap && State.map.isStyleReady?.()) {
+    ensureVoiceHighlightLayer(glMap);
+  }
   highlightClearTimer = setTimeout(clearMapHighlights, HIGHLIGHT_DURATION_MS);
 }
 

@@ -273,6 +273,10 @@ export const strings = {
     export_tile_table: "表格",
     export_plan_header: "建立地圖",
     voice_setting_label: "語音操作",
-    voice_setting_hint: "喺地圖上顯示咪高峰掣"
+    voice_setting_hint: "喺地圖上顯示咪高峰掣",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

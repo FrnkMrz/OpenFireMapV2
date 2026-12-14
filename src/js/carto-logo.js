@@ -2,8 +2,50 @@
 // Schlauchleitung). Bedingung des CARTO Vector Grant: Wo eine CARTO-Vektorkarte zu sehen ist, steht auch das Logo.
 import { Config } from "./config.js";
 
+function buildCartoLogoElement() {
+  const link = document.createElement("a");
+  link.className = "carto-logo";
+  link.href = Config.cartoLogo.href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.title = "CARTO";
+  if (Config.cartoLogo.src) {
+    const img = document.createElement("img");
+    img.src = Config.cartoLogo.src;
+    img.alt = "CARTO";
+    img.width = Config.cartoLogo.width;
+    img.height = Config.cartoLogo.height;
+    link.appendChild(img);
+  } else {
+    link.textContent = "CARTO";
+  }
+  return link;
+}
+
 /**
- * Leaflet-Steuerelement unten rechts: Logo mit Link auf carto.com (Hauptkarte: map.js setCartoLogo, Overlay-Seite).
+ * Natives MapLibre-Steuerelement unten rechts: CARTO-Logo mit Link auf carto.com (Hauptkarte).
+ */
+export function createMapLibreCartoLogoControl() {
+  let container = null;
+  return {
+    onAdd() {
+      const wrap = document.createElement("div");
+      wrap.className = "maplibregl-ctrl";
+      const link = buildCartoLogoElement();
+      link.addEventListener("click", (e) => e.stopPropagation());
+      wrap.appendChild(link);
+      container = wrap;
+      return wrap;
+    },
+    onRemove() {
+      container?.remove();
+      container = null;
+    },
+  };
+}
+
+/**
+ * Leaflet-Steuerelement unten rechts: Logo mit Link auf carto.com (Overlay-Seite).
  * @returns {L.Control}
  */
 export function createCartoLogoControl() {
@@ -11,20 +53,7 @@ export function createCartoLogoControl() {
   const CartoLogo = L.Control.extend({
     options: { position: "bottomright" },
     onAdd() {
-      const link = L.DomUtil.create("a", "carto-logo");
-      link.href = Config.cartoLogo.href;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.title = "CARTO";
-      if (Config.cartoLogo.src) {
-        const img = L.DomUtil.create("img", "", link);
-        img.src = Config.cartoLogo.src;
-        img.alt = "CARTO";
-        img.width = Config.cartoLogo.width;
-        img.height = Config.cartoLogo.height;
-      } else {
-        link.textContent = "CARTO";
-      }
+      const link = buildCartoLogoElement();
       L.DomEvent.disableClickPropagation(link);
       return link;
     },

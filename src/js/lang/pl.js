@@ -273,6 +273,10 @@ export const strings = {
     export_tile_table: "Tabela",
     export_plan_header: "Utwórz plan",
     voice_setting_label: "Sterowanie głosem",
-    voice_setting_hint: "Pokaż przycisk mikrofonu na mapie"
+    voice_setting_hint: "Pokaż przycisk mikrofonu na mapie",
+    terrain_3d_label: "Teren 3D",
+    terrain_3d_off: "Wył.",
+    buildings_3d_toggle: "Budynki 3D",
+    compass_reset_north: "Ustaw mapę na północ (2D)",
 };
 export default strings;

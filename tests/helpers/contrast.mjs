@@ -123,7 +123,7 @@ export async function auditContrast(page, backdrop = '#ffffff', { root = null } 
 
         // Symbole (SVG, die Bedeutung tragen): mindestens 3:1
         for (const svg of scope.querySelectorAll('svg')) {
-            if (!visible(svg) || svg.closest('.leaflet-marker-icon, .leaflet-overlay-pane, .sr-only')) continue;
+            if (!visible(svg) || svg.closest('.ofm-marker, .leaflet-marker-icon, .leaflet-overlay-pane, .sr-only')) continue;
             const control = svg.closest('button, a');
             if (!control || !visible(control)) continue;
             const hasOwnText = [...control.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());

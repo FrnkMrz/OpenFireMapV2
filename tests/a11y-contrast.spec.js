@@ -22,7 +22,7 @@ async function openMap(page, { lang = 'de' } = {}) {
         body: JSON.stringify({ elements: ELEMENTS })
     }));
     await page.goto(`/?lang=${lang}#18/40.7129/-74.0055/voyager`);
-    await page.waitForSelector('.leaflet-container');
+    await page.waitForSelector('.maplibregl-map');
     await page.waitForFunction(() => window.State && window.State.markerCache && window.State.markerCache.size >= 2);
 }
 
@@ -132,9 +132,9 @@ test.describe('Kontraste', () => {
 
     test('Marker-Details (Tooltip)', async ({ page }) => {
         await openMap(page);
-        await page.locator('.leaflet-marker-icon[aria-label^="Hydrant"]').focus();
+        await page.locator('.ofm-marker[aria-label^="Hydrant"]').focus();
         await page.keyboard.press('Enter');
-        await expect(page.locator('.leaflet-tooltip:not(.range-label)')).toBeVisible();
+        await expect(page.locator('.ofm-tooltip:not(.range-label)')).toBeVisible();
         await expectContrast(page);
     });
 
@@ -220,11 +220,11 @@ test.describe('Kontraste', () => {
 
     test('Untergrund der Karte wirkt auf Elemente in der Karte (Quellenangabe)', async ({ page }) => {
         await openMap(page);
-        const attribution = '.leaflet-control-attribution';
+        const attribution = '.maplibregl-ctrl-attrib';
         await expect(page.locator(attribution)).toBeVisible();
         // Weißer Untergrund liefert einen helleren Grund als schwarzer: die Messung muss davon abhängen
         const bgOf = async (backdrop) => {
-            await page.evaluate(() => { document.querySelector('.leaflet-control-attribution a').style.color = '#cbd5e1'; });
+            await page.evaluate(() => { document.querySelector('.maplibregl-ctrl-attrib a').style.color = '#cbd5e1'; });
             const f = await auditContrast(page, backdrop, { root: attribution });
             return f.find(x => x.selector === 'a')?.bg;
         };

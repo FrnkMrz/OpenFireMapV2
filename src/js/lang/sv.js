@@ -273,6 +273,10 @@ export const strings = {
     export_tile_table: "Tabell",
     export_plan_header: "Skapa karta",
     voice_setting_label: "Röststyrning",
-    voice_setting_hint: "Visa mikrofonknappen på kartan"
+    voice_setting_hint: "Visa mikrofonknappen på kartan",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

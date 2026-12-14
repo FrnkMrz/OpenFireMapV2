@@ -77,7 +77,7 @@ async function openMap(page, { photosOn = true, gapsOn = true, zoom = 18, regist
     return requests;
 }
 
-const marker = (page, name) => page.locator(`.leaflet-marker-icon[aria-label^="Hydrant: ${name}"]`);
+const marker = (page, name) => page.locator(`.ofm-marker[aria-label^="Hydrant: ${name}"]`);
 
 test.describe('Fehlende Fotos', () => {
     test('Schalter nur mit Objektfotos sichtbar; aus: keine Zellindizes, kein Zähler', async ({ page }) => {
@@ -248,7 +248,7 @@ test.describe('Fehlende Fotos', () => {
         await expect(page.locator('#photo-gap-summary')).toHaveText(/2 von 4/, { timeout: 10000 });
         // Auswahl nur um H3 (Zellindex schlägt fehl)
         await page.evaluate(({ lat, lon }) => {
-            window.State.selection.finalBounds = window.L.latLngBounds([lat - 0.0002, lon - 0.0002], [lat + 0.0002, lon + 0.0002]);
+            window.State.selection.finalBounds = window.State.map.createBounds(lat - 0.0002, lon - 0.0002, lat + 0.0002, lon + 0.0002);
         }, { lat: H3.lat, lon: H3.lon });
         let downloaded = false;
         page.on('download', () => { downloaded = true; });

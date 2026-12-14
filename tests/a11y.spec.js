@@ -14,7 +14,7 @@ const KNOWN_OPEN_RULES = [];
 
 async function gotoReady(page, url = '/') {
     await page.goto(url);
-    await page.waitForSelector('.leaflet-container');
+    await page.waitForSelector('.maplibregl-map');
 }
 
 // Hilfsfunktion: Klickt ein Element per JavaScript (wie in map.spec.js)
@@ -136,16 +136,12 @@ test.describe('Barrierefreiheit', () => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await gotoReady(page);
         await page.locator('#map').focus();
-        const readX = () => page.locator('.leaflet-map-pane').evaluate(el => {
-            const m = /translate3d\((-?[\d.]+)px/.exec(el.style.transform || '');
-            return { x: m ? parseFloat(m[1]) : 0, animating: el.classList.contains('leaflet-pan-anim') };
-        });
-        const before = await readX();
+        const readLng = () => page.evaluate(() => window.State.map.getCenter().lng);
+        const before = await readLng();
         await page.keyboard.press('ArrowRight');
-        // Direkt nach dem Tastendruck, ohne Wartezeit: bei Animation läge x noch nahe am Startwert
-        const after = await readX();
-        expect(after.animating).toBe(false);
-        expect(Math.abs(after.x - before.x)).toBeGreaterThanOrEqual(70);
+        // Direkt nach dem Tastendruck, ohne Wartezeit: bei Animation läge lng noch am Startwert
+        const after = await readLng();
+        expect(after).toBeGreaterThan(before);
     });
 
     test('Bei reduzierter Bewegung gibt es keine Übergänge/Animationen', async ({ page }) => {
@@ -199,13 +195,13 @@ test.describe('Menü- und Karten-Struktur', () => {
         for (const btn of await buttons.all()) {
             expect(['true', 'false']).toContain(await btn.getAttribute('aria-pressed'));
         }
-        await expect(menu.locator('button[aria-pressed="true"]')).toHaveCount(1);
+        await expect(menu.locator('button.layer-btn[aria-pressed="true"]')).toHaveCount(1);
 
         // Auswahl wechselt den gedrückten Button
         await jsClick(page, '#layer-btn-trigger');
         await page.locator('#btn-osm').click();
         await expect(page.locator('#btn-osm')).toHaveAttribute('aria-pressed', 'true');
-        await expect(menu.locator('button[aria-pressed="true"]')).toHaveCount(1);
+        await expect(menu.locator('button.layer-btn[aria-pressed="true"]')).toHaveCount(1);
     });
 
     test('Grundkarte Farbe/S-W im Export ist eine Gruppe aus Buttons mit aria-pressed', async ({ page }) => {

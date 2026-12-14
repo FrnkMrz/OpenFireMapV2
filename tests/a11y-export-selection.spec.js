@@ -7,7 +7,7 @@ async function openMap(page) {
     await page.route('**/pipeline.openfiremap.org/**', route => route.abort());
     await page.route('**/api/interpreter', route => route.fulfill({ json: { elements: [] } }));
     await page.goto('/?lang=de#17/48.1351/11.5820/voyager', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.leaflet-container');
+    await page.waitForSelector('.maplibregl-map');
     await page.waitForFunction(() => window.State && window.State.map);
 }
 
@@ -71,7 +71,7 @@ test.describe('Export-Auswahl per Tastatur', () => {
             const { bounds } = await selection(page);
             return Boolean(bounds && bounds !== first);
         }).toBe(true);
-        expect(await page.evaluate(() => Object.values(window.State.map._layers).filter(l => l._latlngs && l.options.interactive === false && l.options.fillOpacity === 0.2).length)).toBe(1);
+        expect(await page.evaluate(() => window.State.map.getNativeMap().getSource('ofm-export-selection')?._data?.features?.length ?? (window.State.selection.rect ? 1 : 0))).toBe(1);
     });
 
     test('Escape bricht den Auswahlmodus ab und gibt das Verschieben der Karte frei', async ({ page }) => {

@@ -10,26 +10,65 @@ import { readLocalPreference } from './local-preferences.js';
 import { Config } from './config.js';
 import { defaultLayerFor, resolveLayer } from './default-layer.js';
 import { getElementLatLon } from './geometry.js';
+import { createGeoBounds } from './geo-bounds.js';
 import { t, getLang } from './i18n.js';
-import { createCartoLogoControl } from './carto-logo.js';
+import { createMapLibreCartoLogoControl } from './carto-logo.js';
 import { fetchBoundaryData, fetchOSMData, retryPoiDelta } from './api.js';
 import { isPipelineEligible, lon2tile, lat2tile, computeQueryZoom, isBoundaryElement } from './pipeline.js';
 import { showNotification, announceStatus } from './ui.js';
 import { createHydrantDownloadStatus } from './hydrant-download-status.js';
 import { updateDataStatus, setDeltaRetryHandler } from './data-status.js';
 import { getHydrantMarkerType, getMarkerSvg, getWaterMarkerKind } from './marker-symbols.js';
-import { DEFAULT_BASEMAP_TILE_ERROR_CONFIG, monitorTileErrors } from './tile-error-monitor.js';
+import { DEFAULT_BASEMAP_TILE_ERROR_CONFIG, monitorMapLibreTileErrors } from './tile-error-monitor.js';
 import { photoKindFor, decorateMarkerTooltip, openPhotoDialogFor, photoKeyboardHint } from './photos/photos.js';
+import { createMapEngine, hasWebGLSupport, createCirclePolygon } from './map-engine.js';
+import {
+    buildRasterStyle,
+    buildOfmNativeStyle,
+    registerIcons,
+    needsUnderlay,
+    UNDERLAY_LAYER_ID,
+    UNDERLAY_SOURCE_ID,
+    RASTER_SOURCE_ID,
+} from './basemap-ofm.js';
 
-let activeBaseTileLayer = null;
-// Ebene "OpenFireMap" (Vektor, basemap-ofm.js): Vektor-Ebene, Fremdkarte darunter und deren Umschalter bei Kartenbewegung
-let activeVectorLayer = null;
-let activeUnderlayLayer = null;
+// Ebene "OpenFireMap" & CARTO-Vektor: Underlay-Umschalter, Logo, Sprachwechsel und Request-Token
+let activeOfmIcons = null;
+let activeOfmBounds = null;
 let underlayMoveHandler = null;
+let cartoLogoControl = null;
+let cartoLangChangeHandler = null;
 let vectorRequestId = 0;
 let stopActiveBaseTileMonitor = null;
-// CARTO-Logo mit Link auf carto.com, solange eine CARTO-Vektorkarte sichtbar ist (conf.cartoLogo)
-let cartoLogoControl = null;
+
+// Aktuelle GeoJSON-Daten der MapLibre-Overlays (für style.load-Wiederherstellung)
+const EMPTY_FC = { type: 'FeatureCollection', features: [] };
+let boundaryGeoJson = EMPTY_FC;
+let boundaryStyle = { color: Config.colors.bounds, weight: 1 };
+let dotMarkersGeoJson = EMPTY_FC;
+let rangeCircleGeoJson = EMPTY_FC;
+let rangeLabelMarker = null;
+let distanceLineGeoJson = EMPTY_FC;
+let distanceLabelMarker = null;
+
+/** Zeigt im Karten-Container einen barrierefreien Hinweis, wenn WebGL nicht verfügbar ist. */
+function showWebGLUnavailableNotice() {
+    const container = document.getElementById('map');
+    if (!container) return;
+    container.innerHTML = '';
+    const box = document.createElement('div');
+    box.id = 'webgl-unavailable-notice';
+    box.setAttribute('role', 'alert');
+    box.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center;background:#0f172a;color:#f8fafc;gap:12px;';
+    const title = document.createElement('h2');
+    title.style.cssText = 'font-size:1.25rem;font-weight:700;margin:0;';
+    title.textContent = 'WebGL ist erforderlich';
+    const text = document.createElement('p');
+    text.style.cssText = 'max-width:460px;font-size:0.95rem;line-height:1.5;color:#cbd5e1;margin:0;';
+    text.textContent = 'Die interaktive Karte benötigt WebGL. Bitte aktiviere die Hardware-Beschleunigung in den Browser-Einstellungen oder lade die Seite neu.';
+    box.append(title, text);
+    container.appendChild(box);
+}
 
 function hideBasemapUnavailableAlert() {
     document.getElementById('basemap-unavailable-alert')?.remove();
@@ -181,21 +220,19 @@ export function moveMapTo(latlng, zoom) {
 export function initMapLogic() {
     // Knopf im Datenstand-Popover: Overpass-Live-Delta nach einem Fehler erneut versuchen
     setDeltaRetryHandler(retryPoiDelta);
-    State.markerLayer = L.layerGroup();
-    State.boundaryLayer = L.layerGroup();
-    State.rangeLayerGroup = L.layerGroup();
-    State.distanceLayerGroup = L.layerGroup(); // blaue Linie + Label
+
+    // Vorab-Prüfung auf WebGL (MapLibre GL benötigt einen WebGL-Kontext)
+    if (!hasWebGLSupport()) {
+        showWebGLUnavailableNotice();
+        return;
+    }
 
     // NEU: Wir initialisieren einen Cache für die Marker-Verwaltung.
-    // Speichert: ID -> { marker: LeafletMarker, type: String, mode: String }
+    // Speichert: ID -> { marker: MapLibreMarker|null, type: String, mode: String, ... }
     State.markerCache = new Map();
 
     // Tooltip-State (global, weil Tooltips über viele Marker hinweg koordiniert werden müssen)
-    // - openTooltipMarker: Referenz auf den Marker, dessen Tooltip gerade sichtbar ist.
-    //   Damit erzwingen wir: "max. 1 Tooltip gleichzeitig".
-    //   Öffnet ein neuer Tooltip, schließen wir den alten sofort.
     State.openTooltipMarker = null;
-    // Marker, dessen Tooltip per Tastatur geöffnet wurde (darf auch unter Zoom 18 offen bleiben)
     State.keyboardTooltipMarker = null;
 
     // Escape in der Karte schließt Details und 100-m-Radius (Dialoge behandelt registerDialog() in ui.js zuerst)
@@ -225,31 +262,313 @@ export function initMapLogic() {
         console.log('[Permalink] Starte mit Hash-Position:', permalink);
     }
 
-    State.map = L.map('map', {
-        zoomControl: false,
-        preferCanvas: true, // <--- WICHTIG: Beschleunigt das Rendering massiv
-        center: startCenter,
-        zoom: startZoom,
-        // Barrierefreiheit: Wer "Animationen reduzieren" eingestellt hat, bekommt keine Zoom-/Fade-Animationen
-        zoomAnimation: !prefersReducedMotion(),
-        fadeAnimation: !prefersReducedMotion(),
-        markerZoomAnimation: !prefersReducedMotion(),
-        // Auch das Nachlaufen (Trägheit) nach dem Ziehen ist eine JS-Animation, die das CSS nicht abschaltet
-        inertia: !prefersReducedMotion()
+    const initialLayerKey = resolveLayer(startLayer, startCenter[0], startCenter[1]);
+    const initialConf = Config.layers[initialLayerKey] || Config.layers.voyager;
+    // Synchroner Erst-Style: bei Vektor-Ebenen leer (vermeidet unnötige Raster-Requests vor dem Vektor-Stil),
+    // bei reinen Raster-Ebenen direkt deren Raster-Style.
+    const bootstrapStyle = initialConf.vector
+        ? { version: 8, sources: {}, layers: [] }
+        : buildRasterStyle(initialLayerKey);
+
+    try {
+        State.map = createMapEngine('map', {
+            center: startCenter,
+            zoom: startZoom,
+            style: bootstrapStyle,
+            prefersReducedMotion,
+            maxPitch: 70, // Echtes 3D-Gelände & Kippen/Drehen
+            onContextLost: () => {
+                showNotification('WebGL-Kontext verloren – bitte Seite neu laden.', 8000, 'error');
+            },
+        });
+    } catch (err) {
+        console.error('[Map] MapLibre-Initialisierung fehlgeschlagen:', err);
+        showWebGLUnavailableNotice();
+        return;
+    }
+
+    // --- Overlay-Controller (GeoJSON-Sources + DOM-Marker, überleben jeden Style-Wechsel) ---
+    const ensureBoundariesLayer = (glMap) => {
+        if (!glMap.getSource('ofm-boundaries')) {
+            glMap.addSource('ofm-boundaries', { type: 'geojson', data: boundaryGeoJson });
+        } else {
+            glMap.getSource('ofm-boundaries').setData(boundaryGeoJson);
+        }
+        if (!glMap.getLayer('ofm-boundaries-line')) {
+            glMap.addLayer({
+                id: 'ofm-boundaries-line',
+                type: 'line',
+                source: 'ofm-boundaries',
+                paint: {
+                    'line-color': boundaryStyle.color,
+                    'line-width': boundaryStyle.weight,
+                    'line-opacity': 0.7,
+                    'line-dasharray': [5, 5],
+                },
+            });
+        } else {
+            glMap.setPaintProperty('ofm-boundaries-line', 'line-color', boundaryStyle.color);
+            glMap.setPaintProperty('ofm-boundaries-line', 'line-width', boundaryStyle.weight);
+        }
+    };
+
+    const ensureDotMarkersLayer = (glMap) => {
+        if (!glMap.getSource('ofm-poi-dots')) {
+            glMap.addSource('ofm-poi-dots', { type: 'geojson', data: dotMarkersGeoJson });
+        } else {
+            glMap.getSource('ofm-poi-dots').setData(dotMarkersGeoJson);
+        }
+        if (!glMap.getLayer('ofm-poi-dots-circle')) {
+            glMap.addLayer({
+                id: 'ofm-poi-dots-circle',
+                type: 'circle',
+                source: 'ofm-poi-dots',
+                paint: {
+                    'circle-radius': [
+                        'case',
+                        ['==', ['get', 'gapState'], 'missing'], 6,
+                        5,
+                    ],
+                    'circle-color': [
+                        'match',
+                        ['get', 'dotKind'],
+                        'defib', '#15803d',
+                        'water', '#0284c7',
+                        '#ef4444',
+                    ],
+                    'circle-opacity': [
+                        'case',
+                        ['==', ['get', 'gapState'], 'present'], 0.35,
+                        1,
+                    ],
+                    'circle-stroke-color': [
+                        'case',
+                        ['==', ['get', 'gapState'], 'missing'], '#7c3aed',
+                        '#ffffff',
+                    ],
+                    'circle-stroke-width': [
+                        'case',
+                        ['==', ['get', 'gapState'], 'missing'], 3,
+                        1.5,
+                    ],
+                },
+            });
+        }
+    };
+
+    const ensureRangeCircleLayer = (glMap) => {
+        if (!glMap.getSource('ofm-range-circle')) {
+            glMap.addSource('ofm-range-circle', { type: 'geojson', data: rangeCircleGeoJson });
+        } else {
+            glMap.getSource('ofm-range-circle').setData(rangeCircleGeoJson);
+        }
+        if (!glMap.getLayer('ofm-range-circle-fill')) {
+            glMap.addLayer({
+                id: 'ofm-range-circle-fill',
+                type: 'fill',
+                source: 'ofm-range-circle',
+                paint: {
+                    'fill-color': Config.colors.rangeCircle,
+                    'fill-opacity': 0.15,
+                },
+            });
+        }
+        if (!glMap.getLayer('ofm-range-circle-line')) {
+            glMap.addLayer({
+                id: 'ofm-range-circle-line',
+                type: 'line',
+                source: 'ofm-range-circle',
+                paint: {
+                    'line-color': Config.colors.rangeCircle,
+                    'line-width': 2,
+                    'line-dasharray': [3, 4],
+                },
+            });
+        }
+    };
+
+    const ensureDistanceLineLayer = (glMap) => {
+        if (!glMap.getSource('ofm-distance-line')) {
+            glMap.addSource('ofm-distance-line', { type: 'geojson', data: distanceLineGeoJson });
+        } else {
+            glMap.getSource('ofm-distance-line').setData(distanceLineGeoJson);
+        }
+        if (!glMap.getLayer('ofm-distance-line-layer')) {
+            glMap.addLayer({
+                id: 'ofm-distance-line-layer',
+                type: 'line',
+                source: 'ofm-distance-line',
+                paint: {
+                    'line-color': '#3b82f6',
+                    'line-width': 3,
+                    'line-dasharray': [3, 4],
+                },
+            });
+        }
+    };
+
+    // Icons und 3D-Gelände nach Style-Wechsel zuerst wiederherstellen, danach alle GeoJSON-Overlays
+    State.map.registerStyleRestorer('ofm-icons', (glMap) => {
+        if (activeOfmIcons) registerIcons(glMap, activeOfmIcons);
     });
+    State.map.registerStyleRestorer('ofm-terrain', () => {
+        const layerConf = Config.layers[State.activeLayerKey] || {};
+        State.map.applyTerrain?.({
+            exaggeration: State.terrainExaggeration || 0,
+            hillshade: layerConf.vector === true,
+            night: layerConf.night === true,
+        });
+    });
+    State.map.registerStyleRestorer('ofm-boundaries', ensureBoundariesLayer);
+    State.map.registerStyleRestorer('ofm-range-circle', ensureRangeCircleLayer);
+    State.map.registerStyleRestorer('ofm-distance-line', ensureDistanceLineLayer);
+    State.map.registerStyleRestorer('ofm-poi-dots', ensureDotMarkersLayer);
 
-    // Leaflets Tastatursteuerung (Pfeiltasten), Popup-Autopan und panTo rufen panBy ohne "animate: false" auf.
-    // Bei reduzierter Bewegung (zur Aufrufzeit geprüft) wird daraus ein direkter Sprung.
-    const originalPanBy = State.map.panBy.bind(State.map);
-    State.map.panBy = (offset, options) =>
-        originalPanBy(offset, prefersReducedMotion() ? { ...options, animate: false } : options);
+    // Schlanke Overlay-Controller auf State (konsistente API für map.js, photos.js und Tests)
+    const activeDomMarkers = new Set();
+    const dotFeaturesById = new Map();
+    const syncDotSource = () => {
+        dotMarkersGeoJson = { type: 'FeatureCollection', features: Array.from(dotFeaturesById.values()) };
+        const glMap = State.map?.getNativeMap?.();
+        if (glMap?.getSource?.('ofm-poi-dots')) {
+            glMap.getSource('ofm-poi-dots').setData(dotMarkersGeoJson);
+        }
+    };
+    State.markerLayer = {
+        addMarker(m) {
+            activeDomMarkers.add(m);
+        },
+        removeLayer(m) {
+            if (!m) return;
+            try { m.closeTooltip?.(); } catch { /* ignore */ }
+            try { m.remove?.(); } catch { /* ignore */ }
+            activeDomMarkers.delete(m);
+        },
+        clearLayers() {
+            for (const m of activeDomMarkers) {
+                try { m.closeTooltip?.(); } catch { /* ignore */ }
+                try { m.remove?.(); } catch { /* ignore */ }
+            }
+            activeDomMarkers.clear();
+            dotFeaturesById.clear();
+            State.markerCache?.clear();
+            syncDotSource();
+        },
+        eachLayer(fn) {
+            for (const m of activeDomMarkers) fn(m);
+        },
+        getLayers() {
+            return Array.from(activeDomMarkers);
+        },
+        /**
+         * Aktualisiert die WebGL-Dot-Marker.
+         * Bei `merge: true` (partielles Streaming) bleiben bereits gerenderte Dots erhalten und werden per ID zusammengeführt.
+         */
+        setDotFeatures(features, { merge = false } = {}) {
+            if (!merge) {
+                dotFeaturesById.clear();
+            }
+            for (const f of features) {
+                const fid = f?.properties?.id;
+                if (!fid) continue;
+                const existing = dotFeaturesById.get(fid);
+                const gapState = f.properties.gapState ?? existing?.properties?.gapState ?? '';
+                dotFeaturesById.set(fid, {
+                    ...f,
+                    properties: { ...f.properties, gapState },
+                });
+            }
+            syncDotSource();
+        },
+        removeDot(id) {
+            if (dotFeaturesById.delete(id)) syncDotSource();
+        },
+        /** Überträgt Foto-Lücken-Zustände (`missing` | `present` | `''`) in den WebGL-Dot-Layer (Zoom 15–16). */
+        setDotGapStates(gapMap) {
+            if (dotFeaturesById.size === 0) return;
+            let changed = false;
+            for (const [id, feat] of dotFeaturesById) {
+                const nextState = gapMap?.get(id) ?? '';
+                if ((feat.properties.gapState ?? '') !== nextState) {
+                    dotFeaturesById.set(id, {
+                        ...feat,
+                        properties: { ...feat.properties, gapState: nextState },
+                    });
+                    changed = true;
+                }
+            }
+            if (changed) syncDotSource();
+        },
+        getDotCount() {
+            return dotFeaturesById.size;
+        },
+    };
 
-    State.boundaryLayer.addTo(State.map);
-    State.rangeLayerGroup.addTo(State.map);
-    State.distanceLayerGroup.addTo(State.map);
-    State.markerLayer.addTo(State.map);
+    State.boundaryLayer = {
+        clearLayers() {
+            boundaryGeoJson = EMPTY_FC;
+            const glMap = State.map?.getNativeMap?.();
+            if (glMap?.getSource?.('ofm-boundaries')) {
+                glMap.getSource('ofm-boundaries').setData(EMPTY_FC);
+            }
+        },
+        setFeatures(features, color, weight) {
+            boundaryGeoJson = { type: 'FeatureCollection', features };
+            boundaryStyle = { color, weight };
+            const glMap = State.map?.getNativeMap?.();
+            if (glMap && State.map.isStyleReady()) {
+                ensureBoundariesLayer(glMap);
+            }
+        },
+        updateStyle(color, weight) {
+            boundaryStyle = { color, weight };
+            const glMap = State.map?.getNativeMap?.();
+            if (glMap?.getLayer?.('ofm-boundaries-line')) {
+                glMap.setPaintProperty('ofm-boundaries-line', 'line-color', color);
+                glMap.setPaintProperty('ofm-boundaries-line', 'line-width', weight);
+            }
+        },
+    };
 
-    setBaseLayer(resolveLayer(startLayer, startCenter[0], startCenter[1]));
+    State.rangeLayerGroup = {
+        clearLayers() {
+            rangeCircleGeoJson = EMPTY_FC;
+            const glMap = State.map?.getNativeMap?.();
+            if (glMap?.getSource?.('ofm-range-circle')) {
+                glMap.getSource('ofm-range-circle').setData(EMPTY_FC);
+            }
+            if (rangeLabelMarker) {
+                try { rangeLabelMarker.remove(); } catch { /* ignore */ }
+                rangeLabelMarker = null;
+            }
+        },
+        getLayers() {
+            const list = [...rangeCircleGeoJson.features];
+            if (rangeLabelMarker) list.push(rangeLabelMarker);
+            return list;
+        },
+    };
+
+    State.distanceLayerGroup = {
+        clearLayers() {
+            distanceLineGeoJson = EMPTY_FC;
+            const glMap = State.map?.getNativeMap?.();
+            if (glMap?.getSource?.('ofm-distance-line')) {
+                glMap.getSource('ofm-distance-line').setData(EMPTY_FC);
+            }
+            if (distanceLabelMarker) {
+                try { distanceLabelMarker.remove(); } catch { /* ignore */ }
+                distanceLabelMarker = null;
+            }
+        },
+        getLayers() {
+            const list = [...distanceLineGeoJson.features];
+            if (distanceLabelMarker) list.push(distanceLabelMarker);
+            return list;
+        },
+    };
+
+    setBaseLayer(initialLayerKey);
 
     let debounceTimer;
     let isFirstLoad = true; // NEU: Flag für Sofort-Start
@@ -427,7 +746,7 @@ export function initMapLogic() {
         const east = snappedLng + dLon;
 
         // Für api.js
-        State.queryBounds = L.latLngBounds([[south, west], [north, east]]);
+        State.queryBounds = createGeoBounds(south, west, north, east);
         const bboxStr = `${south.toFixed(5)},${west.toFixed(5)},${north.toFixed(5)},${east.toFixed(5)}`;
         State.queryMeta = {
             zoom: rawZoom,
@@ -458,7 +777,7 @@ export function initMapLogic() {
 
         // 0) BayernAtlas: Buttons ein-/ausblenden anhand der Bounding Box
         const center = State.map.getCenter();
-        const bavariaBounds = L.latLngBounds([47.27, 8.97], [50.56, 13.84]);
+        const bavariaBounds = createGeoBounds(47.27, 8.97, 50.56, 13.84);
         const btnBayern = document.getElementById('btn-bayern');
         const btnBayernDop = document.getElementById('btn-bayern_dop');
 
@@ -732,7 +1051,8 @@ export function initMapLogic() {
     _testing.onViewChange = onViewChange;
     State.map.on('moveend zoomend', onViewChange);
 
-    State.map.on('click', () => {
+    State.map.on('click', (e) => {
+        if (e?.originalEvent?.target?.closest?.('.ofm-marker, .ofm-tooltip, .maplibregl-popup')) return;
         if (!State.selection.active) {
             State.rangeLayerGroup.clearLayers();
             clearDistanceLine();
@@ -744,7 +1064,7 @@ export function initMapLogic() {
     });
 
     // Zoom-Anzeige: bei jeder Zoomänderung und einmal sofort. Die Startposition (Permalink oder Standardansicht)
-    // setzt schon der L.map-Konstruktor, bevor dieser Listener existiert; sonst bliebe der Platzhalter 14.0 aus index.html stehen.
+    // setzt schon der Map-Konstruktor, bevor dieser Listener existiert; sonst bliebe der Platzhalter 14.0 aus index.html stehen.
     const updateZoomDisplay = () => {
         const el = document.getElementById('zoom-val');
         if (el) el.innerText = State.map.getZoom().toFixed(1);
@@ -752,235 +1072,188 @@ export function initMapLogic() {
     State.map.on('zoom zoomend', updateZoomDisplay);
     updateZoomDisplay();
 
+    // Kompass-/Nord-Reset-Button aktualisieren (nur sichtbar bei gekippter oder gedrehter Karte)
+    const updateCompassButton = () => {
+        const btn = document.getElementById('btn-reset-north');
+        if (!btn || !State.map) return;
+        const pitch = State.map.getPitch?.() || 0;
+        const bearing = State.map.getBearing?.() || 0;
+        const tiltedOrRotated = pitch > 1 || Math.abs(bearing) > 1;
+        btn.classList.toggle('hidden', !tiltedOrRotated);
+        const icon = btn.querySelector('svg');
+        if (icon) icon.style.transform = `rotate(${-bearing}deg)`;
+    };
+    State.map.on('rotate pitch moveend', updateCompassButton);
+    updateCompassButton();
+
     // Initial load: 
     // Wir feuern 'moveend' SOFORT, damit Daten ohne Verzögerung geladen werden.
     State.map.fire('moveend');
 }
 
-function createBaseTileLayer(key) {
-    const conf = Config.layers[key];
-    const options = { attribution: conf.attr, maxZoom: conf.maxZoom };
-    if (conf.subdomains) options.subdomains = conf.subdomains;
-    if (conf.maxNativeZoom) options.maxNativeZoom = conf.maxNativeZoom;
-    return L.tileLayer(conf.url, options);
-}
-
-/**
- * CARTO-Logo unten rechts über der Quellenangabe (Leaflet stapelt spätere Steuerelemente unten darüber). Ohne
- * Config.cartoLogo.src steht der Name als Text-Link da.
- */
 function setCartoLogo(visible) {
+    const glMap = State.map?.getNativeMap?.();
     if (!visible) {
-        cartoLogoControl?.remove();
+        if (cartoLogoControl && glMap) {
+            try { glMap.removeControl(cartoLogoControl); } catch { /* ignore */ }
+        }
         cartoLogoControl = null;
         return;
     }
-    if (cartoLogoControl) return;
-    cartoLogoControl = createCartoLogoControl().addTo(State.map);
+    if (cartoLogoControl || !glMap) return;
+    cartoLogoControl = createMapLibreCartoLogoControl();
+    glMap.addControl(cartoLogoControl, 'bottom-right');
 }
 
 function clearVectorBasemap() {
     vectorRequestId++;
     setCartoLogo(false);
-    if (underlayMoveHandler) State.map.off('moveend', underlayMoveHandler);
+    if (cartoLangChangeHandler) {
+        window.removeEventListener('ofm:langchange', cartoLangChangeHandler);
+        cartoLangChangeHandler = null;
+    }
+    if (underlayMoveHandler && State.map) State.map.off('moveend', underlayMoveHandler);
     underlayMoveHandler = null;
-    if (activeVectorLayer) {
-        State.map.removeLayer(activeVectorLayer);
-        State.map.attributionControl?.removeAttribution(activeVectorLayer.options.ofmAttribution);
-    }
-    activeVectorLayer = null;
-    // Der CARTO-Untergrund der eigenen Karte ist (als Vektorkarte) keine Kachelebene: einzeln entfernen
-    if (activeUnderlayLayer && State.map.hasLayer(activeUnderlayLayer)) State.map.removeLayer(activeUnderlayLayer);
-    activeUnderlayLayer = null;
+    activeOfmIcons = null;
+    activeOfmBounds = null;
 }
 
 /**
- * Ebene "OpenFireMap": Vektorkarte (nachgeladen) in eigenem Pane über den Kacheln, die CARTO-Vektorkarte (conf.underlay)
- * darunter nur, solange der Ausschnitt über das Rechteck der Basiskarte hinausragt; scheitert sie (Stil, WebGL), ihr
- * Raster-Zwilling. Fehlt die Basiskarte selbst, erscheint die CARTO-Karte allein (mit ihren eigenen Rückfällen).
- */
-async function setVectorBaseLayer(key, conf) {
-    const requestId = vectorRequestId;
-    const underlayConf = Config.layers[conf.underlay];
-
-    let mod = null;
-    let created = null;
-    try {
-        mod = await import('./basemap-ofm.js');
-        if (requestId !== vectorRequestId) return;
-        if (!State.map.getPane('ofmVector')) {
-            const pane = State.map.createPane('ofmVector');
-            pane.style.zIndex = '250'; // über tilePane (200), unter Grenzen/Markern (overlayPane 400)
-            pane.style.pointerEvents = 'none';
-        }
-        created = await mod.createOfmBasemapLayer({ pane: 'ofmVector', ofmAttribution: conf.attr }, conf.night === true);
-    } catch (err) {
-        console.warn('[basemap] OpenFireMap-Ebene nicht geladen:', err);
-    }
-    if (requestId !== vectorRequestId) return;
-
-    // Basiskarte nicht veröffentlicht, Laden oder WebGL gescheitert: nur die CARTO-Karte, mit ihrer eigenen Quellenangabe
-    const fallbackToUnderlay = () => setCartoVectorLayer(key, underlayConf);
-
-    if (!created) {
-        await fallbackToUnderlay();
-        return;
-    }
-    try {
-        created.layer.addTo(State.map);
-    } catch (err) {
-        console.warn('[basemap] OpenFireMap-Ebene konnte nicht gestartet werden:', err);
-        try {
-            if (State.map.hasLayer(created.layer)) State.map.removeLayer(created.layer);
-        } catch {
-            // Teilweise initialisierte Ebene ignorieren
-        }
-        activeVectorLayer = null;
-        await fallbackToUnderlay();
-        return;
-    }
-    activeVectorLayer = created.layer;
-    // Die Leaflet-Anbindung nennt nur die Quellen des Stils; OSM und Protomaps kommen aus der Ebenen-Konfiguration
-    State.map.attributionControl?.addAttribution(conf.attr);
-
-    // Untergrund: erst beim ersten Bedarf erzeugen, danach je nach Ausschnitt hinzufügen/entfernen. Quellenangabe nur
-    // CARTO (OSM steht schon bei der eigenen Karte), Logo nur, solange die CARTO-Vektorkarte sichtbar ist.
-    let underlay = null;
-    let underlayIsVector = false;
-    let creating = null;
-    let wanted = false;
-    const useRasterTwin = () => {
-        const tile = createBaseTileLayer(underlayConf.exportLayer);
-        tile.options.attribution = conf.underlayAttr;
-        return tile;
-    };
-    const watch = (layer) => {
-        stopActiveBaseTileMonitor?.();
-        stopActiveBaseTileMonitor = monitorTileErrors(layer, {
-            ...DEFAULT_BASEMAP_TILE_ERROR_CONFIG,
-            isActive: () => State.activeLayerKey === key && activeUnderlayLayer === layer && State.map.hasLayer(layer),
-            onUnavailable: showBasemapUnavailableAlert,
-        });
-    };
-    const ensureUnderlay = () => {
-        creating ??= (async () => {
-            let layer;
-            try {
-                const cmod = await import('./basemap-carto.js');
-                layer = await cmod.createCartoVectorLayer({ ...underlayConf, attr: conf.underlayAttr }, {}, { getLang });
-                underlayIsVector = true;
-            } catch (err) {
-                console.warn('[basemap] CARTO-Untergrund als Vektorkarte nicht geladen, nutze Raster:', err);
-                layer = useRasterTwin();
-                underlayIsVector = false;
-            }
-            return layer;
-        })();
-        return creating;
-    };
-    const showUnderlay = async () => {
-        const layer = await ensureUnderlay();
-        if (requestId !== vectorRequestId || !wanted) return;
-        if (underlay !== layer) {
-            underlay = layer;
-            activeUnderlayLayer = layer;
-            watch(layer);
-        }
-        if (State.map.hasLayer(underlay)) return;
-        try {
-            underlay.addTo(State.map);
-        } catch (err) {
-            if (!underlayIsVector) throw err;
-            console.warn('[basemap] CARTO-Untergrund konnte nicht gestartet werden, nutze Raster:', err);
-            try {
-                if (State.map.hasLayer(underlay)) State.map.removeLayer(underlay);
-            } catch {
-                // Teilweise initialisierte Ebene ignorieren
-            }
-            underlayIsVector = false;
-            const tile = useRasterTwin();
-            creating = Promise.resolve(tile);
-            underlay = tile;
-            activeUnderlayLayer = tile;
-            watch(tile);
-            tile.addTo(State.map);
-        }
-        if (underlayIsVector) setCartoLogo(true);
-    };
-    const hideUnderlay = () => {
-        if (underlay && State.map.hasLayer(underlay)) State.map.removeLayer(underlay);
-        setCartoLogo(false);
-    };
-
-    const sync = () => {
-        const b = State.map.getBounds();
-        wanted = mod.needsUnderlay({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() }, created.bounds);
-        if (wanted) {
-            showUnderlay().catch((err) => console.warn('[basemap] CARTO-Untergrund nicht angezeigt:', err));
-        } else {
-            hideUnderlay();
-        }
-    };
-    underlayMoveHandler = sync;
-    State.map.on('moveend', sync);
-    sync();
-}
-
-/**
- * CARTO-Vektorkarte (Voyager, Positron, Dark Matter; basemap-carto.js). Scheitern Stil oder WebGL, erscheint der
- * Raster-Zwilling derselben Karte (conf.exportLayer) mit einem Hinweis; ein anderer Anbieter wird nie gewählt.
- * Schnelle Wechsel: vectorRequestId verwirft überholte Ladevorgänge, bevor eine Ebene (und ihr WebGL-Kontext) entsteht.
+ * CARTO-Vektorkarte (Voyager, Positron, Dark Matter; basemap-carto.js) nativ in MapLibre GL.
+ * Scheitert der Stil, erscheint der Raster-Zwilling (`conf.exportLayer`) mit einem Hinweis (ohne Logo).
  */
 async function setCartoVectorLayer(key, conf) {
     const requestId = vectorRequestId;
-    let layer = null;
+    const glMap = State.map.getNativeMap();
+    let loaded = null;
+    let mod = null;
     try {
-        const mod = await import('./basemap-carto.js');
+        mod = await import('./basemap-carto.js');
         if (requestId !== vectorRequestId) return;
-        layer = await mod.createCartoVectorLayer(conf, {}, { getLang });
+        loaded = await mod.loadLocalizedCartoStyle(conf.styleUrl, getLang());
     } catch (err) {
         console.warn('[basemap] CARTO-Vektorkarte nicht geladen:', err);
     }
     if (requestId !== vectorRequestId) return;
 
-    if (layer) {
-        try {
-            layer.addTo(State.map);
-        } catch (err) {
-            console.warn('[basemap] CARTO-Vektorkarte konnte nicht gestartet werden:', err);
-            try {
-                if (State.map.hasLayer(layer)) State.map.removeLayer(layer);
-            } catch {
-                // Teilweise initialisierte Ebene ignorieren
-            }
-            layer = null;
-        }
-    }
-
-    if (!layer) {
-        const tileLayer = createBaseTileLayer(conf.exportLayer);
-        activeBaseTileLayer = tileLayer;
-        stopActiveBaseTileMonitor = monitorTileErrors(tileLayer, {
+    if (!loaded) {
+        State.map.setStyle(buildRasterStyle(conf.exportLayer || 'voyager_raster'));
+        stopActiveBaseTileMonitor = monitorMapLibreTileErrors(glMap, {
             ...DEFAULT_BASEMAP_TILE_ERROR_CONFIG,
-            isActive: () => State.activeLayerKey === key && activeBaseTileLayer === tileLayer,
+            sourceIds: [RASTER_SOURCE_ID],
+            isActive: () => State.activeLayerKey === key,
             onUnavailable: showBasemapUnavailableAlert,
         });
-        tileLayer.addTo(State.map);
         showNotification(t('basemap_vector_fallback'), 6000, 'warning');
         return;
     }
 
-    activeVectorLayer = layer;
-    // Einzelne fehlende Kacheln lösen nichts aus, erst mehrere verschiedene im Zeitfenster (wie bei Rasterebenen)
-    stopActiveBaseTileMonitor = monitorTileErrors(layer, {
+    const { style, originals } = loaded;
+    const sourceIds = Object.keys(style.sources || {});
+    // Quellenangabe konsistent aus der Ebenen-Konfiguration (OSM + CARTO) setzen
+    if (sourceIds.length > 0 && conf.attr) {
+        for (const sid of sourceIds) {
+            style.sources[sid].attribution = sid === sourceIds[0] ? conf.attr : '';
+        }
+    }
+
+    State.map.setStyle(style);
+    if (conf.cartoLogo) setCartoLogo(true);
+
+    // Beschriftungssprache bei Sprachwechsel zur Laufzeit aktualisieren (ohne Neuladen)
+    const onLangChange = (ev) => {
+        if (requestId !== vectorRequestId) return;
+        const nextLang = ev?.detail?.lang ?? getLang();
+        mod.applyCartoLanguageToMap(glMap, originals, nextLang);
+    };
+    cartoLangChangeHandler = onLangChange;
+    window.addEventListener('ofm:langchange', onLangChange);
+
+    stopActiveBaseTileMonitor = monitorMapLibreTileErrors(glMap, {
         ...DEFAULT_BASEMAP_TILE_ERROR_CONFIG,
-        isActive: () => State.activeLayerKey === key && activeVectorLayer === layer,
+        sourceIds,
+        isActive: () => State.activeLayerKey === key,
         onUnavailable: showBasemapUnavailableAlert,
     });
-    if (conf.cartoLogo) setCartoLogo(true);
+}
+
+/**
+ * Ebene "OpenFireMap": Vektorkarte (Protomaps) mit eingebetteter CARTO-Underlay-Source,
+ * die nur sichtbar geschaltet wird, solange der Ausschnitt über das Rechteck der Basiskarte hinausragt.
+ * Fehlt die Basiskarte, greift die CARTO-Vektorkarte (`conf.underlay`, mit automatischem Raster-Fallback).
+ */
+async function setVectorBaseLayer(key, conf) {
+    const requestId = vectorRequestId;
+    const glMap = State.map.getNativeMap();
+
+    const syncUnderlayVisibility = () => {
+        if (!glMap.getLayer(UNDERLAY_LAYER_ID)) return;
+        const b = State.map.getBounds();
+        const need = needsUnderlay({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() }, activeOfmBounds);
+        glMap.setLayoutProperty(UNDERLAY_LAYER_ID, 'visibility', need ? 'visible' : 'none');
+    };
+
+    let created = null;
+    try {
+        const b = State.map.getBounds();
+        created = await buildOfmNativeStyle({
+            night: conf.night === true,
+            buildings3d: Boolean(State.buildings3d),
+            underlayKey: conf.underlay || 'voyager',
+            attr: conf.attr || '',
+            underlayAttr: conf.underlayAttr || '',
+            initialUnderlayVisible: needsUnderlay({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() }, null),
+        });
+    } catch (err) {
+        console.warn('[basemap] OpenFireMap-Ebene nicht geladen:', err);
+    }
+    if (requestId !== vectorRequestId) return;
+
+    if (!created) {
+        // Basiskarte nicht veröffentlicht oder Manifest nicht erreichbar: CARTO-Vektorkarte (mit eigenem Raster-Fallback)
+        const underlayConf = Config.layers[conf.underlay] || Config.layers.voyager;
+        if (underlayConf.vector === 'carto') {
+            await setCartoVectorLayer(key, underlayConf);
+            return;
+        }
+        State.map.setStyle(buildRasterStyle(conf.underlay || 'voyager'));
+        stopActiveBaseTileMonitor = monitorMapLibreTileErrors(glMap, {
+            ...DEFAULT_BASEMAP_TILE_ERROR_CONFIG,
+            sourceIds: [RASTER_SOURCE_ID],
+            isActive: () => State.activeLayerKey === key,
+            onUnavailable: showBasemapUnavailableAlert,
+        });
+        return;
+    }
+
+    activeOfmIcons = created.icons;
+    activeOfmBounds = created.bounds;
+    const currentBounds = State.map.getBounds();
+    const initialNeed = needsUnderlay(
+        { south: currentBounds.getSouth(), west: currentBounds.getWest(), north: currentBounds.getNorth(), east: currentBounds.getEast() },
+        activeOfmBounds
+    );
+    const underlayLayer = created.style.layers.find((l) => l.id === UNDERLAY_LAYER_ID);
+    if (underlayLayer?.layout) {
+        underlayLayer.layout.visibility = initialNeed ? 'visible' : 'none';
+    }
+
+    State.map.setStyle(created.style);
+    if (activeOfmIcons) registerIcons(glMap, activeOfmIcons);
+
+    stopActiveBaseTileMonitor = monitorMapLibreTileErrors(glMap, {
+        ...DEFAULT_BASEMAP_TILE_ERROR_CONFIG,
+        sourceIds: [UNDERLAY_SOURCE_ID, 'protomaps'],
+        isActive: () => State.activeLayerKey === key,
+        onUnavailable: showBasemapUnavailableAlert,
+    });
+
+    underlayMoveHandler = syncUnderlayVisibility;
+    State.map.on('moveend', syncUnderlayVisibility);
 }
 
 export function setBaseLayer(requestedKey) {
+    if (!State.map) return;
     const c = State.map.getCenter();
     const key = resolveLayer(requestedKey, c.lat, c.lng);
     State.activeLayerKey = key;
@@ -988,10 +1261,9 @@ export function setBaseLayer(requestedKey) {
     stopActiveBaseTileMonitor?.();
     stopActiveBaseTileMonitor = null;
     clearVectorBasemap();
-    State.map.eachLayer(layer => {
-        if (layer instanceof L.TileLayer) State.map.removeLayer(layer);
-    });
+
     const conf = Config.layers[key];
+    const glMap = State.map.getNativeMap();
     if (conf.vector === 'carto') {
         setCartoVectorLayer(key, conf).catch((err) => {
             console.warn('[basemap] Unerwarteter Fehler beim Laden der CARTO-Vektorkarte:', err);
@@ -999,21 +1271,21 @@ export function setBaseLayer(requestedKey) {
         finishBaseLayerSwitch(key);
         return;
     }
-    if (conf.vector) {
+    if (conf.vector === true) {
         setVectorBaseLayer(key, conf).catch((err) => {
             console.warn('[basemap] Unerwarteter Fehler beim Laden der Vektor-Ebene:', err);
         });
         finishBaseLayerSwitch(key);
         return;
     }
-    activeBaseTileLayer = createBaseTileLayer(key);
-    const tileLayer = activeBaseTileLayer;
-    stopActiveBaseTileMonitor = monitorTileErrors(tileLayer, {
+
+    State.map.setStyle(buildRasterStyle(key));
+    stopActiveBaseTileMonitor = monitorMapLibreTileErrors(glMap, {
         ...DEFAULT_BASEMAP_TILE_ERROR_CONFIG,
-        isActive: () => State.activeLayerKey === key && activeBaseTileLayer === tileLayer,
+        sourceIds: [RASTER_SOURCE_ID],
+        isActive: () => State.activeLayerKey === key,
         onUnavailable: showBasemapUnavailableAlert,
     });
-    tileLayer.addTo(State.map);
     finishBaseLayerSwitch(key);
 }
 
@@ -1034,14 +1306,84 @@ function finishBaseLayerSwitch(key) {
     const boundsColor = isSat ? Config.colors.boundsSatellite : key === 'ofm_night' ? Config.colors.boundsNight : Config.colors.bounds;
     const boundsWeight = isSat ? 3 : 1;
 
-    State.boundaryLayer.eachLayer(layer => {
-        if (layer instanceof L.Polyline) {
-            layer.setStyle({ color: boundsColor, weight: boundsWeight });
-        }
-    });
+    State.boundaryLayer?.updateStyle?.(boundsColor, boundsWeight);
 
     // Permalink aktualisieren (Layer hat sich geändert)
     updatePermalink();
+    syncBuildings3DButtonState();
+}
+
+function syncTerrainButtonsState() {
+    const val = Number(State.terrainExaggeration) || 0;
+    document.querySelectorAll('[data-terrain-exaggeration]').forEach((btn) => {
+        const btnVal = Number(btn.dataset.terrainExaggeration);
+        const active = Math.abs(btnVal - val) < 0.01;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.classList.toggle('active', active);
+    });
+}
+
+function syncBuildings3DButtonState() {
+    const btn = document.getElementById('btn-buildings-3d');
+    if (!btn) return;
+    const isVector = Config.layers[State.activeLayerKey]?.vector === true;
+    const active = Boolean(State.buildings3d) && isVector;
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    btn.classList.toggle('active', active);
+    btn.disabled = !isVector;
+    btn.classList.toggle('opacity-50', !isVector);
+    btn.classList.toggle('cursor-not-allowed', !isVector);
+}
+
+/**
+ * Schaltet echtes 3D-Gelände (Terrarium-DEM) mit wählbarem Überhöhungsfaktor (`0 | 1 | 1.5 | 2`).
+ */
+export function setTerrain3D(exaggeration) {
+    const prev = Number(State.terrainExaggeration) || 0;
+    const next = Number(exaggeration) || 0;
+    State.terrainExaggeration = next;
+    syncTerrainButtonsState();
+    if (!State.map) return;
+
+    const layerConf = Config.layers[State.activeLayerKey] || {};
+    State.map.applyTerrain?.({
+        exaggeration: next,
+        hillshade: layerConf.vector === true,
+        night: layerConf.night === true,
+    });
+
+    if (next > 0 && prev === 0 && (State.map.getPitch?.() || 0) < 10) {
+        State.map.setCamera?.({ pitch: 50, animate: true });
+    } else if (next === 0 && !State.buildings3d) {
+        State.map.resetNorthPitch?.({ animate: true });
+    }
+}
+
+/**
+ * Schaltet optionale 3D-Gebäude (`fill-extrusion`) auf OpenFireMap Tag/Nacht um.
+ */
+export function setBuildings3D(enabled) {
+    const next = Boolean(enabled);
+    State.buildings3d = next;
+    syncBuildings3DButtonState();
+    if (!State.map) return;
+
+    const conf = Config.layers[State.activeLayerKey];
+    if (conf?.vector === true) {
+        setVectorBaseLayer(State.activeLayerKey, conf).catch((err) => {
+            console.warn('[basemap] Fehler beim Umschalten der 3D-Gebäude:', err);
+        });
+        if (next && (State.map.getPitch?.() || 0) < 10) {
+            State.map.setCamera?.({ pitch: 45, animate: true });
+        } else if (!next && (Number(State.terrainExaggeration) || 0) === 0) {
+            State.map.resetNorthPitch?.({ animate: true });
+        }
+    }
+}
+
+/** Setzt Neigung (Pitch) und Drehung (Bearing) auf 2D Nord-oben zurück. */
+export function resetMapOrientation() {
+    State.map?.resetNorthPitch?.({ animate: true });
 }
 
 /**
@@ -1387,8 +1729,10 @@ function generateTooltip(tags, clusterMembers) {
  */
 export function cancelSelectionMode() {
     if (!State.selection?.active) return false;
-    if (State.selection.rect && State.map && !State.selection.finalBounds) State.map.removeLayer(State.selection.rect);
-    if (!State.selection.finalBounds) State.selection.rect = null;
+    if (!State.selection.finalBounds) {
+        if (typeof State.selection.clearRect === 'function') State.selection.clearRect();
+        State.selection.rect = null;
+    }
     State.selection.active = false;
     State.selection.startPoint = null;
     if (State.map) {
@@ -1421,46 +1765,39 @@ export function closeMapOverlays() {
     return closed;
 }
 
-// Kreis-Funktion (jetzt mit Config-Farbe)
+// Kreis-Funktion (GeoJSON-Polygon + optionales 100-m-Label auf 11 Uhr)
 export function showRangeCircle(lat, lon) {
     State.rangeLayerGroup.clearLayers();
     const currentZoom = State.map.getZoom();
 
     if (currentZoom < 16) return;
 
-    L.circle([lat, lon], {
-        color: Config.colors.rangeCircle,
-        fillColor: Config.colors.rangeCircle,
-        fillOpacity: 0.15,
-        radius: 100,
-        weight: 2,
-        dashArray: '5, 8',
-        interactive: false
-    }).addTo(State.rangeLayerGroup);
+    rangeCircleGeoJson = {
+        type: 'FeatureCollection',
+        features: [createCirclePolygon(lat, lon, 100, 64)],
+    };
+    const glMap = State.map.getNativeMap();
+    if (glMap?.getSource?.('ofm-range-circle')) {
+        glMap.getSource('ofm-range-circle').setData(rangeCircleGeoJson);
+    }
 
     // Bei < 17 nur den Kreis (Label wäre zu störend / würde überlappen)
     if (currentZoom >= 17) {
-        // Berechne den genauen Punkt für das Label: 11 Uhr Position auf der Linie (Radius = 100m)
-        // 11 Uhr bedeutet: -30° (oder 330°) Richtung Nord-West
-        // dy (Nord) = 100m * cos(30°) ≈ 86.6m
-        // dx (West) = 100m * sin(-30°) = -50m
+        // 11 Uhr Position auf der Kreislinie (Radius = 100 m)
         const latRad = lat * (Math.PI / 180);
-        const mPerDegLat = 111320; // 1° Latitude = ~111.32 km überall
-        const mPerDegLon = 111320 * Math.cos(latRad); // 1° Longitude = schrumpft je nach Breitengrad
-        
+        const mPerDegLat = 111320;
+        const mPerDegLon = 111320 * Math.cos(latRad);
         const latOffset = 86.6 / mPerDegLat;
         const lonOffset = -50 / mPerDegLon;
 
-        // Marker für das Text-Label genau auf der Kreislinie bei 11 Uhr
-        L.marker([lat + latOffset, lon + lonOffset], { opacity: 0, interactive: false })
-            .addTo(State.rangeLayerGroup)
-            .bindTooltip('100 m', {
-                permanent: true,
-                direction: 'center',
-                className: 'range-label',
-                offset: [0, 0]
-            })
-            .openTooltip();
+        const labelEl = document.createElement('div');
+        labelEl.className = 'range-label';
+        labelEl.style.pointerEvents = 'none';
+        labelEl.textContent = '100 m';
+        rangeLabelMarker = State.map.addMarker(lat + latOffset, lon + lonOffset, {
+            element: labelEl,
+            anchor: 'center',
+        });
     }
 }
 
@@ -1506,25 +1843,35 @@ export function drawBlueLine(targetLat, targetLon, isRedraw = false) {
 
     const dist = Math.round(distanceMeters({ lat: startLat, lon: startLon }, { lat: targetLat, lon: targetLon }));
 
-    // Linie zeichnen
-    L.polyline([[startLat, startLon], [targetLat, targetLon]], {
-        color: '#3b82f6', // tailwind blue-500
-        weight: 3,
-        dashArray: '5, 8',
-        interactive: false
-    }).addTo(State.distanceLayerGroup);
+    // Linie zeichnen (GeoJSON-Source)
+    distanceLineGeoJson = {
+        type: 'FeatureCollection',
+        features: [{
+            type: 'Feature',
+            properties: {},
+            geometry: {
+                type: 'LineString',
+                coordinates: [[startLon, startLat], [targetLon, targetLat]],
+            },
+        }],
+    };
+    const glMap = State.map.getNativeMap();
+    if (glMap?.getSource?.('ofm-distance-line')) {
+        glMap.getSource('ofm-distance-line').setData(distanceLineGeoJson);
+    }
 
     // Label zeichnen (Text mit Shadow statt weißer Box, leicht verschoben)
     const midLat = (startLat + targetLat) / 2;
     const midLon = (startLon + targetLon) / 2;
 
-    const labelIcon = L.divIcon({
-        className: 'distance-label-icon',
-        html: `<div style="padding: 2px 6px; font-size: 13px; font-weight: 800; color: #1d4ed8; white-space: nowrap; transform: translate(-50%, -120%); text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff; pointer-events: none;">${dist} m</div>`,
-        iconSize: [0, 0]
+    const labelEl = document.createElement('div');
+    labelEl.className = 'distance-label-icon';
+    labelEl.style.cssText = 'padding: 2px 6px; font-size: 13px; font-weight: 800; color: #1d4ed8; white-space: nowrap; transform: translateY(-100%); text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff; pointer-events: none;';
+    labelEl.textContent = `${dist} m`;
+    distanceLabelMarker = State.map.addMarker(midLat, midLon, {
+        element: labelEl,
+        anchor: 'center',
     });
-
-    L.marker([midLat, midLon], { icon: labelIcon, interactive: false }).addTo(State.distanceLayerGroup);
 }
 
 export function drawLineToNearest() {
@@ -1556,499 +1903,421 @@ export function drawLineToNearest() {
  * Es werden nur Marker entfernt/hinzugefügt, die sich tatsächlich geändert haben.
  */
 export function renderMarkers(elements, zoom, { isPartial = false } = {}) {
-    // ------------------------------------------------------------
-    // Pre-Processing: intelligentes Clustering NUR für Feuerwehrwachen
-    // ------------------------------------------------------------
-    // Wir clustern hier bewusst VOR dem Rendering, damit:
-    // - alle nachfolgenden Logiken (Zoom-Filter, Diffing, Tooltip, etc.) unverändert bleiben
-    // - nur amenity=fire_station betroffen ist
-    // - Hydranten/Defis/Wasserstellen/Sirenen etc. exakt so bleiben, wie sie aus Overpass kommen
     const preprocessedElements = clusterFireStations(elements, 150);
-
-    // POI-Clustering: Hydranten/Wasserstellen < 5m auf Z17/Z18 bündeln
     const displayElements = clusterPOIs(preprocessedElements, zoom, 5);
 
-    // 1. Vorbereitung: Welche Marker sollen aktuell angezeigt werden?
-    // Wir sammeln hier nur die Daten, wir zeichnen noch nicht.
     const markersToKeep = new Set();
-    const renderedLocations = []; // Für die Duplikat-Prüfung (z.B. bei Wachen)
+    const renderedLocations = [];
+    const dotFeatures = [];
 
     displayElements.forEach(el => {
         const tags = el.tags || {};
-        const id = osmKey(el); // Stabiler Key: type:id
+        const id = osmKey(el);
 
-        // --- A. Datenvalidierung ---
         const position = getElementLatLon(el);
         if (!position) return;
         const { lat, lon } = position;
 
-        // --- B. Typ-Bestimmung ---
         const isStation = tags.amenity === 'fire_station' || tags.building === 'fire_station';
         const isDefib = tags.emergency === 'defibrillator';
-        // Fallback für Typen
         let type = isStation ? 'station' : (isDefib ? 'defibrillator' : (tags['fire_hydrant:type'] || tags.emergency));
         type = getHydrantMarkerType(type, tags);
 
-        // --- C. Zoom-Filter (Sichtbarkeit) ---
-        // Stationen ab Zoom 12, Hydranten/Defis ab Zoom 15
         if (isStation && zoom < 12) return;
         if (!isStation && !isDefib && zoom < 15) return;
         if (isDefib && zoom < 15) return;
 
-        // --- E. Duplikat-Check für Stationen (Räumliche Nähe) ---
         const alreadyDrawn = renderedLocations.some(loc => Math.abs(loc.lat - lat) < 0.0001 && Math.abs(loc.lon - lon) < 0.0001);
         if (isStation && alreadyDrawn) return;
         if (isStation) renderedLocations.push({ lat, lon });
 
-        // --- F. Darstellungs-Modus bestimmen ---
-        // Wir müssen wissen, ob der Marker als "Punkt" oder als "SVG-Icon" dargestellt werden soll.
-        // Das ändert sich je nach Zoomstufe.
         let mode;
         if (isStation) {
             mode = (zoom < 14) ? 'dot' : 'svg';
         } else if (isDefib) {
             mode = (zoom < 17) ? 'dot' : 'svg';
         } else {
-            // Hydranten etc.
             mode = (zoom < 17) ? 'dot' : 'svg';
         }
 
-        // Wir merken uns, dass diese ID in diesem Durchlauf gültig ist
         markersToKeep.add(id);
 
-        // WICHTIGER FIX: Wenn dieses Element ein Master-Cluster ist, 
-        // müssen wir AUCH die IDs aller Kandidaten-Mitglieder in markersToKeep eintragen.
-        // Andernfalls löscht der Garbage-Collector nachher die gecachten Dot-Marker der
-        // Kandidaten, was beim Rauszoomen zu massivem Flackern und Fehl-Rendern führt, 
-        // weil die Map denkt, sie seien gelöscht worden.
         if (el.isHydrantCluster && el.clusterMembers) {
             el.clusterMembers.forEach(member => {
                 const memberId = `${member.type || 'node'}:${member.id}`;
                 markersToKeep.add(memberId);
 
-                // Wir müssen auch sicherstellen, dass die Kandidaten-Einträge im Cache
-                // gelöscht werden, damit sie optisch verschwinden und Platz für das Badge machen.
-                // Nur der Master darf "überleben" und gezeichnet werden.
                 if (memberId !== id && State.markerCache.has(memberId)) {
                     const cachedCand = State.markerCache.get(memberId);
-                    State.markerLayer.removeLayer(cachedCand.marker);
+                    if (cachedCand.marker) State.markerLayer.removeLayer(cachedCand.marker);
                     State.markerCache.delete(memberId);
                 }
             });
         }
 
-        // --- G. DIFFING LOGIK (Das Herzstück) ---
+        if (mode === 'dot') {
+            const cached = State.markerCache.get(id);
+            if (cached?.marker) {
+                State.markerLayer.removeLayer(cached.marker);
+            }
+            const isWater = !isStation && !isDefib && Boolean(getWaterMarkerKind(type, tags));
+            const dotKind = isStation ? 'station' : isDefib ? 'defib' : isWater ? 'water' : 'hydrant';
+            dotFeatures.push({
+                type: 'Feature',
+                properties: { id, dotKind },
+                geometry: { type: 'Point', coordinates: [lon, lat] },
+            });
+            State.markerCache.set(id, {
+                marker: null,
+                mode: 'dot',
+                type,
+                tags,
+                lat,
+                lon,
+                isStation,
+                isDefib,
+                isHydrantCluster: false,
+                clusterCount: 1,
+            });
+            return;
+        }
 
-        // Prüfen, ob wir den Marker schon haben
         const cached = State.markerCache.get(id);
-
-        // Position und Tags gehören zum Marker (Lage, Symbol, Tooltip). Ändert ein Overpass-Delta
-        // ein Objekt mit gleicher OSM-ID, muss der Marker neu gezeichnet werden.
         const sameContent = cached && cached.lat === lat && cached.lon === lon && sameTags(cached.tags, tags) &&
             sameClusterMembers(cached.clusterMembers, el.isHydrantCluster ? el.clusterMembers : undefined);
 
-        // Fall 1: Marker existiert UND Modus (Dot vs SVG), Cluster-Status und Inhalt sind unverändert
         if (cached &&
+            cached.marker &&
             sameContent &&
             cached.mode === mode &&
             cached.isHydrantCluster === el.isHydrantCluster &&
             cached.clusterCount === el.clusterCount) {
-            // Nichts tun! Der Marker bleibt einfach auf der Karte.
-            // Das verhindert das Flackern und spart Rechenleistung.
             return;
         }
 
-        // Fall 2: Marker existiert, aber Modus, Cluster-Status oder Inhalt hat sich geändert
         if (cached) {
-            // Alten Marker entfernen, da er neu gezeichnet werden muss
-            State.markerLayer.removeLayer(cached.marker);
+            if (cached.marker) State.markerLayer.removeLayer(cached.marker);
+            else State.markerLayer?.removeDot?.(id);
             State.markerCache.delete(id);
         }
 
-        // Fall 3: Marker ist neu (oder wurde gerade in Fall 2 gelöscht) -> Neu erstellen
         createAndAddMarker(id, lat, lon, type, tags, mode, zoom, isStation, isDefib, el.isHydrantCluster, el.clusterCount, el.clusterMembers);
     });
 
-    // --- H. AUFRÄUMEN (Garbage Collection) ---
-    // Wir entfernen alle Marker von der Karte, die im aktuellen Datensatz NICHT mehr vorkommen.
-    // Bei partiellen Zwischen-Renderings wird das Aufräumen übersprungen, um Flackern zu verhindern.
     if (!isPartial) {
         for (const [id, entry] of State.markerCache) {
             if (!markersToKeep.has(id)) {
-                State.markerLayer.removeLayer(entry.marker);
+                if (entry.marker) State.markerLayer.removeLayer(entry.marker);
                 State.markerCache.delete(id);
             }
         }
     }
+
+    // Bei partiellem Zwischen-Render vorhandene Dots per ID zusammenführen, sonst exakt ersetzen
+    if (!isPartial) {
+        State.markerLayer?.setDotFeatures?.(dotFeatures, { merge: false });
+    } else if (dotFeatures.length > 0) {
+        State.markerLayer?.setDotFeatures?.(dotFeatures, { merge: true });
+    }
+
     // Modus „Fehlende Fotos“ (photo-gaps-mode.js) setzt die Zustände an neu gezeichneten Markern
     if (typeof window !== 'undefined') window.dispatchEvent?.(new CustomEvent('ofm:markersrendered'));
 }
 
 export function renderBoundaries(elements, zoom) {
-    State.boundaryLayer.clearLayers();
+    State.boundaryLayer?.clearLayers?.();
     if (!Array.isArray(elements) || elements.length === 0 || zoom < 14) return;
 
     const isSat = (State.activeLayerKey === 'satellite');
     const bColor = isSat ? Config.colors.boundsSatellite : State.activeLayerKey === 'ofm_night' ? Config.colors.boundsNight : Config.colors.bounds;
     const bWeight = isSat ? 3 : 1;
 
+    const features = [];
     for (const el of elements) {
         if (!isBoundaryElement(el)) continue;
-
-        const latlngs = el.geometry.map(p => [p.lat, p.lon]);
-        L.polyline(latlngs, {
-            color: bColor,
-            weight: bWeight,
-            dashArray: '10, 10',
-            opacity: 0.7
-        }).addTo(State.boundaryLayer);
+        features.push({
+            type: 'Feature',
+            properties: {},
+            geometry: {
+                type: 'LineString',
+                coordinates: el.geometry.map(p => [p.lon, p.lat]),
+            },
+        });
     }
+    State.boundaryLayer?.setFeatures?.(features, bColor, bWeight);
 }
 
 /**
- * Hilfsfunktion zum Erstellen eines einzelnen Markers.
- * Ausgelagert für bessere Lesbarkeit.
+ * Erstellt einen barrierefreien DOM-Marker (SVG-Symbol) inkl. Smart-Tooltip (MapLibre Popup)
+ * und Tastaturbedienung (Enter, Leertaste, F, S, Escape).
  */
 function createAndAddMarker(id, lat, lon, type, tags, mode, zoom, isStation, isDefib, isHydrantCluster, clusterCount, clusterMembers) {
-    let marker;
-    let iconHtml;
-    let className = '';
     let size = [28, 28];
-    let zIndex;
-
-    // 1. Icon Konfiguration basierend auf Modus
-    if (mode === 'dot') {
-        // Kleine Punkte für niedrige Zoomstufen. Sie sind ohne Name und in großer Zahl da, daher kein Tab-Stopp
-        // (keyboard: false); erreichbar sind die Objekte per Tastatur ab dem Symbol-Modus (Zoom 17).
-        if (isStation) {
-            marker = L.marker([lat, lon], { keyboard: false, icon: L.divIcon({ html: '<div class="station-square"></div>', iconSize: [10, 10] }) });
-        } else if (isDefib) {
-            marker = L.marker([lat, lon], { keyboard: false, icon: L.divIcon({ className: 'defib-dot', iconSize: [10, 10] }) });
-        } else {
-            // Wasser/Hydranten Unterscheidung für Dots
-            const isWater = Boolean(getWaterMarkerKind(type, tags));
-            className = isWater ? 'tank-dot' : 'hydrant-dot';
-            marker = L.marker([lat, lon], { keyboard: false, icon: L.divIcon({ className, iconSize: [10, 10] }) });
-        }
-    } else {
-        if (isStation) {
-            size = [32, 32]; zIndex = 1000;
-        } else if (isDefib) {
-            size = [28, 28]; zIndex = 2000;
-        } else {
-            zIndex = 0;
-            // Falls keines davon, bleibt size auf [28, 28] vom Standard oben
-        }
-
-        // Übersteuerung für Clustering
-        const finalType = isHydrantCluster ? 'cluster_badge' : type;
-        iconHtml = getMarkerSvg(finalType, size[0], clusterCount, tags); // Explicit Pixel Size übergeben
-        className = 'icon-container';
-
-        marker = L.marker([lat, lon], {
-            icon: L.divIcon({ className, html: iconHtml, iconSize: size }),
-            zIndexOffset: zIndex
-        });
-
-        // Klick-Event für Hydranten-Radius
-        if (!isStation && !isDefib) {
-            marker.on('click', (e) => {
-                L.DomEvent.stopPropagation(e);
-                showRangeCircle(lat, lon);
-            });
-        }
+    let zIndex = 1;
+    if (isStation) {
+        size = [32, 32];
+        zIndex = 1000;
+    } else if (isDefib) {
+        size = [28, 28];
+        zIndex = 2000;
     }
 
-    // 2. Tooltip Logik (Smart Tooltips ab Zoom-Level 18)
-    if (marker && className === 'icon-container') {
-        // Tooltip-Inhalt einmalig binden; öffnen/schließen wir per Event-Logik
+    const finalType = isHydrantCluster ? 'cluster_badge' : type;
+    const iconHtml = getMarkerSvg(finalType, size[0], clusterCount, tags);
+    const markerTitle = getMarkerLabel({ type, tags, isStation, isDefib, isHydrantCluster, clusterCount });
 
-        /**
-         * ----------------------------------------------------------------------------------
-         * SMART-TOOLTIP-LOGIK
-         * ----------------------------------------------------------------------------------
-         * Anforderungen:
-         * 1) Tooltip öffnet bei Mouseover (nicht bei Klick).
-         *    Klick bleibt frei für andere Features (z.B. 100 m Radius um die Position).
-         * 2) Tooltip bleibt offen, solange der User:
-         *    - auf dem Marker ist ODER
-         *    - mit der Maus im Tooltip selbst steht (Tooltip ist "interactive").
-         * 3) Wenn der User raus geht, schließt der Tooltip nach 3 Sekunden.
-         *    (kleiner Puffer, damit man den Tooltip bequem "anfahren" kann).
-         * 4) Es darf immer nur ein Tooltip offen sein:
-         *    Öffnet ein neuer Tooltip, schließen wir den vorherigen sofort.
-         *
-         * Performance-Hinweis:
-         * Kommentare kosten keine Laufzeit. Die Event-Handler bleiben klein,
-         * und wir binden Tooltip-DOM-Listener pro Tooltip-Container nur einmal.
-         */
+    const el = document.createElement('div');
+    el.className = 'ofm-marker icon-container';
+    el.style.width = `${size[0]}px`;
+    el.style.height = `${size[1]}px`;
+    el.style.zIndex = String(zIndex);
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-label', markerTitle);
+    el.innerHTML = iconHtml;
 
-        marker.unbindTooltip();
-        const markerTitle = getMarkerLabel({ type, tags, isStation, isDefib, isHydrantCluster, clusterCount });
-        const relayBtnHtml = !isStation && !isDefib
-            ? `<div class="ofm-relay-row px-2 pb-2"><button type="button" data-ofm-relay="1"`
-              + ` class="w-full flex items-center justify-center gap-1.5 rounded-lg bg-slate-100 hover:bg-red-50 text-slate-800 hover:text-red-700 border border-slate-300 text-xs font-semibold px-2 py-1 focus:outline-hidden focus:ring-2 focus:ring-red-300">`
-              + `<span>${escapeHtml(t('relay_from_here'))}</span></button></div>`
-            : '';
-        const tooltipHtml = generateTooltip(tags, clusterMembers) + relayBtnHtml;
-        // Objektfotos: Kontext für den Knopf „Fotos in der Nähe“ (photos.js ergänzt den Tooltip beim Öffnen)
-        marker.__ofmPhotoCtx = {
-            lat,
-            lon,
-            kind: photoKindFor({ isStation, isDefib, tags }),
-            title: markerTitle,
-            baseHtml: tooltipHtml
-        };
-        marker.bindTooltip(tooltipHtml, {
-            interactive: true,
-            permanent: false,
-            direction: 'top',
-            opacity: 0.95
-        });
+    const marker = State.map.addMarker(lat, lon, {
+        element: el,
+        anchor: 'center',
+    });
 
-        // Timer-Handle für das verzögerte Schließen (3 s).
-        // Wir verwenden setTimeout statt "sofort schließen", weil das UX-mäßig
-        // sonst nervt: Marker verlassen -> Tooltip wäre weg, bevor man ihn erreicht.
-        let closeTimer = null;
+    const relayBtnHtml = !isStation && !isDefib
+        ? `<div class="ofm-relay-row px-2 pb-2"><button type="button" data-ofm-relay="1"`
+          + ` class="w-full flex items-center justify-center gap-1.5 rounded-lg bg-slate-100 hover:bg-red-50 text-slate-800 hover:text-red-700 border border-slate-300 text-xs font-semibold px-2 py-1 focus:outline-hidden focus:ring-2 focus:ring-red-300">`
+          + `<span>${escapeHtml(t('relay_from_here'))}</span></button></div>`
+        : '';
+    const baseTooltipHtml = generateTooltip(tags, clusterMembers) + relayBtnHtml;
+    let currentTooltipHtml = baseTooltipHtml;
+    let activePopup = null;
+    let closeTimer = null;
 
-        // Nur ein Tooltip gleichzeitig offen:
-        // - Wenn bereits ein Tooltip offen ist (State.openTooltipMarker),
-        //   schließen wir ihn, sobald ein anderer Marker seinen Tooltip öffnen will.
-        // - Wenn der "neue" Marker identisch ist, tun wir nichts.
-        const closeOtherOpenTooltip = (currentMarker) => {
-            const openMarker = State.openTooltipMarker;
-            if (!openMarker) return;
-            if (openMarker === currentMarker) return;
-            try { openMarker.closeTooltip(); } catch { /* ignore */ }
-            State.openTooltipMarker = null;
-        };
+    marker.__ofmPhotoCtx = {
+        lat,
+        lon,
+        kind: photoKindFor({ isStation, isDefib, tags }),
+        title: markerTitle,
+        baseHtml: baseTooltipHtml,
+    };
 
-        // Alte Listener sicher entfernen, damit wir nichts stapeln
-        marker.off('mouseover');
-        marker.off('mouseout');
-        marker.off('tooltipopen');
-        marker.off('tooltipclose');
-        // Leaflet hängt standardmäßig auch ein Click-Handler für Tooltips an (besonders relevant auf Touch-Geräten).
-        // Das kollidiert bei uns mit "Click = 100 m Radius" und mit "Tooltip nur per Hover".
-        // Daher: alle Click-Listener entfernen und unseren Radius-Click danach gezielt wieder anbinden.
-        marker.off('click');
+    const closeOtherOpenTooltip = (currentMarker) => {
+        const openMarker = State.openTooltipMarker;
+        if (!openMarker || openMarker === currentMarker) return;
+        try { openMarker.closeTooltip(); } catch { /* ignore */ }
+        State.openTooltipMarker = null;
+    };
 
-        // Touch-Geräte kennen kein Darüberfahren: Dort öffnet ein Tipp die Details, ab Zoom 17 wie per Tastatur.
-        // Mit der Maus bleibt es bei „Details beim Darüberfahren ab Zoom 18“, der Klick zeichnet nur Radius und Linie.
-        const isTouchTap = (e) => {
-            const oe = e?.originalEvent;
-            if (oe && typeof oe.pointerType === 'string' && oe.pointerType) return oe.pointerType !== 'mouse';
-            if (oe?.sourceCapabilities?.firesTouchEvents) return true;
-            return typeof window !== 'undefined' && !!window.matchMedia?.('(hover: none)').matches;
-        };
-        const openDetailsByTap = () => {
-            if (State.map.getZoom() < 17) return;
+    const bindTooltipInteractions = (tooltipNode) => {
+        if (!tooltipNode || tooltipNode.__ofmBound) return;
+        tooltipNode.__ofmBound = true;
+
+        tooltipNode.addEventListener('mouseenter', () => {
             if (closeTimer) {
                 clearTimeout(closeTimer);
                 closeTimer = null;
             }
-            closeOtherOpenTooltip(marker);
-            // „Ausdrücklich geöffnet“ wie per Tastatur: tooltipopen lässt den Tooltip dann auch unter Zoom 18 offen
-            State.keyboardTooltipMarker = marker;
-            marker.openTooltip();
-            State.openTooltipMarker = marker;
-        };
-
-        // Klick: 100 m Radius und Distanz-Linie (Hydranten/Wasser), auf Touch-Geräten zusätzlich die Details.
-        marker.on('click', (e) => {
-            L.DomEvent.stopPropagation(e);
-            if (!isStation && !isDefib) {
-                drawBlueLine(lat, lon); // Update Linie
-                showRangeCircle(lat, lon);
-            }
-            if (isTouchTap(e)) openDetailsByTap();
         });
-
-
-        // Mouseover auf den Marker: Tooltip sofort öffnen (ab Zoom >= 18).
-        // Wichtig: Das passiert unabhängig vom Klick-Handling (Radius etc.).
-        marker.on('mouseover', function () {
-            if (State.map.getZoom() < 18) return;
-
-            if (closeTimer) {
-                clearTimeout(closeTimer);
-                closeTimer = null;
-            }
-            // Schon offen (auch Mausereignisse aus dem Tooltip landen hier): nicht neu öffnen. Leaflet schriebe den
-            // Inhalt neu; iOS wertet eine Änderung beim mouseover als „Darüberfahren“ und löst den Klick nicht aus.
-            if (this.isTooltipOpen()) {
-                State.openTooltipMarker = this;
-                return;
-            }
-            closeOtherOpenTooltip(this);
-            this.openTooltip();
-            State.openTooltipMarker = this;
-        });
-
-        // Mouseout vom Marker: Tooltip nicht sofort schließen,
-        // sondern nach 3 s. Der Timer wird abgebrochen, wenn der User
-        // in den Tooltip fährt (mouseenter auf Tooltip-DOM).
-        marker.on('mouseout', function () {
-            if (State.map.getZoom() < 18) return;
-
+        tooltipNode.addEventListener('mouseleave', () => {
             closeTimer = setTimeout(() => {
-                this.closeTooltip();
+                marker.closeTooltip();
             }, 3000);
         });
 
-        // Tooltip-DOM ist sichtbar:
-        // - Hier greifen wir den Tooltip-Container ab, um 'mouseenter'/'mouseleave'
-        //   direkt auf dem Tooltip zu hören (nicht nur auf dem Marker).
-        // - So bleibt der Tooltip offen, während man ihn liest oder anklickt.
-        // - Gleichzeitig erzwingen wir die "nur ein Tooltip offen"-Regel auch dann,
-        //   wenn Leaflet den Tooltip aus anderen Gründen öffnet (Touch/Keyboard).
-        marker.on('tooltipopen', function (e) {
-            // Tooltips gibt es nur ab Zoom-Level 18. Falls Leaflet ihn aus anderen Gründen öffnet: sofort schließen.
-            // Ausnahme: per Tastatur geöffnet (Enter/Leertaste), dort gilt der Symbol-Modus ab Zoom 17.
-            if (State.map.getZoom() < 18 && State.keyboardTooltipMarker !== marker) {
-                try { marker.closeTooltip(); } catch { /* ignore */ }
-                return;
+        for (const evType of ['pointerdown', 'mousedown', 'touchstart']) {
+            tooltipNode.addEventListener(evType, (ev) => {
+                if (!ev.target?.closest?.('[data-ofm-relay]')) return;
+                ev.stopPropagation();
+                if (evType === 'mousedown') ev.preventDefault();
+            }, { passive: evType !== 'mousedown' });
+        }
+        tooltipNode.addEventListener('click', (ev) => {
+            if (!ev.target?.closest?.('[data-ofm-relay]')) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            try { marker.closeTooltip(); } catch { /* ignore */ }
+            import('./water-supply/map-relay.js')
+                .then((m) => m.openRelayFromWaterSource({ lat, lon, label: markerTitle }))
+                .catch((err) => console.warn('[Relay] Modul nicht geladen:', err?.message ?? err));
+        });
+    };
+
+    const tooltipHandle = {
+        getContent: () => currentTooltipHtml,
+        getElement: () => activePopup?.getElement?.()?.querySelector('.ofm-tooltip') ?? null,
+    };
+
+    marker.getTooltip = () => tooltipHandle;
+    marker.isTooltipOpen = () => Boolean(activePopup && activePopup.isOpen());
+
+    marker.setTooltipContent = (html) => {
+        currentTooltipHtml = html;
+        if (activePopup) {
+            const inner = activePopup.getElement()?.querySelector('.ofm-tooltip');
+            if (inner) {
+                inner.innerHTML = html;
+            } else {
+                activePopup.setHTML(`<div class="ofm-tooltip">${html}</div>`);
             }
-            // Tooltip kann auch über Touch / Keyboard öffnen: Regel trotzdem durchziehen.
-            closeOtherOpenTooltip(marker);
-            State.openTooltipMarker = marker;
-            decorateMarkerTooltip(marker);
+        }
+    };
 
-            const tooltipNode = e?.tooltip?._container;
-            if (!tooltipNode) return;
-
-            // Listener nur einmal pro Tooltip-Container binden.
-            // Ohne diese Flagge würden wir bei jedem tooltipopen erneut Listener anheften
-            // und der Timer würde mehrfach feuern (klassischer Event-Leak).
-            if (tooltipNode.__ofmBound) return;
-            tooltipNode.__ofmBound = true;
-
-            L.DomEvent.on(tooltipNode, 'mouseenter', () => {
+    marker.openTooltip = () => {
+        if (!State.map) return;
+        if (State.map.getZoom() < 18 && State.keyboardTooltipMarker !== marker) {
+            return;
+        }
+        closeOtherOpenTooltip(marker);
+        if (!activePopup) {
+            activePopup = State.map.createPopup({
+                closeButton: false,
+                closeOnClick: false,
+                focusAfterOpen: false,
+                offset: [0, -Math.round(size[1] / 2) - 4],
+                className: 'ofm-tooltip-popup',
+                maxWidth: 'none',
+            });
+            activePopup.on('close', () => {
+                if (State.openTooltipMarker === marker) State.openTooltipMarker = null;
+                if (State.keyboardTooltipMarker === marker) State.keyboardTooltipMarker = null;
                 if (closeTimer) {
                     clearTimeout(closeTimer);
                     closeTimer = null;
                 }
             });
+        }
+        activePopup
+            .setLngLat([lon, lat])
+            .setHTML(`<div class="ofm-tooltip">${currentTooltipHtml}</div>`)
+            .addTo(State.map.getNativeMap());
 
-            L.DomEvent.on(tooltipNode, 'mouseleave', () => {
-                closeTimer = setTimeout(() => {
-                    marker.closeTooltip();
-                }, 3000);
-            });
+        State.openTooltipMarker = marker;
+        const tooltipNode = tooltipHandle.getElement();
+        bindTooltipInteractions(tooltipNode);
+        decorateMarkerTooltip(marker);
+    };
 
-            // Knopf „Schlauchleitung von hier“ (lazy-loaded erst beim Klick)
-            for (const evType of ['pointerdown', 'mousedown', 'touchstart']) {
-                tooltipNode.addEventListener(evType, (ev) => {
-                    if (!ev.target?.closest?.('[data-ofm-relay]')) return;
-                    ev.stopPropagation();
-                    if (evType === 'mousedown') ev.preventDefault();
-                }, { passive: evType !== 'mousedown' });
+    marker.closeTooltip = () => {
+        if (closeTimer) {
+            clearTimeout(closeTimer);
+            closeTimer = null;
+        }
+        if (activePopup) {
+            try { activePopup.remove(); } catch { /* ignore */ }
+        }
+        if (State.openTooltipMarker === marker) State.openTooltipMarker = null;
+        if (State.keyboardTooltipMarker === marker) State.keyboardTooltipMarker = null;
+    };
+
+    const isTouchTap = (e) => {
+        if (e && typeof e.pointerType === 'string' && e.pointerType) return e.pointerType !== 'mouse';
+        if (e?.sourceCapabilities?.firesTouchEvents) return true;
+        return typeof window !== 'undefined' && !!window.matchMedia?.('(hover: none)').matches;
+    };
+
+    const openDetailsByTap = () => {
+        if (State.map.getZoom() < 17) return;
+        if (closeTimer) {
+            clearTimeout(closeTimer);
+            closeTimer = null;
+        }
+        closeOtherOpenTooltip(marker);
+        State.keyboardTooltipMarker = marker;
+        marker.openTooltip();
+        State.openTooltipMarker = marker;
+    };
+
+    // Klick: 100-m-Radius und Distanz-Linie (Hydranten/Wasser), auf Touch-Geräten zusätzlich die Details
+    el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!isStation && !isDefib) {
+            drawBlueLine(lat, lon);
+            showRangeCircle(lat, lon);
+        }
+        if (isTouchTap(e)) openDetailsByTap();
+    });
+
+    // Hover: Details ab App-Zoom >= 18
+    el.addEventListener('mouseenter', () => {
+        if (State.map.getZoom() < 18) return;
+        if (closeTimer) {
+            clearTimeout(closeTimer);
+            closeTimer = null;
+        }
+        if (marker.isTooltipOpen()) {
+            State.openTooltipMarker = marker;
+            return;
+        }
+        closeOtherOpenTooltip(marker);
+        marker.openTooltip();
+        State.openTooltipMarker = marker;
+    });
+
+    el.addEventListener('mouseleave', () => {
+        if (State.map.getZoom() < 18) return;
+        closeTimer = setTimeout(() => {
+            marker.closeTooltip();
+        }, 3000);
+    });
+
+    // Tastaturbedienung (Barrierefreiheit)
+    const activateByKeyboard = () => {
+        if (closeTimer) {
+            clearTimeout(closeTimer);
+            closeTimer = null;
+        }
+        closeOtherOpenTooltip(marker);
+        State.keyboardTooltipMarker = marker;
+        marker.openTooltip();
+        State.openTooltipMarker = marker;
+        if (!isStation && !isDefib) {
+            drawBlueLine(lat, lon);
+            showRangeCircle(lat, lon);
+        }
+        const photoHint = photoKeyboardHint(marker);
+        const relayHint = !isStation && !isDefib ? t('relay_keyboard_hint') : '';
+        const extraHints = [photoHint, relayHint].filter(Boolean).join(' ');
+        announceStatus(getMarkerDetailsText(markerTitle, tags, clusterMembers) + (extraHints ? ` ${extraHints}` : ''));
+    };
+
+    el.addEventListener('keydown', (e) => {
+        if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            if (marker.__ofmPhotoCtx?.photos?.length) {
+                e.preventDefault();
+                e.stopPropagation();
+                openPhotoDialogFor(marker);
             }
-            tooltipNode.addEventListener('click', (ev) => {
-                if (!ev.target?.closest?.('[data-ofm-relay]')) return;
-                ev.preventDefault();
-                ev.stopPropagation();
+            return;
+        }
+        if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            if (!isStation && !isDefib) {
+                e.preventDefault();
+                e.stopPropagation();
                 try { marker.closeTooltip(); } catch { /* ignore */ }
                 import('./water-supply/map-relay.js')
                     .then((m) => m.openRelayFromWaterSource({ lat, lon, label: markerTitle }))
                     .catch((err) => console.warn('[Relay] Modul nicht geladen:', err?.message ?? err));
-            });
-        });
-        // Tooltip schließt (egal wodurch): Aufräumen.
-        // - globalen "openTooltipMarker" zurücksetzen, falls er auf diesen Marker zeigt
-        // - laufenden closeTimer abbrechen
-        marker.on('tooltipclose', function () {
-            if (State.openTooltipMarker === marker) {
-                State.openTooltipMarker = null;
             }
-            if (State.keyboardTooltipMarker === marker) {
-                State.keyboardTooltipMarker = null;
-            }
-            if (closeTimer) {
-                clearTimeout(closeTimer);
-                closeTimer = null;
-            }
-        });
+            return;
+        }
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        e.stopPropagation();
+        activateByKeyboard();
+    });
 
-        // --- Tastaturbedienung (Barrierefreiheit) ---
-        // Enter/Leertaste auf dem fokussierten Marker: Details öffnen (wie Hover), bei Hydranten zusätzlich
-        // Radius und Distanz-Linie (wie Klick) und die Details als Text ansagen. Escape schließt (closeMapOverlays).
-        const label = getMarkerLabel({ type, tags, isStation, isDefib, isHydrantCluster, clusterCount });
-        const activateByKeyboard = () => {
-            if (closeTimer) {
-                clearTimeout(closeTimer);
-                closeTimer = null;
-            }
-            closeOtherOpenTooltip(marker);
-            State.keyboardTooltipMarker = marker;
-            marker.openTooltip();
-            State.openTooltipMarker = marker;
-            if (!isStation && !isDefib) {
-                drawBlueLine(lat, lon);
-                showRangeCircle(lat, lon);
-            }
-            const photoHint = photoKeyboardHint(marker);
-            const relayHint = !isStation && !isDefib ? t('relay_keyboard_hint') : '';
-            const extraHints = [photoHint, relayHint].filter(Boolean).join(' ');
-            announceStatus(getMarkerDetailsText(label, tags, clusterMembers) + (extraHints ? ` ${extraHints}` : ''));
-        };
-
-        marker.on('add', () => {
-            const el = marker.getElement();
-            if (!el || el.__ofmKeyBound) return;
-            el.__ofmKeyBound = true;
-            el.setAttribute('aria-label', label);
-            // keydown mit preventDefault verhindert Leaflets eigenen keypress-Klick: kein doppeltes Auslösen
-            L.DomEvent.on(el, 'keydown', (e) => {
-                // Taste F: Objektfotos in der Nähe (angesagt, sobald der Tooltip den Knopf zeigt)
-                if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-                    if (marker.__ofmPhotoCtx?.photos?.length) {
-                        L.DomEvent.preventDefault(e);
-                        L.DomEvent.stopPropagation(e);
-                        openPhotoDialogFor(marker);
-                    }
-                    return;
-                }
-                // Taste S: Schlauchleitung von dieser Wasserentnahmestelle starten (Barrierefreiheit)
-                if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-                    if (!isStation && !isDefib) {
-                        L.DomEvent.preventDefault(e);
-                        L.DomEvent.stopPropagation(e);
-                        try { marker.closeTooltip(); } catch { /* ignore */ }
-                        import('./water-supply/map-relay.js')
-                            .then((m) => m.openRelayFromWaterSource({ lat, lon, label: markerTitle }))
-                            .catch((err) => console.warn('[Relay] Modul nicht geladen:', err?.message ?? err));
-                    }
-                    return;
-                }
-                if (e.key !== 'Enter' && e.key !== ' ') return;
-                L.DomEvent.preventDefault(e);
-                L.DomEvent.stopPropagation(e);
-                activateByKeyboard();
-            });
-        });
-
-    }
-
-    // 3. Marker zur Karte hinzufügen
-    if (marker) {
-        marker.addTo(State.markerLayer);
-
-        // 4. In den Cache speichern (inkl. Tags, damit wir später nicht raten müssen)
-        State.markerCache.set(id, {
-            marker,
-            mode,
-            type,
-            tags,
-            lat,
-            lon,
-            isStation,
-            isDefib,
-            isHydrantCluster,
-            clusterCount,
-            clusterMembers: isHydrantCluster ? clusterMembers : undefined
-        });
-    }
+    State.markerLayer.addMarker(marker);
+    State.markerCache.set(id, {
+        marker,
+        mode,
+        type,
+        tags,
+        lat,
+        lon,
+        isStation,
+        isDefib,
+        isHydrantCluster,
+        clusterCount,
+        clusterMembers: isHydrantCluster ? clusterMembers : undefined,
+    });
 }
 
 

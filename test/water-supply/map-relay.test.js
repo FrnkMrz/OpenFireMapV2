@@ -51,7 +51,46 @@ function createMockLeafletMap() {
       layers.delete(layer);
     }),
     fitBounds: vi.fn(),
-    panTo: vi.fn()
+    panTo: vi.fn(),
+    registerStyleRestorer: vi.fn(),
+    unregisterStyleRestorer: vi.fn(),
+    getNativeMap: () => ({ getSource: () => null, getLayer: () => null, addSource: vi.fn(), addLayer: vi.fn() }),
+    isStyleReady: () => false,
+    _activeMarkers: new Set(),
+    addMarker: vi.fn((lat, lon, opts = {}) => {
+      const markerListeners = new Map();
+      const marker = {
+        _coords: [lat, lon],
+        _opts: opts,
+        _popupContent: null,
+        setPopup(popup) {
+          marker._popupContent = popup?._domContent ?? null;
+          return marker;
+        },
+        on(ev, fn) {
+          markerListeners.set(ev, fn);
+          return marker;
+        },
+        getLatLng() {
+          return { lat, lng: lon };
+        },
+        remove() {
+          layers.delete(marker);
+        }
+      };
+      layers.add(marker);
+      return marker;
+    }),
+    createPopup: vi.fn(() => {
+      const popup = {
+        _domContent: null,
+        setDOMContent(node) {
+          popup._domContent = node;
+          return popup;
+        }
+      };
+      return popup;
+    })
   };
 }
 
@@ -340,11 +379,11 @@ describe('water-supply/map-relay.js', () => {
     expect(mockMap.off).toHaveBeenCalledWith('click', expect.any(Function));
   });
 
-  it('übergibt OSM-/Photon-Labels als sicheres DOM-Textelement an bindPopup (kein HTML-Sink)', () => {
+  it('übergibt OSM-/Photon-Labels als sicheres DOM-Textelement an setDOMContent (kein HTML-Sink)', () => {
     const malicious = '<img src=x onerror="alert(1)"><a href="https://evil.test">Click</a>';
     openRelayFromWaterSource({ lat: 49.5421, lon: 11.3605, label: malicious });
 
-    const [p1Marker] = globalThis.L.marker.mock.results.map((r) => r.value);
+    const [p1Marker] = mockMap.addMarker.mock.results.map((r) => r.value);
     expect(p1Marker._popupContent).toBeInstanceOf(HTMLElement);
     expect(p1Marker._popupContent.textContent).toBe(malicious);
     expect(p1Marker._popupContent.querySelector('a, img')).toBeNull();
@@ -412,8 +451,7 @@ describe('water-supply/map-relay.js', () => {
 
     // Veraltete KPIs/Pumpen sind ausgeblendet, und auf der Karte liegen nur noch P1 + Z (keine alte Route/P2)
     expect(panel.querySelector('.ofm-relay-results').hidden).toBe(true);
-    const [layerGroup] = globalThis.L.layerGroup.mock.results.map((r) => r.value);
-    expect(layerGroup._items).toHaveLength(2);
+    expect(mockMap._layers.size).toBe(2);
   });
 
   it('vergleicht nahe Wasserstellen per Button und übernimmt gewählten Kandidaten direkt auf die Karte', async () => {

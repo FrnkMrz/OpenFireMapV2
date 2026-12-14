@@ -41,7 +41,7 @@ async function openMap(page, { photosOn, element = HYDRANT, photo = PHOTO, label
     if (photosOn) await page.addInitScript(() => localStorage.setItem('ofm_photos', '1'));
     await page.goto('/?lang=de#18/40.7129/-74.0058/voyager');
     await page.waitForFunction(() => window.State && window.State.map);
-    await expect(page.locator(`.leaflet-marker-icon[aria-label="${label}"]`)).toHaveCount(1, { timeout: 7000 });
+    await expect(page.locator(`.ofm-marker[aria-label="${label}"]`)).toHaveCount(1, { timeout: 7000 });
     return requests;
 }
 
@@ -53,10 +53,10 @@ test.describe('Objektfotos', () => {
         const beta = page.locator('#photos-beta');
         await expect(beta).toHaveAttribute('href', '/help/object-photos/');
         await expect(beta).toHaveAttribute('aria-label', /Beta: Objektfotos werden noch getestet/);
-        const marker = page.locator('.leaflet-marker-icon[aria-label="Hydrant: Testhydrant"]');
+        const marker = page.locator('.ofm-marker[aria-label="Hydrant: Testhydrant"]');
         await marker.focus();
         await page.keyboard.press('Enter');
-        await expect(page.locator('.leaflet-tooltip').filter({ hasText: 'Testhydrant' })).toBeVisible();
+        await expect(page.locator('.ofm-tooltip').filter({ hasText: 'Testhydrant' })).toBeVisible();
         await page.waitForTimeout(500);
         await expect(page.locator('[data-ofm-photos]')).toHaveCount(0);
         expect(requests).toEqual([]);
@@ -67,10 +67,10 @@ test.describe('Objektfotos', () => {
         await expect(page.locator('#btn-photos')).toHaveAttribute('aria-pressed', 'true');
         await expect.poll(() => requests.some((u) => u.endsWith('manifest.json'))).toBe(true);
 
-        const marker = page.locator('.leaflet-marker-icon[aria-label="Hydrant: Testhydrant"]');
+        const marker = page.locator('.ofm-marker[aria-label="Hydrant: Testhydrant"]');
         await marker.focus();
         await page.keyboard.press('Enter');
-        const button = page.locator('.leaflet-tooltip [data-ofm-photos]');
+        const button = page.locator('.ofm-tooltip [data-ofm-photos]');
         await expect(button).toContainText('Fotos in der Nähe (1)');
         await expect(page.locator('#notification-live-status')).toContainText('Taste F');
         // Bis hierher keine Bilder, nur JSON
@@ -83,7 +83,7 @@ test.describe('Objektfotos', () => {
         await expect(modal.locator('img')).toHaveCount(1);
         await expect(modal).toContainText('FF Test');
         await expect(modal).toContainText('06.12.2026');
-        await expect(page.locator('.leaflet-tooltip').filter({ hasText: 'Testhydrant' })).toHaveCount(0);
+        await expect(page.locator('.ofm-tooltip').filter({ hasText: 'Testhydrant' })).toHaveCount(0);
 
         await modal.locator('[data-photo-index="0"]').click();
         await expect(modal.getByRole('link', { name: 'Original öffnen' })).toHaveAttribute('href', `${BASE}z18/${CELL}/${PHOTO.id}.jpg`);
@@ -100,10 +100,10 @@ test.describe('Objektfotos', () => {
 
     test('Taste F am Marker öffnet den Dialog, der Schalter schaltet wieder aus', async ({ page }) => {
         await openMap(page, { photosOn: true });
-        const marker = page.locator('.leaflet-marker-icon[aria-label="Hydrant: Testhydrant"]');
+        const marker = page.locator('.ofm-marker[aria-label="Hydrant: Testhydrant"]');
         await marker.focus();
         await page.keyboard.press('Enter');
-        await expect(page.locator('.leaflet-tooltip [data-ofm-photos]')).toBeVisible();
+        await expect(page.locator('.ofm-tooltip [data-ofm-photos]')).toBeVisible();
         await page.keyboard.press('f');
         await expect(page.locator('#photo-modal')).toBeVisible();
         await page.keyboard.press('Escape');
@@ -120,10 +120,10 @@ test.describe('Objektfotos an einer Zisterne', () => {
         const photo = { ...PHOTO, id: 'b2c3d4e5f6071829', kind: 'water_tank' };
         const label = 'Löschwasserstelle: Testzisterne';
         await openMap(page, { photosOn: true, element: tank, photo, label });
-        const marker = page.locator(`.leaflet-marker-icon[aria-label="${label}"]`);
+        const marker = page.locator(`.ofm-marker[aria-label="${label}"]`);
         await marker.focus();
         await page.keyboard.press('Enter');
-        const button = page.locator('.leaflet-tooltip [data-ofm-photos]');
+        const button = page.locator('.ofm-tooltip [data-ofm-photos]');
         await expect(button).toContainText('Fotos in der Nähe (1)');
         await button.click();
         await expect(page.locator('#photo-modal')).toBeVisible();
@@ -136,8 +136,8 @@ test.describe('Objektfotos mit Touch', () => {
 
     test('Tipp auf den Marker zeigt den Knopf, Tipp auf den Knopf öffnet den Dialog', async ({ page }) => {
         await openMap(page, { photosOn: true });
-        await page.locator('.leaflet-marker-icon[aria-label="Hydrant: Testhydrant"]').tap();
-        const button = page.locator('.leaflet-tooltip [data-ofm-photos]');
+        await page.locator('.ofm-marker[aria-label="Hydrant: Testhydrant"]').tap();
+        const button = page.locator('.ofm-tooltip [data-ofm-photos]');
         await expect(button).toBeVisible();
         // iOS schickt vor dem Klick ein mouseover; ändert sich dabei der Inhalt, löst Safari den Klick nicht aus
         const stays = await button.evaluate((b) => {

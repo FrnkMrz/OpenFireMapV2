@@ -39,7 +39,7 @@ test.describe('Pipeline E2E Performance & Deduplication', () => {
     page.on('request', (req) => urls.push(req.url()));
 
     await page.goto('/#16/48.8566/2.3522');
-    await page.waitForSelector('.leaflet-container');
+    await page.waitForSelector('.maplibregl-map');
 
     await expect.poll(async () => {
       return await page.evaluate(() => window.State?.cachedPoiElements?.length || 0);
@@ -71,7 +71,7 @@ test.describe('Pipeline E2E Performance & Deduplication', () => {
     const t0 = Date.now();
     // Schnaittach (DACHLiLu Pipeline-Bereich) auf Zoom 16 aufrufen
     await page.goto('/#16/49.555/11.35');
-    await page.waitForSelector('.leaflet-container');
+    await page.waitForSelector('.maplibregl-map');
 
     // Warten bis POIs geladen sind
     await expect.poll(async () => {
@@ -122,7 +122,7 @@ test.describe('Pipeline E2E Performance & Deduplication', () => {
 
     // Startansicht auf Zoom 16
     await page.goto('/#16/49.555/11.35');
-    await page.waitForSelector('.leaflet-container');
+    await page.waitForSelector('.maplibregl-map');
 
     await expect.poll(async () => {
       return await page.evaluate(() => window.State?.cachedPoiElements?.length || 0);

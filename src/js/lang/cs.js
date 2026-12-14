@@ -273,6 +273,10 @@ export const strings = {
     export_tile_table: "Tabulka",
     export_plan_header: "Vytvořit plán",
     voice_setting_label: "Hlasové ovládání",
-    voice_setting_hint: "Zobrazit tlačítko mikrofonu na mapě"
+    voice_setting_hint: "Zobrazit tlačítko mikrofonu na mapě",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

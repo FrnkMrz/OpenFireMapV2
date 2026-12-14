@@ -12,6 +12,7 @@
  */
 
 import { State } from '../state.js';
+import { createGeoBounds } from '../geo-bounds.js';
 import { Config } from '../config.js';
 import { getLang } from '../i18n.js';
 import { isOtherDialogOpen, registerDialog, unregisterDialog } from '../ui.js';
@@ -132,7 +133,6 @@ const currentLang = () => (State.lang || getLang()) === 'de' ? 'de' : 'en';
 const txt = () => (currentLang() === 'de' ? TEXTS.de : TEXTS.en);
 
 let panelEl = null;
-let relayLayer = null;
 let selectedFrom = null;
 let selectedTo = null;
 let lastPlan = null;
@@ -179,7 +179,38 @@ function setStatus(msg, isError = false) {
   ui.status.className = isError ? 'ofm-relay-status is-error' : 'ofm-relay-status';
 }
 
-function makeBadgeIcon(label, role) {
+const EMPTY_RELAY_FC = { type: 'FeatureCollection', features: [] };
+let relayRouteGeoJson = EMPTY_RELAY_FC;
+let relayMarkers = [];
+
+function ensureRelayRouteLayers(glMap) {
+  if (!glMap) return;
+  if (!glMap.getSource('ofm-relay-route')) {
+    glMap.addSource('ofm-relay-route', { type: 'geojson', data: relayRouteGeoJson });
+  } else {
+    glMap.getSource('ofm-relay-route').setData(relayRouteGeoJson);
+  }
+  if (!glMap.getLayer('ofm-relay-route-casing')) {
+    glMap.addLayer({
+      id: 'ofm-relay-route-casing',
+      type: 'line',
+      source: 'ofm-relay-route',
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': '#ffffff', 'line-width': 8, 'line-opacity': 0.9 }
+    });
+  }
+  if (!glMap.getLayer('ofm-relay-route-line')) {
+    glMap.addLayer({
+      id: 'ofm-relay-route-line',
+      type: 'line',
+      source: 'ofm-relay-route',
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': '#dc2626', 'line-width': 4.5, 'line-opacity': 0.95 }
+    });
+  }
+}
+
+function makeBadgeElement(label, role) {
   const cls =
     role === 'source'
       ? 'is-source'
@@ -190,18 +221,40 @@ function makeBadgeIcon(label, role) {
           : role === 'obstacle-warning'
             ? 'is-obstacle-warning'
             : '';
-  const badge = document.createElement('span');
-  badge.textContent = label;
-  return L.divIcon({
-    className: `ofm-relay-badge ${cls}`.trim(),
-    html: badge,
-    iconSize: [26, 26],
-    iconAnchor: [13, 13]
-  });
+  const node = document.createElement('div');
+  node.className = `ofm-relay-badge ${cls}`.trim();
+  node.style.width = '26px';
+  node.style.height = '26px';
+  node.style.zIndex = role?.startsWith('obstacle') ? '950' : '900';
+  node.textContent = label;
+  return node;
 }
 
 function clearRelayLayer() {
-  if (relayLayer) relayLayer.clearLayers();
+  for (const m of relayMarkers) {
+    try { m.remove(); } catch { /* ignore */ }
+  }
+  relayMarkers = [];
+  relayRouteGeoJson = EMPTY_RELAY_FC;
+  const glMap = State.map?.getNativeMap?.();
+  if (glMap?.getSource?.('ofm-relay-route')) {
+    glMap.getSource('ofm-relay-route').setData(EMPTY_RELAY_FC);
+  }
+}
+
+function addRelayMarker(lat, lon, label, role, popupText, draggableKind = null) {
+  if (!State.map?.addMarker) return null;
+  const marker = State.map.addMarker(lat, lon, {
+    element: makeBadgeElement(label, role),
+    draggable: Boolean(draggableKind),
+    anchor: 'center'
+  });
+  if (popupText && State.map.createPopup) {
+    marker.setPopup(State.map.createPopup({ offset: 16 }).setDOMContent(textPopup(popupText)));
+  }
+  if (draggableKind) bindDraggable(marker, draggableKind);
+  relayMarkers.push(marker);
+  return marker;
 }
 
 function bindDraggable(marker, kind) {
@@ -268,26 +321,12 @@ function updateFullPageLink() {
 function drawSelectionMarkers() {
   updateFullPageLink();
   clearRelayLayer();
-  if (!relayLayer) return;
+  if (!State.map) return;
   if (selectedFrom) {
-    const m = L.marker([selectedFrom.lat, selectedFrom.lon], {
-      icon: makeBadgeIcon('P1', 'source'),
-      draggable: true,
-      zIndexOffset: 900
-    })
-      .bindPopup(textPopup(selectedFrom.label))
-      .addTo(relayLayer);
-    bindDraggable(m, 'from');
+    addRelayMarker(selectedFrom.lat, selectedFrom.lon, 'P1', 'source', selectedFrom.label, 'from');
   }
   if (selectedTo) {
-    const m = L.marker([selectedTo.lat, selectedTo.lon], {
-      icon: makeBadgeIcon('Z', 'target'),
-      draggable: true,
-      zIndexOffset: 900
-    })
-      .bindPopup(textPopup(selectedTo.label))
-      .addTo(relayLayer);
-    bindDraggable(m, 'to');
+    addRelayMarker(selectedTo.lat, selectedTo.lon, 'Z', 'target', selectedTo.label, 'to');
   }
 }
 
@@ -529,16 +568,11 @@ function renderWarningsList(plan) {
 }
 
 function addObstacleMarkers(obstacles) {
-  if (!relayLayer) return;
+  if (!State.map) return;
   for (const obs of obstacles || []) {
     if (!Number.isFinite(obs.lat) || !Number.isFinite(obs.lon)) continue;
     const role = obs.severity === 'critical' ? 'obstacle-critical' : 'obstacle-warning';
-    L.marker([obs.lat, obs.lon], {
-      icon: makeBadgeIcon('!', role),
-      zIndexOffset: 950
-    })
-      .bindPopup(textPopup(obs.message))
-      .addTo(relayLayer);
+    addRelayMarker(obs.lat, obs.lon, '!', role, obs.message, null);
   }
 }
 
@@ -563,40 +597,47 @@ function renderResult(plan) {
   lastPlan = plan;
   const L10N = txt();
   clearRelayLayer();
-  if (!relayLayer || !State.map) return;
+  if (!State.map) return;
 
-  const latlngs = plan.route.points.map((p) => [p.lat, p.lon]);
-  // Weiße Kontur + rote Schlauchleitung
-  L.polyline(latlngs, { color: '#ffffff', weight: 8, opacity: 0.9 }).addTo(relayLayer);
-  const poly = L.polyline(latlngs, { color: '#dc2626', weight: 4.5, opacity: 0.95 }).addTo(relayLayer);
+  const coords = plan.route.points.map((p) => [p.lon, p.lat]);
+  relayRouteGeoJson = {
+    type: 'FeatureCollection',
+    features: [{
+      type: 'Feature',
+      properties: {},
+      geometry: { type: 'LineString', coordinates: coords }
+    }]
+  };
+  const glMap = State.map.getNativeMap?.();
+  if (glMap && State.map.isStyleReady?.()) {
+    ensureRelayRouteLayers(glMap);
+  }
 
   for (const p of plan.pumps) {
     const isSource = p.role === 'source';
     const popup = isSource
       ? `${p.label}: ${plan.from.label} (${p.elevationM} m · ${p.outletBar} bar)`
       : `${p.label} @ ${p.distanceM} m (${p.hosesFromPrevious} B / ${p.hosesFromStart} ges. · ${p.elevationM} m · ${p.inletBar} → ${p.outletBar} bar)`;
-    const m = L.marker([p.lat, p.lon], {
-      icon: makeBadgeIcon(p.label, isSource ? 'source' : 'booster'),
-      draggable: isSource,
-      zIndexOffset: 900
-    })
-      .bindPopup(textPopup(popup))
-      .addTo(relayLayer);
-    if (isSource) bindDraggable(m, 'from');
+    addRelayMarker(p.lat, p.lon, p.label, isSource ? 'source' : 'booster', popup, isSource ? 'from' : null);
   }
 
   addObstacleMarkers(plan.obstacles);
 
-  const targetMarker = L.marker([plan.to.lat, plan.to.lon], {
-    icon: makeBadgeIcon('Z', 'target'),
-    draggable: true,
-    zIndexOffset: 900
-  })
-    .bindPopup(textPopup(`Z: ${plan.to.label} (${plan.stats.endElevationM} m · ≈ ${plan.stats.endPressureBar} bar)`))
-    .addTo(relayLayer);
-  bindDraggable(targetMarker, 'to');
+  addRelayMarker(
+    plan.to.lat,
+    plan.to.lon,
+    'Z',
+    'target',
+    `Z: ${plan.to.label} (${plan.stats.endElevationM} m · ≈ ${plan.stats.endPressureBar} bar)`,
+    'to'
+  );
 
-  State.map.fitBounds(poly.getBounds(), { padding: [50, 50], maxZoom: 17 });
+  if (plan.route.points.length) {
+    const first = plan.route.points[0];
+    const bounds = createGeoBounds(first.lat, first.lon, first.lat, first.lon);
+    for (const pt of plan.route.points) bounds.extend([pt.lat, pt.lon]);
+    State.map.fitBounds(bounds, { padding: [50, 50], maxZoom: 17 });
+  }
 
   const s = plan.stats;
   const sign = s.netElevationChangeM > 0 ? '+' : '';
@@ -966,9 +1007,10 @@ function buildPanel() {
     results
   );
 
-  // Klicks im Panel nicht an die Leaflet-Karte durchreichen
-  L.DomEvent.disableClickPropagation(panel);
-  L.DomEvent.disableScrollPropagation(panel);
+  // Klicks und Scrollen im Panel nicht an die Karte durchreichen
+  for (const evType of ['click', 'dblclick', 'mousedown', 'pointerdown', 'wheel', 'touchstart']) {
+    panel.addEventListener(evType, (ev) => ev.stopPropagation(), { passive: evType === 'wheel' || evType === 'touchstart' });
+  }
 
   ui = {
     fromInput,
@@ -1027,9 +1069,7 @@ export function openRelayFromWaterSource(source) {
   panelEl.hidden = false;
   panelEl.classList.remove('hidden');
 
-  if (!relayLayer) {
-    relayLayer = L.layerGroup().addTo(State.map);
-  }
+  State.map.registerStyleRestorer?.('ofm-relay-route', ensureRelayRouteLayers);
 
   generation++;
   selectedFrom = {
@@ -1053,7 +1093,7 @@ export function openRelayFromWaterSource(source) {
       // K2: Kartenklicks ignorieren, wenn ein anderes Werkzeug (z. B. Export-Auswahl) oder ein Menü offen ist
       if (State.selection?.active || hasOtherOpenOverlay()) return;
       const origTarget = e?.originalEvent?.target;
-      if (origTarget?.closest?.('.leaflet-marker-icon, .leaflet-tooltip, .leaflet-control, #ofm-relay-panel')) return;
+      if (origTarget?.closest?.('.ofm-marker, .ofm-relay-badge, .ofm-tooltip, .maplibregl-popup, .maplibregl-ctrl, #ofm-relay-panel')) return;
 
       const gen = ++generation;
       const { lat, lng } = e.latlng;
@@ -1091,10 +1131,7 @@ export function closeRelayPanel() {
     ui = null;
   }
   clearRelayLayer();
-  if (relayLayer && State.map) {
-    State.map.removeLayer(relayLayer);
-    relayLayer = null;
-  }
+  State.map?.unregisterStyleRestorer?.('ofm-relay-route');
   if (mapClickHandler && State.map) {
     State.map.off('click', mapClickHandler);
     mapClickHandler = null;

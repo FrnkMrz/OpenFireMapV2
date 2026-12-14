@@ -281,12 +281,12 @@ test.describe('Pipeline-Statusseite', () => {
         const openLegal = async (lang) => {
             await page.evaluate((l) => localStorage.setItem('ofm_lang', l), lang);
             await page.reload();
-            await page.waitForSelector('.leaflet-container');
+            await page.waitForSelector('.maplibregl-map');
             await page.evaluate(() => document.querySelector('#btn-legal-trigger').click());
             return page.locator('#legal-modal a[href="/status/"]');
         };
         await page.goto('/');
-        await page.waitForSelector('.leaflet-container');
+        await page.waitForSelector('.maplibregl-map');
         await expect(await openLegal('de')).toHaveText('Pipeline-Status');
         const link = await openLegal('en');
         await expect(link).toBeVisible();

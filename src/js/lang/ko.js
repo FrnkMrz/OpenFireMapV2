@@ -273,6 +273,10 @@ export const strings = {
     export_tile_table: "표",
     export_plan_header: "지도 만들기",
     voice_setting_label: "음성 제어",
-    voice_setting_hint: "지도에 마이크 버튼 표시"
+    voice_setting_hint: "지도에 마이크 버튼 표시",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

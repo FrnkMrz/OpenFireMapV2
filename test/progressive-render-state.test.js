@@ -8,6 +8,13 @@ import * as pipelineModule from '../src/js/pipeline.js';
 import * as cacheModule from '../src/js/cache.js';
 import { exportAsGPX, exportAsCSV, exportPNG } from '../src/js/export.js';
 
+let currentMockMapObj = null;
+vi.mock('../src/js/map-engine.js', () => ({
+  hasWebGLSupport: () => true,
+  createCirclePolygon: () => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[]] } }),
+  createMapEngine: () => currentMockMapObj,
+}));
+
 describe('Progressives Rendern: Zustand, Status-Flackern & Export-Konsistenz', () => {
   let originalMap;
   let originalConfig;
@@ -85,27 +92,68 @@ describe('Progressives Rendern: Zustand, Status-Flackern & Export-Konsistenz', (
 
     const makeLayerGroup = () => ({
       addTo: () => {},
+      addMarker: () => {},
       clearLayers: () => {},
       addLayer: () => {},
       removeLayer: () => {},
-      eachLayer: () => {}
+      eachLayer: () => {},
+      setDotFeatures: () => {},
+      setFeatures: () => {},
+      updateStyle: () => {},
     });
 
     // Mock Map in State (Nürnberg, DACHLiLu Bereich)
     const boundsObj = makeBounds(49.44, 11.06, 49.46, 11.08);
     const listeners = {};
+    const mockGlMap = {
+      getSource: () => null,
+      getLayer: () => null,
+      addSource: () => {},
+      addLayer: () => {},
+      on: () => {},
+      off: () => {},
+      setPaintProperty: () => {},
+      setLayoutProperty: () => {},
+    };
     const mapObj = {
       getZoom: () => 16,
       getBounds: () => boundsObj,
       getCenter: () => boundsObj.getCenter(),
+      getContainer: () => mapEl,
+      getNativeMap: () => mockGlMap,
+      isStyleReady: () => false,
+      setStyle: () => mapObj,
+      registerStyleRestorer: () => {},
+      unregisterStyleRestorer: () => {},
+      dragging: { enable: () => {}, disable: () => {}, enabled: () => true },
+      addMarker: (lat, lon, opts = {}) => ({
+        getLatLng: () => ({ lat, lng: lon }),
+        getElement: () => opts.element || document.createElement('div'),
+        remove: () => {},
+      }),
+      createPopup: () => ({
+        setLngLat() { return this; },
+        setHTML() { return this; },
+        addTo() { return this; },
+        remove() {},
+        on() {},
+        isOpen: () => false,
+        getElement: () => null,
+      }),
       hasLayer: () => true,
-      eachLayer: (fn) => {},
-      removeLayer: (layer) => {},
-      panBy: () => mapObj, // initMapLogic umhüllt panBy (reduzierte Bewegung)
+      eachLayer: () => {},
+      removeLayer: () => {},
+      panBy: () => mapObj,
       on: (ev, fn) => {
         ev.split(' ').forEach(e => {
           listeners[e] = listeners[e] || [];
           listeners[e].push(fn);
+        });
+        return mapObj;
+      },
+      off: (ev, fn) => {
+        ev.split(' ').forEach(e => {
+          if (listeners[e]) listeners[e] = listeners[e].filter(f => f !== fn);
         });
         return mapObj;
       },
@@ -114,6 +162,7 @@ describe('Progressives Rendern: Zustand, Status-Flackern & Export-Konsistenz', (
         return mapObj;
       }
     };
+    currentMockMapObj = mapObj;
 
     class MockTileLayer {
       addTo() { return this; }

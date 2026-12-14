@@ -1,21 +1,29 @@
-// Eigene Basiskarte "OpenFireMap": Protomaps-Vektorkarte DACHLiLu (Feuerwehr-Stil, basemap-style.js) aus der Pipeline-Domain, gezeichnet mit MapLibre
-// als Leaflet-Ebene. Wird erst beim Wählen der Ebene nachgeladen (MapLibre ist groß, das Hauptbundle bleibt schlank).
-// Die Datei ist ein Rechteck um DACHLiLu plus Rand (Bereich steht im PMTiles-Kopf); außerhalb fehlen Kacheln, dort ist die
-// Ebene durchsichtig und eine CARTO-Ebene darunter scheint durch (siehe map.js, needsUnderlay). Datenquelle wie beim Ortsplan: Zeigerdatei Config.ortsplan.basemapManifest.
+// Eigene Basiskarte "OpenFireMap" & native MapLibre-GL-Basemap-Builder.
+// Protomaps-Vektorkarte DACHLiLu (Feuerwehr-Stil, basemap-style.js) aus der Pipeline-Domain,
+// sowie Raster-Basemaps (CARTO, Esri Satellit, OpenTopoMap, OSM, BayernAtlas).
+// Außerhalb des PMTiles-Rechtecks scheint die eingebettete CARTO-Underlay-Source durch (visibility via needsUnderlay).
 import { Protocol, PMTiles } from "pmtiles";
 import { maplibregl, ensureMaplibreWorker, renderStyleToCanvas } from "./basemap-gl.js";
 import { buildFireStyle } from "./basemap-style.js";
 import { rasterizeIcons } from "./basemap-icons.js";
-// Die Leaflet-Anbindung importiert "leaflet"; vite.config.mjs lenkt das auf das globale window.L um (kein zweites Leaflet im Bundle)
-import "@maplibre/maplibre-gl-leaflet";
 import { Config } from "./config.js";
 import { loadBasemapManifest } from "./basemap-manifest.js";
 
-export { loadBasemapManifest };
+export { maplibregl, loadBasemapManifest };
+export { needsUnderlay } from "./basemap-coverage.js";
+
+export const UNDERLAY_SOURCE_ID = "ofm-underlay";
+export const UNDERLAY_LAYER_ID = "ofm-underlay-layer";
+export const RASTER_SOURCE_ID = "ofm-basemap-raster";
+export const RASTER_LAYER_ID = "ofm-basemap-raster-layer";
+export const TERRAIN_SOURCE_ID = "ofm-terrain-dem";
+export const HILLSHADE_LAYER_ID = "ofm-terrain-hillshade";
+export const TERRAIN_DEM_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
 
 let protocol = null;
 
-function ensureProtocol() {
+/** Registriert Worker-URL und PMTiles-Protokoll einmalig für MapLibre GL. */
+export function ensureProtocol() {
   if (protocol) return protocol;
   protocol = new Protocol();
   ensureMaplibreWorker();
@@ -27,7 +35,7 @@ function ensureProtocol() {
  * Bereich der Datei aus dem PMTiles-Kopf. Die Datei wird beim Protokoll angemeldet, MapLibre nutzt denselben
  * (schon geladenen) Kopf. null, wenn der Kopf nicht lesbar ist: dann bleibt die Fremdkarte immer darunter.
  */
-async function readBounds(pmtilesUrl) {
+export async function readBasemapBounds(pmtilesUrl) {
   try {
     const file = new PMTiles(pmtilesUrl);
     ensureProtocol().add(file);
@@ -42,44 +50,137 @@ async function readBounds(pmtilesUrl) {
 const iconsPromises = new Map();
 
 /** Schilder und Einbahnpfeil einmal rastern (SVG -> ImageData), danach für jede neue Ebene wiederverwenden. */
-function loadIcons(night) {
-  if (!iconsPromises.has(night)) iconsPromises.set(night, rasterizeIcons(night).catch((err) => { iconsPromises.delete(night); throw err; }));
-  return iconsPromises.get(night);
+export function loadBasemapIcons(night = false) {
+  const key = Boolean(night);
+  if (!iconsPromises.has(key)) {
+    iconsPromises.set(
+      key,
+      rasterizeIcons(key).catch((err) => {
+        iconsPromises.delete(key);
+        throw err;
+      })
+    );
+  }
+  return iconsPromises.get(key);
 }
 
 /** Stil der Ebene: Feuerwehr-Stil (basemap-style.js), Schriften von dieser Webseite. */
-export function buildStyle(pmtilesUrl, night = false, { hillshade = true, bounds = null } = {}) {
-  return buildFireStyle({ pmtilesUrl, glyphsUrl: `${location.origin}/ortsplan-fonts/{fontstack}/{range}.pbf`, night, hillshade, demBounds: bounds });
+export function buildStyle(pmtilesUrl, night = false, { hillshade = true, bounds = null, buildings3d = false } = {}) {
+  return buildFireStyle({ pmtilesUrl, glyphsUrl: `${location.origin}/ortsplan-fonts/{fontstack}/{range}.pbf`, night, hillshade, demBounds: bounds, buildings3d });
 }
 
 /** Meldet die Symbole bei der MapLibre-Karte an; fehlt eines trotzdem, liefert styleimagemissing es nach. */
-function registerIcons(glMap, icons) {
+export function registerIcons(glMap, icons) {
+  if (!glMap || !icons) return;
   const add = (id) => {
     const icon = icons.get(id);
     if (icon && !glMap.hasImage(id)) glMap.addImage(id, icon.data, { pixelRatio: icon.pixelRatio });
   };
-  glMap.on("styleimagemissing", (e) => add(e.id));
+  if (!glMap.__ofmStyleImageHandlerBound) {
+    glMap.__ofmStyleImageHandlerBound = true;
+    glMap.on("styleimagemissing", (e) => {
+      const currentIcons = glMap.__ofmCurrentIcons;
+      if (!currentIcons) return;
+      const icon = currentIcons.get(e.id);
+      if (icon && !glMap.hasImage(e.id)) {
+        try {
+          glMap.addImage(e.id, icon.data, { pixelRatio: icon.pixelRatio });
+        } catch {
+          // Stil noch nicht bereit
+        }
+      }
+    });
+  }
+  glMap.__ofmCurrentIcons = icons;
   for (const id of icons.keys()) {
-    try { add(id); } catch { /* Stil noch nicht bereit: styleimagemissing übernimmt */ }
+    try {
+      add(id);
+    } catch {
+      /* Stil noch nicht bereit: styleimagemissing übernimmt */
+    }
   }
 }
 
+/** Expandiert `{s}`-Subdomains und `{r}`-Retina-Suffix für MapLibre-Raster-Sources. */
+export function expandRasterTiles(layerCfg) {
+  const retina = typeof window !== "undefined" && window.devicePixelRatio > 1 ? "@2x" : "";
+  const url = String(layerCfg?.url || "").replace("{r}", retina);
+  if (!url.includes("{s}")) return [url];
+  const subs =
+    Array.isArray(layerCfg.subdomains) && layerCfg.subdomains.length
+      ? layerCfg.subdomains
+      : ["a", "b", "c"];
+  return subs.map((s) => url.replace("{s}", s));
+}
+
+/** Erzeugt einen nativen MapLibre-Style für eine Raster-Basiskarte aus `Config.layers`. */
+export function buildRasterStyle(layerKey) {
+  const rawConf = Config.layers[layerKey] || Config.layers.voyager_raster || Config.layers.voyager;
+  // Bei Vektor-Ebenen (z. B. CARTO auf main) auf den konfigurierten Raster-Zwilling (exportLayer) ausweichen
+  const conf = rawConf?.url ? rawConf : (Config.layers[rawConf?.exportLayer] || Config.layers.voyager_raster || Config.layers.voyager);
+  return {
+    version: 8,
+    sources: {
+      [RASTER_SOURCE_ID]: {
+        type: "raster",
+        tiles: expandRasterTiles(conf),
+        tileSize: 256,
+        maxzoom: conf.maxNativeZoom ?? conf.maxZoom ?? 18,
+        attribution: rawConf?.attr || conf.attr || conf.textAttr || "",
+      },
+    },
+    layers: [
+      {
+        id: RASTER_LAYER_ID,
+        type: "raster",
+        source: RASTER_SOURCE_ID,
+      },
+    ],
+  };
+}
+
 /**
- * Erzeugt die Leaflet-Ebene. Liefert null, wenn die Basiskarte nicht veröffentlicht ist.
- * @returns {Promise<{layer: L.Layer, manifest: object, bounds: object|null}|null>}
+ * Erzeugt den nativen MapLibre-Style für "OpenFireMap" (Tag/Nacht) inklusive optionalem CARTO-Underlay.
+ * Das Underlay liegt unterhalb der Protomaps-Ebenen und wird über `visibility` ein-/ausgeblendet,
+ * sodass innerhalb von DACHLiLu keine Fremdkacheln geladen werden.
+ *
+ * @returns {Promise<{style: object, manifest: object, bounds: object|null, icons: Map|null}|null>}
  */
-export async function createOfmBasemapLayer(options = {}, night = false, { hillshade = true } = {}) {
+export async function buildOfmNativeStyle({ night = false, buildings3d = false, hillshade = true, underlayKey = "voyager", attr = "", underlayAttr = "", initialUnderlayVisible = false } = {}) {
   const manifest = await loadBasemapManifest();
   if (!manifest) return null;
   const url = `${Config.pipeline.url}/${manifest.file}`;
-  const bounds = await readBounds(url);
+  const bounds = await readBasemapBounds(url);
   // Ohne bekannte Archivgrenzen keine weltweite Schummerung über den CARTO-Untergrund zeichnen
-  const style = buildStyle(url, night, { hillshade: hillshade && Boolean(bounds), bounds });
+  const style = buildStyle(url, night, { hillshade: hillshade && Boolean(bounds), bounds, buildings3d });
+
+  // Attribution an der Protomaps-Source setzen (OSM + Protomaps)
+  if (style.sources?.protomaps) {
+    style.sources.protomaps.attribution = attr || "";
+  }
+
+  // Eingebettete Underlay-Raster-Source (CARTO) für Gebiete außerhalb von DACHLiLu
+  const rawUnderlay = Config.layers[underlayKey] || Config.layers.voyager_raster || Config.layers.voyager;
+  const underlayConf = rawUnderlay?.url ? rawUnderlay : (Config.layers[rawUnderlay?.exportLayer] || Config.layers.voyager_raster);
+  style.sources[UNDERLAY_SOURCE_ID] = {
+    type: "raster",
+    tiles: expandRasterTiles(underlayConf),
+    tileSize: 256,
+    maxzoom: underlayConf.maxNativeZoom ?? underlayConf.maxZoom ?? 18,
+    attribution: underlayAttr || rawUnderlay?.attr || underlayConf?.attr || "",
+  };
+  style.layers.unshift({
+    id: UNDERLAY_LAYER_ID,
+    type: "raster",
+    source: UNDERLAY_SOURCE_ID,
+    layout: {
+      visibility: initialUnderlayVisible ? "visible" : "none",
+    },
+  });
+
   // Ohne Symbole zeichnet die Karte trotzdem (nur ohne Schilder und Pfeile)
-  const icons = await loadIcons(night).catch(() => null);
-  const layer = window.L.maplibreGL({ style, interactive: false, ...options });
-  if (icons) layer.once("add", () => registerIcons(layer.getMaplibreMap(), icons));
-  return { layer, manifest, bounds };
+  const icons = await loadBasemapIcons(night).catch(() => null);
+  return { style, manifest, bounds, icons };
 }
 
 /**
@@ -90,7 +191,7 @@ export async function getBasemapSource() {
   const manifest = await loadBasemapManifest();
   if (!manifest) return null;
   const url = `${Config.pipeline.url}/${manifest.file}`;
-  return { url, bounds: await readBounds(url) };
+  return { url, bounds: await readBasemapBounds(url) };
 }
 
 /**
@@ -102,13 +203,11 @@ export async function getBasemapSource() {
  */
 export async function renderBasemapToCanvas(ctx, o) {
   ensureProtocol();
-  const bounds = o.bounds ?? await readBounds(o.url);
-  const icons = await loadIcons().catch(() => null);
+  const bounds = o.bounds ?? await readBasemapBounds(o.url);
+  const icons = await loadBasemapIcons(false).catch(() => null);
   await renderStyleToCanvas(ctx, {
     ...o,
     style: buildStyle(o.url, false, { hillshade: o.hillshade !== false && Boolean(bounds), bounds }),
     setup: icons ? (glMap) => registerIcons(glMap, icons) : undefined,
   });
 }
-
-export { needsUnderlay } from "./basemap-coverage.js";

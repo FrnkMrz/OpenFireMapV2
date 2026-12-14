@@ -342,6 +342,10 @@ export const strings = {
     export_tile_table: "Tabelle",
     export_plan_header: "Plan erstellen",
     voice_setting_label: "Sprachbedienung",
-    voice_setting_hint: "Mikrofon-Knopf auf der Karte anzeigen"
+    voice_setting_hint: "Mikrofon-Knopf auf der Karte anzeigen",
+    terrain_3d_label: "3D-Gelände",
+    terrain_3d_off: "Aus",
+    buildings_3d_toggle: "3D-Gebäude",
+    compass_reset_north: "Karte nach Norden ausrichten (2D)",
 };
 export default strings;

@@ -18,6 +18,7 @@ import { t } from './i18n.js';
 import { showNotification, hideNotification } from './ui.js';
 
 import { fetchJson, HttpError, raceAbort } from './net.js';
+import { normalizeBounds } from './geo-bounds.js';
 import { isPipelineEligible, ensureEuropeReady, fetchPipelineData, fetchPipelineBoundaries, getPipelineOsmDataUntil, getPipelineGeneratedAt } from './pipeline.js';
 import { updateDataStatus } from './data-status.js';
 import {
@@ -293,8 +294,7 @@ function makeBoundaryCacheKey({ bboxKey }) {
 }
 
 function cloneBounds(bounds) {
-  if (!bounds) return null;
-  return L.latLngBounds(bounds.getSouthWest(), bounds.getNorthEast());
+  return normalizeBounds(bounds);
 }
 
 function syncCombinedCachedElements() {

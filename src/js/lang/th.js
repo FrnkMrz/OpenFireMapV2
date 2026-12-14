@@ -273,6 +273,10 @@ export const strings = {
     export_tile_table: "ตาราง",
     export_plan_header: "สร้างแผนที่",
     voice_setting_label: "สั่งงานด้วยเสียง",
-    voice_setting_hint: "แสดงปุ่มไมโครโฟนบนแผนที่"
+    voice_setting_hint: "แสดงปุ่มไมโครโฟนบนแผนที่",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

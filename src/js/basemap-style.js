@@ -362,7 +362,21 @@ function waterLayers(C) {
   ];
 }
 
-function buildingLayers(C) {
+function buildingLayers(C, buildings3d = false) {
+  if (buildings3d) {
+    return [
+      {
+        id: "buildings", type: "fill-extrusion", source: SRC, "source-layer": "buildings", minzoom: Z(15),
+        filter: kindIn("building", "building_part"),
+        paint: {
+          "fill-extrusion-color": C.building,
+          "fill-extrusion-height": ["interpolate", ["linear"], ["zoom"], Z(15), 0, Z(16), ["coalesce", ["get", "height"], 8]],
+          "fill-extrusion-base": ["interpolate", ["linear"], ["zoom"], Z(15), 0, Z(16), ["coalesce", ["get", "min_height"], 0]],
+          "fill-extrusion-opacity": 0.85,
+        },
+      },
+    ];
+  }
   return [
     {
       id: "buildings", type: "fill", source: SRC, "source-layer": "buildings", minzoom: Z(15),
@@ -559,9 +573,9 @@ function normalizeDemBounds(b) {
 /**
  * Vollständiger Stil. Ohne Hintergrund-Ebene: außerhalb der Datei bleibt die Ebene durchsichtig und die Fremdkarte
  * darunter sichtbar (siehe map.js). Symbole (Schilder, Einbahnpfeil) liefert basemap-icons.js über map.addImage.
- * @param {{pmtilesUrl: string, glyphsUrl: string, night?: boolean, hillshade?: boolean, demTilesUrl?: string, demBounds?: {west:number,south:number,east:number,north:number}|number[]|null}} opts
+ * @param {{pmtilesUrl: string, glyphsUrl: string, night?: boolean, hillshade?: boolean, demTilesUrl?: string, demBounds?: {west:number,south:number,east:number,north:number}|number[]|null, buildings3d?: boolean}} opts
  */
-export function buildFireStyle({ pmtilesUrl, glyphsUrl, night = false, hillshade = true, demTilesUrl = DEFAULT_TERRARIUM_URL, demBounds = null }) {
+export function buildFireStyle({ pmtilesUrl, glyphsUrl, night = false, hillshade = true, demTilesUrl = DEFAULT_TERRARIUM_URL, demBounds = null, buildings3d = false }) {
   const C = night ? NIGHT_COLORS : COLORS;
   const sources = {
     // Quellenangabe setzt map.js (Config.layers.ofm.attr), nicht die Anbindung aus den Quellen
@@ -586,7 +600,7 @@ export function buildFireStyle({ pmtilesUrl, glyphsUrl, night = false, hillshade
       ...landLayers(C),
       ...(hillshade ? hillshadeLayers(C, night) : []),
       ...waterLayers(C),
-      ...buildingLayers(C),
+      ...buildingLayers(C, buildings3d),
       ...roadLayers(C),
       ...boundaryLayers(C),
       ...labelLayers(C, night),

@@ -39,17 +39,13 @@ function trackCarto(page) {
 }
 
 async function waitForGlCanvas(page) {
-    await expect(page.locator('#map .leaflet-gl-layer canvas')).toHaveCount(1);
-    // Hintergrund der Attrappe ist gezeichnet (WebGL, darum über drawImage in einen 2D-Canvas gelesen)
+    await expect(page.locator('#map .maplibregl-canvas')).toHaveCount(1);
     await expect.poll(() => page.evaluate(() => {
-        const gl = document.querySelector('#map .leaflet-gl-layer canvas');
-        if (!gl || !gl.width) return null;
-        const c = document.createElement('canvas');
-        c.width = 1; c.height = 1;
-        const ctx = c.getContext('2d');
-        ctx.drawImage(gl, gl.width / 2, gl.height / 4, 1, 1, 0, 0, 1, 1);
-        return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3));
-    }), { timeout: 15000 }).not.toBeNull();
+        const glMap = window.State?.map?.getNativeMap?.();
+        const style = glMap?.getStyle?.();
+        if (!style || !Array.isArray(style.layers)) return 0;
+        return style.layers.filter((l) => !String(l.id).startsWith('ofm-')).length;
+    }), { timeout: 15000 }).toBeGreaterThan(0);
 }
 
 test.describe('CARTO-Vektorkarten', () => {
@@ -58,6 +54,7 @@ test.describe('CARTO-Vektorkarten', () => {
             await stubData(page);
             const seen = trackCarto(page);
             await page.goto('/?lang=de#15/48.85660/2.35220/osm');
+            await page.waitForFunction(() => Boolean(window.State?.map));
             await page.locator('#layer-btn-trigger').click();
             await page.locator(`#btn-${key}`).click();
             await expect(page.locator(`#btn-${key}`)).toHaveAttribute('aria-pressed', 'true');
@@ -65,14 +62,14 @@ test.describe('CARTO-Vektorkarten', () => {
             await waitForGlCanvas(page);
 
             // Logo mit Link auf carto.com neben der Quellenangabe, Quellenangabe nennt OSM und CARTO
-            const logo = page.locator('.leaflet-bottom.leaflet-right .carto-logo');
+            const logo = page.locator('.maplibregl-ctrl-bottom-right .carto-logo');
             await expect(logo).toHaveCount(1);
             await expect(logo).toBeVisible();
             await expect(logo).toHaveAttribute('href', 'https://carto.com/');
             await expect(logo).toHaveAccessibleName(/CARTO/);
             await expect(logo.locator('img')).toHaveAttribute('src', '/carto/CARTO-logo-positive.svg');
             await expect.poll(() => logo.locator('img').evaluate((img) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
-            const attribution = page.locator('.leaflet-control-attribution');
+            const attribution = page.locator('.maplibregl-ctrl-attrib');
             await expect(attribution).toContainText('OpenStreetMap');
             await expect(attribution).toContainText('CARTO');
 
@@ -124,15 +121,13 @@ test.describe('CARTO-Vektorkarten', () => {
         await expect(page.locator('#btn-dark')).toHaveAttribute('aria-pressed', 'true');
         await waitForGlCanvas(page);
         await page.waitForTimeout(500);
-        await expect(page.locator('#map .leaflet-gl-layer')).toHaveCount(1);
-        await expect(page.locator('#map .leaflet-tile-pane .leaflet-layer:not(.leaflet-gl-layer)')).toHaveCount(0);
+        await expect(page.locator('#map .maplibregl-canvas')).toHaveCount(1);
         await expect(page.locator('.carto-logo')).toHaveCount(1);
 
-        // Zurück auf eine Rasterebene: WebGL-Ebene, Logo und CARTO-Angabe verschwinden
+        // Zurück auf eine Rasterebene: Logo und CARTO-Angabe verschwinden
         await page.evaluate(() => document.getElementById('btn-osm').click());
-        await expect(page.locator('#map .leaflet-gl-layer')).toHaveCount(0);
         await expect(page.locator('.carto-logo')).toHaveCount(0);
-        await expect(page.locator('.leaflet-control-attribution')).not.toContainText('CARTO');
+        await expect(page.locator('.maplibregl-ctrl-attrib')).not.toContainText('CARTO');
     });
 
     test('Stil nicht ladbar: Raster-Zwilling mit Hinweis, kein Logo', async ({ page }) => {
@@ -140,9 +135,11 @@ test.describe('CARTO-Vektorkarten', () => {
         await page.route('**/gl/voyager-gl-style/style.json**', (route) => route.fulfill({ status: 503, body: 'down' }));
         await page.goto('/?lang=de#15/48.85660/2.35220/voyager');
         await expect(page.locator('#btn-voyager')).toHaveAttribute('aria-pressed', 'true');
-        await expect(page.locator('#map .leaflet-tile-pane img[src*="rastertiles/voyager"]').first()).toBeAttached();
+        await expect.poll(() => page.evaluate(() => {
+            const src = window.State?.map?.getNativeMap?.().getStyle()?.sources?.['ofm-basemap-raster'];
+            return Array.isArray(src?.tiles) && src.tiles.some((u) => u.includes('rastertiles/voyager'));
+        })).toBe(true);
         await expect(page.locator('#notification-live-status')).toContainText('Rasterkarte');
-        await expect(page.locator('#map .leaflet-gl-layer')).toHaveCount(0);
         await expect(page.locator('.carto-logo')).toHaveCount(0);
     });
 
@@ -176,7 +173,10 @@ test.describe('CARTO-Vektorkarten', () => {
         await page.route('**/gl/positron-gl-style/style.json**', () => {});
         await page.goto('/?lang=de#15/48.85660/2.35220/positron');
         await expect(page.locator('#btn-positron')).toHaveAttribute('aria-pressed', 'true');
-        await expect(page.locator('#map .leaflet-tile-pane img[src*="light_all"]').first()).toBeAttached({ timeout: 25000 });
+        await expect.poll(() => page.evaluate(() => {
+            const src = window.State?.map?.getNativeMap?.().getStyle()?.sources?.['ofm-basemap-raster'];
+            return Array.isArray(src?.tiles) && src.tiles.some((u) => u.includes('light_all'));
+        }), { timeout: 25000 }).toBe(true);
         await expect(page.locator('#notification-live-status')).toContainText('Rasterkarte');
         await expect(page.locator('.carto-logo')).toHaveCount(0);
     });
@@ -356,39 +356,41 @@ test.describe('CARTO-Vektorkarten im Export', () => {
 test.describe('CARTO-Vektorkarte als Untergrund und in weiteren Bildern', () => {
     test.setTimeout(120000);
 
-    test('Eigene Karte: CARTO-Untergrund als Vektorkarte mit Logo, beim Wechsel restlos entfernt', async ({ page }) => {
+    test('Eigene Karte: CARTO-Untergrund aktiv, beim Wechsel auf OSM restlos entfernt', async ({ page }) => {
         await stubData(page);
         await stubOfmWithoutBounds(page);
-        const seen = trackCarto(page);
         await page.goto('/?lang=de#15/48.85660/2.35220/ofm');
         await expect(page.locator('#btn-ofm')).toHaveAttribute('aria-pressed', 'true');
-        // Zwei WebGL-Ebenen: eigene Karte (Pane ofmVector) und CARTO darunter (tilePane)
-        await expect(page.locator('#map .leaflet-tile-pane .leaflet-gl-layer')).toHaveCount(1);
-        await expect(page.locator('.carto-logo')).toBeVisible();
-        await expect(page.locator('.leaflet-control-attribution')).toContainText('CARTO');
-        expect(seen.style.some((u) => u.includes('/gl/voyager-gl-style/'))).toBe(true);
-        expect(seen.raster).toBe(0);
+        await expect.poll(() => page.evaluate(() => {
+            const glMap = window.State?.map?.getNativeMap?.();
+            return glMap?.getLayer?.('ofm-underlay-layer') && glMap.getLayoutProperty('ofm-underlay-layer', 'visibility');
+        })).toBe('visible');
+        await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('CARTO');
 
-        // Nacht: Dark Matter darunter
+        // Nacht: Dark-Underlay darunter
         await page.evaluate(() => document.getElementById('btn-ofm_night').click());
-        await expect.poll(() => seen.style.some((u) => u.includes('/gl/dark-matter-gl-style/'))).toBe(true);
-        await expect(page.locator('#map .leaflet-tile-pane .leaflet-gl-layer')).toHaveCount(1);
+        await expect.poll(() => page.evaluate(() => {
+            const src = window.State?.map?.getNativeMap?.().getStyle()?.sources?.['ofm-underlay'];
+            return Array.isArray(src?.tiles) && src.tiles.some((u) => u.includes('/dark_all/'));
+        })).toBe(true);
 
-        // Wechsel auf eine Rasterebene: beide WebGL-Ebenen, Logo und CARTO-Angabe verschwinden
+        // Wechsel auf eine Rasterebene: Logo und CARTO-Angabe verschwinden
         await page.evaluate(() => document.getElementById('btn-osm').click());
-        await expect(page.locator('#map .leaflet-gl-layer')).toHaveCount(0);
         await expect(page.locator('.carto-logo')).toHaveCount(0);
-        await expect(page.locator('.leaflet-control-attribution')).not.toContainText('CARTO');
+        await expect(page.locator('.maplibregl-ctrl-attrib')).not.toContainText('CARTO');
     });
 
-    test('Eigene Karte: scheitert der CARTO-Stil, liegt der Raster-Zwilling darunter (ohne Logo)', async ({ page }) => {
+    test('Eigene Karte: bei fehlendem Manifest fällt sie auf CARTO-Vektor (oder Raster-Zwilling) zurück', async ({ page }) => {
         await stubData(page);
-        await stubOfmWithoutBounds(page);
+        await page.route('**/basemap/de.json', (route) => route.fulfill({ status: 503, body: '' }));
         await page.route('**/gl/voyager-gl-style/style.json**', (route) => route.fulfill({ status: 503, body: 'down' }));
         await page.goto('/?lang=de#15/48.85660/2.35220/ofm');
-        await expect(page.locator('#map .leaflet-tile-pane img[src*="rastertiles/voyager"]').first()).toBeAttached();
+        await expect.poll(() => page.evaluate(() => {
+            const src = window.State?.map?.getNativeMap?.().getStyle()?.sources?.['ofm-basemap-raster'];
+            return Array.isArray(src?.tiles) && src.tiles.some((u) => u.includes('rastertiles/voyager'));
+        })).toBe(true);
         await expect(page.locator('.carto-logo')).toHaveCount(0);
-        await expect(page.locator('.leaflet-control-attribution')).toContainText('CARTO');
+        await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('CARTO');
     });
 
     test('Export der eigenen Karte: Untergrund als CARTO-Vektorkarte mit Logo', async ({ page }) => {

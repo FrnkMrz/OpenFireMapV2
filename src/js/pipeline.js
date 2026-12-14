@@ -14,6 +14,7 @@ import { Config } from './config.js';
 import { State } from './state.js';
 import { raceAbort } from './net.js';
 import { isPointInPolygon, isRectInPolygon } from './geometry.js';
+import { createGeoBounds } from './geo-bounds.js';
 import { resolveEuropeSources, loadEuropeData, buildRegionUrl, getEuropeData, viewportRect, rectIntersectsBounds } from './europe.js';
 
 // Geometrie-Hilfen liegen in geometry.js; hier weiter exportiert, damit Aufrufer und Tests unverändert bleiben
@@ -1101,9 +1102,7 @@ export async function fetchPipelinePmtiles(bounds, mode, { signal, zoom, onProgr
   const elements = Array.from(elementsMap.values());
   // Datenstand dieser Abfrage (nur Mehrquellen-Weg), am Ergebnis statt global
   if (sources.multi) elements.pipelineMeta = (useBuffer ? ringSources : sources).meta;
-  elements.loadedBounds = (typeof L !== 'undefined' && L.latLngBounds)
-    ? L.latLngBounds([visSouth, visWest], [visNorth, visEast])
-    : { south: visSouth, north: visNorth, west: visWest, east: visEast };
+  elements.loadedBounds = createGeoBounds(visSouth, visWest, visNorth, visEast);
 
   // Grenzen der aktiven Anfrage inklusive Pufferring merken (verhindert vorzeitigen Abbruch bei kleinen Bewegungen)
   const activeSouth = claimViewport ? south : tile2lat(bufMaxY + 1, queryZoom);
@@ -1112,23 +1111,7 @@ export async function fetchPipelinePmtiles(bounds, mode, { signal, zoom, onProgr
   const activeEast = claimViewport ? east : tile2lon(bufMaxX + 1, queryZoom);
   // Bereich inklusive Pufferring: so groß wird loadedPoiBounds nach dem Nachladen (z. B. für das Overpass-Delta)
   elements.bufferBounds = { south: activeSouth, west: activeWest, north: activeNorth, east: activeEast };
-  if (!standalone) State.activeFetchBounds = (typeof L !== 'undefined' && L.latLngBounds)
-    ? L.latLngBounds([activeSouth, activeWest], [activeNorth, activeEast])
-    : {
-        getSouth: () => activeSouth,
-        getNorth: () => activeNorth,
-        getWest: () => activeWest,
-        getEast: () => activeEast,
-        getSouthWest: () => ({ lat: activeSouth, lng: activeWest }),
-        getNorthEast: () => ({ lat: activeNorth, lng: activeEast }),
-        contains: (b) => {
-          const s = b?.getSouth?.() ?? b?.south;
-          const n = b?.getNorth?.() ?? b?.north;
-          const w = b?.getWest?.() ?? b?.west;
-          const e = b?.getEast?.() ?? b?.east;
-          return s >= activeSouth && n <= activeNorth && w >= activeWest && e <= activeEast;
-        }
-      };
+  if (!standalone) State.activeFetchBounds = createGeoBounds(activeSouth, activeWest, activeNorth, activeEast);
 
   // Phase 2: Pufferring im Hintergrund nachladen (verzögert Erst-Render nicht)
   if (bufferTiles.length > 0 && !signal?.aborted) {
@@ -1142,9 +1125,7 @@ export async function fetchPipelinePmtiles(bounds, mode, { signal, zoom, onProgr
         const bufWest = tile2lon(bufMinX, queryZoom);
         const bufEast = tile2lon(bufMaxX + 1, queryZoom);
 
-        const fullBounds = (typeof L !== 'undefined' && L.latLngBounds)
-          ? L.latLngBounds([bufSouth, bufWest], [bufNorth, bufEast])
-          : { south: bufSouth, north: bufNorth, west: bufWest, east: bufEast };
+        const fullBounds = createGeoBounds(bufSouth, bufWest, bufNorth, bufEast);
 
         elements.loadedBounds = fullBounds;
 
@@ -1345,32 +1326,14 @@ export async function fetchPipelineBoundaries(bounds, { signal, zoom, onProgress
       const visEast = claimViewport ? east : tile2lon(visMaxX + 1, queryZoom);
 
       const elements = Array.from(boundaryMap.values());
-      elements.loadedBounds = (typeof L !== 'undefined' && L.latLngBounds)
-        ? L.latLngBounds([visSouth, visWest], [visNorth, visEast])
-        : { south: visSouth, north: visNorth, west: visWest, east: visEast };
+      elements.loadedBounds = createGeoBounds(visSouth, visWest, visNorth, visEast);
 
       // Grenzen der aktiven Anfrage inklusive Pufferring merken (oder erweitern)
       const activeBufSouth = claimViewport ? south : tile2lat(bufMaxY + 1, queryZoom);
       const activeBufNorth = claimViewport ? north : tile2lat(bufMinY, queryZoom);
       const activeBufWest = claimViewport ? west : tile2lon(bufMinX, queryZoom);
       const activeBufEast = claimViewport ? east : tile2lon(bufMaxX + 1, queryZoom);
-      const boundaryTotalBounds = (typeof L !== 'undefined' && L.latLngBounds)
-        ? L.latLngBounds([activeBufSouth, activeBufWest], [activeBufNorth, activeBufEast])
-        : {
-            getSouth: () => activeBufSouth,
-            getNorth: () => activeBufNorth,
-            getWest: () => activeBufWest,
-            getEast: () => activeBufEast,
-            getSouthWest: () => ({ lat: activeBufSouth, lng: activeBufWest }),
-            getNorthEast: () => ({ lat: activeBufNorth, lng: activeBufEast }),
-            contains: (b) => {
-              const s = b?.getSouth?.() ?? b?.south;
-              const n = b?.getNorth?.() ?? b?.north;
-              const w = b?.getWest?.() ?? b?.west;
-              const e = b?.getEast?.() ?? b?.east;
-              return s >= activeBufSouth && n <= activeBufNorth && w >= activeBufWest && e <= activeBufEast;
-            }
-          };
+      const boundaryTotalBounds = createGeoBounds(activeBufSouth, activeBufWest, activeBufNorth, activeBufEast);
       if (standalone) {
         // Eigenständiger Abruf (Export): aktive Grenzen der Karte nicht anfassen
       } else if (State.activeFetchBounds?.extend && typeof boundaryTotalBounds?.getSouthWest === 'function') {
@@ -1391,9 +1354,7 @@ export async function fetchPipelineBoundaries(bounds, { signal, zoom, onProgress
             const bufWest = tile2lon(bufMinX, queryZoom);
             const bufEast = tile2lon(bufMaxX + 1, queryZoom);
 
-            const fullBounds = (typeof L !== 'undefined' && L.latLngBounds)
-              ? L.latLngBounds([bufSouth, bufWest], [bufNorth, bufEast])
-              : { south: bufSouth, north: bufNorth, west: bufWest, east: bufEast };
+            const fullBounds = createGeoBounds(bufSouth, bufWest, bufNorth, bufEast);
 
             elements.loadedBounds = fullBounds;
 

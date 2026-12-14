@@ -273,6 +273,10 @@ export const strings = {
     export_tile_table: "Jadual",
     export_plan_header: "Cipta peta",
     voice_setting_label: "Kawalan suara",
-    voice_setting_hint: "Tunjukkan butang mikrofon pada peta"
+    voice_setting_hint: "Tunjukkan butang mikrofon pada peta",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

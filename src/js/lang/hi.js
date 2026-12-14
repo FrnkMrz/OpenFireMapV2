@@ -271,6 +271,10 @@ export const strings = {
     export_tile_table: "तालिका",
     export_plan_header: "नक्शा बनाएँ",
     voice_setting_label: "वॉइस नियंत्रण",
-    voice_setting_hint: "नक्शे पर माइक्रोफ़ोन बटन दिखाएँ"
+    voice_setting_hint: "नक्शे पर माइक्रोफ़ोन बटन दिखाएँ",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

@@ -273,6 +273,10 @@ export const strings = {
     export_tile_table: "表",
     export_plan_header: "地図を作成",
     voice_setting_label: "音声操作",
-    voice_setting_hint: "地図にマイクボタンを表示"
+    voice_setting_hint: "地図にマイクボタンを表示",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

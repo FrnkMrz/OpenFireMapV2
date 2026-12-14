@@ -38,9 +38,10 @@
      Koordinaten und Permalink; nutzt die Kacheln der aktiven Rasterebene bzw. bei Vektorebenen die CARTO-Vektorkarte
      (ofm/ofm_night: Voyager/Dark Matter), Rückfall CARTO-Rasterkacheln; Weitergabe per Web Share API,
      Download oder Zwischenablage erst nach aktivem Klick).
-   - Schlauchleitungsrechner (/relay/, Prototyp, nur per Link): relay/app.js, src/js/water-supply/routing.js, elevation.js;
+   - Schlauchleitungsrechner (/relay/, Prototyp, nur per Link) & 3D-Gelände auf der Hauptkarte (Standard aus, Opt-in im
+     Ebenenmenü): relay/app.js, src/js/water-supply/routing.js, elevation.js, map-engine.js (applyTerrain);
      Routing über brouter.de (Ausweichserver router.project-osrm.org), Ortssuche/Reverse-Geocoding über photon.komoot.io,
-     Höhenkacheln über s3.amazonaws.com/elevation-tiles-prod/ (Mapzen Terrarium Open Data); MapLibre GL, PMTiles und
+     Höhenkacheln über s3.amazonaws.com/elevation-tiles-prod/ (Mapzen Terrarium Open Data, auf der Hauptkarte nur bei aktivem 3D-Gelände); MapLibre GL, PMTiles und
      DIN-A4-Export laufen lokal gebündelt im Browser (kein CDN).
    - Kachelserver tiles.openfiremap.org: Worker im privaten Pipeline-Repo (Statistik über Cloudflare Analytics Engine,
      Felder wie im Abschnitt beschrieben, Client-Schlüssel = gekürzter SHA-256 aus IP, UTC-Tag und geheimem Salz).
@@ -218,7 +219,7 @@
           <strong>BRouter</strong> (brouter.de, Betrieb mit Infrastruktur des FOSSGIS e. V., Deutschland; Ausweichserver <strong>OSRM</strong>, router.project-osrm.org, FOSSGIS e. V., Deutschland) für das
           Wege-Routing, <strong>Photon</strong> (photon.komoot.io, komoot GmbH, Deutschland) für Ortssuche und
           Ortsnamen-Auflösung sowie <strong>Amazon S3</strong> (s3.amazonaws.com, Amazon Web Services, Inc., USA) für offene
-          Terrarium-Höhenkacheln.
+          Terrarium-Höhenkacheln (diese werden auf der Hauptkarte ebenfalls erst geladen, wenn im Ebenenmenü das 3D-Gelände eingeschaltet wird; im 2D-Standardbetrieb erfolgen keine Abrufe).
           Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der gewünschten Planungsfunktion).
         </p>
         <p>
@@ -414,7 +415,8 @@
           and the requested start/end coordinates, search terms or tile indices):
           <strong>BRouter</strong> (brouter.de, operated with infrastructure provided by FOSSGIS e. V., Germany; fallback <strong>OSRM</strong>, router.project-osrm.org, FOSSGIS e. V., Germany) for path routing,
           <strong>Photon</strong> (photon.komoot.io, komoot GmbH, Germany) for place search and reverse geocoding,
-          and <strong>Amazon S3</strong> (s3.amazonaws.com, Amazon Web Services, Inc., USA) for open Terrarium elevation tiles.
+          and <strong>Amazon S3</strong> (s3.amazonaws.com, Amazon Web Services, Inc., USA) for open Terrarium elevation tiles
+          (on the main map, these are likewise only requested once 3D terrain is turned on in the layers menu; no requests occur in default 2D mode).
           Legal basis: Art. 6(1)(f) GDPR (legitimate interest in providing the requested planning feature).
         </p>
         <p>

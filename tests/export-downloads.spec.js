@@ -102,7 +102,7 @@ test('ein leer bestätigter PNG-Titel verwendet den ausgewählten Ausschnitt', a
     });
     await prepare(page);
     await page.evaluate(() => {
-        window.State.selection.finalBounds = window.L.latLngBounds([49.559, 11.361], [49.561, 11.365]);
+        window.State.selection.finalBounds = window.State.map.createBounds(49.559, 11.361, 49.561, 11.365);
         window.State.selection.active = false;
     });
 

@@ -271,6 +271,10 @@ export const strings = {
     export_tile_table: "টেবিল",
     export_plan_header: "মানচিত্র তৈরি করুন",
     voice_setting_label: "ভয়েস নিয়ন্ত্রণ",
-    voice_setting_hint: "মানচিত্রে মাইক্রোফোন বোতাম দেখান"
+    voice_setting_hint: "মানচিত্রে মাইক্রোফোন বোতাম দেখান",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

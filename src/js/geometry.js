@@ -255,3 +255,19 @@ export function getElementLatLon(element) {
   const lon = element?.lon ?? element?.center?.lon;
   return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
 }
+
+const EARTH_RADIUS_M = 6371000;
+
+/**
+ * Geodätischer Abstand zweier WGS84-Punkte in Metern (Haversine-Formel).
+ * Ersetzt `L.latLng(a).distanceTo(L.latLng(b))` ohne Leaflet-Abhängigkeit.
+ */
+export function haversineDistanceMeters(lat1, lon1, lat2, lon2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(a)));
+}

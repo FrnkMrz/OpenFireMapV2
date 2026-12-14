@@ -7,7 +7,7 @@ import AxeBuilder from '@axe-core/playwright';
 
 async function openMap(page) {
     await page.goto('/');
-    await page.waitForSelector('.leaflet-container');
+    await page.waitForSelector('.maplibregl-map');
 }
 
 // Klickt per JavaScript, weil die Desktop-Buttons im Mobile-UI-Modus ausgeblendet sind (wie in a11y.spec.js)

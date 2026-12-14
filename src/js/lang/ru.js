@@ -271,6 +271,10 @@ export const strings = {
     export_tile_table: "Таблица",
     export_plan_header: "Создать план",
     voice_setting_label: "Голосовое управление",
-    voice_setting_hint: "Показывать кнопку микрофона на карте"
+    voice_setting_hint: "Показывать кнопку микрофона на карте",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

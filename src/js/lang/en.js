@@ -344,6 +344,10 @@ export const strings = {
     export_tile_table: "Spreadsheet",
     export_plan_header: "Create map",
     voice_setting_label: "Voice control",
-    voice_setting_hint: "Show the microphone button on the map"
+    voice_setting_hint: "Show the microphone button on the map",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;
