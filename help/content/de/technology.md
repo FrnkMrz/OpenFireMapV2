@@ -17,8 +17,8 @@ Aufbau von OpenFireMap: Die Web-App läuft im Browser und spricht Kartenanbieter
 
 | Baustein | Technik | Aufgabe |
 |---|---|---|
-| Web-App | JavaScript (ES-Module, ohne Framework), [Vite](https://vite.dev/), [Leaflet](https://leafletjs.com/), [Tailwind CSS](https://tailwindcss.com/) | Karte, Symbole, Bedienung, Export |
-| Grundkarte OpenFireMap | [MapLibre GL JS](https://maplibre.org/) in Leaflet, Vektorkacheln als [PMTiles](https://docs.protomaps.com/pmtiles/), eigener Stil | Hintergrundkarte für DACHLiLu, hell und nachts |
+| Web-App | JavaScript (ES-Module, ohne Framework), [Vite](https://vite.dev/), [MapLibre GL JS](https://maplibre.org/), [Tailwind CSS](https://tailwindcss.com/) | Karte, 3D-Gelände, Symbole, Bedienung, Export |
+| Grundkarte OpenFireMap | [MapLibre GL JS](https://maplibre.org/) nativ, Vektorkacheln als [PMTiles](https://docs.protomaps.com/pmtiles/), eigener Stil | Hintergrundkarte für DACHLiLu, hell und nachts, inkl. 3D-Gebäude |
 | Hosting | [GitHub Pages](https://pages.github.com/) | liefert HTML, JavaScript und CSS aus |
 | Feuerwehr-Daten | [OpenStreetMap](https://www.openstreetmap.org/), aufbereitet als [PMTiles](https://docs.protomaps.com/pmtiles/) | Hydranten, Wasserstellen, Wachen, Defibrillatoren, Gemeindegrenzen |
 | Datenauslieferung | [Cloudflare R2](https://www.cloudflare.com/developer-platform/products/r2/) mit Edge-Cache | vorbereitete Kacheln für 48 Länder und Gebiete, Grundkarte |
@@ -30,13 +30,13 @@ Der Quellcode der Web-App liegt öffentlich auf GitHub: [FrnkMrz/OpenFireMapV2](
 
 ## Die Web-App im Browser {#web-app}
 
-Die App besteht aus JavaScript-Modulen ohne Framework. [Vite](https://vite.dev/) bündelt sie beim Bauen, [Leaflet](https://leafletjs.com/) zeichnet Karte, Symbole und Kreise. Die Startreihenfolge:
+Die App besteht aus JavaScript-Modulen ohne Framework. [Vite](https://vite.dev/) bündelt sie beim Bauen, [MapLibre GL JS](https://maplibre.org/) zeichnet die Hauptkarte nativ per WebGL (inkl. 3D-Gelände, Übersichtspunkten und barrierefreien DOM-Symbolen; [Leaflet](https://leafletjs.com/) wird nur noch auf der Overlay-Seite `/overlay/` verwendet). Die Startreihenfolge:
 
 :::steps
 1. **Sprache:** Die Oberfläche lädt ihre Texte (30 Sprachen, Deutsch und Englisch als Rückfall).
 2. **Oberfläche:** Knöpfe, Menüs und Dialoge werden verdrahtet. Am Smartphone legt sich eine eigene Bedienschicht darüber, die die Knöpfe der Desktop-Fassung auslöst, statt Logik doppelt zu haben.
-3. **Karte:** Leaflet startet am Ausschnitt aus der Adresszeile (`#zoom/breite/länge/ebene`) oder am zuletzt gesehenen Ort. Steht keine Ebene im Link, wählt die App sie nach dem Startort: in DACHLiLu die OpenFireMap-Karte, sonst Voyager.
-4. **Nachladen:** Der Export-Teil (PDF, PNG, GPX, CSV) lädt erst nach dem Start nach, MapLibre für die Grundkarte erst, wenn eine OpenFireMap-Ebene gewählt ist. So erscheint die Karte schneller.
+3. **Karte:** MapLibre GL startet am Ausschnitt aus der Adresszeile (`#zoom/breite/länge/ebene`) oder am zuletzt gesehenen Ort. Steht keine Ebene im Link, wählt die App sie nach dem Startort: in DACHLiLu die OpenFireMap-Karte, sonst Voyager.
+4. **Nachladen:** Der Export-Teil (PDF, PNG, GPX, CSV), der Schlauchleitungsrechner und optionale Zusatzmodule laden erst bei Bedarf bzw. nach dem Kartenstart nach. So erscheint die Karte schneller.
 :::
 
 Alle festen Werte wie Adressen, Zeitgrenzen und Farben stehen zentral in [`src/js/config.js`](https://github.com/FrnkMrz/OpenFireMapV2/blob/main/src/js/config.js). Der Kartenausschnitt steht immer in der Adresszeile, darum kann man jeden Ausschnitt als Link teilen.
@@ -63,9 +63,9 @@ Die Ebenen **OpenFireMap** und **OpenFireMap · Nacht** sind keine Bilder, sonde
 :::steps
 1. **Bauen:** Die Pipeline baut aus OpenStreetMap-Auszügen mit [Planetiler](https://github.com/onthegomap/planetiler) Vektorkacheln im Schema von [Protomaps](https://protomaps.com/). Das Gebiet ist ein Rechteck um Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg mit etwas Rand. Die Karte wird in Abständen neu gebaut, nicht täglich wie die Feuerwehr-Objekte.
 2. **Ausliefern:** Das Ergebnis ist eine einzige PMTiles-Datei bei Cloudflare. Eine kleine Zeigerdatei nennt die aktuelle Fassung, so wechseln alle Browser gleichzeitig auf einen Neubau. Wie bei den Feuerwehr-Objekten liest der Browser mit HTTP-Range-Anfragen nur die Kacheln des Ausschnitts.
-3. **Zeichnen:** [MapLibre GL JS](https://maplibre.org/) zeichnet die Kacheln mit WebGL als eine Ebene in der Leaflet-Karte. Symbole und Kreise darüber zeichnet weiter Leaflet. MapLibre lädt erst, wenn du eine Vektorebene (OpenFireMap oder CARTO) wählst.
-4. **Stil:** Der Feuerwehr-Stil ist im Projekt selbst geschrieben, ohne Rot, mit kräftigen Straßen, frühen Hausnummern und eckigen Schildern für Kliniken, Schulen und Ähnliches. Die Schilder erzeugt der Browser selbst, die Schrift (Noto Sans) liegt auf openfiremap.org. Die Nachtfassung nutzt dieselben Kacheln mit anderen Farben.
-5. **Relief:** Eine Geländeschummerung zeigt Hänge und Täler. Die Höhen kommen aus den offenen [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Copernicus EU-DEM, DGM Österreich, USGS SRTM), die der Browser von Amazon S3 lädt, nur im Gebiet der Grundkarte.
+3. **Zeichnen:** [MapLibre GL JS](https://maplibre.org/) zeichnet die gesamte Hauptkarte nativ per WebGL: Grundkarte, Gemeindegrenzen, 100-m-Kreis und Übersichtspunkte laufen direkt im WebGL-Canvas, detaillierte Feuerwehr-Symbole ab Zoom 17 als barrierefreie DOM-Marker darüber.
+4. **Stil & 3D-Gebäude:** Der Feuerwehr-Stil ist im Projekt selbst geschrieben, ohne Rot, mit kräftigen Straßen, frühen Hausnummern und eckigen Schildern für Kliniken, Schulen und Ähnliches. Die Schilder erzeugt der Browser selbst, die Schrift (Noto Sans) liegt auf openfiremap.org. Die Nachtfassung nutzt dieselben Kacheln mit anderen Farben. Auf Wunsch extrudiert der Browser Gebäude anhand ihrer Höhenangaben in 3D.
+5. **Relief & 3D-Gelände:** Eine Geländeschummerung zeigt Hänge und Täler. Auf Wunsch lässt sich im Ebenenmenü zusätzlich echtes 3D-Gelände (`1× / 1,5× / 2×`) zuschalten. Die Höhen kommen aus den offenen [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Copernicus EU-DEM, DGM Österreich, USGS SRTM), die der Browser von Amazon S3 lädt.
 :::
 
 Ragt der Ausschnitt über das Rechteck hinaus, legt die App eine CARTO-Karte darunter (Voyager, nachts Nacht (Dunkel)), die nur dort durchscheint, wo die eigene Karte keine Kacheln hat. Innerhalb des Rechtecks fragt sie CARTO gar nicht. Ist die Grundkarte nicht erreichbar oder fehlt WebGL, bleibt nur die CARTO-Karte.
@@ -244,5 +244,5 @@ Die rechtlichen Einzelheiten stehen in der [Datenschutzerklärung](/datenschutz/
 - Daten: [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), Auszüge von [Geofabrik](https://download.geofabrik.de/)
 - Formate und Werkzeuge: [PMTiles](https://github.com/protomaps/PMTiles), [Tippecanoe](https://github.com/felt/tippecanoe), [Osmium](https://osmcode.org/osmium-tool/), [pyosmium](https://osmcode.org/pyosmium/), [Planetiler](https://github.com/onthegomap/planetiler)
 - Dienste: [Overpass API](https://wiki.openstreetmap.org/wiki/DE:Overpass_API), [Nominatim](https://nominatim.org/), [Cloudflare R2](https://www.cloudflare.com/developer-platform/products/r2/), [GitHub Pages](https://pages.github.com/)
-- Bibliotheken: [Leaflet](https://leafletjs.com/), [MapLibre GL JS](https://maplibre.org/), [jsPDF](https://github.com/parallax/jsPDF), [Vite](https://vite.dev/), [Tailwind CSS](https://tailwindcss.com/)
+- Bibliotheken: [MapLibre GL JS](https://maplibre.org/), [Leaflet](https://leafletjs.com/) (Overlay-Seite), [jsPDF](https://github.com/parallax/jsPDF), [Vite](https://vite.dev/), [Tailwind CSS](https://tailwindcss.com/)
 - Status der Daten: [Statusseite](/status/)

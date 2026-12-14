@@ -10,7 +10,7 @@ OpenFireMapV2 is a client-side interactive web map for fire-service-related obje
 
 - **Vanilla JavaScript** (ES modules, no framework)
 - **Vite** for bundling/dev server (builds to `docs/`)
-- **MapLibre GL JS** for native map rendering on the main map (incl. optional 3D terrain & 3D buildings), `/relay/`, and `/ortsplan/` (**Leaflet** remains on side pages `/overlay/` and `/symbols/`)
+- **MapLibre GL JS** for native map rendering on the main map (incl. optional 3D terrain & 3D buildings), `/relay/`, and `/ortsplan/` (**Leaflet** remains only on `/overlay/`)
 - **Tailwind CSS** v4 (`@tailwindcss/vite`, configured in CSS: `src/input.css`, `src/tailwind-v3-theme.css`)
 - **Vitest** for unit tests, **Playwright** for e2e tests
 - **OpenStreetMap / Overpass API / Nominatim** for geodata
@@ -93,7 +93,7 @@ GitHub Actions workflow (`.github/workflows/pages.yml`) runs on push to `main`:
 
 ## Key Architecture Notes
 
-- **Bootstrap order** (`app.js`): i18n → UI → `initMapLogic()` (natives MapLibre GL inkl. WebGL-Prüfung, `map-engine.js`) → lazy-import `export.js` (Nebenseiten `/overlay/` und `/symbols/` nutzen weiterhin Leaflet)
+- **Bootstrap order** (`app.js`): i18n → UI → `initMapLogic()` (natives MapLibre GL inkl. WebGL-Prüfung, `map-engine.js`) → lazy-import `export.js` (nur die Overlay-Seite `/overlay/` nutzt noch Leaflet)
 - **Impressum & Datenschutz** (`impressum/index.html`, `datenschutz/index.html`, Stil `src/legal.css`): statische Seiten ohne Skript, Deutsch oben, Englisch unter `#en`, eigene CSP. Der Kopfkommentar der Datenschutzerklärung nennt die Code-Stellen jeder Aussage: Wer den Datenfluss ändert (neuer Host im Browser, neue Kartenebene, neuer Speicherschlüssel, andere Speicherdauer), passt die Seite im selben PR an. Links mit `data-legal-page="imprint|privacy"` bekommen ihr Ziel aus der festen Liste `LEGAL_PAGES` in `i18n.js` (außer bei Deutsch mit `#en`); aus der Karte und dem Ortsplan öffnen sie einen neuen Tab.
 - **Mobile UI** (`mobile-ui.js`): loaded as an IIFE script tag, not imported. Detects mobile via `pointer: coarse` / touch / `window.innerWidth < 1370`, hides desktop controls, proxies actions by calling `.click()` on hidden desktop buttons — no logic is duplicated
 - **State** (`state.js`): single mutable singleton; all modules share it via import. Key fields: `map`, `markerLayer`, `cachedElements`, `isFetchingData`, `isFetchingBoundaries`, `pendingBufferFetches`, `activeFetchBounds`, `activeLayerKey`, `exportFormat`, `selection`

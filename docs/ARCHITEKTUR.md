@@ -6,7 +6,7 @@ OpenFireMapV2 ist eine clientseitige Webanwendung. Es gibt kein eigenes Backend,
 
 - Vanilla JavaScript als ES-Module
 - Vite für Entwicklung und Produktions-Build
-- MapLibre GL JS nativ für die interaktive Hauptkarte (inkl. optionalem 3D-Gelände und 3D-Gebäuden), den Schlauchleitungsrechner `/relay/` und den Ortsplan `/ortsplan/`; Leaflet wird nur noch auf Nebenseiten (`/overlay/`, `/symbols/`) genutzt
+- MapLibre GL JS nativ für die interaktive Hauptkarte (inkl. optionalem 3D-Gelände und 3D-Gebäuden), den Schlauchleitungsrechner `/relay/` und den Ortsplan `/ortsplan/`; Leaflet wird nur noch auf der Overlay-Seite `/overlay/` genutzt
 - Tailwind CSS für die Oberfläche
 - IndexedDB und `localStorage` für lokalen Cache und Einstellungen
 - lazy geladene Exportmodule für PNG und PDF sowie Datenexporte als GPX und CSV
