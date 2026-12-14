@@ -258,6 +258,10 @@ export const strings = {
     photos_keyboard_hint: "Foto’s in de buurt beschikbaar: druk op F om ze te openen.",
     photos_beta_label: "Bèta: objectfoto’s worden nog getest. Help openen (nieuw tabblad)",
     relay_from_here: "Slangleiding vanaf hier",
-    relay_keyboard_hint: "Druk op S: start een slangleiding vanaf hier."
+    relay_keyboard_hint: "Druk op S: start een slangleiding vanaf hier.",
+    terrain_3d_label: "3D-terrein",
+    terrain_3d_off: "Uit",
+    buildings_3d_toggle: "3D-gebouwen",
+    compass_reset_north: "Kaart naar het noorden richten (2D)",
 };
 export default strings;

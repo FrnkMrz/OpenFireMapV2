@@ -256,6 +256,10 @@ export const strings = {
     photos_keyboard_hint: "Có ảnh gần đây: nhấn F để mở.",
     photos_beta_label: "Beta: ảnh đối tượng vẫn đang được thử nghiệm. Mở trợ giúp (thẻ mới)",
     relay_from_here: "Tuyến vòi từ đây",
-    relay_keyboard_hint: "Nhấn S: bắt đầu tuyến vòi từ đây."
+    relay_keyboard_hint: "Nhấn S: bắt đầu tuyến vòi từ đây.",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

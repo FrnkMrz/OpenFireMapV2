@@ -327,6 +327,10 @@ export const strings = {
     photos_keyboard_hint: "Fotos in der Nähe verfügbar: Taste F öffnet sie.",
     photos_beta_label: "Beta: Objektfotos werden noch getestet. Hilfe öffnen (neuer Tab)",
     relay_from_here: "Schlauchleitung von hier",
-    relay_keyboard_hint: "Taste S: Schlauchleitung von hier starten."
+    relay_keyboard_hint: "Taste S: Schlauchleitung von hier starten.",
+    terrain_3d_label: "3D-Gelände",
+    terrain_3d_off: "Aus",
+    buildings_3d_toggle: "3D-Gebäude",
+    compass_reset_north: "Karte nach Norden ausrichten (2D)",
 };
 export default strings;

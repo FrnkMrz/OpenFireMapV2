@@ -70,6 +70,12 @@ export const State = {
     // Welcher Hintergrund ist gerade an? (setBaseLayer setzt ihn beim Start nach Ort, default-layer.js)
     activeLayerKey: 'ofm',
 
+    // --- 3D-GELÄNDE & 3D-GEBÄUDE ---
+    // Überhöhungsfaktor für Terrarium-DEM: 0 = Aus (2D), 1 = 1×, 1.5 = 1,5×, 2 = 2×
+    terrainExaggeration: 0,
+    // Optionale 3D-Gebäude (fill-extrusion) auf OpenFireMap Tag/Nacht
+    buildings3d: false,
+
     // --- EXPORT EINSTELLUNGEN ---
     // Hier merken wir uns, was der Nutzer im Export-Menü eingestellt hat.
     exportFormat: 'free',       // 'free' (Frei), 'a4l' (DIN A4 Quer), 'a4p' (DIN A4 Hoch)

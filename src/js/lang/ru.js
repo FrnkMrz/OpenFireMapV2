@@ -256,6 +256,10 @@ export const strings = {
     photos_keyboard_hint: "Есть фото рядом: нажмите F, чтобы открыть.",
     photos_beta_label: "Бета: фотографии объектов ещё тестируются. Открыть справку (новая вкладка)",
     relay_from_here: "Рукавная линия отсюда",
-    relay_keyboard_hint: "Клавиша S: начать рукавную линию отсюда."
+    relay_keyboard_hint: "Клавиша S: начать рукавную линию отсюда.",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

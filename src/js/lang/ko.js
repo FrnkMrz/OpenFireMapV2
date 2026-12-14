@@ -258,6 +258,10 @@ export const strings = {
     photos_keyboard_hint: "주변 사진이 있습니다: F 키로 엽니다.",
     photos_beta_label: "베타: 시설 사진 기능은 아직 시험 중입니다. 도움말 열기(새 탭)",
     relay_from_here: "여기서 호스 연장",
-    relay_keyboard_hint: "S 키: 여기서 호스 연장을 시작합니다."
+    relay_keyboard_hint: "S 키: 여기서 호스 연장을 시작합니다.",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

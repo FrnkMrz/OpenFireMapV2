@@ -19,6 +19,7 @@
 import { MAX_PHOTOS_SHOWN, PhotoReader } from './vendor/reader/index.js';
 import { Config } from '../config.js';
 import { State } from '../state.js';
+import { haversineDistanceMeters } from '../geometry.js';
 import { t, getLang } from '../i18n.js';
 import { readLocalPreference, writeLocalPreference } from '../local-preferences.js';
 import { showNotification, announceStatus, registerDialog } from '../ui.js';
@@ -528,24 +529,64 @@ function renderDetail(i) {
     showPhotoPosition(p);
 }
 
+const EMPTY_PHOTO_LINE_FC = { type: 'FeatureCollection', features: [] };
+let photoLineGeoJson = EMPTY_PHOTO_LINE_FC;
+let photoMarker = null;
+
+function ensurePhotoLineLayer(glMap) {
+    if (!glMap) return;
+    if (!glMap.getSource('ofm-photo-line')) {
+        glMap.addSource('ofm-photo-line', { type: 'geojson', data: photoLineGeoJson });
+    } else {
+        glMap.getSource('ofm-photo-line').setData(photoLineGeoJson);
+    }
+    if (!glMap.getLayer('ofm-photo-line-layer')) {
+        glMap.addLayer({
+            id: 'ofm-photo-line-layer',
+            type: 'line',
+            source: 'ofm-photo-line',
+            paint: {
+                'line-color': Config.photos.positionColor,
+                'line-width': 2,
+                'line-dasharray': [2, 2],
+            },
+        });
+    }
+}
+
 /** Aufnahmeort auf der Karte: Punkt, bei bekannter Blickrichtung ein Pfeil, gestrichelte Linie zum Objekt. */
 function showPhotoPosition(p) {
     clearPhotoPosition();
-    if (!State.map || !window.L || !dialogCtx) return;
-    const L = window.L;
-    photoLayer = L.layerGroup().addTo(State.map);
-    L.polyline([[dialogCtx.lat, dialogCtx.lon], [p.lat, p.lon]], {
-        color: Config.photos.positionColor, weight: 2, dashArray: '4 4', interactive: false
-    }).addTo(photoLayer);
+    if (!State.map || !dialogCtx) return;
+
+    photoLineGeoJson = {
+        type: 'FeatureCollection',
+        features: [{
+            type: 'Feature',
+            properties: {},
+            geometry: {
+                type: 'LineString',
+                coordinates: [[dialogCtx.lon, dialogCtx.lat], [p.lon, p.lat]],
+            },
+        }],
+    };
+    State.map.registerStyleRestorer?.('ofm-photo-line', ensurePhotoLineLayer);
+    const glMap = State.map.getNativeMap?.();
+    if (glMap && State.map.isStyleReady?.()) {
+        ensurePhotoLineLayer(glMap);
+    }
+
     const fillColor = escapeHtml(Config.photos.positionColor);
     const arrow = p.photoBearingDeg === null
         ? `<circle cx="14" cy="14" r="6" fill="${fillColor}" stroke="#fff" stroke-width="2"/>`
         : `<g transform="rotate(${Number(p.photoBearingDeg)} 14 14)"><path d="M14 2 L21 20 L14 16 L7 20 Z" fill="${fillColor}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g>`;
-    L.marker([p.lat, p.lon], {
-        icon: L.divIcon({ className: 'ofm-photo-position', html: `<svg aria-hidden="true" width="36" height="36" viewBox="0 0 28 28">${arrow}</svg>`, iconSize: [36, 36], iconAnchor: [18, 18] }),
-        interactive: false,
-        keyboard: false
-    }).addTo(photoLayer);
+    const markerEl = document.createElement('div');
+    markerEl.className = 'ofm-photo-position';
+    markerEl.style.width = '36px';
+    markerEl.style.height = '36px';
+    markerEl.style.pointerEvents = 'none';
+    markerEl.innerHTML = `<svg aria-hidden="true" width="36" height="36" viewBox="0 0 28 28">${arrow}</svg>`;
+    photoMarker = State.map.addMarker(p.lat, p.lon, { element: markerEl, anchor: 'center' });
     keepVisibleBesideDialog([p.lat, p.lon]);
 }
 
@@ -564,8 +605,17 @@ function keepVisibleBesideDialog(latlng) {
 }
 
 function clearPhotoPosition() {
+    photoLineGeoJson = EMPTY_PHOTO_LINE_FC;
+    const glMap = State.map?.getNativeMap?.();
+    if (glMap?.getSource?.('ofm-photo-line')) {
+        glMap.getSource('ofm-photo-line').setData(EMPTY_PHOTO_LINE_FC);
+    }
+    if (photoMarker) {
+        try { photoMarker.remove(); } catch { /* ignore */ }
+        photoMarker = null;
+    }
     if (photoLayer) {
-        photoLayer.remove();
+        try { photoLayer.remove(); } catch { /* ignore */ }
         photoLayer = null;
     }
 }
@@ -674,15 +724,12 @@ export function parsePhotoLink(search) {
 
 /** Nächster Marker dieser Art im Fotoradius um (lat, lon), sonst null. */
 function nearestMarker(kind, lat, lon) {
-    const L = window.L;
-    if (!L) return null;
     let best = null;
     let bestD = Infinity;
-    const center = L.latLng(lat, lon);
     State.markerLayer?.eachLayer?.((m) => {
         const ctx = m.__ofmPhotoCtx;
         if (ctx?.kind !== kind) return;
-        const d = center.distanceTo(L.latLng(ctx.lat, ctx.lon));
+        const d = haversineDistanceMeters(lat, lon, ctx.lat, ctx.lon);
         if (d < bestD) {
             best = m;
             bestD = d;

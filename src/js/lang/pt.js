@@ -258,6 +258,10 @@ export const strings = {
     photos_keyboard_hint: "Fotos próximas disponíveis: prima F para as abrir.",
     photos_beta_label: "Beta: as fotos de objetos ainda estão em teste. Abrir ajuda (novo separador)",
     relay_from_here: "Linha de mangueiras a partir daqui",
-    relay_keyboard_hint: "Prima S: iniciar a linha de mangueiras a partir daqui."
+    relay_keyboard_hint: "Prima S: iniciar a linha de mangueiras a partir daqui.",
+    terrain_3d_label: "Terreno 3D",
+    terrain_3d_off: "Não",
+    buildings_3d_toggle: "Edifícios 3D",
+    compass_reset_north: "Alinhar mapa a norte (2D)",
 };
 export default strings;

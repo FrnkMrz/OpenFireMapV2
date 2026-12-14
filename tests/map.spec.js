@@ -3,7 +3,7 @@ import { test, expect } from './helpers/fixtures.mjs';
 // Hilfsfunktion: Wartet bis die App (Leaflet + UI) vollständig initialisiert ist
 async function gotoReady(page, url = '/') {
     await page.goto(url);
-    await page.waitForSelector('.leaflet-container');
+    await page.waitForSelector('.maplibregl-map');
 }
 
 // Hilfsfunktion: Klickt ein Element per JavaScript (umgeht CSS-Visibility-Checks)
@@ -61,8 +61,8 @@ test('wiederholte Kachelausfälle öffnen die manuelle Hintergrundwahl', async (
     await gotoReady(page, '/?lang=de#14/49.555/11.35/voyager');
 
     await page.evaluate(() => {
-        const layer = Object.values(window.State.map._layers).find(candidate => candidate instanceof window.L.TileLayer);
-        for (const x of [100, 101, 102]) layer.fire('tileerror', { coords: { z: 14, x, y: 200 } });
+        const glMap = window.State.map.getNativeMap();
+        for (const x of [100, 101, 102]) glMap.fire('error', { sourceId: 'ofm-basemap-raster', tile: { tileID: { canonical: { z: 14, x, y: 200 } } } });
     });
 
     const alert = page.locator('#basemap-unavailable-alert');
@@ -75,8 +75,8 @@ test('wiederholte Kachelausfälle öffnen die manuelle Hintergrundwahl', async (
     await expect.poll(() => page.evaluate(() => window.State.activeLayerKey)).toBe('osm');
 
     await page.evaluate(() => {
-        const layer = Object.values(window.State.map._layers).find(candidate => candidate instanceof window.L.TileLayer);
-        for (const x of [200, 201, 202]) layer.fire('tileerror', { coords: { z: 14, x, y: 200 } });
+        const glMap = window.State.map.getNativeMap();
+        for (const x of [200, 201, 202]) glMap.fire('error', { sourceId: 'ofm-basemap-raster', tile: { tileID: { canonical: { z: 14, x, y: 200 } } } });
     });
     await expect(alert).toContainText('Der Kartenhintergrund ist möglicherweise nicht verfügbar');
 });
@@ -121,20 +121,20 @@ test('Suchfeld akzeptiert Eingabe', async ({ page }) => {
     await expect(searchInput).toHaveValue('Nürnberg');
 });
 
-test('Leaflet-Karte ist initialisiert', async ({ page }) => {
+test('MapLibre-Karte ist initialisiert', async ({ page }) => {
     await gotoReady(page);
 
-    // Leaflet-Container existiert
-    const leafletContainer = page.locator('.leaflet-container');
-    await expect(leafletContainer).toBeAttached();
+    // MapLibre-Container existiert
+    const mapContainer = page.locator('.maplibregl-map');
+    await expect(mapContainer).toBeAttached();
 
-    // Tile-Layer existiert
-    const tilePane = page.locator('.leaflet-tile-pane');
-    await expect(tilePane).toBeAttached();
+    // WebGL-Canvas existiert
+    const canvas = page.locator('.maplibregl-canvas');
+    await expect(canvas).toBeAttached();
 
-    // Marker-Layer existiert
-    const markerPane = page.locator('.leaflet-marker-pane');
-    await expect(markerPane).toBeAttached();
+    // Quellenangabe existiert
+    const attrib = page.locator('.maplibregl-ctrl-attrib');
+    await expect(attrib).toBeAttached();
 });
 
 test('Escape schließt offene Menüs', async ({ page }) => {
@@ -264,10 +264,10 @@ test.describe('Details per Tipp auf Touch-Geräten', () => {
             const page = await context.newPage();
             try {
                 await page.goto(`/?lang=de#${zoom}/49.45280/11.07700/voyager`);
-                await page.waitForFunction(() => document.querySelectorAll('.leaflet-marker-icon[aria-label="Hydrant"]').length > 5, null, { timeout: 60000 });
+                await page.waitForFunction(() => document.querySelectorAll('.ofm-marker[aria-label="Hydrant"]').length > 5, null, { timeout: 60000 });
                 await page.waitForTimeout(500);
                 const xy = await page.evaluate(() => {
-                    for (const el of document.querySelectorAll('.leaflet-marker-icon[aria-label="Hydrant"]')) {
+                    for (const el of document.querySelectorAll('.ofm-marker[aria-label="Hydrant"]')) {
                         const r = el.getBoundingClientRect();
                         const x = r.x + r.width / 2, y = r.y + r.height / 2;
                         if (x > 60 && x < innerWidth - 60 && y > 200 && y < innerHeight - 200) return [x, y];
@@ -276,7 +276,7 @@ test.describe('Details per Tipp auf Touch-Geräten', () => {
                 });
                 expect(xy).not.toBeNull();
                 await page.touchscreen.tap(xy[0], xy[1]);
-                const tip = page.locator('.leaflet-tooltip:not(.range-label)');
+                const tip = page.locator('.ofm-tooltip:not(.range-label)');
                 await expect(tip).toHaveCount(1);
                 await expect(tip).toBeVisible();
                 await page.touchscreen.tap(30, 420);
@@ -290,9 +290,9 @@ test.describe('Details per Tipp auf Touch-Geräten', () => {
 
 test('Maus: Klick auf ein Symbol bei Zoom 17 zeichnet nur den Radius, keine Details', async ({ page }) => {
     await gotoReady(page, '/?lang=de#17/49.45280/11.07700/voyager');
-    await page.waitForFunction(() => document.querySelectorAll('.leaflet-marker-icon[aria-label="Hydrant"]').length > 5, null, { timeout: 60000 });
+    await page.waitForFunction(() => document.querySelectorAll('.ofm-marker[aria-label="Hydrant"]').length > 5, null, { timeout: 60000 });
     const xy = await page.evaluate(() => {
-        for (const el of document.querySelectorAll('.leaflet-marker-icon[aria-label="Hydrant"]')) {
+        for (const el of document.querySelectorAll('.ofm-marker[aria-label="Hydrant"]')) {
             const r = el.getBoundingClientRect();
             const x = r.x + r.width / 2, y = r.y + r.height / 2;
             if (x > 300 && x < innerWidth - 300 && y > 200 && y < innerHeight - 200) return [x, y];
@@ -302,7 +302,7 @@ test('Maus: Klick auf ein Symbol bei Zoom 17 zeichnet nur den Radius, keine Deta
     expect(xy).not.toBeNull();
     await page.mouse.click(xy[0], xy[1]);
     await expect(page.locator('.range-label')).toHaveCount(1);
-    await expect(page.locator('.leaflet-tooltip:not(.range-label)')).toHaveCount(0);
+    await expect(page.locator('.ofm-tooltip:not(.range-label)')).toHaveCount(0);
 });
 
 
@@ -312,15 +312,19 @@ test('OpenFireMap Nacht ist wählbar, verlinkbar und fällt dunkel zurück', asy
     await expect(page.locator('#btn-ofm_night')).toHaveAttribute('aria-pressed', 'true');
     // Kurztext: nicht „Nacht (Dunkel)“ wie mit dem Text der CARTO-Ebene
     await expect(page.locator('#btn-ofm_night')).toHaveText(/^\s*OpenFireMap · Nacht\s*$/);
-    await expect.poll(() => page.evaluate(() => Object.values(window.State.map._layers)
-        .some(layer => layer instanceof window.L.TileLayer && layer._url.includes('/dark_all/')))).toBe(true);
+    await expect.poll(() => page.evaluate(() => {
+        const src = window.State.map.getNativeMap().getStyle()?.sources?.['ofm-basemap-raster'];
+        return Array.isArray(src?.tiles) && src.tiles.some(u => u.includes('/dark_all/'));
+    })).toBe(true);
     await jsClick(page, '#btn-ofm');
     await expect(page.locator('#btn-ofm')).toHaveAttribute('aria-pressed', 'true');
     await jsClick(page, '#btn-ofm_night');
     await expect(page.locator('#btn-ofm_night')).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => page.evaluate(() => window.location.hash)).toContain('/ofm_night');
-    await expect.poll(() => page.evaluate(() => Object.values(window.State.map._layers)
-        .some(layer => layer instanceof window.L.TileLayer && layer._url.includes('/dark_all/')))).toBe(true);
+    await expect.poll(() => page.evaluate(() => {
+        const src = window.State.map.getNativeMap().getStyle()?.sources?.['ofm-basemap-raster'];
+        return Array.isArray(src?.tiles) && src.tiles.some(u => u.includes('/dark_all/'));
+    })).toBe(true);
 });
 
 test('Start ohne Ebene: eigene Grundkarte in DACHLiLu, sonst Voyager', async ({ page }) => {
@@ -331,6 +335,6 @@ test('Start ohne Ebene: eigene Grundkarte in DACHLiLu, sonst Voyager', async ({ 
     // nur der Hash ändert sich: neu laden, damit der Start erneut läuft
     await page.goto('/?lang=de#14/48.2082/16.3738');
     await page.reload();
-    await page.waitForSelector('.leaflet-container');
+    await page.waitForSelector('.maplibregl-map');
     await expect(page.locator('#btn-ofm')).toHaveAttribute('aria-pressed', 'true');
 });

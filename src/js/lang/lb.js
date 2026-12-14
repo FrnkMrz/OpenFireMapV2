@@ -258,6 +258,10 @@ export const strings = {
     photos_keyboard_hint: "Fotoen an der Géigend: Tast F mécht se op.",
     photos_beta_label: "Beta: Objetsfotoe ginn nach getest. Hëllef opmaachen (neien Tab)",
     relay_from_here: "Schlauchleitung vun hei",
-    relay_keyboard_hint: "Tast S: Schlauchleitung vun hei starten."
+    relay_keyboard_hint: "Tast S: Schlauchleitung vun hei starten.",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

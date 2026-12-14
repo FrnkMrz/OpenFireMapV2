@@ -258,6 +258,10 @@ export const strings = {
     photos_keyboard_hint: "Foton i närheten finns: tryck F för att öppna dem.",
     photos_beta_label: "Beta: objektfoton testas fortfarande. Öppna hjälpen (ny flik)",
     relay_from_here: "Slangutlägg härifrån",
-    relay_keyboard_hint: "Tryck S: starta slangutlägg härifrån."
+    relay_keyboard_hint: "Tryck S: starta slangutlägg härifrån.",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

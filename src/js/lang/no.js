@@ -258,6 +258,10 @@ export const strings = {
     photos_keyboard_hint: "Bilder i nærheten finnes: trykk F for å åpne dem.",
     photos_beta_label: "Beta: objektbilder testes fortsatt. Åpne hjelp (ny fane)",
     relay_from_here: "Slangeutlegg herfra",
-    relay_keyboard_hint: "Trykk S: start slangeutlegg herfra."
+    relay_keyboard_hint: "Trykk S: start slangeutlegg herfra.",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

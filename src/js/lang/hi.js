@@ -256,6 +256,10 @@ export const strings = {
     photos_keyboard_hint: "आस-पास फ़ोटो उपलब्ध हैं: खोलने के लिए F दबाएँ।",
     photos_beta_label: "बीटा: वस्तु फ़ोटो का अभी परीक्षण हो रहा है। सहायता खोलें (नया टैब)",
     relay_from_here: "यहाँ से होज़ लाइन",
-    relay_keyboard_hint: "S दबाएँ: यहाँ से होज़ लाइन शुरू करें।"
+    relay_keyboard_hint: "S दबाएँ: यहाँ से होज़ लाइन शुरू करें।",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

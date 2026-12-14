@@ -258,6 +258,10 @@ export const strings = {
     photos_keyboard_hint: "Dostępne zdjęcia w pobliżu: naciśnij F, aby je otworzyć.",
     photos_beta_label: "Beta: zdjęcia obiektów są jeszcze testowane. Otwórz pomoc (nowa karta)",
     relay_from_here: "Linia wężowa stąd",
-    relay_keyboard_hint: "Klawisz S: rozpocznij linię wężową stąd."
+    relay_keyboard_hint: "Klawisz S: rozpocznij linię wężową stąd.",
+    terrain_3d_label: "Teren 3D",
+    terrain_3d_off: "Wył.",
+    buildings_3d_toggle: "Budynki 3D",
+    compass_reset_north: "Ustaw mapę na północ (2D)",
 };
 export default strings;

@@ -258,6 +258,10 @@ export const strings = {
     photos_keyboard_hint: "Fotos cercanas disponibles: pulse F para abrirlas.",
     photos_beta_label: "Beta: las fotos de objetos aún están en pruebas. Abrir ayuda (nueva pestaña)",
     relay_from_here: "Línea de mangueras desde aquí",
-    relay_keyboard_hint: "Pulse S: iniciar la línea de mangueras desde aquí."
+    relay_keyboard_hint: "Pulse S: iniciar la línea de mangueras desde aquí.",
+    terrain_3d_label: "Terreno 3D",
+    terrain_3d_off: "No",
+    buildings_3d_toggle: "Edificios 3D",
+    compass_reset_north: "Orientar mapa al norte (2D)",
 };
 export default strings;

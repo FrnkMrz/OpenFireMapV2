@@ -258,6 +258,10 @@ export const strings = {
     photos_keyboard_hint: "Photos à proximité disponibles : appuyez sur F pour les ouvrir.",
     photos_beta_label: "Bêta : les photos d’objets sont encore en test. Ouvrir l’aide (nouvel onglet)",
     relay_from_here: "Établissement de tuyaux depuis ici",
-    relay_keyboard_hint: "Touche S : démarrer l’établissement de tuyaux depuis ici."
+    relay_keyboard_hint: "Touche S : démarrer l’établissement de tuyaux depuis ici.",
+    terrain_3d_label: "Relief 3D",
+    terrain_3d_off: "Désactivé",
+    buildings_3d_toggle: "Bâtiments 3D",
+    compass_reset_north: "Réorienter la carte au nord (2D)",
 };
 export default strings;

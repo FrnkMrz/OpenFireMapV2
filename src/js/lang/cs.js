@@ -258,6 +258,10 @@ export const strings = {
     photos_keyboard_hint: "Fotky v okolí jsou k dispozici: otevřete je klávesou F.",
     photos_beta_label: "Beta: fotografie objektů se teprve testují. Otevřít nápovědu (nová karta)",
     relay_from_here: "Hadicové vedení odsud",
-    relay_keyboard_hint: "Klávesa S: spustí hadicové vedení odsud."
+    relay_keyboard_hint: "Klávesa S: spustí hadicové vedení odsud.",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

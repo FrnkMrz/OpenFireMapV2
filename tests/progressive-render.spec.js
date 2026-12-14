@@ -3,7 +3,7 @@ import { test, expect } from './helpers/fixtures.mjs';
 // Hilfsfunktion: Wartet bis die App vollständig initialisiert ist
 async function gotoReady(page, url = '/') {
   await page.goto(url);
-  await page.waitForSelector('.leaflet-container');
+  await page.waitForSelector('.maplibregl-map');
   await page.waitForFunction(() => window.State && window.State.map);
 }
 
@@ -53,7 +53,7 @@ test.describe('Progressives Rendern & State-Konsistenz E2E', () => {
     }, { timeout: 7000 }).toBe(2);
 
     await expect.poll(async () => {
-      return await page.evaluate(() => document.querySelectorAll('.leaflet-marker-pane .leaflet-marker-icon').length);
+      return await page.evaluate(() => document.querySelectorAll('.ofm-marker').length + (window.State.markerLayer?.getDotCount?.() ?? 0));
     }, { timeout: 7000 }).toBeGreaterThan(0);
 
     // 2. Schneller Schwenk nach B
@@ -87,7 +87,7 @@ test.describe('Progressives Rendern & State-Konsistenz E2E', () => {
 
     // Marker im DOM müssen sichtbar bleiben
     await expect.poll(async () => {
-      return await page.evaluate(() => document.querySelectorAll('.leaflet-marker-pane .leaflet-marker-icon').length);
+      return await page.evaluate(() => document.querySelectorAll('.ofm-marker').length + (window.State.markerLayer?.getDotCount?.() ?? 0));
     }, { timeout: 5000 }).toBeGreaterThan(0);
   });
 

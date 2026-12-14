@@ -258,6 +258,10 @@ export const strings = {
     photos_keyboard_hint: "Foto nelle vicinanze disponibili: premi F per aprirle.",
     photos_beta_label: "Beta: le foto degli oggetti sono ancora in prova. Apri la guida (nuova scheda)",
     relay_from_here: "Linea di manichette da qui",
-    relay_keyboard_hint: "Premi S: avvia la linea di manichette da qui."
+    relay_keyboard_hint: "Premi S: avvia la linea di manichette da qui.",
+    terrain_3d_label: "Terreno 3D",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "Edifici 3D",
+    compass_reset_north: "Orienta la mappa a nord (2D)",
 };
 export default strings;

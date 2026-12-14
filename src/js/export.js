@@ -12,6 +12,7 @@
 
 import { State } from "./state.js";
 import { Config } from "./config.js";
+import { createGeoBounds, normalizeBounds } from "./geo-bounds.js";
 import { fetchDataForExport } from "./api.js";
 import { waitForPendingBuffers, isBoundaryElement } from "./pipeline.js";
 import { t, getLang } from "./i18n.js";
@@ -392,9 +393,95 @@ async function loadElementsForListExport(bounds) {
  * Startet den "Auswahlmodus": Nutzer zieht ein Rechteck auf der Karte.
  * Das Rechteck definiert den Export-Ausschnitt (Bounds).
  */
+const EMPTY_SELECTION_FC = { type: "FeatureCollection", features: [] };
+let selectionGeoJson = EMPTY_SELECTION_FC;
+
+function boundsToSelectionGeoJson(bounds) {
+  const b = normalizeBounds(bounds);
+  if (!b) return EMPTY_SELECTION_FC;
+  const s = b.getSouth();
+  const w = b.getWest();
+  const n = b.getNorth();
+  const e = b.getEast();
+  return {
+    type: "FeatureCollection",
+    features: [{
+      type: "Feature",
+      properties: {},
+      geometry: {
+        type: "Polygon",
+        coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]],
+      },
+    }],
+  };
+}
+
+function ensureSelectionOverlayLayers(glMap) {
+  if (!glMap) return;
+  if (!glMap.getSource("ofm-export-selection")) {
+    glMap.addSource("ofm-export-selection", { type: "geojson", data: selectionGeoJson });
+  } else {
+    glMap.getSource("ofm-export-selection").setData(selectionGeoJson);
+  }
+  if (!glMap.getLayer("ofm-export-selection-fill")) {
+    glMap.addLayer({
+      id: "ofm-export-selection-fill",
+      type: "fill",
+      source: "ofm-export-selection",
+      paint: {
+        "fill-color": Config.colors.selection,
+        "fill-opacity": 0.2,
+      },
+    });
+  }
+  if (!glMap.getLayer("ofm-export-selection-line")) {
+    glMap.addLayer({
+      id: "ofm-export-selection-line",
+      type: "line",
+      source: "ofm-export-selection",
+      paint: {
+        "line-color": Config.colors.selection,
+        "line-width": 2,
+      },
+    });
+  }
+}
+
+function setSelectionRectBounds(bounds) {
+  const normalized = normalizeBounds(bounds);
+  selectionGeoJson = boundsToSelectionGeoJson(normalized);
+  const glMap = State.map?.getNativeMap?.();
+  if (glMap && State.map.isStyleReady?.()) {
+    ensureSelectionOverlayLayers(glMap);
+  }
+  if (!normalized) {
+    State.selection.rect = null;
+    return null;
+  }
+  State.selection.rect = {
+    getBounds: () => normalized,
+    setBounds: (next) => setSelectionRectBounds(next),
+  };
+  return State.selection.rect;
+}
+
+function clearSelectionRect() {
+  selectionGeoJson = EMPTY_SELECTION_FC;
+  const glMap = State.map?.getNativeMap?.();
+  if (glMap?.getSource?.("ofm-export-selection")) {
+    glMap.getSource("ofm-export-selection").setData(EMPTY_SELECTION_FC);
+  }
+  State.selection.rect = null;
+}
+
 export function startSelection() {
   clearSelection();
+  // Im 3D-Modus erst auf 2D Nord-oben zurücksetzen, damit DIN-Seitenverhältnisse unverzerrt bleiben
+  if (State.map?.getPitch?.() > 0 || Math.abs(State.map?.getBearing?.() || 0) > 0.5) {
+    State.map.resetNorthPitch?.({ animate: false });
+  }
   State.selection.active = true;
+  State.selection.clearRect = clearSelectionRect;
   State.map.dragging.disable();
   State.map.getContainer().classList.add("selection-mode");
   showNotification(t("drag_area"), 3000, 'info');
@@ -426,16 +513,14 @@ export function useViewAsSelection() {
 
   ({ dLat: height, dLng: width } = clampOffsetToKm(height, width, center.lat, Config.exportMaxSideKm));
 
-  const bounds = L.latLngBounds(
-    [center.lat - height / 2, center.lng - width / 2],
-    [center.lat + height / 2, center.lng + width / 2],
+  const bounds = createGeoBounds(
+    center.lat - height / 2,
+    center.lng - width / 2,
+    center.lat + height / 2,
+    center.lng + width / 2,
   );
-  State.selection.rect = L.rectangle(bounds, {
-    color: Config.colors.selection,
-    weight: 2,
-    fillOpacity: 0.2,
-    interactive: false,
-  }).addTo(State.map);
+  State.selection.clearRect = clearSelectionRect;
+  setSelectionRectBounds(bounds);
   State.selection.finalBounds = bounds;
   document.getElementById("selection-info").classList.remove("hidden");
   showNotification(t("area_from_view"), 3000, "success");
@@ -444,10 +529,7 @@ export function useViewAsSelection() {
 }
 
 function clearSelection() {
-  if (State.selection.rect && State.map) {
-    State.map.removeLayer(State.selection.rect);
-  }
-  State.selection.rect = null;
+  clearSelectionRect();
   State.selection.startPoint = null;
   State.selection.finalBounds = null;
   document.getElementById("selection-info").classList.add("hidden");
@@ -465,20 +547,18 @@ export function handleSelectionEvents(e, type) {
 
   if (type === "down") {
     // Ein erneuter Start darf niemals das vorherige Rechteck zurücklassen.
-    if (State.selection.rect) State.map.removeLayer(State.selection.rect);
-    State.selection.startPoint = e.latlng;
-    State.selection.rect = L.rectangle([e.latlng, e.latlng], {
-      color: Config.colors.selection,
-      weight: 2,
-      fillOpacity: 0.2,
-      interactive: false,
-    }).addTo(State.map);
+    clearSelectionRect();
+    const pt = e.latlng || (e.lngLat ? { lat: e.lngLat.lat, lng: e.lngLat.lng } : null);
+    if (!pt) return;
+    State.selection.startPoint = pt;
+    setSelectionRectBounds(createGeoBounds(pt.lat, pt.lng, pt.lat, pt.lng));
   } else if (
     type === "move" &&
     State.selection.startPoint &&
     State.selection.rect
   ) {
-    let current = e.latlng;
+    let current = e.latlng || (e.lngLat ? { lat: e.lngLat.lat, lng: e.lngLat.lng } : null);
+    if (!current) return;
     if (State.exportFormat !== "free") {
       const ratio = State.exportFormat === "a4l" ? 1.4142 : 0.7071;
       const start = State.selection.startPoint;
@@ -487,15 +567,15 @@ export function handleSelectionEvents(e, type) {
       const dx = (dy * ratio) / lngScale;
       const latDir = current.lat > start.lat ? 1 : -1;
       const lngDir = current.lng > start.lng ? 1 : -1;
-      current = L.latLng(start.lat + latDir * dy, start.lng + lngDir * dx);
+      current = { lat: start.lat + latDir * dy, lng: start.lng + lngDir * dx };
     }
     // Höchstgröße: die Ecke folgt der Maus nur bis zur Grenze (Seitenverhältnis bleibt)
     const start = State.selection.startPoint;
     const limited = clampOffsetToKm(current.lat - start.lat, current.lng - start.lng, start.lat, Config.exportMaxSideKm);
-    current = L.latLng(start.lat + limited.dLat, start.lng + limited.dLng);
-    State.selection.rect.setBounds([start, current]);
+    current = { lat: start.lat + limited.dLat, lng: start.lng + limited.dLng };
+    setSelectionRectBounds(createGeoBounds(start.lat, start.lng, current.lat, current.lng));
   } else if (type === "up" && State.selection.startPoint) {
-    State.selection.finalBounds = State.selection.rect.getBounds();
+    State.selection.finalBounds = State.selection.rect?.getBounds?.() || null;
     State.selection.active = false;
     State.selection.startPoint = null;
     State.map.dragging.enable();
@@ -537,7 +617,7 @@ function exportablePointsInBounds(elements, bounds) {
     const isWater = typeof tags.emergency === "string" && EXPORT_WATER_TAGS.some((tag) => tags.emergency.includes(tag));
     if (!isStation && !isDefib && !isWater) return [];
     const point = getElementLatLon(element);
-    return point && bounds.contains(L.latLng(point.lat, point.lon))
+    return point && bounds.contains([point.lat, point.lon])
       ? [{ element, tags, isStation, isDefib, ...point }]
       : [];
   });
@@ -1776,6 +1856,9 @@ export function initSelectionLogic() {
     console.error("Export-Logik Fehler: Karte noch nicht bereit.");
     return;
   }
+
+  State.selection.clearRect = clearSelectionRect;
+  State.map.registerStyleRestorer?.("ofm-export-selection", ensureSelectionOverlayLayers);
 
   // Die Event-Listener direkt an die Karte hängen
   State.map.on("mousedown", (e) => handleSelectionEvents(e, "down"));

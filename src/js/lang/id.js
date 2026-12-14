@@ -256,6 +256,10 @@ export const strings = {
     photos_keyboard_hint: "Ada foto terdekat: tekan F untuk membukanya.",
     photos_beta_label: "Beta: foto objek masih diuji. Buka bantuan (tab baru)",
     relay_from_here: "Jalur selang dari sini",
-    relay_keyboard_hint: "Tekan S: mulai jalur selang dari sini."
+    relay_keyboard_hint: "Tekan S: mulai jalur selang dari sini.",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

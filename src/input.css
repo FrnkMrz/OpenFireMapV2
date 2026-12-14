@@ -192,11 +192,26 @@
    - fehlt: violetter Ring mit weißem Innenrand (≥ 3:1 auf hellem und dunklem Untergrund, WCAG 1.4.11)
    - vorhanden: blass, Symbole zusätzlich mit Haken (Form, nicht nur Deckkraft, WCAG 1.4.1)
    Spezifität 0,2,0, damit die Ringe die Schatten von .hydrant-dot usw. ersetzen. */
+.ofm-marker {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ofm-marker:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+    border-radius: 50%;
+}
+
+.ofm-marker.ofm-gap-missing,
 .leaflet-marker-icon.ofm-gap-missing {
     border-radius: 50%;
     box-shadow: 0 0 0 2px #fff, 0 0 0 5px #7c3aed;
 }
 
+.ofm-marker.ofm-gap-present:not(.icon-container),
 .leaflet-marker-icon.ofm-gap-present:not(.icon-container) {
     opacity: 0.35;
 }
@@ -244,7 +259,23 @@
 /* TOOLTIPS & LABELS
    ========================================================================== */
 
-/* Leaflet Tooltips (Info-Schildchen) */
+/* MapLibre & Leaflet Tooltips (Info-Schildchen) */
+.ofm-tooltip-popup {
+    z-index: 3000;
+}
+
+.ofm-tooltip-popup .maplibregl-popup-content {
+    background: transparent;
+    padding: 0;
+    box-shadow: none;
+    border-radius: 0;
+}
+
+.ofm-tooltip-popup .maplibregl-popup-tip {
+    border-top-color: #0f172a;
+}
+
+.ofm-tooltip,
 .leaflet-tooltip {
     background: #0f172a;
     color: white;
@@ -255,11 +286,14 @@
     padding: 0;
 }
 
-/* Leaflet-Quellenangabe: Leaflets Standard (weiß 80 %, Link #0078a8) hat auf dunklen Karten nur ca. 3,3:1 */
+/* Quellenangabe: WCAG-AA-Kontrast auf hellen und dunklen Karten (höhere Spezifität als maplibre-gl.css) */
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib,
 .leaflet-container .leaflet-control-attribution {
-    background: rgba(255, 255, 255, 0.92);
+    background-color: rgba(255, 255, 255, 0.92);
     color: #1f2937;
+    font-size: 12px;
 }
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib a,
 .leaflet-container .leaflet-control-attribution a {
     color: #00557f;
 }
@@ -279,11 +313,13 @@
         1px 1px 0 rgba(255, 255, 255, 0.8);
 }
 
-/* Aktiver Button im Layer-Menü (auch der Schalter „Objektfotos“) */
+/* Aktiver Button im Layer-Menü (auch die Schalter „Objektfotos“ und „3D-Gelände“) */
+.terrain-btn.active,
 .photos-toggle.active,
 .layer-btn.active {
-    color: #60a5fa;
-    background: rgba(59, 130, 246, 0.1);
+    color: #93c5fd;
+    background: rgba(59, 130, 246, 0.18);
+    border-color: rgba(96, 165, 250, 0.45);
     font-weight: bold;
 }
 

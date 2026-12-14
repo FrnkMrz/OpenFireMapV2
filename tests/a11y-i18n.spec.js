@@ -4,7 +4,7 @@ import { test, expect } from './helpers/fixtures.mjs';
 
 async function openMap(page, lang) {
     await page.goto(`/?lang=${lang}`);
-    await page.waitForSelector('.leaflet-container');
+    await page.waitForSelector('.maplibregl-map');
 }
 
 test.describe('Beschriftungen folgen der Sprache', () => {

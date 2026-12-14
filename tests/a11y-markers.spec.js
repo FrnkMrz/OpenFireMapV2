@@ -13,24 +13,25 @@ async function openMap(page, zoom) {
         body: JSON.stringify({ elements: [HYDRANT, STATION] })
     }));
     await page.goto(`/?lang=de#${zoom}/40.7129/-74.0055/voyager`);
-    await page.waitForSelector('.leaflet-container');
+    await page.waitForSelector('.maplibregl-map');
     await page.waitForFunction(() => window.State && window.State.map);
-    await expect.poll(() => page.evaluate(() => document.querySelectorAll('.leaflet-marker-pane .leaflet-marker-icon').length), { timeout: 7000 })
+    await expect.poll(() => page.evaluate(() => document.querySelectorAll('.ofm-marker').length + (window.State.markerLayer?.getDotCount?.() ?? 0)), { timeout: 7000 })
         .toBeGreaterThanOrEqual(2);
 }
 
-const hydrantMarker = (page) => page.locator('.leaflet-marker-icon[aria-label="Hydrant: Testhydrant"]');
-const stationMarker = (page) => page.locator('.leaflet-marker-icon[aria-label="Feuerwache: Testwache"]');
+const hydrantMarker = (page) => page.locator('.ofm-marker[aria-label="Hydrant: Testhydrant"]');
+const stationMarker = (page) => page.locator('.ofm-marker[aria-label="Feuerwache: Testwache"]');
 // Details-Tooltips ohne das "100 m"-Label des Radius
-const detailTooltips = (page) => page.locator('.leaflet-tooltip:not(.range-label)');
+const detailTooltips = (page) => page.locator('.ofm-tooltip:not(.range-label)');
 const rangeLayers = (page) => page.evaluate(() => window.State.rangeLayerGroup.getLayers().length);
 
 test.describe('Marker per Tastatur', () => {
     test('Unter Zoom 17 sind die Hydranten-Punkte keine Tab-Stopps (Wachen haben schon Symbole)', async ({ page }) => {
         await openMap(page, 16);
-        await expect(page.locator('.leaflet-marker-icon.hydrant-dot')).toHaveCount(1);
-        await expect(page.locator('.leaflet-marker-icon.hydrant-dot[tabindex]')).toHaveCount(0);
-        await expect(page.locator('.leaflet-marker-icon.hydrant-dot[role]')).toHaveCount(0);
+        // Hydranten werden unter Z17 als WebGL-Punkte gerendert (kein DOM-Tab-Stopp); Wachen sind schon SVG-Marker
+        expect(await page.evaluate(() => window.State.markerLayer.getDotCount())).toBe(1);
+        await expect(hydrantMarker(page)).toHaveCount(0);
+        await expect(stationMarker(page)).toHaveCount(1);
     });
 
     test('Symbole haben Namen und sind per Tab erreichbar', async ({ page }) => {
@@ -44,7 +45,7 @@ test.describe('Marker per Tastatur', () => {
         let reached = false;
         for (let i = 0; i < 12 && !reached; i++) {
             await page.keyboard.press('Tab');
-            reached = await page.evaluate(() => document.activeElement?.classList.contains('leaflet-marker-icon')
+            reached = await page.evaluate(() => document.activeElement?.classList.contains('ofm-marker')
                 && !!document.activeElement.getAttribute('aria-label'));
         }
         expect(reached).toBe(true);
@@ -56,7 +57,7 @@ test.describe('Marker per Tastatur', () => {
         await marker.focus();
         await page.keyboard.press('Enter');
 
-        await expect(page.locator('.leaflet-tooltip').filter({ hasText: 'Testhydrant' })).toBeVisible();
+        await expect(page.locator('.ofm-tooltip').filter({ hasText: 'Testhydrant' })).toBeVisible();
         expect(await rangeLayers(page)).toBeGreaterThan(0);
         await expect(page.locator('#notification-live-status')).toContainText('Testhydrant');
         await expect(page.locator('#notification-live-status')).toContainText('pillar');
@@ -72,7 +73,7 @@ test.describe('Marker per Tastatur', () => {
         await openMap(page, 18);
         // Standort-Marker setzen, damit Enter eine Linie zeichnet
         await page.evaluate(() => {
-            window.State.userMarker = window.L.marker([40.7129, -74.0058]).addTo(window.State.map);
+            window.State.userMarker = window.State.map.addMarker(40.7129, -74.0058);
         });
         await hydrantMarker(page).focus();
         await page.keyboard.press('Enter');
@@ -89,7 +90,7 @@ test.describe('Marker per Tastatur', () => {
         await hydrantMarker(page).focus();
         await page.evaluate(() => { window.__rangeCalls = 0; const g = window.State.rangeLayerGroup; const orig = g.clearLayers.bind(g); g.clearLayers = () => { window.__rangeCalls++; return orig(); }; });
         await page.keyboard.press('Space');
-        await expect(page.locator('.leaflet-tooltip').filter({ hasText: 'Testhydrant' })).toBeVisible();
+        await expect(page.locator('.ofm-tooltip').filter({ hasText: 'Testhydrant' })).toBeVisible();
         expect(await page.evaluate(() => window.__rangeCalls)).toBe(1);
 
         await page.evaluate(() => { window.__rangeCalls = 0; });
@@ -101,17 +102,17 @@ test.describe('Marker per Tastatur', () => {
         await openMap(page, 17);
         await hydrantMarker(page).focus();
         await page.keyboard.press('Enter');
-        await expect(page.locator('.leaflet-tooltip').filter({ hasText: 'Testhydrant' })).toBeVisible();
+        await expect(page.locator('.ofm-tooltip').filter({ hasText: 'Testhydrant' })).toBeVisible();
         // bleibt nach einem Kartenereignis offen
         await page.evaluate(() => window.State.map.fire('moveend'));
-        await expect(page.locator('.leaflet-tooltip').filter({ hasText: 'Testhydrant' })).toBeVisible();
+        await expect(page.locator('.ofm-tooltip').filter({ hasText: 'Testhydrant' })).toBeVisible();
     });
 
     test('Wache: Enter öffnet Details ohne 100-m-Radius', async ({ page }) => {
         await openMap(page, 18);
         await stationMarker(page).focus();
         await page.keyboard.press('Enter');
-        await expect(page.locator('.leaflet-tooltip').filter({ hasText: 'Testwache' })).toBeVisible();
+        await expect(page.locator('.ofm-tooltip').filter({ hasText: 'Testwache' })).toBeVisible();
         expect(await rangeLayers(page)).toBe(0);
         await expect(page.locator('#notification-live-status')).toContainText('Testwache');
     });
@@ -135,7 +136,7 @@ test.describe('Marker per Tastatur', () => {
         await expect(page.locator('#legal-modal')).toBeVisible();
         await page.keyboard.press('Escape');
         await expect(page.locator('#legal-modal')).toBeHidden();
-        await expect(page.locator('.leaflet-tooltip').filter({ hasText: 'Testhydrant' })).toBeVisible();
+        await expect(page.locator('.ofm-tooltip').filter({ hasText: 'Testhydrant' })).toBeVisible();
     });
 
     test('Karte mit Markern und offenen Details hat keine axe-Verstöße', async ({ page }) => {

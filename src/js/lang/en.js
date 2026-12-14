@@ -329,6 +329,10 @@ export const strings = {
     photos_keyboard_hint: "Photos nearby available: press F to open them.",
     photos_beta_label: "Beta: object photos are still being tested. Open help (new tab)",
     relay_from_here: "Hose relay from here",
-    relay_keyboard_hint: "Press S: start hose relay from here."
+    relay_keyboard_hint: "Press S: start hose relay from here.",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

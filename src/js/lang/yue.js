@@ -258,6 +258,10 @@ export const strings = {
     photos_keyboard_hint: "附近有相片：撳 F 打開。",
     photos_beta_label: "測試版：設施相片仲喺測試緊。打開說明（新分頁）",
     relay_from_here: "由呢度鋪水帶",
-    relay_keyboard_hint: "撳 S：由呢度開始鋪水帶。"
+    relay_keyboard_hint: "撳 S：由呢度開始鋪水帶。",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

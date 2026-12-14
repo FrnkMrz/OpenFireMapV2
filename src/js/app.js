@@ -3,13 +3,7 @@
  * DATEI: app.js
  * ZWECK: Haupt-Einstiegspunkt der Anwendung (Bootstrapping)
  *
- * Problem, das wir hier abfangen:
- * - Leaflet wird als klassisches <script> geladen (window.L).
- * - Unsere App läuft als ES-Module.
- * - Je nach Timing kann das Module früher laufen als Leaflet → Karte bleibt leer.
- *
- * Lösung:
- * - Wir warten aktiv, bis window.L verfügbar ist, bevor wir initMapLogic() aufrufen.
+ * Initialisiert i18n -> UI -> native MapLibre-GL-Hauptkarte -> Fotos -> Export (lazy) -> Voice (opt-in).
  * ==========================================================================================
  */
 
@@ -24,21 +18,6 @@ import { warmupPipeline } from './pipeline.js';
 // Expose State globally for tests and debugging
 if (typeof window !== 'undefined') {
   window.State = State;
-}
-
-/**
- * Wartet, bis Leaflet (window.L) verfügbar ist.
- * Das macht die App robust gegen Script-Lade-Reihenfolge und langsame Netze.
- */
-async function waitForLeaflet({ timeoutMs = 8000, intervalMs = 50 } = {}) {
-  const start = Date.now();
-
-  while (Date.now() - start < timeoutMs) {
-    if (window.L && typeof window.L.map === 'function') return true;
-    await new Promise((r) => setTimeout(r, intervalMs));
-  }
-
-  return false;
 }
 
 /**
@@ -73,25 +52,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 2) UI initialisieren
     setupUI();
 
-    // 3) Leaflet sicher verfügbar machen
-    const leafletOk = await waitForLeaflet();
-    if (!leafletOk) {
-      const msg =
-        'Leaflet wurde nicht geladen. Prüfe index.html (leaflet.js) und den Pfad unter assets/vendor/leaflet/.';
-      console.error('[OpenFireMapV2]', msg);
-      showNotification(msg, 8000, 'error');
-      return;
-    }
-
-    // 4) Karte starten
+    // 3) Native MapLibre-GL-Karte starten (WebGL-Prüfung erfolgt in initMapLogic)
     initMapLogic();
 
-    // 4b) Objektfotos (Schalter im Ebenenmenü, Standard aus)
-    initPhotos();
-    initPhotoGaps();
-
-    // 5) Export-Logik lazy laden (jspdf + html2canvas werden erst jetzt geholt)
+    // 4) Objektfotos (Schalter im Ebenenmenü, Standard aus)
     if (State.map) {
+      initPhotos();
+      initPhotoGaps();
+
+      // 5) Export-Logik lazy laden (jspdf + html2canvas werden erst jetzt geholt)
       const exportModule = await import('./export.js');
       exportModule.initSelectionLogic();
 
@@ -100,10 +69,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const voiceModule = await import('./assistant/voice-ui.js');
         voiceModule.initVoiceAssistant();
       }
-    } else {
-      const msg = 'Karte wurde nicht initialisiert (State.map ist leer).';
-      console.error('[OpenFireMapV2]', msg);
-      showNotification(msg, 8000, 'error');
     }
   } catch (err) {
     console.error('[OpenFireMapV2] Fataler Fehler beim Start:', err);

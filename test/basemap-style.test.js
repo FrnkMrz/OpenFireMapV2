@@ -232,4 +232,18 @@ describe('Nachtstil der Grundkarte', () => {
         expect(JSON.stringify(minor.filter)).toContain('"locality"');
         expect(JSON.stringify(main.filter)).toContain('"!"');
     });
+
+    it('rendert Gebäude optional als 3D fill-extrusion mit gedämpfter Farbe', () => {
+        const style3d = buildFireStyle({
+            pmtilesUrl: 'https://example.invalid/de.pmtiles',
+            glyphsUrl: 'https://example.invalid/{fontstack}/{range}.pbf',
+            buildings3d: true,
+        });
+        const b = style3d.layers.find((l) => l.id === 'buildings');
+        expect(b).toBeDefined();
+        expect(b.type).toBe('fill-extrusion');
+        expect(b.paint['fill-extrusion-color']).toBe(COLORS.building);
+        expect(JSON.stringify(b.paint['fill-extrusion-height'])).toContain('"height"');
+        expect(validateStyleMin(style3d)).toEqual([]);
+    });
 });

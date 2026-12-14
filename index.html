@@ -23,7 +23,7 @@
         style-src 'self' 'unsafe-inline';
         img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de https://frnkmrz.github.io https://ff-rollhofen.github.io;
         worker-src 'self';
-        connect-src 'self' https://pipeline.openfiremap.org https://raster-pilot.openfiremap.org https://voice.openfiremap.org http://localhost:* ws://localhost:* https://*.overpass-api.de https://overpass-api.de https://overpass.kumi.systems https://nominatim.openstreetmap.org https://frnkmrz.github.io https://ff-rollhofen.github.io https://brouter.de https://router.project-osrm.org https://photon.komoot.io https://s3.amazonaws.com/elevation-tiles-prod/;
+        connect-src 'self' https://pipeline.openfiremap.org https://raster-pilot.openfiremap.org https://voice.openfiremap.org http://localhost:* ws://localhost:* https://*.overpass-api.de https://overpass-api.de https://overpass.kumi.systems https://nominatim.openstreetmap.org https://frnkmrz.github.io https://ff-rollhofen.github.io https://brouter.de https://router.project-osrm.org https://photon.komoot.io https://s3.amazonaws.com/elevation-tiles-prod/ https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de;
     ">
 
     <!-- Preconnect für Cloudflare R2 Pipeline (DNS- & TLS-Handshake vorziehen) -->
@@ -35,7 +35,6 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="96x96" href="/favicons/favicon-96x96.png">
 
-    <link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.css">
     <link rel="stylesheet" href="/src/input.css">
 
     <!--
@@ -116,6 +115,15 @@
                 class="glass-panel p-3 rounded-2xl text-slate-400 hover:text-white shadow-2xl transition-all border border-white/10 active:scale-95 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
                 <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                </svg>
+            </button>
+
+            <!-- 3D Kompass / Nord-Reset: nur sichtbar, wenn die Karte gekippt oder gedreht ist -->
+            <button id="btn-reset-north" type="button" data-i18n-title="compass_reset_north" data-i18n-aria-label="compass_reset_north" aria-label="Karte nach Norden ausrichten (2D)"
+                class="hidden glass-panel p-3 rounded-2xl text-slate-200 hover:text-white shadow-2xl transition-all border border-white/10 active:scale-95 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
+                <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 transition-transform" viewBox="0 0 24 24" fill="none">
+                    <polygon points="12,3 16,12 12,10 8,12" fill="#ef4444" />
+                    <polygon points="12,21 16,12 12,14 8,12" fill="#cbd5e1" />
                 </svg>
             </button>
 
@@ -449,6 +457,28 @@
                         <circle cx="12" cy="12" r="2.5" />
                     </svg>
                     <span data-i18n="photo_gaps_toggle">Fehlende Fotos zeigen</span>
+                </button>
+            </div>
+            <!-- 3D-Gelände (Terrarium-DEM) & optionale 3D-Gebäude -->
+            <div id="terrain-3d-setting" class="border-t border-white/10 mt-3 pt-3 space-y-2">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-300 px-1" data-i18n="terrain_3d_label">3D-Gelände</div>
+                <div class="grid grid-cols-4 gap-1" role="group" data-i18n-aria-label="terrain_3d_label" aria-label="3D-Gelände">
+                    <button id="btn-terrain-0" type="button" data-terrain-exaggeration="0" aria-pressed="true"
+                        class="terrain-btn active px-2 py-1.5 rounded-lg text-xs font-semibold border border-white/10 hover:bg-white/10 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                        data-i18n="terrain_3d_off">Aus</button>
+                    <button id="btn-terrain-1" type="button" data-terrain-exaggeration="1" aria-pressed="false"
+                        class="terrain-btn px-2 py-1.5 rounded-lg text-xs font-semibold border border-white/10 hover:bg-white/10 focus:outline-hidden focus:ring-2 focus:ring-blue-500">1×</button>
+                    <button id="btn-terrain-15" type="button" data-terrain-exaggeration="1.5" aria-pressed="false"
+                        class="terrain-btn px-2 py-1.5 rounded-lg text-xs font-semibold border border-white/10 hover:bg-white/10 focus:outline-hidden focus:ring-2 focus:ring-blue-500">1,5×</button>
+                    <button id="btn-terrain-2" type="button" data-terrain-exaggeration="2" aria-pressed="false"
+                        class="terrain-btn px-2 py-1.5 rounded-lg text-xs font-semibold border border-white/10 hover:bg-white/10 focus:outline-hidden focus:ring-2 focus:ring-blue-500">2×</button>
+                </div>
+                <button id="btn-buildings-3d" type="button" aria-pressed="false"
+                    class="photos-toggle w-full text-left px-3 py-2 rounded-xl text-sm transition-all hover:bg-white/5 flex items-center gap-2 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" />
+                    </svg>
+                    <span data-i18n="buildings_3d_toggle">3D-Gebäude</span>
                 </button>
             </div>
         </div>
@@ -815,11 +845,8 @@
     </main>
 
     <!-- =====================================================================
-         Script-Reihenfolge (Fix, ohne Layout-Änderung):
-         1) Leaflet (globales L)
-         2) app.js (ES-Module)
+         Einstiegspunkte (ES-Module, MapLibre GL nativ)
          ===================================================================== -->
-    <script src="/assets/vendor/leaflet/leaflet.js"></script>
     <script type="module" src="/src/js/app.js"></script>
     <script type="module" src="/src/js/mobile-ui.js"></script>
 

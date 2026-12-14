@@ -258,6 +258,10 @@ export const strings = {
     photos_keyboard_hint: "มีภาพใกล้เคียง: กด F เพื่อเปิด",
     photos_beta_label: "เบต้า: รูปภาพวัตถุยังอยู่ระหว่างการทดสอบ เปิดความช่วยเหลือ (แท็บใหม่)",
     relay_from_here: "แนวสายดับเพลิงจากที่นี่",
-    relay_keyboard_hint: "กด S: เริ่มแนวสายดับเพลิงจากที่นี่"
+    relay_keyboard_hint: "กด S: เริ่มแนวสายดับเพลิงจากที่นี่",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

@@ -23,7 +23,7 @@ async function getExport() {
     return _exportModule;
 }
 // Wir importieren die Karten-Funktion zum Wechseln des Hintergrunds
-import { setBaseLayer, clearDistanceLine, drawLineToNearest, shareMap, moveMapTo } from './map.js';
+import { setBaseLayer, clearDistanceLine, drawLineToNearest, shareMap, moveMapTo, setTerrain3D, setBuildings3D, resetMapOrientation } from './map.js';
 import { photoGapsExportAvailable } from './photos/photo-gaps-mode.js';
 
 // ...
@@ -709,19 +709,19 @@ export function locateUser(highAccuracy = true) {
 
             // 2. Alten Marker entfernen
             if (State.userMarker) {
-                State.map.removeLayer(State.userMarker);
+                try { State.userMarker.remove(); } catch { /* ignore */ }
+                State.userMarker = null;
                 clearDistanceLine();
             }
 
-            // 3. NEUER MARKER (Die Lösung für das "Wandern")
-            const dotIcon = L.divIcon({
-                className: 'user-location-wrapper',
-                html: '<div class="user-location-inner"></div>',
-                iconSize: [20, 20],
-                iconAnchor: [10, 10]
-            });
+            // 3. NEUER MARKER (pulsierender Standort-Punkt)
+            const dotEl = document.createElement('div');
+            dotEl.className = 'user-location-wrapper';
+            dotEl.style.width = '20px';
+            dotEl.style.height = '20px';
+            dotEl.innerHTML = '<div class="user-location-inner"></div>';
 
-            State.userMarker = L.marker([lat, lng], { icon: dotIcon }).addTo(State.map);
+            State.userMarker = State.map.addMarker(lat, lng, { element: dotEl, anchor: 'center' });
 
             // 3b. Blaue Linie zum nächsten Hydranten zeichnen
             drawLineToNearest();
@@ -731,7 +731,7 @@ export function locateUser(highAccuracy = true) {
 
             State.userLocationTimer = setTimeout(() => {
                 if (State.userMarker) {
-                    State.map.removeLayer(State.userMarker);
+                    try { State.userMarker.remove(); } catch { /* ignore */ }
                     State.userMarker = null;
                     clearDistanceLine();
                 }
@@ -815,6 +815,13 @@ export function setupUI() {
     ['ofm', 'ofm_night', 'voyager', 'positron', 'dark', 'satellite', 'topo', 'osm', 'osmde', 'bayern', 'bayern_dop'].forEach(key => {
         addClick(`btn-${key}`, () => setBaseLayer(key));
     });
+
+    // 3b. 3D-Gelände, 3D-Gebäude & Nord-Reset
+    document.querySelectorAll('[data-terrain-exaggeration]').forEach((btn) => {
+        btn.addEventListener('click', () => setTerrain3D(Number(btn.dataset.terrainExaggeration)));
+    });
+    addClick('btn-buildings-3d', () => setBuildings3D(!State.buildings3d));
+    addClick('btn-reset-north', () => resetMapOrientation());
 
     // 4. Export-Format (A4, Frei, etc.) — lazy
     ['free', 'a4l', 'a4p'].forEach(fmt => {

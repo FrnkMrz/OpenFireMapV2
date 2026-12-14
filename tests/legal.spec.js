@@ -82,7 +82,7 @@ test('Impressum und Datenschutz laufen auch in WebKit bei 320 px nicht über', a
 
 test('Info & Recht verlinkt beide Seiten auf Deutsch, in anderen Sprachen die englische Fassung', async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('.leaflet-container');
+    await page.waitForSelector('.maplibregl-map');
     await page.locator('#btn-legal-trigger').click();
     const modal = page.locator('#legal-modal');
     await expect(modal.getByRole('link', { name: 'Impressum', exact: true })).toHaveAttribute('href', '/impressum/');
@@ -94,7 +94,7 @@ test('Info & Recht verlinkt beide Seiten auf Deutsch, in anderen Sprachen die en
 
     await page.evaluate(() => localStorage.setItem('ofm_lang', 'pl'));
     await page.reload();
-    await page.waitForSelector('.leaflet-container');
+    await page.waitForSelector('.maplibregl-map');
     await page.locator('#btn-legal-trigger').click();
     await expect(modal.getByRole('link', { name: 'Nota prawna' })).toHaveAttribute('href', '/impressum/#en');
     await expect(modal.getByRole('link', { name: 'Polityka prywatności' })).toHaveAttribute('href', '/datenschutz/#en');
@@ -102,7 +102,7 @@ test('Info & Recht verlinkt beide Seiten auf Deutsch, in anderen Sprachen die en
 
 test('Datenschutz aus der Karte öffnet einen neuen Tab, die Karte bleibt mit Auswahl und Dialog stehen', async ({ page, context }) => {
     await page.goto('/#16/49.55/11.36/voyager');
-    await page.waitForSelector('.leaflet-container');
+    await page.waitForSelector('.maplibregl-map');
     await expect.poll(() => page.url()).toContain('49.55000'); // Permalink auf 5 Stellen normalisiert
     const startUrl = page.url();
 
@@ -149,7 +149,7 @@ test('Mobiles Menü führt direkt zu Impressum und Datenschutz (neuer Tab, je Sp
         await context.addInitScript((l) => localStorage.setItem('ofm_lang', l), lang);
         const page = await context.newPage();
         await page.goto('/');
-        await page.waitForSelector('.leaflet-container');
+        await page.waitForSelector('.maplibregl-map');
         await page.locator('#mobile-burger-btn').click();
         const menu = page.locator('#mobile-menu');
         await expect(menu).toBeVisible();

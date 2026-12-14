@@ -258,6 +258,10 @@ export const strings = {
     photos_keyboard_hint: "Kuvia lähellä: avaa ne painamalla F.",
     photos_beta_label: "Beta: kohdekuvia testataan vielä. Avaa ohje (uusi välilehti)",
     relay_from_here: "Letkulinja tästä",
-    relay_keyboard_hint: "Paina S: aloita letkulinja tästä."
+    relay_keyboard_hint: "Paina S: aloita letkulinja tästä.",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

@@ -256,6 +256,10 @@ export const strings = {
     photos_keyboard_hint: "কাছাকাছি ছবি আছে: খুলতে F চাপুন।",
     photos_beta_label: "বিটা: বস্তুর ছবি এখনও পরীক্ষাধীন। সাহায্য খুলুন (নতুন ট্যাব)",
     relay_from_here: "এখান থেকে হোস লাইন",
-    relay_keyboard_hint: "S চাপুন: এখান থেকে হোস লাইন শুরু করুন।"
+    relay_keyboard_hint: "S চাপুন: এখান থেকে হোস লাইন শুরু করুন।",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

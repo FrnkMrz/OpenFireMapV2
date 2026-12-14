@@ -256,6 +256,10 @@ export const strings = {
     photos_keyboard_hint: "توجد صور قريبة: اضغط F لفتحها.",
     photos_beta_label: "تجريبي: صور المواقع لا تزال قيد الاختبار. فتح المساعدة (علامة تبويب جديدة)",
     relay_from_here: "خط خراطيم من هنا",
-    relay_keyboard_hint: "اضغط S: ابدأ خط الخراطيم من هنا."
+    relay_keyboard_hint: "اضغط S: ابدأ خط الخراطيم من هنا.",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

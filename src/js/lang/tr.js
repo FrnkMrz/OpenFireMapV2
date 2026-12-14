@@ -256,6 +256,10 @@ export const strings = {
     photos_keyboard_hint: "Yakında fotoğraflar var: açmak için F tuşuna basın.",
     photos_beta_label: "Beta: nesne fotoğrafları hâlâ test ediliyor. Yardımı aç (yeni sekme)",
     relay_from_here: "Buradan hortum hattı",
-    relay_keyboard_hint: "S tuşu: buradan hortum hattını başlatın."
+    relay_keyboard_hint: "S tuşu: buradan hortum hattını başlatın.",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;

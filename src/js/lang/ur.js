@@ -256,6 +256,10 @@ export const strings = {
     photos_keyboard_hint: "قریبی تصاویر دستیاب ہیں: کھولنے کے لیے F دبائیں۔",
     photos_beta_label: "بیٹا: اشیاء کی تصاویر کی ابھی جانچ ہو رہی ہے۔ مدد کھولیں (نیا ٹیب)",
     relay_from_here: "یہاں سے ہوز لائن",
-    relay_keyboard_hint: "S دبائیں: یہاں سے ہوز لائن شروع کریں۔"
+    relay_keyboard_hint: "S دبائیں: یہاں سے ہوز لائن شروع کریں۔",
+    terrain_3d_label: "3D Terrain",
+    terrain_3d_off: "Off",
+    buildings_3d_toggle: "3D Buildings",
+    compass_reset_north: "Reset map to north (2D)",
 };
 export default strings;
