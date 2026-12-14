@@ -93,13 +93,18 @@ function viewBox() {
 
 // --- Marker -----------------------------------------------------------------------------------
 
-/** Zustände an die Marker schreiben (Klassen und aria-label); ohne Modus alles zurücksetzen. */
+/** Zustände an die Marker schreiben (DOM-Klassen/aria-label und WebGL-Dot-Layer); ohne Modus alles zurücksetzen. */
 function applyMarkers() {
     const on = isPhotoGapsOn() && status === 'ready';
+    const dotGapMap = new Map();
     for (const [id, entry] of State.markerCache || []) {
-        const el = entry?.marker?.getElement?.();
-        if (!el) continue;
         const state = on ? markerGapState(id, entry, states) : null;
+        const el = entry?.marker?.getElement?.();
+        if (!el) {
+            // WebGL-Dots (Zoom 15–16) haben kein DOM-Element: Zustand über GeoJSON-Property steuern
+            dotGapMap.set(id, state === GAP_MISSING ? 'missing' : state === GAP_PRESENT ? 'present' : '');
+            continue;
+        }
         el.classList.toggle('ofm-gap-missing', state === GAP_MISSING);
         el.classList.toggle('ofm-gap-present', state === GAP_PRESENT);
         // Nur Symbole tragen ein aria-label (Punkte sind kein Tab-Stopp)
@@ -109,6 +114,7 @@ function applyMarkers() {
         const suffix = state === GAP_MISSING ? t('marker_photo_missing') : state === GAP_PRESENT ? t('marker_photo_present') : '';
         el.setAttribute('aria-label', suffix ? `${base}, ${suffix}` : base);
     }
+    State.markerLayer?.setDotGapStates?.(dotGapMap);
 }
 
 // --- Zähler -----------------------------------------------------------------------------------

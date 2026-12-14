@@ -324,7 +324,11 @@ export function initMapLogic() {
                 type: 'circle',
                 source: 'ofm-poi-dots',
                 paint: {
-                    'circle-radius': 5,
+                    'circle-radius': [
+                        'case',
+                        ['==', ['get', 'gapState'], 'missing'], 6,
+                        5,
+                    ],
                     'circle-color': [
                         'match',
                         ['get', 'dotKind'],
@@ -332,8 +336,21 @@ export function initMapLogic() {
                         'water', '#0284c7',
                         '#ef4444',
                     ],
-                    'circle-stroke-color': '#ffffff',
-                    'circle-stroke-width': 1.5,
+                    'circle-opacity': [
+                        'case',
+                        ['==', ['get', 'gapState'], 'present'], 0.35,
+                        1,
+                    ],
+                    'circle-stroke-color': [
+                        'case',
+                        ['==', ['get', 'gapState'], 'missing'], '#7c3aed',
+                        '#ffffff',
+                    ],
+                    'circle-stroke-width': [
+                        'case',
+                        ['==', ['get', 'gapState'], 'missing'], 3,
+                        1.5,
+                    ],
                 },
             });
         }
@@ -409,6 +426,14 @@ export function initMapLogic() {
 
     // Schlanke Overlay-Controller auf State (konsistente API für map.js, photos.js und Tests)
     const activeDomMarkers = new Set();
+    const dotFeaturesById = new Map();
+    const syncDotSource = () => {
+        dotMarkersGeoJson = { type: 'FeatureCollection', features: Array.from(dotFeaturesById.values()) };
+        const glMap = State.map?.getNativeMap?.();
+        if (glMap?.getSource?.('ofm-poi-dots')) {
+            glMap.getSource('ofm-poi-dots').setData(dotMarkersGeoJson);
+        }
+    };
     State.markerLayer = {
         addMarker(m) {
             activeDomMarkers.add(m);
@@ -425,12 +450,9 @@ export function initMapLogic() {
                 try { m.remove?.(); } catch { /* ignore */ }
             }
             activeDomMarkers.clear();
+            dotFeaturesById.clear();
             State.markerCache?.clear();
-            dotMarkersGeoJson = EMPTY_FC;
-            const glMap = State.map?.getNativeMap?.();
-            if (glMap?.getSource?.('ofm-poi-dots')) {
-                glMap.getSource('ofm-poi-dots').setData(EMPTY_FC);
-            }
+            syncDotSource();
         },
         eachLayer(fn) {
             for (const m of activeDomMarkers) fn(m);
@@ -438,15 +460,47 @@ export function initMapLogic() {
         getLayers() {
             return Array.from(activeDomMarkers);
         },
-        setDotFeatures(features) {
-            dotMarkersGeoJson = { type: 'FeatureCollection', features };
-            const glMap = State.map?.getNativeMap?.();
-            if (glMap?.getSource?.('ofm-poi-dots')) {
-                glMap.getSource('ofm-poi-dots').setData(dotMarkersGeoJson);
+        /**
+         * Aktualisiert die WebGL-Dot-Marker.
+         * Bei `merge: true` (partielles Streaming) bleiben bereits gerenderte Dots erhalten und werden per ID zusammengeführt.
+         */
+        setDotFeatures(features, { merge = false } = {}) {
+            if (!merge) {
+                dotFeaturesById.clear();
             }
+            for (const f of features) {
+                const fid = f?.properties?.id;
+                if (!fid) continue;
+                const existing = dotFeaturesById.get(fid);
+                const gapState = f.properties.gapState ?? existing?.properties?.gapState ?? '';
+                dotFeaturesById.set(fid, {
+                    ...f,
+                    properties: { ...f.properties, gapState },
+                });
+            }
+            syncDotSource();
+        },
+        removeDot(id) {
+            if (dotFeaturesById.delete(id)) syncDotSource();
+        },
+        /** Überträgt Foto-Lücken-Zustände (`missing` | `present` | `''`) in den WebGL-Dot-Layer (Zoom 15–16). */
+        setDotGapStates(gapMap) {
+            if (dotFeaturesById.size === 0) return;
+            let changed = false;
+            for (const [id, feat] of dotFeaturesById) {
+                const nextState = gapMap?.get(id) ?? '';
+                if ((feat.properties.gapState ?? '') !== nextState) {
+                    dotFeaturesById.set(id, {
+                        ...feat,
+                        properties: { ...feat.properties, gapState: nextState },
+                    });
+                    changed = true;
+                }
+            }
+            if (changed) syncDotSource();
         },
         getDotCount() {
-            return dotMarkersGeoJson.features.length;
+            return dotFeaturesById.size;
         },
     };
 
@@ -1943,6 +1997,7 @@ export function renderMarkers(elements, zoom, { isPartial = false } = {}) {
 
         if (cached) {
             if (cached.marker) State.markerLayer.removeLayer(cached.marker);
+            else State.markerLayer?.removeDot?.(id);
             State.markerCache.delete(id);
         }
 
@@ -1958,9 +2013,11 @@ export function renderMarkers(elements, zoom, { isPartial = false } = {}) {
         }
     }
 
-    // Bei partiellem Zwischen-Render vorhandene Dots behalten, sonst exakt ersetzen
-    if (!isPartial || dotFeatures.length > 0) {
-        State.markerLayer?.setDotFeatures?.(dotFeatures);
+    // Bei partiellem Zwischen-Render vorhandene Dots per ID zusammenführen, sonst exakt ersetzen
+    if (!isPartial) {
+        State.markerLayer?.setDotFeatures?.(dotFeatures, { merge: false });
+    } else if (dotFeatures.length > 0) {
+        State.markerLayer?.setDotFeatures?.(dotFeatures, { merge: true });
     }
 
     // Modus „Fehlende Fotos“ (photo-gaps-mode.js) setzt die Zustände an neu gezeichneten Markern

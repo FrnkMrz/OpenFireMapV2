@@ -119,16 +119,16 @@
                 </svg>
             </button>
 
-            <!-- 3D Kompass / Nord-Reset: nur sichtbar, wenn die Karte gekippt oder gedreht ist -->
-            <button id="btn-reset-north" type="button" data-i18n-title="compass_reset_north" data-i18n-aria-label="compass_reset_north" aria-label="Karte nach Norden ausrichten (2D)"
-                class="hidden glass-panel p-3 rounded-2xl text-slate-200 hover:text-white shadow-2xl transition-all border border-white/10 active:scale-95 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
-                <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 transition-transform" viewBox="0 0 24 24" fill="none">
-                    <polygon points="12,3 16,12 12,10 8,12" fill="#ef4444" />
-                    <polygon points="12,21 16,12 12,14 8,12" fill="#cbd5e1" />
-                </svg>
-            </button>
-
         </div>
+
+        <!-- 3D Kompass / Nord-Reset: außerhalb von #desktop-controls, damit er auch auf Mobilgeräten sichtbar ist -->
+        <button id="btn-reset-north" type="button" data-i18n-title="compass_reset_north" data-i18n-aria-label="compass_reset_north" aria-label="Karte nach Norden ausrichten (2D)"
+            class="hidden absolute top-5 right-5 z-1200 glass-panel p-3 rounded-2xl text-slate-200 hover:text-white shadow-2xl transition-all border border-white/10 active:scale-95 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
+            <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 transition-transform" viewBox="0 0 24 24" fill="none">
+                <polygon points="12,3 16,12 12,10 8,12" fill="#ef4444" />
+                <polygon points="12,21 16,12 12,14 8,12" fill="#cbd5e1" />
+            </svg>
+        </button>
 
         <!-- =========================================================
              MOBILE UI (additiv): nur aktiv auf Smartphones (JS blendet Desktop-Controls aus)
