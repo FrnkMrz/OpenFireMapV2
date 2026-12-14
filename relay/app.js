@@ -11,6 +11,7 @@ import {
   geocodePlace,
   mergeObstaclesIntoPlan,
   planWaterSupply,
+  recalculatePlanHydraulics,
   reverseGeocodePlace
 } from '../src/js/water-supply/index.js';
 import { ensureEuropeReady, fetchPipelinePmtiles } from '../src/js/pipeline.js';
@@ -64,6 +65,7 @@ const printSheet = document.getElementById('print-sheet');
 let selectedFrom = null;
 let selectedTo = null;
 let viaPoints = [];
+let pinnedBoosterIndices = {};
 let addingViaMode = false;
 let lastPlan = null;
 let planGeneration = 0;
@@ -364,9 +366,126 @@ function addViaMarker(pt, idx) {
   activeMarkers.push(marker);
 }
 
+function setPumpRangeHighlight(plan, minIdx, maxIdx) {
+  if (!map || !mapReady || !map.getSource('hose-pump-range')) return;
+  const profile = plan?.profile;
+  if (!Array.isArray(profile) || maxIdx <= minIdx) {
+    clearPumpRangeHighlight();
+    return;
+  }
+  const coords = profile.slice(minIdx, maxIdx + 1).map((p) => [p.lon, p.lat]);
+  map.getSource('hose-pump-range').setData({
+    type: 'Feature',
+    geometry: { type: 'LineString', coordinates: coords }
+  });
+}
+
+function clearPumpRangeHighlight() {
+  if (!map || !mapReady || !map.getSource('hose-pump-range')) return;
+  map.getSource('hose-pump-range').setData({ type: 'FeatureCollection', features: [] });
+}
+
+function findClosestSampleIndexInRange(profile, lat, lon, minIdx, maxIdx) {
+  let bestIdx = minIdx;
+  let bestDistSq = Infinity;
+  const cosLat = Math.cos((lat * Math.PI) / 180);
+  for (let i = minIdx; i <= maxIdx && i < profile.length; i++) {
+    const dx = (profile[i].lon - lon) * cosLat;
+    const dy = profile[i].lat - lat;
+    const dSq = dx * dx + dy * dy;
+    if (dSq < bestDistSq) {
+      bestDistSq = dSq;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
+function addBoosterMarker(plan, pump, pumpNumber) {
+  const canDrag = Number.isInteger(pump.minIndex) && Number.isInteger(pump.maxIndex) && pump.maxIndex > pump.minIndex;
+  const cls = [canDrag ? 'is-draggable' : '', pump.pinned ? 'is-pinned' : ''].filter(Boolean).join(' ');
+  const el = makeBadgeElement(pump.label, cls);
+  el.title = canDrag
+    ? `${pump.label} – entlang der Leitung verschiebbar (${pump.minDistanceM} m – ${pump.maxDistanceM} m)`
+    : `${pump.label} bei ${pump.distanceM} m`;
+
+  const popupWrap = document.createElement('div');
+  popupWrap.className = 'via-popup';
+  const info = document.createElement('div');
+  info.textContent = `${pump.label} bei ${pump.distanceM} m (${pump.hosesFromStart} B-Schläuche · ${pump.elevationM} m ü. NN · Eingang ${pump.inletBar} bar)`;
+  popupWrap.append(info);
+
+  if (canDrag) {
+    const rangeInfo = document.createElement('div');
+    rangeInfo.className = 'pump-range-hint';
+    rangeInfo.textContent = `Verschiebbar auf Leitung: ${pump.minDistanceM} m – ${pump.maxDistanceM} m`;
+    popupWrap.append(rangeInfo);
+  }
+
+  const popup = new maplibregl.Popup({ offset: 18 }).setDOMContent(popupWrap);
+  const marker = new maplibregl.Marker({
+    element: el,
+    draggable: canDrag
+  })
+    .setLngLat([pump.lon, pump.lat])
+    .setPopup(popup)
+    .addTo(map);
+
+  if (pump.pinned) {
+    const resetPinBtn = document.createElement('button');
+    resetPinBtn.type = 'button';
+    resetPinBtn.className = 'is-offroad-btn';
+    resetPinBtn.textContent = 'Auf Automatik zurücksetzen';
+    resetPinBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      popup.remove();
+      delete pinnedBoosterIndices[pumpNumber];
+      if (!lastPlan) return;
+      lastPlan = recalculatePlanHydraulics(lastPlan, pinnedBoosterIndices);
+      renderResult(lastPlan, { fitBounds: false });
+      setStatus(`${pump.label} wieder auf automatischen Standort gesetzt.`);
+    });
+    popupWrap.append(resetPinBtn);
+  }
+
+  if (canDrag) {
+    let lastSnappedIdx = pump.index;
+    marker.on('dragstart', () => {
+      popup.remove();
+      lastSnappedIdx = pump.index;
+      setPumpRangeHighlight(plan, pump.minIndex, pump.maxIndex);
+      setStatus(`${pump.label} verschieben: zulässiger Bereich ${pump.minDistanceM} m – ${pump.maxDistanceM} m (grün markiert).`);
+    });
+    marker.on('drag', () => {
+      const { lat, lng } = marker.getLngLat();
+      const idx = findClosestSampleIndexInRange(plan.profile, lat, lng, pump.minIndex, pump.maxIndex);
+      lastSnappedIdx = idx;
+      const pt = plan.profile[idx];
+      if (pt) {
+        marker.setLngLat([pt.lon, pt.lat]);
+        setStatus(`${pump.label} → ${Math.round(pt.distanceM)} m (zulässig: ${pump.minDistanceM} m – ${pump.maxDistanceM} m)`);
+      }
+    });
+    marker.on('dragend', () => {
+      clearPumpRangeHighlight();
+      if (!lastPlan) return;
+      pinnedBoosterIndices[pumpNumber] = lastSnappedIdx;
+      lastPlan = recalculatePlanHydraulics(lastPlan, pinnedBoosterIndices);
+      renderResult(lastPlan, { fitBounds: false });
+      const updated = lastPlan.pumps[pumpNumber - 1];
+      if (updated) {
+        setStatus(`${updated.label} auf ${updated.distanceM} m gesetzt (Eingang ${updated.inletBar} bar · Ziel ${lastPlan.stats.endPressureBar} bar).`);
+      }
+    });
+  }
+
+  activeMarkers.push(marker);
+}
+
 function clearMapOverlays() {
   for (const m of activeMarkers) m.remove();
   activeMarkers = [];
+  clearPumpRangeHighlight();
   if (map && mapReady && map.getSource('hose-route')) {
     map.getSource('hose-route').setData({ type: 'FeatureCollection', features: [] });
   }
@@ -563,6 +682,17 @@ function ensureRouteLayers() {
   }
 
   if (map.getSource('hose-route')) return;
+  map.addSource('hose-pump-range', {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: [] }
+  });
+  map.addLayer({
+    id: 'hose-pump-range-line',
+    type: 'line',
+    source: 'hose-pump-range',
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': '#10b981', 'line-width': 15, 'line-opacity': 0.72 }
+  });
   map.addSource('hose-route', {
     type: 'geojson',
     data: { type: 'FeatureCollection', features: [] }
@@ -1020,13 +1150,15 @@ function renderResult(plan, { fitBounds = true } = {}) {
   const coords = plan.route.points.map((p) => [p.lon, p.lat]);
   map.getSource('hose-route').setData(buildRouteGeoJson(plan));
 
-  // Pumpen-Marker (P1 ziehbar)
-  for (const p of plan.pumps) {
-    const isSource = p.role === 'source';
-    const popup = isSource
-      ? `${p.label}: ${plan.from.label} (${p.elevationM} m ü. NN, ${p.outletBar} bar) – zum Verschieben ziehen`
-      : `${p.label} bei ${p.distanceM} m (${p.hosesFromStart} B-Schläuche · ${p.elevationM} m ü. NN · Eingang ${p.inletBar} bar)`;
-    addMarker(p, p.label, isSource ? 'source' : '', popup, isSource ? 'from' : null);
+  // Pumpen-Marker (P1 frei ziehbar, Verstärkerpumpen P2..Pn im zulässigen Bereich entlang der Leitung ziehbar)
+  for (let i = 0; i < plan.pumps.length; i++) {
+    const p = plan.pumps[i];
+    if (p.role === 'source') {
+      const popup = `${p.label}: ${plan.from.label} (${p.elevationM} m ü. NN, ${p.outletBar} bar) – zum Verschieben ziehen`;
+      addMarker(p, p.label, 'source', popup, 'from');
+    } else {
+      addBoosterMarker(plan, p, i + 1);
+    }
   }
 
   // Ziehbare Stützpunkte (1, 2, …)
@@ -1155,12 +1287,22 @@ function renderResult(plan, { fitBounds = true } = {}) {
       const li = document.createElement('li');
       const strong = document.createElement('strong');
       strong.textContent = `${p.label} `;
+      const rangeSuffix =
+        p.role === 'booster' && Number.isFinite(p.minDistanceM) && Number.isFinite(p.maxDistanceM) && p.maxDistanceM > p.minDistanceM
+          ? ` · verschiebbar ${p.minDistanceM}–${p.maxDistanceM} m`
+          : '';
       const rest = document.createTextNode(
         p.role === 'source'
           ? `Start (0 m · ${p.elevationM} m ü. NN): ${plan.from.label}`
-          : `bei ${p.distanceM} m (${p.hosesFromStart} B-Schläuche · ${p.elevationM} m ü. NN · Eingang ${p.inletBar} bar)`
+          : `bei ${p.distanceM} m (${p.hosesFromStart} B-Schläuche · ${p.elevationM} m ü. NN · Eingang ${p.inletBar} bar${rangeSuffix})`
       );
       li.append(strong, rest);
+      if (p.pinned) {
+        const badge = document.createElement('span');
+        badge.className = 'pump-pinned-badge';
+        badge.textContent = 'manuell';
+        li.append(' ', badge);
+      }
       return li;
     })
   );
@@ -1173,6 +1315,7 @@ function renderResult(plan, { fitBounds = true } = {}) {
 
 async function runPlan({ fitBounds = true } = {}) {
   const gen = ++planGeneration;
+  pinnedBoosterIndices = {};
   calcBtn.disabled = true;
   setStatus('Berechne Route, Höhenprofil und Hydraulik …');
   try {

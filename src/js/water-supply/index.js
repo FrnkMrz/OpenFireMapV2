@@ -12,7 +12,7 @@ export {
   detectVectorObstaclesFromMap,
   mergeObstaclesIntoPlan
 } from './vector-obstacles.js';
-export { planWaterSupply } from './planner.js';
+export { planWaterSupply, recalculatePlanHydraulics } from './planner.js';
 export {
   DEFAULT_COMPARE_MAX_CANDIDATES,
   MAX_COMPARE_CANDIDATES,

@@ -98,4 +98,39 @@ describe('hydraulics', () => {
     expect(doubleB.stats.hosesExact).toBe(single.stats.hosesExact * 2);
     expect(doubleB.stats.endPressureBar).toBeGreaterThanOrEqual(5.0);
   });
+
+  it('berechnet den zulässigen Verschiebebereich je Verstärkerpumpe und erlaubt manuelles Verschieben darin', () => {
+    const profile = makeProfile(400, () => 350);
+    const auto = calculateWaterSupply(profile, { flowLpm: 800, lines: 1 });
+    expect(auto.pumps).toHaveLength(2); // P1 + P2
+    const p2 = auto.pumps[1];
+    expect(p2.minIndex).toBeGreaterThan(0);
+    expect(p2.maxIndex).toBeGreaterThan(p2.minIndex);
+    expect(p2.minDistanceM).toBeLessThan(p2.maxDistanceM);
+    expect(p2.pinned).toBe(false);
+
+    // P2 an die Untergrenze des zulässigen Bereichs schieben: Ziel muss weiter mit >= 5 bar erreicht werden
+    const movedMin = calculateWaterSupply(profile, {
+      flowLpm: 800,
+      lines: 1,
+      pinnedBoosterIndices: { 2: p2.minIndex }
+    });
+    expect(movedMin.pumps).toHaveLength(2);
+    expect(movedMin.pumps[1].index).toBe(p2.minIndex);
+    expect(movedMin.pumps[1].pinned).toBe(true);
+    expect(movedMin.pumps[1].inletBar).toBeGreaterThanOrEqual(1.5);
+    expect(movedMin.stats.endPressureBar).toBeGreaterThanOrEqual(5.0);
+
+    // P2 an die Obergrenze des zulässigen Bereichs schieben
+    const movedMax = calculateWaterSupply(profile, {
+      flowLpm: 800,
+      lines: 1,
+      pinnedBoosterIndices: { 2: p2.maxIndex }
+    });
+    expect(movedMax.pumps).toHaveLength(2);
+    expect(movedMax.pumps[1].index).toBe(p2.maxIndex);
+    expect(movedMax.pumps[1].pinned).toBe(true);
+    expect(movedMax.pumps[1].inletBar).toBeGreaterThanOrEqual(1.5);
+    expect(movedMax.stats.endPressureBar).toBeGreaterThanOrEqual(5.0);
+  });
 });
