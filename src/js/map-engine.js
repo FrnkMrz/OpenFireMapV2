@@ -189,8 +189,8 @@ export function createMapEngine(container, options) {
     /** Gibt die zugrundeliegende native `maplibregl.Map`-Instanz zurück. */
     getNativeMap: () => glMap,
 
-    /** Prüft, ob der aktuelle MapLibre-Style geladen ist. */
-    isStyleReady: () => styleReady && glMap.isStyleLoaded(),
+    /** Prüft, ob der aktuelle MapLibre-Style geladen und für addSource/addLayer bereit ist (unabhängig von laufenden Kachel-Downloads). */
+    isStyleReady: () => styleReady,
 
     getContainer: () => glMap.getContainer(),
 
