@@ -45,6 +45,7 @@ const TEXTS = {
     routeDirect: 'Luftlinie',
     pressure: 'Druck',
     calc: 'Berechnen',
+    reset: 'Zurücksetzen',
     pickHint: 'Ziel (Z) direkt auf der Karte anklicken oder Adresse eingeben. P1 & Z sind verschiebbar.',
     computing: 'Berechne Route, Höhenprofil und Hydraulik …',
     resolving: 'Löse Ortsnamen auf …',
@@ -55,8 +56,7 @@ const TEXTS = {
     pumpsHeading: 'Pumpenstandorte',
     elevHeading: 'Höhenprofil',
     doubleBTip: (saved, nextPumps, curPumps, hoses) =>
-      `Tipp Doppel-B: Spart ${saved} Verstärkerpumpe(n) (${nextPumps} statt ${curPumps} Pumpen, ${hoses} B-Schläuche inkl. Reserve).`,
-    switchDoubleB: 'Auf Doppel-B umschalten',
+      `Tipp Doppel-B (im Vollbild /relay/): Spart ${saved} Verstärkerpumpe(n) (${nextPumps} statt ${curPumps} Pumpen, ${hoses} B-Schläuche inkl. Reserve).`,
     exportPng: 'Bild teilen / PNG',
     exportPdf: 'PDF (DIN A4)',
     exportingPng: 'Erzeuge DIN-A4-Bild …',
@@ -66,13 +66,15 @@ const TEXTS = {
     exportFailed: (msg) => `Export fehlgeschlagen: ${msg}`,
     staleChunkError: 'OpenFireMap wurde inzwischen aktualisiert — bitte Seite einmal neu laden.',
     reloadBtn: 'Neu laden',
-    openFull: 'Im Vollbild öffnen (/relay/)',
+    openFull: 'Im Vollbild öffnen (/relay/) ↗',
+    openFullSub: '3D-Gelände, eigene Stützpunkte & Doppel-B',
     notFound: (q) => `Ort nicht gefunden: „${q}“`,
-    needBoth: 'Bitte zuerst ein Ziel auf der Karte anklicken oder eingeben.',
-    compareBtn: 'Wasserstellen vergleichen',
+    needBoth: 'Bitte zuerst ein Ziel (Z) auf der Karte anklicken oder eine Adresse eingeben.',
+    compareBtn: 'Alternativen zu Z vergleichen',
+    compareHint: 'Prüft bis zu 5 nahe Wasserstellen im Ausschnitt zum Ziel (Z), sortiert nach Pumpen, Strecke & Anstieg – Klick übernimmt die Route.',
     comparing: (done, total) => (total ? `Vergleiche Wasserstellen (${done}/${total}) …` : 'Suche nahe Wasserstellen …'),
     compareHeading: 'Vergleich naher Wasserentnahmestellen',
-    compareDone: (evalCount, total) => `${evalCount} von ${total} Wasserstellen verglichen (Klick zum Anzeigen).`,
+    compareDone: (evalCount, total) => `${evalCount} von ${total} Wasserstellen zum Ziel verglichen – Klick auf eine Zeile zeigt die Route.`,
     compareEmpty: 'Keine Wasserentnahmestellen im aktuellen Kartenausschnitt geladen — bitte näher heranzoomen.',
     compareUnknownDn: 'DN unbekannt',
     comparePumps: (n) => (n === 1 ? '1 Pumpe' : `${n} Pumpen`),
@@ -94,6 +96,7 @@ const TEXTS = {
     routeDirect: 'Straight line',
     pressure: 'Pressure',
     calc: 'Calculate',
+    reset: 'Reset',
     pickHint: 'Click target (Z) on the map or enter an address. P1 & Z can be dragged.',
     computing: 'Calculating route, elevation profile and hydraulics …',
     resolving: 'Resolving place name …',
@@ -104,8 +107,7 @@ const TEXTS = {
     pumpsHeading: 'Pump locations',
     elevHeading: 'Elevation profile',
     doubleBTip: (saved, nextPumps, curPumps, hoses) =>
-      `Double-B tip: saves ${saved} booster pump(s) (${nextPumps} instead of ${curPumps} pumps, ${hoses} B hoses incl. reserve).`,
-    switchDoubleB: 'Switch to Double B',
+      `Double-B tip (in full view /relay/): saves ${saved} booster pump(s) (${nextPumps} instead of ${curPumps} pumps, ${hoses} B hoses incl. reserve).`,
     exportPng: 'Share image / PNG',
     exportPdf: 'PDF (A4)',
     exportingPng: 'Generating A4 image …',
@@ -115,13 +117,15 @@ const TEXTS = {
     exportFailed: (msg) => `Export failed: ${msg}`,
     staleChunkError: 'OpenFireMap was updated in the meantime — please reload the page.',
     reloadBtn: 'Reload',
-    openFull: 'Open full page (/relay/)',
+    openFull: 'Open full view (/relay/) ↗',
+    openFullSub: '3D terrain, custom waypoints & Double-B',
     notFound: (q) => `Place not found: “${q}”`,
-    needBoth: 'Please click a target on the map or enter an address first.',
-    compareBtn: 'Compare water sources',
+    needBoth: 'Please click a target (Z) on the map or enter an address first.',
+    compareBtn: 'Compare sources for Z',
+    compareHint: 'Evaluates up to 5 nearby water sources in view toward target (Z), sorted by pumps, distance & climb — click a row to switch route.',
     comparing: (done, total) => (total ? `Comparing water sources (${done}/${total}) …` : 'Finding nearby water sources …'),
     compareHeading: 'Nearby water sources comparison',
-    compareDone: (evalCount, total) => `Compared ${evalCount} of ${total} water sources (click to display).`,
+    compareDone: (evalCount, total) => `Compared ${evalCount} of ${total} water sources toward target — click a row to display its route.`,
     compareEmpty: 'No water sources loaded in the current map view — please zoom in closer.',
     compareUnknownDn: 'DN unknown',
     comparePumps: (n) => (n === 1 ? '1 pump' : `${n} pumps`),
@@ -133,6 +137,7 @@ const currentLang = () => (State.lang || getLang()) === 'de' ? 'de' : 'en';
 const txt = () => (currentLang() === 'de' ? TEXTS.de : TEXTS.en);
 
 let panelEl = null;
+let initialSource = null;
 let selectedFrom = null;
 let selectedTo = null;
 let lastPlan = null;
@@ -310,7 +315,7 @@ function updateFullPageLink() {
     params.set('toQuery', rawTo);
   }
   if (ui.flowSelect?.value) params.set('flow', ui.flowSelect.value);
-  if (ui.linesSelect?.value) params.set('lines', ui.linesSelect.value);
+  params.set('lines', '1');
   if (ui.routeSelect?.value) params.set('route', ui.routeSelect.value);
   if (ui.pressureSelect?.value) params.set('pressure', ui.pressureSelect.value);
   if (State.activeLayerKey) params.set('layer', State.activeLayerKey);
@@ -538,9 +543,7 @@ async function exportPlanAsPdf() {
 }
 
 function getActiveMaplibreMap() {
-  const layers = Object.values(State.map?._layers || {});
-  const glLayer = layers.find((l) => typeof l?.getMaplibreMap === 'function');
-  return glLayer ? glLayer.getMaplibreMap() : null;
+  return State.map?.getNativeMap?.() || null;
 }
 
 function renderWarningsList(plan) {
@@ -609,8 +612,12 @@ function renderResult(plan) {
     }]
   };
   const glMap = State.map.getNativeMap?.();
-  if (glMap && State.map.isStyleReady?.()) {
-    ensureRelayRouteLayers(glMap);
+  if (glMap) {
+    if (State.map.isStyleReady?.()) {
+      ensureRelayRouteLayers(glMap);
+    } else if (typeof glMap.once === 'function') {
+      glMap.once('style.load', () => ensureRelayRouteLayers(glMap));
+    }
   }
 
   for (const p of plan.pumps) {
@@ -658,14 +665,8 @@ function renderResult(plan) {
   if (plan.alternativeDoubleB) {
     const alt = plan.alternativeDoubleB;
     ui.tip.hidden = false;
-    const btn = el('button', { type: 'button', class: 'ofm-relay-tip-btn' }, L10N.switchDoubleB);
-    btn.addEventListener('click', () => {
-      ui.linesSelect.value = '2';
-      runPlan();
-    });
     ui.tip.replaceChildren(
-      el('span', {}, L10N.doubleBTip(alt.pumpsSaved, alt.pumpCount, s.pumpCount, alt.hosesWithReserve)),
-      btn
+      el('span', {}, L10N.doubleBTip(alt.pumpsSaved, alt.pumpCount, s.pumpCount, alt.hosesWithReserve))
     );
   } else {
     ui.tip.hidden = true;
@@ -743,7 +744,7 @@ async function runPlan() {
       from: selectedFrom,
       to: selectedTo,
       flowLpm: Number(ui.flowSelect.value),
-      lines: Number(ui.linesSelect.value),
+      lines: 1,
       routeMode: ui.routeSelect.value,
       pumpOutBar: Number(ui.pressureSelect.value)
     });
@@ -858,7 +859,7 @@ async function runCompare() {
       target: selectedTo,
       sources: State.cachedPoiElements || [],
       flowLpm: Number(ui.flowSelect.value),
-      lines: Number(ui.linesSelect.value),
+      lines: 1,
       routeMode: ui.routeSelect.value,
       pumpOutBar: Number(ui.pressureSelect.value),
       lang: currentLang(),
@@ -886,6 +887,24 @@ async function runCompare() {
   }
 }
 
+function resetRelayPlan() {
+  if (!ui) return;
+  generation++;
+  lastPlan = null;
+  selectedTo = null;
+  if (initialSource) {
+    selectedFrom = { ...initialSource };
+    ui.fromInput.value = selectedFrom.label;
+  }
+  ui.toInput.value = '';
+  ui.results.hidden = true;
+  ui.compareBox.hidden = true;
+  ui.calcBtn.disabled = false;
+  ui.compareBtn.disabled = false;
+  drawSelectionMarkers();
+  setStatus(txt().pickHint);
+}
+
 function buildPanel() {
   const L10N = txt();
   const fromInput = el('input', { id: 'ofm-relay-from', type: 'text', readonly: 'readonly' });
@@ -899,12 +918,6 @@ function buildPanel() {
       if (v === '800') o.selected = true;
       return o;
     })
-  );
-  const linesSelect = el(
-    'select',
-    { id: 'ofm-relay-lines' },
-    el('option', { value: '1', selected: '' }, L10N.line1),
-    el('option', { value: '2' }, L10N.line2)
   );
   const routeSelect = el(
     'select',
@@ -921,12 +934,19 @@ function buildPanel() {
   );
 
   const calcBtn = el('button', { type: 'submit', class: 'ofm-relay-btn-primary' }, L10N.calc);
-  const compareBtn = el('button', { type: 'button', class: 'ofm-relay-btn-secondary', id: 'ofm-relay-compare-btn' }, L10N.compareBtn);
+  const resetBtn = el('button', { type: 'button', class: 'ofm-relay-btn-ghost', id: 'ofm-relay-reset-btn' }, L10N.reset);
+  resetBtn.addEventListener('click', resetRelayPlan);
+  const compareBtn = el('button', { type: 'button', class: 'ofm-relay-btn-secondary', id: 'ofm-relay-compare-btn', title: L10N.compareHint }, L10N.compareBtn);
   compareBtn.addEventListener('click', runCompare);
   const closeBtn = el('button', { type: 'button', class: 'ofm-relay-close', 'aria-label': L10N.close }, '×');
   closeBtn.addEventListener('click', closeRelayPanel);
 
-  const fullLink = el('a', { href: './relay/', target: '_blank', rel: 'noopener noreferrer', class: 'ofm-relay-link' }, L10N.openFull);
+  const fullLink = el(
+    'a',
+    { href: './relay/', target: '_blank', rel: 'noopener noreferrer', class: 'ofm-relay-link ofm-relay-full-btn' },
+    el('span', { class: 'ofm-relay-full-title' }, L10N.openFull),
+    el('span', { class: 'ofm-relay-full-sub' }, L10N.openFullSub)
+  );
   fullLink.addEventListener('pointerdown', updateFullPageLink);
   fullLink.addEventListener('focus', updateFullPageLink);
 
@@ -942,24 +962,26 @@ function buildPanel() {
     el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-to' }, L10N.toLabel), toInput),
     el(
       'div',
-      { class: 'ofm-relay-grid2' },
+      { class: 'ofm-relay-grid3' },
       el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-flow' }, L10N.flow), flowSelect),
-      el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-lines' }, L10N.lines), linesSelect)
-    ),
-    el(
-      'div',
-      { class: 'ofm-relay-grid2' },
       el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-route' }, L10N.route), routeSelect),
       el('div', { class: 'ofm-relay-field' }, el('label', { for: 'ofm-relay-pressure' }, L10N.pressure), pressureSelect)
     ),
-    el('div', { class: 'ofm-relay-actions' }, calcBtn, compareBtn)
+    el('div', { class: 'ofm-relay-actions' }, calcBtn, resetBtn),
+    fullLink,
+    el(
+      'div',
+      { class: 'ofm-relay-compare-trigger' },
+      compareBtn,
+      el('p', { class: 'ofm-relay-compare-hint' }, L10N.compareHint)
+    )
   );
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     runPlan();
   });
-  for (const sel of [flowSelect, linesSelect, routeSelect, pressureSelect]) {
+  for (const sel of [flowSelect, routeSelect, pressureSelect]) {
     sel.addEventListener('change', () => {
       updateFullPageLink();
       if (selectedFrom && selectedTo) runPlan();
@@ -987,7 +1009,6 @@ function buildPanel() {
     { class: 'ofm-relay-results', hidden: '' },
     kpis,
     el('div', { class: 'ofm-relay-export-row' }, exportPngBtn, exportPdfBtn),
-    el('div', { class: 'ofm-relay-actions-sub' }, fullLink),
     tip,
     warnings,
     el('h3', {}, L10N.elevHeading),
@@ -1016,10 +1037,10 @@ function buildPanel() {
     fromInput,
     toInput,
     flowSelect,
-    linesSelect,
     routeSelect,
     pressureSelect,
     calcBtn,
+    resetBtn,
     compareBtn,
     exportPngBtn,
     exportPdfBtn,
@@ -1072,11 +1093,12 @@ export function openRelayFromWaterSource(source) {
   State.map.registerStyleRestorer?.('ofm-relay-route', ensureRelayRouteLayers);
 
   generation++;
-  selectedFrom = {
+  initialSource = {
     lat: source.lat,
     lon: source.lon,
     label: source.label || `${source.lat.toFixed(5)}, ${source.lon.toFixed(5)}`
   };
+  selectedFrom = { ...initialSource };
   selectedTo = null;
   ui.fromInput.value = selectedFrom.label;
   ui.toInput.value = '';
@@ -1119,6 +1141,7 @@ export function openRelayFromWaterSource(source) {
 export function closeRelayPanel() {
   generation++;
   isOpen = false;
+  initialSource = null;
   selectedFrom = null;
   selectedTo = null;
   lastPlan = null;

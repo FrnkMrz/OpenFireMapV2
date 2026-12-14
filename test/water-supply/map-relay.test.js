@@ -3,18 +3,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const { planWaterSupplyMock, compareWaterSourcesMock, reverseGeocodePlaceMock, geocodePlaceMock } = vi.hoisted(() => ({
+const {
+  planWaterSupplyMock,
+  compareWaterSourcesMock,
+  reverseGeocodePlaceMock,
+  geocodePlaceMock,
+  detectVectorObstaclesFromMapMock,
+  mergeObstaclesIntoPlanMock
+} = vi.hoisted(() => ({
   planWaterSupplyMock: vi.fn(),
   compareWaterSourcesMock: vi.fn(),
   reverseGeocodePlaceMock: vi.fn(),
-  geocodePlaceMock: vi.fn()
+  geocodePlaceMock: vi.fn(),
+  detectVectorObstaclesFromMapMock: vi.fn(() => []),
+  mergeObstaclesIntoPlanMock: vi.fn(() => [])
 }));
 
 vi.mock('../../src/js/water-supply/index.js', () => ({
   planWaterSupply: planWaterSupplyMock,
   compareWaterSources: compareWaterSourcesMock,
   reverseGeocodePlace: reverseGeocodePlaceMock,
-  geocodePlace: geocodePlaceMock
+  geocodePlace: geocodePlaceMock,
+  detectVectorObstaclesFromMap: detectVectorObstaclesFromMapMock,
+  mergeObstaclesIntoPlan: mergeObstaclesIntoPlanMock
 }));
 
 import { State } from '../../src/js/state.js';

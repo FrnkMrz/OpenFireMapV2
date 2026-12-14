@@ -879,11 +879,17 @@ html.ofm-mobile-ui #data-info-popover {
     gap: 0.45rem;
 }
 
+.ofm-relay-grid3 {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 0.85fr;
+    gap: 0.4rem;
+}
+
 .ofm-relay-actions {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
+    gap: 0.45rem;
     margin-top: 0.15rem;
 }
 
@@ -892,7 +898,7 @@ html.ofm-mobile-ui #data-info-popover {
     color: #fff;
     border: 0;
     border-radius: 0.4rem;
-    padding: 0.4rem 0.75rem;
+    padding: 0.45rem 0.75rem;
     font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
@@ -901,12 +907,63 @@ html.ofm-mobile-ui #data-info-popover {
 .ofm-relay-btn-primary:hover { background: #b91c1c; }
 .ofm-relay-btn-primary:disabled { opacity: 0.6; cursor: wait; }
 
+.ofm-relay-btn-ghost {
+    background: #f8fafc;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.4rem;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ofm-relay-btn-ghost:hover { background: #e2e8f0; color: #0f172a; }
+
+.ofm-relay-full-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    margin-top: 0.1rem;
+    border-radius: 0.45rem;
+    background: #1d4ed8;
+    color: #ffffff;
+    text-decoration: none;
+    text-align: center;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
+}
+
+.ofm-relay-full-btn:hover { background: #1e40af; color: #ffffff; }
+.ofm-relay-full-title { font-size: 0.84rem; font-weight: 700; line-height: 1.2; }
+.ofm-relay-full-sub { font-size: 0.7rem; font-weight: 400; opacity: 0.92; line-height: 1.2; }
+
+.ofm-relay-compare-trigger {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-top: 0.15rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid #e2e8f0;
+}
+
+.ofm-relay-compare-hint {
+    margin: 0;
+    font-size: 0.7rem;
+    line-height: 1.35;
+    color: #475569;
+}
+
 .ofm-relay-btn-secondary {
+    width: 100%;
     background: #eff6ff;
     color: #1d4ed8;
     border: 1px solid #bfdbfe;
     border-radius: 0.4rem;
-    padding: 0.4rem 0.65rem;
+    padding: 0.42rem 0.65rem;
     font-size: 0.78rem;
     font-weight: 600;
     cursor: pointer;
@@ -1018,7 +1075,7 @@ html.ofm-mobile-ui #data-info-popover {
     color: #334155;
 }
 
-.ofm-relay-link {
+.ofm-relay-link:not(.ofm-relay-full-btn) {
     font-size: 0.75rem;
     color: #1d4ed8;
     text-decoration: underline;
