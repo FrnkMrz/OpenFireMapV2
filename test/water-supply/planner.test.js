@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { formatPlanSummary, planWaterSupply, reverseGeocodePlace, WATER_SUPPLY_TOOL_SCHEMA } from '../../src/js/water-supply/index.js';
+import {
+  BROUTER_PROFILE_SW,
+  BROUTER_PROFILE_TRACKS,
+  extractBrouterObstacles,
+  findViaInsertIndex,
+  formatPlanSummary,
+  planWaterSupply,
+  reverseGeocodePlace,
+  WATER_SUPPLY_TOOL_SCHEMA
+} from '../../src/js/water-supply/index.js';
 
 describe('planner & tool-schema', () => {
   it('orchestriert Routing, Höhenprofil, Hydraulik und Doppel-B-Vergleich sauber offline', async () => {
@@ -179,5 +188,188 @@ describe('planner & tool-schema', () => {
     });
     const bareLabel = await reverseGeocodePlace(49.5421, 11.3605, { fetchImpl: bareFetch });
     expect(bareLabel).toBe('49.54210, 11.36050');
+  });
+
+  it('bestraft Bahnübergänge in beiden BRouter-Profilen', () => {
+    expect(BROUTER_PROFILE_TRACKS).toContain('railway=level_crossing|crossing');
+    expect(BROUTER_PROFILE_SW).toContain('railway=level_crossing|crossing');
+    expect(BROUTER_PROFILE_SW).toContain('barrier=bollard');
+  });
+
+  it('erkennt Bahnübergang, Autobahn, Furt, Hauptstraße und SW-Schranken aus BRouter-Messages', () => {
+    const messages = [
+      ['Longitude', 'Latitude', 'Elevation', 'Distance', 'CostPerKm', 'ElevCost', 'TurnCost', 'NodeCost', 'InitialCost', 'WayTags', 'NodeTags'],
+      ['11335455', '49542002', '346', '50', '1000', '0', '0', '0', '0', 'highway=residential', ''],
+      ['11335234', '49542242', '347', '40', '1000', '0', '0', '0', '0', 'highway=track', 'railway=level_crossing'],
+      ['11334500', '49542500', '348', '90', '1800', '0', '0', '0', '0', 'highway=primary', ''],
+      ['11334400', '49542550', '348', '30', '1800', '0', '0', '0', '0', 'highway=primary', ''],
+      ['11334000', '49542600', '349', '80', '1000', '0', '0', '0', '0', 'highway=track', 'barrier=gate'],
+      ['11333500', '49542700', '349', '60', '1000', '0', '0', '0', '0', 'highway=track ford=yes', '']
+    ];
+
+    const swObs = extractBrouterObstacles(messages, { mode: 'sw', initialOffsetM: 10 });
+    expect(swObs.map((o) => o.type)).toEqual(['railway_crossing', 'major_road', 'barrier', 'ford']);
+    expect(swObs[0]).toMatchObject({
+      type: 'railway_crossing',
+      severity: 'critical',
+      label: 'Bahnübergang',
+      distanceM: 100
+    });
+    expect(swObs[0].lat).toBeCloseTo(49.542242, 5);
+    expect(swObs[0].lon).toBeCloseTo(11.335234, 5);
+
+    // Im Fuß-/Feldweg-Modus werden reine Fahrzeug-Schranken nicht als SW-Hindernis gemeldet
+    const tracksObs = extractBrouterObstacles(messages, { mode: 'tracks' });
+    expect(tracksObs.map((o) => o.type)).toEqual(['railway_crossing', 'major_road', 'ford']);
+
+    // Auch kleine Mikrograd-Werte nahe dem Nullmeridian (z. B. London/Greenwich) stets als / 1e6 dekodieren
+    const greenwichObs = extractBrouterObstacles([
+      ['Longitude', 'Latitude', 'Elevation', 'Distance', 'CostPerKm', 'ElevCost', 'TurnCost', 'NodeCost', 'InitialCost', 'WayTags', 'NodeTags'],
+      ['100', '51477928', '10', '45', '1000', '0', '0', '0', '0', 'highway=track', 'railway=level_crossing']
+    ]);
+    expect(greenwichObs).toHaveLength(1);
+    expect(greenwichObs[0].lon).toBeCloseTo(0.0001, 6);
+    expect(greenwichObs[0].lat).toBeCloseTo(51.477928, 6);
+  });
+
+  it('reicht kritische Hindernisse in plan.obstacles und ganz oben in plan.warnings durch', async () => {
+    const mockFetch = async (url) => {
+      if (url.endsWith('/profile')) {
+        return { ok: true, json: async () => ({ profileid: 'custom_obs_test' }) };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          features: [
+            {
+              geometry: {
+                coordinates: [
+                  [11.3358, 49.542],
+                  [11.335234, 49.542242],
+                  [11.33278, 49.54116]
+                ]
+              },
+              properties: {
+                messages: [
+                  ['Longitude', 'Latitude', 'Elevation', 'Distance', 'CostPerKm', 'ElevCost', 'TurnCost', 'NodeCost', 'InitialCost', 'WayTags', 'NodeTags'],
+                  ['11335234', '49542242', '347', '60', '1000', '0', '0', '0', '0', 'highway=track', 'railway=level_crossing'],
+                  ['11332780', '49541160', '352', '220', '1000', '0', '0', '0', '0', 'highway=track', '']
+                ]
+              }
+            }
+          ]
+        })
+      };
+    };
+
+    const plan = await planWaterSupply({
+      from: { lat: 49.542, lon: 11.3358, label: 'Hydrant' },
+      to: { lat: 49.54116, lon: 11.33278, label: 'Ziel' },
+      routeMode: 'tracks',
+      fetchImpl: mockFetch,
+      elevationProvider: async (pts) => ({
+        samples: pts.map((p) => ({ ...p, elevationM: 350 })),
+        tilesLoaded: 1,
+        source: 'Test DEM'
+      })
+    });
+
+    expect(plan.obstacles).toHaveLength(1);
+    expect(plan.obstacles[0].type).toBe('railway_crossing');
+    expect(plan.warnings[0].type).toBe('railway_crossing');
+    expect(plan.warnings[0].severity).toBe('critical');
+    expect(formatPlanSummary(plan)).toContain('Bahnübergang');
+  });
+
+  it('übergibt viaPoints an BRouter (lonlats=from|v1|to) und OSRM-Fallback', async () => {
+    const brouterUrls = [];
+    const mockBrouterFetch = async (url) => {
+      if (url.endsWith('/profile')) {
+        return { ok: true, json: async () => ({ profileid: 'custom_via_test' }) };
+      }
+      brouterUrls.push(url);
+      return {
+        ok: true,
+        json: async () => ({
+          features: [
+            {
+              geometry: {
+                coordinates: [
+                  [11.3358, 49.542],
+                  [11.3345, 49.5418],
+                  [11.3328, 49.5412]
+                ]
+              }
+            }
+          ]
+        })
+      };
+    };
+
+    const via = [{ lat: 49.5418, lon: 11.3345 }];
+    const plan = await planWaterSupply({
+      from: { lat: 49.542, lon: 11.3358, label: 'Hydrant' },
+      to: { lat: 49.5412, lon: 11.3328, label: 'Ziel' },
+      viaPoints: via,
+      routeMode: 'tracks',
+      fetchImpl: mockBrouterFetch,
+      elevationProvider: async (pts) => ({
+        samples: pts.map((p) => ({ ...p, elevationM: 350 })),
+        tilesLoaded: 1,
+        source: 'Test DEM'
+      })
+    });
+
+    expect(brouterUrls).toHaveLength(1);
+    expect(decodeURIComponent(brouterUrls[0])).toContain('lonlats=11.3358,49.542|11.3345,49.5418|11.3328,49.5412');
+    expect(plan.route.viaPoints).toEqual(via);
+  });
+
+  it('berechnet eigene Stützpunkt-Strecke im Modus custom direkt über alle viaPoints', async () => {
+    const plan = await planWaterSupply({
+      from: { lat: 49.54, lon: 11.337, label: 'Hydrant' },
+      to: { lat: 49.544, lon: 11.337, label: 'Ziel' },
+      viaPoints: [
+        { lat: 49.542, lon: 11.34 }, // bewusster Umweg über Brücke / Unterführung
+        { lat: 49.543, lon: 11.339 }
+      ],
+      routeMode: 'custom',
+      elevationProvider: async (pts) => ({
+        samples: pts.map((p) => ({ ...p, elevationM: 350 })),
+        tilesLoaded: 1,
+        source: 'Test DEM'
+      })
+    });
+
+    expect(plan.route.mode).toBe('custom');
+    expect(plan.route.obstaclesChecked).toBe(false);
+    expect(plan.route.points).toHaveLength(4);
+    expect(plan.route.viaPoints).toHaveLength(2);
+    // Deutlich länger als direkte ~445 m wegen der Stützpunkte
+    expect(plan.stats.totalDistanceM).toBeGreaterThan(600);
+    expect(plan.warnings.some((w) => w.type === 'custom_route_notice')).toBe(true);
+    expect(formatPlanSummary(plan)).toContain('Eigene Strecke');
+  });
+
+  it('ordnet Stützpunkt-Klicks auf gerouteten Umwegen der korrekten Etappe entlang der Route zu', () => {
+    const from = { lat: 49.54, lon: 11.33 };
+    const via1 = { lat: 49.54, lon: 11.34 };
+    const to = { lat: 49.54, lon: 11.35 };
+    // Erster Abschnitt (from -> via1) macht einen Bogen nach Osten vorbei an via1 Richtung to,
+    // sodass der Umwegpunkt geometrisch näher an der Sehne via1->to liegt als an from->via1.
+    const routedPoints = [
+      from,
+      { lat: 49.541, lon: 11.345 }, // Umweg noch VOR via1
+      via1,
+      to
+    ];
+    const clickedOnDetourBeforeVia1 = { lat: 49.541, lon: 11.3445 };
+
+    // Mit gerouteter Geometrie: korrekt vor via1 (Index 0)
+    expect(findViaInsertIndex(clickedOnDetourBeforeVia1, from, [via1], to, routedPoints)).toBe(0);
+    // Klick auf dem zweiten Abschnitt (zwischen via1 und to): korrekt nach via1 (Index 1)
+    expect(findViaInsertIndex({ lat: 49.54, lon: 11.346 }, from, [via1], to, routedPoints)).toBe(1);
+    // Ohne geroutete Geometrie (custom/Luftlinie): klassischer Sehnen-Vergleich
+    expect(findViaInsertIndex({ lat: 49.54, lon: 11.335 }, from, [via1], to, null)).toBe(0);
   });
 });

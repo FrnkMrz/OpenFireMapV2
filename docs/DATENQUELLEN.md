@@ -61,11 +61,18 @@ Der XYZ-Kachelserver für Einbindungen (`tiles.openfiremap.org`, Betrieb im priv
 - Geofabrik-Extrakte: [Geofabrik Download Server](https://download.geofabrik.de/), auf Basis von OSM-Daten.
 - Nominatim und Overpass: Dienste der OSM-Community; bitte die jeweiligen Nutzungsregeln beachten.
 - Basiskarten können zusätzliche Quellen wie CARTO, Esri, OpenTopoMap oder amtliche regionale Dienste enthalten. Die ausgewählte Basiskarte wird zusätzlich zur OSM-Datenquelle attribuiert. Bei OpenTopoMap gilt CC BY-SA 3.0 für deren Kartendarstellung; diese Lizenz ist nicht die Lizenz der OSM-Daten.
+- CARTO (Voyager, Druck, Nacht): seit 10.12.2026 Vektorkarten aus den von CARTO gehosteten Stilen (`basemaps.cartocdn.com`, Kacheln, Schriften und Symbole von `tiles.basemaps.cartocdn.com`), Rasterkacheln nur noch als Rückfall. Quellenangabe „© CARTO“ mit Link auf [carto.com/attribution](https://carto.com/attribution/). Wo eine CARTO-Vektorkarte zu sehen ist (Karte, PNG/PDF-Export, Positions-Kartenbild, Bild des Schlauchleitungsrechners), steht zusätzlich das offizielle CARTO-Logo mit Link auf carto.com; das ist eine Bedingung des CARTO Vector Grant. Die Logo-Datei `public/carto/CARTO-logo-positive.svg` stammt unverändert von [carto.com/brand](https://carto.com/brand/) und ist eine Marke von CARTO, sie fällt nicht unter die MIT-Lizenz dieses Projekts.
+- Geländeschummerung der Grundkarte OpenFireMap (seit 10.12.2026, auch im Export) und Höhenprofil des Schlauchleitungsrechners: [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) im Terrarium-Format (`s3.amazonaws.com/elevation-tiles-prod/`). Die Quellen verlangen Namensnennung ([Liste](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)); für DACHLiLu sind das:
+  - „Produced using Copernicus data and information funded by the European Union - EU-DEM layers.“
+  - „© offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich.“ (CC BY 3.0 AT)
+  - „SRTM and GMTED2010 data courtesy of the U.S. Geological Survey.“ (gemeinfrei, Nennung erbeten)
+
+  Karte und Export nennen die Kurzform „Relief: Mapzen Terrain Tiles (Copernicus EU-DEM, © offene Daten Österreichs DGM, USGS SRTM)“ (`ELEVATION_ATTRIBUTION` in `src/js/config.js`), den Volltext zeigt der Dialog „Info & Recht“.
 
 ### Hinweise auf der Karte und in Exporten
 
 - Die interaktive Karte zeigt die OSM-Attribution mit einem Link auf die Copyright- und Lizenzseite von OpenStreetMap.
-- PNG- und PDF-Karten enthalten direkt am Kartenbild die OSM-Attribution, den Hinweis auf die ODbL samt ausgeschriebener URL sowie die Attribution der gewählten Basiskarte.
+- PNG- und PDF-Karten enthalten direkt am Kartenbild die OSM-Attribution, den Hinweis auf die ODbL samt ausgeschriebener URL sowie die Attribution der gewählten Basiskarte (bei den OpenFireMap-Ebenen einschließlich der Höhendaten, bei CARTO-Vektorkarten mit CARTO-Logo).
 - Ortsplan-PDFs und -PNGs führen die OSM-Attribution und den Datenstand der Grundkarte und Feuerwehrdaten auf dem Blatt.
 - GPX-Dateien führen OpenStreetMap als Copyright-Inhaber in den Metadaten und verlinken die Lizenzseite. CSV-Dateien weisen Quelle und Lizenz in eigenen Spalten aus.
 - Beim Weitergeben oder Veröffentlichen eines Exports müssen diese Quellenhinweise erhalten bleiben.

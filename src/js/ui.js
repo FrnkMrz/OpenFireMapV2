@@ -32,11 +32,29 @@ import { photoGapsExportAvailable } from './photos/photo-gaps-mode.js';
 const withTitleConfirm = (lazyFnName) => () => openTitleConfirmation(lazyFnName);
 let pendingExportAction = null;
 let exportTitleLookup = null;
+let pendingExportFn = null; // Welcher Export den Dialog geöffnet hat (exportAsPNG, exportAsPDF, ...)
+
+const isPlanExport = (fnName) => fnName === 'exportAsPNG' || fnName === 'exportAsPDF';
+
+/**
+ * „Nur Karte“ zeichnet keinen Titel: Hinweis, dass er nur den Dateinamen bestimmt (nur PNG/PDF).
+ * Läuft beim Öffnen und bei jedem Wechsel der Gestaltung im Dialog.
+ * aria-describedby nur, solange der Hinweis sichtbar ist (versteckter Text würde sonst trotzdem vorgelesen).
+ */
+function updatePlainHint() {
+    const input = document.getElementById('export-confirm-title');
+    const plainHint = document.getElementById('export-confirm-plain-hint');
+    const show = State.exportLayout === 'plain' && isPlanExport(pendingExportFn);
+    plainHint?.classList.toggle('hidden', !show);
+    if (show) input?.setAttribute('aria-describedby', 'export-confirm-plain-hint');
+    else input?.removeAttribute('aria-describedby');
+}
 
 function closeExportTitleModal() {
     exportTitleLookup?.abort();
     exportTitleLookup = null;
     pendingExportAction = null;
+    pendingExportFn = null;
     document.getElementById('export-title-modal')?.classList.add('hidden');
 }
 
@@ -78,20 +96,26 @@ function openTitleConfirmation(exportFnName) {
     const exportMenu = document.getElementById('export-menu');
     if (exportMenu) exportMenu.classList.add('hidden');
 
-    // 2. Dialog öffnen
+    // 2. Dialog öffnen. PNG/PDF: „Plan erstellen“ mit Zoom, Grundkarte und Gestaltung; GPX/CSV: nur der Titel.
     const modal = document.getElementById('export-title-modal');
     if (modal) {
+        pendingExportFn = exportFnName;
+        const planExport = isPlanExport(exportFnName);
+        const planOptions = document.getElementById('export-plan-options');
+        if (planOptions) planOptions.hidden = !planExport;
+        const header = document.getElementById('export-confirm-header');
+        if (header) {
+            // data-i18n mitsetzen, damit ein Sprachwechsel bei offenem Dialog den passenden Text behält
+            const key = planExport ? 'export_plan_header' : 'export_confirm_header';
+            header.dataset.i18n = key;
+            header.textContent = t(key);
+        }
         modal.classList.remove('hidden');
+        if (planExport) getExport().then((m) => m.updateZoomLimitHint()).catch(() => {});
 
         // 3. Titel vorladen (Logik hierhin verschoben)
         const input = document.getElementById('export-confirm-title');
-        // „Nur Karte“ zeichnet keinen Titel: Hinweis, dass er nur den Dateinamen bestimmt (nur PNG/PDF).
-        // aria-describedby nur, solange der Hinweis sichtbar ist (versteckter Text würde sonst trotzdem vorgelesen)
-        const plainHint = document.getElementById('export-confirm-plain-hint');
-        const showPlainHint = State.exportLayout === 'plain' && (exportFnName === 'exportAsPNG' || exportFnName === 'exportAsPDF');
-        plainHint?.classList.toggle('hidden', !showPlainHint);
-        if (showPlainHint) input?.setAttribute('aria-describedby', 'export-confirm-plain-hint');
-        else input?.removeAttribute('aria-describedby');
+        updatePlainHint();
         if (input) {
             const center = State.selection.finalBounds?.getCenter() ?? State.map?.getCenter();
             input.value = "";
@@ -838,7 +862,7 @@ export function setupUI() {
         addClick(`color-${mode}`, async () => { const m = await getExport(); m.setExportColorMode(mode); });
     });
     ['plan', 'plain'].forEach(mode => {
-        addClick(`layout-${mode}`, async () => { const m = await getExport(); m.setExportLayout(mode); });
+        addClick(`layout-${mode}`, async () => { const m = await getExport(); m.setExportLayout(mode); updatePlainHint(); });
     });
 
     // 6. Export-Aktionen & Bestätigungs-Dialog
@@ -907,43 +931,76 @@ export function setupUI() {
     if (new URLSearchParams(location.search).get('legal') === '1') toggleLegalModal();
 }
 
+/** Wartezeit, bis sich ein Menü ohne Mausbewegung darin von selbst schließt. */
+export const MENU_AUTO_CLOSE_MS = 10000;
+
 /**
  * FEATURE: Menüs automatisch schließen
- * Wenn die Maus den Bereich verlässt, schließt sich das Menü nach 10 Sekunden.
- * VERBESSERUNG: Timer wird jetzt sicher am Element gespeichert.
+ * - Verlässt die Maus ein Menü, schließt es sich nach MENU_AUTO_CLOSE_MS.
+ * - Ebenen-Menü zusätzlich: Es schließt sich auch, wenn die Maus es nach dem Öffnen nie betritt
+ *   (nur Geräte mit Maus, auf Touch gibt es kein mouseenter), und sofort bei einem Klick auf die Karte.
+ *   Nicht beim Export-Menü: Dort zieht man den Ausschnitt auf der Karte auf.
+ * - Hat die Tastatur den Fokus im Menü (:focus-visible), bleibt es offen, bis der Fokus es verlässt.
  */
 function setupMenuAutoClose() {
-    ['layer-menu', 'export-menu', 'legal-modal'].forEach(id => {
+    const buttonFor = { 'layer-menu': 'layer-btn-trigger', 'export-menu': 'export-btn-trigger', 'legal-modal': 'btn-legal-trigger' };
+    const isOpen = (id, el) => id === 'legal-modal'
+        ? !(el.style.display === 'none' || el.style.display === '')
+        : !el.classList.contains('hidden');
+    const close = (id, el) => {
+        if (id === 'legal-modal') el.style.display = 'none';
+        else el.classList.add('hidden');
+        // Den zugehörigen Button auch zurücksetzen (für Barrierefreiheit)
+        const btn = document.getElementById(buttonFor[id]);
+        btn?.setAttribute('aria-expanded', 'false');
+        if (id === 'layer-menu') btn?.setAttribute('aria-label', t('menu_layers_open'));
+    };
+    const cancelTimer = (el) => {
+        if (el._closeTimer) clearTimeout(el._closeTimer);
+        el._closeTimer = null;
+    };
+    const startTimer = (id, el) => {
+        cancelTimer(el);
+        el._closeTimer = setTimeout(() => {
+            el._closeTimer = null;
+            if (!isOpen(id, el) || el.matches(':hover')) return;
+            if (el.querySelector(':focus-visible')) { startTimer(id, el); return; }
+            close(id, el);
+        }, MENU_AUTO_CLOSE_MS);
+    };
+
+    Object.keys(buttonFor).forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
-
-        // Wir speichern den Timer direkt am Element, um Konflikte zu vermeiden
         el._closeTimer = null;
 
-        // MAUS RAUS -> Timer starten
-        el.addEventListener('mouseleave', () => {
-            // Nur schließen, wenn das Menü auch wirklich sichtbar ist
-            const isHidden = id === 'legal-modal' ? (el.style.display === 'none' || el.style.display === '') : el.classList.contains('hidden');
-            if (isHidden) return;
-
-            // Timer starten (10 Sekunden = 10000 ms)
-            el._closeTimer = setTimeout(() => {
-                if (id === 'legal-modal') el.style.display = 'none';
-                else el.classList.add('hidden');
-
-                // Den zugehörigen Button auch zurücksetzen (für Barrierefreiheit)
-                const btnId = id === 'layer-menu' ? 'layer-btn-trigger' : (id === 'export-menu' ? 'export-btn-trigger' : 'btn-legal-trigger');
-                document.getElementById(btnId)?.setAttribute('aria-expanded', 'false');
-
-            }, 10000);
-        });
-
+        // MAUS RAUS -> Timer starten (nur, wenn das Menü auch wirklich sichtbar ist)
+        el.addEventListener('mouseleave', () => { if (isOpen(id, el)) startTimer(id, el); });
         // MAUS REIN -> Timer abbrechen (Nutzer liest noch)
-        el.addEventListener('mouseenter', () => {
-            if (el._closeTimer) {
-                clearTimeout(el._closeTimer);
-                el._closeTimer = null;
-            }
-        });
+        el.addEventListener('mouseenter', () => cancelTimer(el));
+    });
+
+    const layerMenu = document.getElementById('layer-menu');
+    if (!layerMenu) return;
+
+    // Geöffnet, aber die Maus kommt nie hinein: trotzdem nach der Wartezeit schließen
+    const hasMouse = window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches;
+    if (hasMouse && typeof MutationObserver === 'function') {
+        let wasOpen = isOpen('layer-menu', layerMenu);
+        new MutationObserver(() => {
+            const open = isOpen('layer-menu', layerMenu);
+            if (open && !wasOpen && !layerMenu.matches(':hover')) startTimer('layer-menu', layerMenu);
+            if (!open) cancelTimer(layerMenu);
+            wasOpen = open;
+        }).observe(layerMenu, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    // Klick auf die Karte schließt das Ebenen-Menü sofort. Bedienelemente auf der Karte (Hinweise, Knöpfe,
+    // Leaflet-Steuerelemente) zählen nicht, sonst schlösse z. B. „Hintergrund wählen“ das Menü gleich wieder.
+    document.getElementById('map')?.addEventListener('click', (e) => {
+        if (!isOpen('layer-menu', layerMenu)) return;
+        if (e.target?.closest?.('button, a, input, select, textarea, [role="alert"], .leaflet-control')) return;
+        cancelTimer(layerMenu);
+        close('layer-menu', layerMenu);
     });
 }

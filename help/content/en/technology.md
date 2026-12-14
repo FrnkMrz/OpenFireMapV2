@@ -42,12 +42,12 @@ All fixed values such as addresses, time limits and colours live in one place, [
 
 ## Base maps {#karten}
 
-OpenFireMap has its own base map and also uses external map services. The external maps are raster tiles (256 × 256 pixels) that the browser fetches directly from each provider. OpenFireMap does not store them.
+OpenFireMap has its own base map and also uses external map services. The CARTO maps are vector maps that the browser draws itself; the other external maps are raster tiles (256 × 256 pixels). The browser fetches both directly from each provider. OpenFireMap does not store the maps.
 
 | Layer | Source |
 |---|---|
 | OpenFireMap, OpenFireMap · Night | own vector map from [OpenStreetMap](https://www.openstreetmap.org/), tile schema by [Protomaps](https://protomaps.com/), see [below](#grundkarte) |
-| Voyager, Print (Light), Night (Dark) | [CARTO](https://carto.com/attributions) basemaps based on OpenStreetMap |
+| Voyager, Print (Light), Night (Dark) | [CARTO](https://carto.com/attribution/) basemaps based on OpenStreetMap, as vector maps with CARTO's style, labels in the selected language and the CARTO logo; raster maps without WebGL |
 | OSM (Intl), OSM (DE Style) | [OpenStreetMap](https://www.openstreetmap.org/) and [OpenStreetMap Germany](https://www.openstreetmap.de/) |
 | Topographic | [OpenTopoMap](https://opentopomap.org/) (OSM and SRTM elevation data) |
 | Satellite | [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) |
@@ -62,8 +62,9 @@ The **OpenFireMap** and **OpenFireMap · Night** layers are not images but vecto
 :::steps
 1. **Build:** the pipeline builds vector tiles in the [Protomaps](https://protomaps.com/) schema from OpenStreetMap extracts with [Planetiler](https://github.com/onthegomap/planetiler). The area is a rectangle around Germany, Austria, Switzerland, Liechtenstein and Luxembourg with some margin. The map is rebuilt at intervals, not daily like the fire service objects.
 2. **Delivery:** the result is a single PMTiles file on Cloudflare. A small pointer file names the current version, so all browsers switch to a new build at the same time. As with the fire service objects, the browser reads only the tiles of the current view with HTTP range requests.
-3. **Drawing:** [MapLibre GL JS](https://maplibre.org/) draws the tiles with WebGL as one layer inside the Leaflet map. Leaflet still draws the symbols and circles on top. MapLibre only loads once you select an OpenFireMap layer.
+3. **Drawing:** [MapLibre GL JS](https://maplibre.org/) draws the tiles with WebGL as one layer inside the Leaflet map. Leaflet still draws the symbols and circles on top. MapLibre only loads once you select a vector layer (OpenFireMap or CARTO).
 4. **Style:** the fire service style is written in the project itself: no red, strong roads, early house numbers and square signs for hospitals, schools and similar places. The browser creates the signs itself, the font (Noto Sans) is served from openfiremap.org. The night version uses the same tiles with different colours.
+5. **Relief:** terrain hillshading shows slopes and valleys. The heights come from the open [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Copernicus EU-DEM, Austrian DGM, USGS SRTM), which the browser loads from Amazon S3, only within the base map's area.
 :::
 
 If the view extends beyond the rectangle, the app puts a CARTO map underneath (Voyager, at night Night (Dark)) that only shows where the own map has no tiles. Inside the rectangle it does not request CARTO at all. If the base map cannot be reached or WebGL is missing, only the CARTO map remains.
@@ -167,7 +168,7 @@ Search uses the public [Nominatim](https://nominatim.org/) service of the OpenSt
 
 Export also runs entirely in the browser. The app assembles the plan on a canvas:
 
-- **Base map:** raster maps are put together from the provider's tiles. For the CARTO and OSM maps the contrast is raised (print curve), because these light maps otherwise look pale on paper. For the OpenFireMap layers, an invisible MapLibre map draws the light style in blocks of at most 2048 pixels per side, because Safari refuses larger WebGL areas. If that fails, the export uses Voyager and reports the reason.
+- **Base map:** raster maps are put together from the provider's tiles. For the vector layers (OpenFireMap and CARTO), an invisible MapLibre map draws the whole export area in blocks of at most 2048 pixels per side, because Safari refuses larger WebGL areas; the OpenFireMap layers always in the light style with relief. If that fails or a tile is missing, the export uses CARTO's raster map (Voyager for OpenFireMap) and reports the reason. For the CARTO and OSM maps the contrast is raised (print curve), because these light maps otherwise look pale on paper. CARTO maps carry the CARTO logo in the image.
 - **Black and white:** with **B/W**, a tone curve converts only the base map into strong greys before borders and symbols are drawn on top. That is why the symbols stay in colour.
 - **Layout:** **Plan** puts a frame, header and footer around the map, **Map only** writes just the scale bar and credit into the image.
 - **Files:** [jsPDF](https://github.com/parallax/jsPDF) creates the PDF file, GPX and CSV are written by the app itself.

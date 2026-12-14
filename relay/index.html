@@ -10,12 +10,13 @@
       default-src 'self';
       base-uri 'self';
       object-src 'none';
+      form-action 'none';
       script-src 'self';
       style-src 'self' 'unsafe-inline';
-      img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de;
+      img-src 'self' data: blob: https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de;
       font-src 'self';
       worker-src 'self';
-      connect-src 'self' https://pipeline.openfiremap.org https://brouter.de https://router.project-osrm.org https://photon.komoot.io https://s3.amazonaws.com/elevation-tiles-prod/ https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de http://localhost:* ws://localhost:*;
+      connect-src 'self' https://pipeline.openfiremap.org https://brouter.de https://router.project-osrm.org https://photon.komoot.io https://s3.amazonaws.com/elevation-tiles-prod/ https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de http://localhost:* ws://localhost:*;
   ">
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -25,7 +26,7 @@
     <aside class="sidebar" aria-label="Steuerung und Berechnungsergebnis">
       <header class="brand">
         <h1>Schlauchleitungsrechner</h1>
-        <p class="subtitle">Wasserförderung über lange Wegstrecken · Prototyp für OpenFireMap</p>
+        <p class="subtitle">Wasserförderung über lange Wegstrecken · <a href="/help/relay/" target="_blank" rel="noopener">Anleitung &amp; Hilfe</a></p>
       </header>
 
       <section class="presets" aria-label="Beispielstrecke">
@@ -72,6 +73,7 @@
             <select id="mode-select" name="routeMode">
               <option value="tracks" selected>Feld- &amp; Waldwege (Feuerwehr)</option>
               <option value="sw">Befahrbare Wege (Schlauchwagen)</option>
+              <option value="custom">Selbst zeichnen (Stützpunkte)</option>
               <option value="direct">Luftlinie / Querfeldein</option>
             </select>
           </div>
@@ -106,7 +108,12 @@
           <button type="button" class="btn-secondary" id="reset-btn">Zurücksetzen</button>
         </div>
 
-        <p class="hint">Tipp: Zwei Klicks auf die Karte setzen Start &amp; Ziel. <strong>P1</strong> (Start) und <strong>Z</strong> (Ziel) kannst du danach jederzeit direkt auf der Karte verschieben.</p>
+        <div id="via-bar" class="via-bar" hidden>
+          <button type="button" class="chip" id="add-via-btn" aria-pressed="false">+ Stützpunkt setzen</button>
+          <button type="button" class="chip" id="clear-via-btn" hidden>Stützpunkte löschen</button>
+        </div>
+
+        <p class="hint">Tipp: Klick auf Hydrant oder Karte setzt <strong>P1</strong> &amp; <strong>Z</strong>. Klick auf die rote Linie setzt ziehbare Stützpunkte (z. B. Unterführung/Brücke) – Rechtsklick entfernt sie.</p>
       </form>
 
       <div id="status" class="status" role="status" aria-live="polite"></div>
@@ -135,6 +142,7 @@
 
         <p class="disclaimer" id="disclaimer-text"></p>
       </section>
+      <footer><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a></footer>
     </aside>
 
     <main class="map-wrap">

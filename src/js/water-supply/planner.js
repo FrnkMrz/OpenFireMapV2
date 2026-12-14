@@ -44,9 +44,16 @@ export async function planWaterSupply(params) {
   const elevationFn = params.elevationProvider ?? sampleElevationProfile;
   const hoseLengthM = params.hoseLengthM ?? DEFAULT_HYDRAULICS.hoseLengthM;
 
+  const viaPoints = Array.isArray(params.viaPoints)
+    ? params.viaPoints
+        .filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lon))
+        .map((p) => ({ lat: p.lat, lon: p.lon }))
+    : [];
+
   // 1. Strecke bestimmen
   const route = await routeFn(params.from, params.to, {
     mode: params.routeMode ?? 'tracks',
+    viaPoints,
     fetchImpl: params.fetchImpl
   });
 
@@ -73,9 +80,44 @@ export async function planWaterSupply(params) {
 
   const result = calculateWaterSupply(elevation.samples, hydraulicsOptions);
 
-  const warnings = [...result.warnings];
+  const obstacles = Array.isArray(route.obstacles) ? route.obstacles : [];
+  const criticalObstacleWarnings = obstacles
+    .filter((o) => o.severity === 'critical')
+    .map((o) => ({
+      type: o.type,
+      severity: o.severity,
+      distanceM: o.distanceM,
+      lat: o.lat,
+      lon: o.lon,
+      message: o.message
+    }));
+  const otherObstacleWarnings = obstacles
+    .filter((o) => o.severity !== 'critical')
+    .map((o) => ({
+      type: o.type,
+      severity: o.severity,
+      distanceM: o.distanceM,
+      lat: o.lat,
+      lon: o.lon,
+      message: o.message
+    }));
+
+  const warnings = [...criticalObstacleWarnings, ...otherObstacleWarnings, ...result.warnings];
   if (route.fallbackNotice) {
-    warnings.unshift({ type: 'route_fallback', message: route.fallbackNotice });
+    warnings.push({ type: 'route_fallback', severity: 'warning', message: route.fallbackNotice });
+  }
+  if (route.mode === 'direct') {
+    warnings.push({
+      type: 'direct_no_obstacle_check',
+      severity: 'info',
+      message: 'Luftlinie prüft keine Hindernisse wie Bahnlinien, Autobahnen oder Gewässer — Verlauf auf der Karte prüfen.'
+    });
+  } else if (route.mode === 'custom') {
+    warnings.push({
+      type: 'custom_route_notice',
+      severity: 'info',
+      message: 'Eigene Strecke über Stützpunkte — Verlauf (z. B. Unterführung, Brücke, Durchlass) auf der Karte und vor Ort prüfen.'
+    });
   }
 
   // 5. Automatischer Vergleich mit Doppel-B-Leitung, wenn Einfach-B >= 2 Pumpen braucht
@@ -116,8 +158,14 @@ export async function planWaterSupply(params) {
     route: {
       mode: route.mode,
       source: route.source,
-      points: route.points
+      points: route.points,
+      viaPoints,
+      obstacles,
+      obstaclesChecked: Boolean(route.obstaclesChecked),
+      startSnapped: Boolean(route.startSnapped),
+      endSnapped: Boolean(route.endSnapped)
     },
+    obstacles,
     elevation: {
       source: elevation.source,
       tilesLoaded: elevation.tilesLoaded

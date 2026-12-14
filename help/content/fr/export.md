@@ -19,7 +19,7 @@ L’export est réservé aux ordinateurs. Pour un plan avec quadrillage et index
 
 ## Étapes {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Menu d’export.
 :::
 
@@ -27,10 +27,10 @@ Menu d’export.
 1. Ouvrez le menu avec le bouton représentant une flèche vers le bas.
 2. Choisissez le format libre ou A4 paysage/portrait.
 3. Tracez un rectangle ou choisissez **Use visible area**.
-4. Sélectionnez le niveau de détail de 15 à 18.
-5. Pour PNG/PDF, choisissez le fond de carte **COULEUR** ou **N/B** (voir [ci-dessous](#farbe)).
-6. Pour PNG/PDF, choisissez **PLAN** ou **CARTE SEULE** (voir [ci-dessous](#nur-karte)).
-7. Choisissez PNG, PDF, GPX ou CSV.
+4. Choisissez PNG, PDF, GPX ou CSV. Pour PNG/PDF, la fenêtre **Créer le plan** s’ouvre avec les réglages suivants.
+5. Sélectionnez le niveau de détail de 15 à 18.
+6. Pour PNG/PDF, choisissez le fond de carte **COULEUR** ou **N/B** (voir [ci-dessous](#farbe)).
+7. Pour PNG/PDF, choisissez **PLAN** ou **CARTE SEULE** (voir [ci-dessous](#nur-karte)).
 8. Vérifiez le titre et sélectionnez **Create**.
 :::
 
@@ -42,7 +42,7 @@ Le PNG et le PDF contiennent la zone, le fond de carte, les objets, le titre, l�
 
 ## Couleur ou noir et blanc {#farbe}
 
-Sous **Fond de carte (PNG/PDF)**, **COULEUR** dessine la carte dans ses couleurs habituelles. **N/B** dessine le fond de carte en gris soutenus avec un fort contraste, pour les imprimantes laser et les photocopieurs. Les symboles des pompiers et les limites communales restent en couleur. Les images aériennes sont seulement converties en niveaux de gris. Le réglage n’est pas enregistré.
+Sous **Fond de carte**, **COULEUR** dessine la carte dans ses couleurs habituelles. **N/B** dessine le fond de carte en gris soutenus avec un fort contraste, pour les imprimantes laser et les photocopieurs. Les symboles des pompiers et les limites communales restent en couleur. Les images aériennes sont seulement converties en niveaux de gris. Le réglage n’est pas enregistré.
 
 ## Carte seule {#nur-karte}
 

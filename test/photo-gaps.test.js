@@ -33,14 +33,15 @@ describe('computePhotoGaps', () => {
     it('Foto im Umkreis: vorhanden, sonst fehlt', () => {
         const s = gaps(
             [obj('node/1', 'fire_hydrant', at(0)), obj('node/2', 'fire_hydrant', at(500))],
-            [ph('fire_hydrant', at(12))]
+            [ph('fire_hydrant', at(8))]
         );
         expect(s.get('node/1')).toBe(GAP_PRESENT);
         expect(s.get('node/2')).toBe(GAP_MISSING);
     });
 
-    it('Grenze wie im Tooltip: 30 m zählt, 31 m nicht; Wachen 60 m', () => {
-        expect(R.fire_hydrant).toBe(30);
+    it('Grenze wie im Tooltip: Hydrant 12 m zählt, 13 m nicht; andere 30 m; Wachen 60 m', () => {
+        expect(R.fire_hydrant).toBe(12);
+        expect(R.suction_point).toBe(30);
         expect(R.fire_station).toBe(60);
         const s = gaps(
             [
@@ -49,7 +50,7 @@ describe('computePhotoGaps', () => {
                 obj('c', 'fire_station', at(400)),
                 obj('d', 'fire_station', at(600))
             ],
-            [ph('fire_hydrant', at(29.9)), ph('fire_hydrant', at(231)), ph('fire_station', at(459)), ph('fire_station', at(661))]
+            [ph('fire_hydrant', at(11.9)), ph('fire_hydrant', at(213)), ph('fire_station', at(459)), ph('fire_station', at(661))]
         );
         expect([...s.values()]).toEqual([GAP_PRESENT, GAP_MISSING, GAP_PRESENT, GAP_MISSING]);
     });
@@ -77,7 +78,7 @@ describe('computePhotoGaps', () => {
 
     it('fehlgeschlagene Zelle im Umkreis: unbekannt statt fehlt; ein gefundenes Foto bleibt sicher', () => {
         const near = at(0);
-        const failedCell = cellKey(cellsInRadius(near.lat, near.lon, 30)[0]);
+        const failedCell = cellKey(cellsInRadius(near.lat, near.lon, R.fire_hydrant)[0]);
         const s = gaps(
             [obj('a', 'fire_hydrant', near), obj('b', 'fire_hydrant', at(5)), obj('c', 'fire_hydrant', at(800))],
             [ph('fire_hydrant', at(8))],
@@ -96,8 +97,8 @@ describe('computePhotoGaps', () => {
         const s = gaps(objects, [], { failedPublishers: [{ bbox: area }] });
         expect(s.get('in')).toBe(GAP_UNKNOWN);
         expect(s.get('out')).toBe(GAP_MISSING);
-        // Umkreis berührt das Gebiet von außen (Hydrant 20 m vor dem Rand): auch unbekannt
-        const edge = at(0, (0.001 + 20 / (111195 * Math.cos((O.lat * Math.PI) / 180))) * 111195 * Math.cos((O.lat * Math.PI) / 180));
+        // Umkreis berührt das Gebiet von außen (Hydrant 8 m vor dem Rand): auch unbekannt
+        const edge = at(0, (0.001 + 8 / (111195 * Math.cos((O.lat * Math.PI) / 180))) * 111195 * Math.cos((O.lat * Math.PI) / 180));
         expect(gaps([obj('edge', 'fire_hydrant', edge)], [], { failedPublishers: [{ bbox: area }] }).get('edge')).toBe(GAP_UNKNOWN);
         const all = gaps(objects, [], { failedPublishers: [{ bbox: null }] });
         expect([...all.values()]).toEqual([GAP_UNKNOWN, GAP_UNKNOWN]);

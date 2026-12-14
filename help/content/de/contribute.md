@@ -90,7 +90,7 @@ OpenStreetMap beschreibt jedes Objekt mit Merkmalen in der Form `Schlüssel=Wert
 | Defibrillator | `emergency=defibrillator` | dazu `indoor=yes/no`, `defibrillator:location=…`, `opening_hours=…` |
 | Feuerwache | `amenity=fire_station` | Gebäude oder Gelände der Feuerwehr |
 
-Wie die Merkmale in OpenFireMap aussehen, zeigt die Seite [Kartenzeichen](/symbols/). Ausführlich beschreibt sie das [OpenStreetMap-Wiki](https://wiki.openstreetmap.org/wiki/DE:Tag:emergency%3Dfire_hydrant).
+Wie die Merkmale in OpenFireMap aussehen, zeigt die Seite [Kartenzeichen](/symbols/). Wer sich die passenden Tags für Hydranten, Saugstellen, Löschwasserbehälter oder Defibrillatoren lieber zusammenklicken und direkt kopieren möchte, findet dort auch den interaktiven [OSM-Tag-Helfer](/symbols/#tag-helper). Ausführlich beschreibt sie das [OpenStreetMap-Wiki](https://wiki.openstreetmap.org/wiki/DE:Tag:emergency%3Dfire_hydrant).
 
 ## Wann erscheint die Änderung? {#anzeige}
 

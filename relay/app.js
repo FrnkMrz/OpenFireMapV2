@@ -1,13 +1,25 @@
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { Protocol } from 'pmtiles';
-import { formatPlanSummary, geocodePlace, planWaterSupply, reverseGeocodePlace } from '../src/js/water-supply/index.js';
-import { Config } from '../src/js/config.js';
+import { Protocol, PMTiles } from 'pmtiles';
+import {
+  DEFAULT_TERRARIUM_URL,
+  detectVectorObstaclesFromMap,
+  extractWaterSources,
+  findViaInsertIndex,
+  formatPlanSummary,
+  geocodePlace,
+  mergeObstaclesIntoPlan,
+  planWaterSupply,
+  reverseGeocodePlace
+} from '../src/js/water-supply/index.js';
+import { ensureEuropeReady, fetchPipelinePmtiles } from '../src/js/pipeline.js';
+import { Config, ELEVATION_ATTRIBUTION, ELEVATION_TEXT_ATTRIBUTION } from '../src/js/config.js';
 import { loadBasemapManifest } from '../src/js/basemap-manifest.js';
 import { buildFireStyle } from '../src/js/basemap-style.js';
 import { rasterizeIcons } from '../src/js/basemap-icons.js';
-import { renderMapImageDataUrl, renderPlanToA4PngBlob } from './export-a4.js';
+import { getMarkerSvg } from '../src/js/marker-symbols-core.js';
+import { elevationCredit, renderMapImageDataUrl, renderPlanToA4PngBlob } from './export-a4.js';
 
 const ROLLHOFEN_CENTER = { lat: 49.542, lon: 11.365 };
 const PIPELINE_URL = Config.pipeline.url;
@@ -33,6 +45,9 @@ const pressureSelect = document.getElementById('pressure-select');
 const basemapSelect = document.getElementById('basemap-select');
 const calcBtn = document.getElementById('calc-btn');
 const resetBtn = document.getElementById('reset-btn');
+const viaBar = document.getElementById('via-bar');
+const addViaBtn = document.getElementById('add-via-btn');
+const clearViaBtn = document.getElementById('clear-via-btn');
 const statusEl = document.getElementById('status');
 const resultPanel = document.getElementById('result-panel');
 const kpiGrid = document.getElementById('kpi-grid');
@@ -48,13 +63,21 @@ const printSheet = document.getElementById('print-sheet');
 
 let selectedFrom = null;
 let selectedTo = null;
+let viaPoints = [];
+let addingViaMode = false;
 let lastPlan = null;
 let planGeneration = 0;
 let activeMarkers = [];
 let map = null;
 let mapReady = false;
+let styleOverlayGen = 0;
+let waterHoverPopup = null;
 let cachedPmtilesUrl = null;
+let cachedPmtilesBounds = null;
+let pmtilesProtocol = null;
 let currentLayerKey = 'ofm';
+// Ebene, die tatsächlich zu sehen ist (nach einem Rückfall die Rückfall-Ebene): bestimmt die Quellenangabe im Export
+let shownLayerKey = 'ofm';
 
 function expandRasterTiles(layerCfg) {
   const url = String(layerCfg.url || '').replace('{r}', '');
@@ -77,7 +100,8 @@ function buildRasterStyle(layerKey) {
         tiles: expandRasterTiles(cfg),
         tileSize: 256,
         maxzoom: cfg.maxNativeZoom ?? cfg.maxZoom ?? 18,
-        attribution: cfg.textAttr || ''
+        // Quellenangabe wie auf der Hauptkarte (HTML mit Links, inkl. OpenStreetMap)
+        attribution: cfg.attr || cfg.textAttr || ''
       }
     },
     layers: [{ id: 'basemap', type: 'raster', source: 'basemap' }]
@@ -89,27 +113,129 @@ async function resolvePmtilesUrl() {
   const manifest = await loadBasemapManifest();
   if (!manifest?.file) throw new Error('Ungültiges oder fehlendes Basemap-Manifest');
   cachedPmtilesUrl = `${PIPELINE_URL}/${manifest.file}`;
+  cachedPmtilesBounds = await readPmtilesBounds(cachedPmtilesUrl);
   return cachedPmtilesUrl;
+}
+
+/**
+ * Bereich der Grundkarte aus dem PMTiles-Kopf (wie basemap-ofm.js readBounds): begrenzt die Geländeschummerung auf das
+ * Gebiet der Datei. null, wenn der Kopf nicht lesbar ist; dann ohne Schummerung (keine weltweiten Höhenkacheln).
+ */
+async function readPmtilesBounds(url) {
+  try {
+    const file = new PMTiles(url);
+    pmtilesProtocol?.add(file);
+    const h = await file.getHeader();
+    const b = { south: h.minLat, west: h.minLon, north: h.maxLat, east: h.maxLon };
+    return Object.values(b).every(Number.isFinite) && b.south < b.north && b.west < b.east ? b : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Quellenangabe der sichtbaren Ebene als Text für den A4-Export (Teile mit „ · “ getrennt). */
+function shownAttributionText() {
+  const cfg = Config.layers[shownLayerKey];
+  const base = String(cfg?.textAttr || '').split(' | ').filter(Boolean).join(' · ');
+  if (terrain3dActive && !/Mapzen Terrain Tiles/i.test(base)) {
+    return base ? `${base} · ${ELEVATION_TEXT_ATTRIBUTION}` : ELEVATION_TEXT_ATTRIBUTION;
+  }
+  return base;
+}
+
+let cartoVectorActive = false;
+let cartoLogoControl = null;
+
+function createRelayCartoLogoControl() {
+  let el = null;
+  return {
+    onAdd() {
+      const link = document.createElement('a');
+      link.className = 'maplibregl-ctrl carto-logo';
+      link.href = Config.cartoLogo.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.title = 'CARTO';
+      Object.assign(link.style, {
+        display: 'inline-flex',
+        alignItems: 'center',
+        padding: '3px 6px',
+        borderRadius: '4px',
+        background: 'rgba(255, 255, 255, 0.92)',
+        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.25)',
+      });
+      if (Config.cartoLogo.src) {
+        const img = document.createElement('img');
+        img.src = Config.cartoLogo.src;
+        img.alt = 'CARTO';
+        img.width = Config.cartoLogo.width;
+        img.height = Config.cartoLogo.height;
+        img.style.display = 'block';
+        link.appendChild(img);
+      } else {
+        link.textContent = 'CARTO';
+      }
+      el = link;
+      return link;
+    },
+    onRemove() {
+      el?.remove();
+      el = null;
+    }
+  };
+}
+
+function syncCartoLogo(active) {
+  cartoVectorActive = Boolean(active);
+  if (!map) return;
+  if (cartoVectorActive && !cartoLogoControl) {
+    cartoLogoControl = createRelayCartoLogoControl();
+    map.addControl(cartoLogoControl, 'bottom-right');
+  } else if (!cartoVectorActive && cartoLogoControl) {
+    map.removeControl(cartoLogoControl);
+    cartoLogoControl = null;
+  }
 }
 
 async function buildStyleForLayer(layerKey) {
   const key = isValidLayerKey(layerKey) ? layerKey : 'ofm';
   const cfg = Config.layers[key];
   if (!cfg.vector) {
-    return buildRasterStyle(key);
+    return { style: buildRasterStyle(key), cartoVector: false, shownKey: key };
+  }
+  if (cfg.vector === 'carto') {
+    try {
+      const { loadCartoStyle, localizeStyle } = await import('../src/js/basemap-carto.js');
+      const style = await loadCartoStyle(cfg.styleUrl);
+      return { style: localizeStyle(style, document.documentElement.lang || 'de'), cartoVector: Boolean(cfg.cartoLogo), shownKey: key };
+    } catch (err) {
+      const fallbackKey = cfg.exportLayer && Config.layers[cfg.exportLayer] ? cfg.exportLayer : 'bayern';
+      setStatus(`CARTO-Vektorkarte nicht erreichbar (${err.message}) – Fallback auf Rasterkarte aktiv.`, true);
+      return { style: buildRasterStyle(fallbackKey), cartoVector: false, shownKey: fallbackKey };
+    }
   }
   try {
     const pmtilesUrl = await resolvePmtilesUrl();
-    const style = buildFireStyle({ pmtilesUrl, glyphsUrl: GLYPHS_URL, night: Boolean(cfg.night) });
+    const bounds = cachedPmtilesBounds;
+    const style = buildFireStyle({
+      pmtilesUrl,
+      glyphsUrl: GLYPHS_URL,
+      night: Boolean(cfg.night),
+      // Schummerung nur im Gebiet der Grundkarte (wie auf der Hauptkarte)
+      hillshade: Boolean(bounds),
+      demBounds: bounds
+    });
+    // Quellenangabe der Grundkarte (OpenStreetMap, Protomaps, Höhendaten) in der MapLibre-Quellenangabe
+    style.sources.protomaps.attribution = cfg.attr || '';
     style.layers.unshift({
       id: 'bg',
       type: 'background',
       paint: { 'background-color': cfg.night ? '#141923' : '#f3f0ea' }
     });
-    return style;
+    return { style, cartoVector: false, shownKey: key };
   } catch (err) {
     setStatus(`OpenFireMap-Vektorkarte nicht erreichbar (${err.message}) – Fallback auf Bayern Webkarte aktiv.`, true);
-    return buildRasterStyle('bayern');
+    return { style: buildRasterStyle('bayern'), cartoVector: false, shownKey: 'bayern' };
   }
 }
 
@@ -118,13 +244,82 @@ function setStatus(msg, isError = false) {
   statusEl.className = isError ? 'status error' : 'status';
 }
 
-function makeBadgeElement(text, cls = '') {
+function makeBadgeElement(text, cls = '', sizePx = 28) {
   const el = document.createElement('div');
   el.className = `pump-badge ${cls}`.trim();
-  el.style.width = '28px';
-  el.style.height = '28px';
+  el.style.width = `${sizePx}px`;
+  el.style.height = `${sizePx}px`;
   el.textContent = text;
   return el;
+}
+
+function syncViaUi() {
+  const hasEndpoints = Boolean(selectedFrom && selectedTo);
+  if (viaBar) viaBar.hidden = !hasEndpoints;
+  if (!hasEndpoints) addingViaMode = false;
+  if (addViaBtn) {
+    addViaBtn.setAttribute('aria-pressed', String(addingViaMode));
+    addViaBtn.textContent = addingViaMode ? 'Stützpunkt-Modus beenden' : '+ Stützpunkt setzen';
+  }
+  if (clearViaBtn) {
+    clearViaBtn.hidden = viaPoints.length === 0;
+    clearViaBtn.textContent = `Stützpunkte löschen (${viaPoints.length})`;
+  }
+  if (map) {
+    map.getCanvas().style.cursor = addingViaMode ? 'crosshair' : '';
+  }
+}
+
+function addViaMarker(pt, idx) {
+  const viaRef = pt;
+  const el = makeBadgeElement(String(idx + 1), 'via', 22);
+  el.title = `Stützpunkt ${idx + 1} – ziehen zum Verschieben, Rechtsklick zum Entfernen`;
+
+  const popupWrap = document.createElement('div');
+  popupWrap.className = 'via-popup';
+  const info = document.createElement('div');
+  info.textContent = `Stützpunkt ${idx + 1} (${pt.lat.toFixed(5)}, ${pt.lon.toFixed(5)})`;
+  const removeBtn = document.createElement('button');
+  removeBtn.type = 'button';
+  removeBtn.textContent = 'Stützpunkt entfernen';
+
+  const marker = new maplibregl.Marker({ element: el, draggable: true })
+    .setLngLat([pt.lon, pt.lat])
+    .setPopup(new maplibregl.Popup({ offset: 14 }).setDOMContent(popupWrap))
+    .addTo(map);
+
+  const removeSelf = () => {
+    const currentIdx = viaPoints.indexOf(viaRef);
+    if (currentIdx < 0) return;
+    viaPoints.splice(currentIdx, 1);
+    marker.remove();
+    syncViaUi();
+    if (selectedFrom && selectedTo) runPlan({ fitBounds: false });
+    else drawSelectionMarkers();
+  };
+  removeBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    removeSelf();
+  });
+  popupWrap.append(info, removeBtn);
+
+  el.addEventListener('contextmenu', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    removeSelf();
+  });
+
+  marker.on('dragend', () => {
+    const currentIdx = viaPoints.indexOf(viaRef);
+    if (currentIdx < 0) return;
+    const { lat, lng } = marker.getLngLat();
+    viaRef.lat = lat;
+    viaRef.lon = lng;
+    if (selectedFrom && selectedTo) runPlan({ fitBounds: false });
+    else drawSelectionMarkers();
+  });
+
+  activeMarkers.push(marker);
 }
 
 function clearMapOverlays() {
@@ -166,7 +361,7 @@ function addMarker(pt, label, cls, popupText, draggableKind = null) {
         selectedTo.label = label;
         toInput.value = label;
       }
-      if (selectedFrom && selectedTo) runPlan();
+      if (selectedFrom && selectedTo) runPlan({ fitBounds: false });
       else drawSelectionMarkers();
     });
   }
@@ -176,11 +371,156 @@ function addMarker(pt, label, cls, popupText, draggableKind = null) {
 function drawSelectionMarkers() {
   clearMapOverlays();
   if (selectedFrom) addMarker(selectedFrom, 'P1', 'source', `${selectedFrom.label} (ziehbar)`, 'from');
+  viaPoints.forEach((pt, idx) => addViaMarker(pt, idx));
   if (selectedTo) addMarker(selectedTo, 'Z', 'target', `${selectedTo.label} (ziehbar)`, 'to');
+  syncViaUi();
+}
+
+let lastWaterSourcesGeoJson = { type: 'FeatureCollection', features: [] };
+let waterSourcesAbort = null;
+let waterSourcesTimer = null;
+
+const WATER_ICON_KINDS = [
+  'underground',
+  'pillar',
+  'wall',
+  'pipe',
+  'hydrant',
+  'suction_point',
+  'water_tank',
+  'fire_water_pond'
+];
+const WATER_ICON_KIND_SET = new Set(WATER_ICON_KINDS);
+const WATER_ICON_CSS_PX = 24;
+const WATER_ICON_PIXEL_RATIO = 2;
+let waterIconsPromise = null;
+
+function rasterizeWaterSourceIcons() {
+  if (waterIconsPromise) return waterIconsPromise;
+  waterIconsPromise = (async () => {
+    const out = new Map();
+    const px = WATER_ICON_CSS_PX * WATER_ICON_PIXEL_RATIO;
+    for (const kind of WATER_ICON_KINDS) {
+      const svg = getMarkerSvg(kind, WATER_ICON_CSS_PX, 2, {}, Config.colors);
+      const img = new Image();
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = px;
+      canvas.height = px;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, px, px);
+      out.set(`ofm-ws-${kind}`, {
+        data: ctx.getImageData(0, 0, px, px),
+        pixelRatio: WATER_ICON_PIXEL_RATIO
+      });
+    }
+    return out;
+  })().catch((err) => {
+    waterIconsPromise = null;
+    throw err;
+  });
+  return waterIconsPromise;
+}
+
+function waterSourcesToGeoJson(elements) {
+  const sources = extractWaterSources(elements, { lang: 'de' });
+  return {
+    type: 'FeatureCollection',
+    features: sources.map((src) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [src.lon, src.lat] },
+      properties: {
+        id: src.id,
+        kind: src.kind,
+        iconId: `ofm-ws-${WATER_ICON_KIND_SET.has(src.kind) ? src.kind : 'hydrant'}`,
+        isNatural: src.kind === 'suction_point' || src.kind === 'water_tank' || src.kind === 'fire_water_pond',
+        label: src.label
+      }
+    }))
+  };
+}
+
+async function refreshWaterSourcesOverlay() {
+  if (!map || !mapReady || !map.getSource('relay-water-sources')) return;
+  const zoom = map.getZoom();
+  if (zoom < 13) {
+    lastWaterSourcesGeoJson = { type: 'FeatureCollection', features: [] };
+    map.getSource('relay-water-sources').setData(lastWaterSourcesGeoJson);
+    return;
+  }
+  if (waterSourcesAbort) waterSourcesAbort.abort();
+  const controller = new AbortController();
+  waterSourcesAbort = controller;
+  try {
+    const bounds = map.getBounds();
+    const roundedZoom = Math.round(zoom);
+    await ensureEuropeReady(bounds, roundedZoom);
+    if (controller.signal.aborted) return;
+    const result = await fetchPipelinePmtiles(bounds, 'pois', {
+      zoom: roundedZoom,
+      signal: controller.signal,
+      standalone: true
+    });
+    if (controller.signal.aborted) return;
+    const elements = Array.isArray(result) ? result : result?.elements || [];
+    lastWaterSourcesGeoJson = waterSourcesToGeoJson(elements);
+    map.getSource('relay-water-sources')?.setData(lastWaterSourcesGeoJson);
+  } catch {
+    // Pipeline außerhalb des Abdeckungsgebiets oder abgebrochen: still ignorieren
+  }
+}
+
+function scheduleWaterSourcesRefresh() {
+  clearTimeout(waterSourcesTimer);
+  waterSourcesTimer = setTimeout(refreshWaterSourcesOverlay, 250);
+}
+
+function ensureWaterIconLayer() {
+  if (!map || !map.getSource('relay-water-sources') || map.getLayer('relay-water-icons')) return;
+  const beforeId = map.getLayer('hose-route-casing') ? 'hose-route-casing' : undefined;
+  map.addLayer(
+    {
+      id: 'relay-water-icons',
+      type: 'symbol',
+      source: 'relay-water-sources',
+      minzoom: 14.5,
+      layout: {
+        'icon-image': ['get', 'iconId'],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, 0.72, 16, 0.92, 18, 1.05],
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true
+      }
+    },
+    beforeId
+  );
+  if (map.getLayer('relay-water-circles')) {
+    map.setLayerZoomRange('relay-water-circles', 13, 14.5);
+  }
 }
 
 function ensureRouteLayers() {
-  if (!map || map.getSource('hose-route')) return;
+  if (!map) return;
+  if (!map.getSource('relay-water-sources')) {
+    map.addSource('relay-water-sources', {
+      type: 'geojson',
+      data: lastWaterSourcesGeoJson
+    });
+    map.addLayer({
+      id: 'relay-water-circles',
+      type: 'circle',
+      source: 'relay-water-sources',
+      minzoom: 13,
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 4.5, 15, 7, 17, 10],
+        'circle-color': ['case', ['get', 'isNatural'], '#2563eb', '#dc2626'],
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 13, 1.2, 16, 2]
+      }
+    });
+  }
+
+  if (map.getSource('hose-route')) return;
   map.addSource('hose-route', {
     type: 'geojson',
     data: { type: 'FeatureCollection', features: [] }
@@ -201,37 +541,147 @@ function ensureRouteLayers() {
   });
 }
 
+const TERRAIN_EXAGGERATION_STEPS = [
+  { value: 1.0, label: '1×', hint: 'realistisch / Alpen' },
+  { value: 1.5, label: '1,5×', hint: 'Mittelgebirge / Standard' },
+  { value: 2.0, label: '2×', hint: 'Flachland / verstärkt' }
+];
+let terrain3dActive = false;
+let terrainExaggerationIdx = 1; // Standard: 1,5× (Mittelgebirge)
+let terrainToggleBtn = null;
+let terrainFactorBtn = null;
+
+function currentTerrainStep() {
+  return TERRAIN_EXAGGERATION_STEPS[terrainExaggerationIdx] || TERRAIN_EXAGGERATION_STEPS[1];
+}
+
+function ensureTerrainSource() {
+  if (!map || map.getSource('relay-terrain-dem')) return;
+  map.addSource('relay-terrain-dem', {
+    type: 'raster-dem',
+    tiles: [DEFAULT_TERRARIUM_URL],
+    tileSize: 256,
+    encoding: 'terrarium',
+    maxzoom: 12,
+    attribution: ELEVATION_ATTRIBUTION.replace(/^\|\s*/, '')
+  });
+}
+
+function applyTerrainState({ animate = false } = {}) {
+  if (!map || !mapReady) return;
+  const step = currentTerrainStep();
+  if (terrainToggleBtn) {
+    terrainToggleBtn.setAttribute('aria-pressed', String(terrain3dActive));
+    terrainToggleBtn.classList.toggle('is-active', terrain3dActive);
+    terrainToggleBtn.title = terrain3dActive ? '3D-Gelände ausschalten (2D-Ansicht)' : '3D-Gelände einschalten';
+  }
+  if (terrainFactorBtn) {
+    terrainFactorBtn.hidden = !terrain3dActive;
+    terrainFactorBtn.textContent = step.label;
+    terrainFactorBtn.title = `3D-Überhöhung: ${step.label} (${step.hint}) – Klick zum Wechseln`;
+    terrainFactorBtn.setAttribute('aria-label', `3D-Überhöhung ${step.label} (${step.hint}) wechseln`);
+  }
+  try {
+    if (terrain3dActive) {
+      ensureTerrainSource();
+      map.setTerrain({ source: 'relay-terrain-dem', exaggeration: step.value });
+      if (animate && map.getPitch() < 35) {
+        map.easeTo({ pitch: 58, duration: 600 });
+      }
+    } else {
+      map.setTerrain(null);
+      if (map.getSource('relay-terrain-dem')) map.removeSource('relay-terrain-dem');
+      if (animate && (map.getPitch() > 0 || map.getBearing() !== 0)) {
+        map.easeTo({ pitch: 0, bearing: 0, duration: 500 });
+      }
+    }
+  } catch {
+    // WebGL-Fallback ohne Terrain-Support still abfangen
+  }
+}
+
+function createTerrainToggleControl() {
+  let container = null;
+  return {
+    onAdd() {
+      container = document.createElement('div');
+      container.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'relay-3d-btn';
+      btn.textContent = '3D';
+      btn.setAttribute('aria-label', '3D-Gelände umschalten');
+      btn.setAttribute('aria-pressed', String(terrain3dActive));
+      btn.title = '3D-Gelände einschalten';
+      btn.addEventListener('click', () => {
+        terrain3dActive = !terrain3dActive;
+        applyTerrainState({ animate: true });
+      });
+      terrainToggleBtn = btn;
+
+      const step = currentTerrainStep();
+      const factorBtn = document.createElement('button');
+      factorBtn.type = 'button';
+      factorBtn.className = 'relay-3d-factor-btn';
+      factorBtn.textContent = step.label;
+      factorBtn.hidden = !terrain3dActive;
+      factorBtn.title = `3D-Überhöhung: ${step.label} (${step.hint}) – Klick zum Wechseln`;
+      factorBtn.setAttribute('aria-label', `3D-Überhöhung ${step.label} (${step.hint}) wechseln`);
+      factorBtn.addEventListener('click', () => {
+        terrainExaggerationIdx = (terrainExaggerationIdx + 1) % TERRAIN_EXAGGERATION_STEPS.length;
+        applyTerrainState({ animate: false });
+      });
+      terrainFactorBtn = factorBtn;
+
+      container.append(btn, factorBtn);
+      return container;
+    },
+    onRemove() {
+      terrainToggleBtn = null;
+      terrainFactorBtn = null;
+      container?.remove();
+      container = null;
+    }
+  };
+}
+
 async function initMap(initialLayerKey = 'ofm') {
   const protocol = new Protocol();
+  pmtilesProtocol = protocol;
   maplibregl.setWorkerUrl(new URL(workerUrl, window.location.href).href);
   maplibregl.addProtocol('pmtiles', protocol.tile);
 
   currentLayerKey = isValidLayerKey(initialLayerKey) ? initialLayerKey : 'ofm';
   if (basemapSelect) basemapSelect.value = currentLayerKey;
 
-  const style = await buildStyleForLayer(currentLayerKey);
+  const { style, cartoVector, shownKey } = await buildStyleForLayer(currentLayerKey);
+  shownLayerKey = shownKey;
 
   map = new maplibregl.Map({
     container: 'map',
     style,
     center: [ROLLHOFEN_CENTER.lon, ROLLHOFEN_CENTER.lat],
     zoom: 13.5,
+    maxPitch: 75,
     canvasContextAttributes: { preserveDrawingBuffer: true }
   });
 
-  map.addControl(new maplibregl.NavigationControl(), 'top-right');
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  map.addControl(createTerrainToggleControl(), 'top-right');
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+  syncCartoLogo(cartoVector);
 
-  const restoreStyleOverlays = () => {
-    try {
-      const icons = rasterizeIcons();
-      for (const [id, img] of Object.entries(icons)) {
-        if (!map.hasImage(id)) map.addImage(id, img, { pixelRatio: 2 });
-      }
-    } catch {
-      // Icons optional
-    }
+  waterHoverPopup = new maplibregl.Popup({
+    closeButton: false,
+    closeOnClick: false,
+    offset: 14
+  });
+
+  const restoreStyleOverlays = async () => {
+    const gen = ++styleOverlayGen;
+    waterHoverPopup?.remove();
     ensureRouteLayers();
+    applyTerrainState({ animate: false });
     if (lastPlan && map.getSource('hose-route')) {
       map.getSource('hose-route').setData({
         type: 'Feature',
@@ -241,16 +691,72 @@ async function initMap(initialLayerKey = 'ofm') {
         }
       });
     }
+    try {
+      const icons = await rasterizeIcons(Boolean(Config.layers[shownLayerKey]?.night));
+      if (gen !== styleOverlayGen || !map) return;
+      for (const [id, img] of icons.entries()) {
+        if (!map.hasImage(id)) map.addImage(id, img.data, { pixelRatio: img.pixelRatio });
+      }
+    } catch {
+      // Basemap-Icons optional
+    }
+    try {
+      const wsIcons = await rasterizeWaterSourceIcons();
+      if (gen !== styleOverlayGen || !map) return;
+      for (const [id, img] of wsIcons.entries()) {
+        if (!map.hasImage(id)) map.addImage(id, img.data, { pixelRatio: img.pixelRatio });
+      }
+      ensureWaterIconLayer();
+    } catch {
+      // Fallback: relay-water-circles bleiben sichtbar
+    }
   };
 
   map.on('load', () => {
     mapReady = true;
     restoreStyleOverlays();
+    refreshWaterSourcesOverlay();
   });
 
   map.on('style.load', () => {
-    if (mapReady) restoreStyleOverlays();
+    if (mapReady) {
+      restoreStyleOverlays();
+      refreshWaterSourcesOverlay();
+    }
   });
+
+  map.on('moveend', () => {
+    if (mapReady) scheduleWaterSourcesRefresh();
+  });
+
+  const handleWaterHover = (e) => {
+    if (!addingViaMode) map.getCanvas().style.cursor = 'pointer';
+    const feat = e.features?.[0];
+    if (!feat?.geometry?.coordinates || !waterHoverPopup) return;
+    const label = feat.properties?.label || 'Wasserstelle';
+    waterHoverPopup
+      .setLngLat(feat.geometry.coordinates)
+      .setText(`${label} · Klick = Start (P1)`)
+      .addTo(map);
+  };
+  const handleWaterLeave = () => {
+    map.getCanvas().style.cursor = addingViaMode ? 'crosshair' : '';
+    waterHoverPopup?.remove();
+  };
+  for (const layerId of ['relay-water-icons', 'relay-water-circles']) {
+    map.on('mouseenter', layerId, handleWaterHover);
+    map.on('mousemove', layerId, handleWaterHover);
+    map.on('mouseleave', layerId, handleWaterLeave);
+  }
+
+  for (const layerId of ['hose-route-line', 'hose-route-casing']) {
+    map.on('mouseenter', layerId, () => {
+      map.getCanvas().style.cursor = addingViaMode ? 'crosshair' : 'copy';
+    });
+    map.on('mouseleave', layerId, () => {
+      map.getCanvas().style.cursor = addingViaMode ? 'crosshair' : '';
+    });
+  }
 
   if (basemapSelect) {
     let styleGeneration = 0;
@@ -259,15 +765,70 @@ async function initMap(initialLayerKey = 'ofm') {
       if (!isValidLayerKey(nextKey) || nextKey === currentLayerKey) return;
       const gen = ++styleGeneration;
       currentLayerKey = nextKey;
-      const nextStyle = await buildStyleForLayer(nextKey);
+      const { style: nextStyle, cartoVector, shownKey } = await buildStyleForLayer(nextKey);
       if (gen !== styleGeneration) return;
+      shownLayerKey = shownKey;
       map.setStyle(nextStyle);
+      syncCartoLogo(cartoVector);
     });
   }
 
   map.on('click', async (e) => {
-    // Klick direkt auf einen bestehenden Marker (z. B. Popup öffnen) nicht als neuen Kartenpunkt werten
-    if (e.originalEvent?.target?.closest?.('.maplibregl-marker')) return;
+    // Klick direkt auf einen bestehenden Marker oder ein Popup nicht als neuen Kartenpunkt werten
+    if (e.originalEvent?.target?.closest?.('.maplibregl-marker, .maplibregl-popup')) return;
+    waterHoverPopup?.remove();
+
+    // 1. Aktiver Stützpunkt-Modus: beliebigen Kartenpunkt als ziehbaren Zwischenpunkt einfügen
+    if (addingViaMode && selectedFrom && selectedTo) {
+      const pt = { lat: e.lngLat.lat, lon: e.lngLat.lng };
+      const routedPts = lastPlan?.route?.mode === 'custom' || lastPlan?.route?.mode === 'direct' ? null : lastPlan?.route?.points;
+      const idx = findViaInsertIndex(pt, selectedFrom, viaPoints, selectedTo, routedPts);
+      viaPoints.splice(idx, 0, pt);
+      syncViaUi();
+      runPlan({ fitBounds: false });
+      return;
+    }
+
+    // 2. Klick direkt auf die rote Schlauchlinie fügt dort einen ziehbaren Stützpunkt ein
+    const routeLayers = ['hose-route-line', 'hose-route-casing'].filter((id) => map.getLayer(id));
+    if (lastPlan && selectedFrom && selectedTo && routeLayers.length) {
+      const routeHits = map.queryRenderedFeatures(e.point, { layers: routeLayers });
+      if (routeHits.length) {
+        const pt = { lat: e.lngLat.lat, lon: e.lngLat.lng };
+        const routedPts = lastPlan.route?.mode === 'custom' || lastPlan.route?.mode === 'direct' ? null : lastPlan.route?.points;
+        const idx = findViaInsertIndex(pt, selectedFrom, viaPoints, selectedTo, routedPts);
+        viaPoints.splice(idx, 0, pt);
+        syncViaUi();
+        runPlan({ fitBounds: false });
+        return;
+      }
+    }
+
+    // 3. Klick auf einen eingeblendeten Hydranten / eine Wasserstelle setzt diesen direkt als Startpunkt (P1)
+    const waterLayers = ['relay-water-icons', 'relay-water-circles'].filter((id) => map.getLayer(id));
+    if (waterLayers.length) {
+      const waterHits = map.queryRenderedFeatures(e.point, { layers: waterLayers });
+      if (waterHits.length) {
+        const hit = waterHits[0];
+        const [lon, lat] = hit.geometry.coordinates;
+        const label = hit.properties?.label || `Wasserstelle (${lat.toFixed(5)}, ${lon.toFixed(5)})`;
+        ++planGeneration;
+        selectedFrom = { lat, lon, label };
+        viaPoints = [];
+        addingViaMode = false;
+        fromInput.value = label;
+        syncViaUi();
+        if (selectedTo) {
+          runPlan();
+        } else {
+          lastPlan = null;
+          resultPanel.hidden = true;
+          drawSelectionMarkers();
+          setStatus(`Start (P1) auf ${label} gesetzt. Jetzt Ziel auf der Karte anklicken oder Adresse eingeben.`);
+        }
+        return;
+      }
+    }
 
     const gen = ++planGeneration;
     const { lat, lng } = e.lngLat;
@@ -275,6 +836,8 @@ async function initMap(initialLayerKey = 'ofm') {
     if (!selectedFrom || (selectedFrom && selectedTo)) {
       selectedFrom = { lat, lon: lng, label: tempLabel };
       selectedTo = null;
+      viaPoints = [];
+      addingViaMode = false;
       lastPlan = null;
       fromInput.value = tempLabel;
       toInput.value = '';
@@ -405,7 +968,7 @@ function renderElevationSvg(plan) {
   elevationChart.replaceChildren(svg);
 }
 
-function renderResult(plan) {
+function renderResult(plan, { fitBounds = true } = {}) {
   clearMapOverlays();
   ensureRouteLayers();
 
@@ -424,6 +987,15 @@ function renderResult(plan) {
     addMarker(p, p.label, isSource ? 'source' : '', popup, isSource ? 'from' : null);
   }
 
+  // Ziehbare Stützpunkte (1, 2, …)
+  viaPoints.forEach((pt, idx) => addViaMarker(pt, idx));
+
+  // Hindernis-Marker (Bahnübergang, Hauptstraße, Furt, Schranke)
+  for (const obs of plan.obstacles || []) {
+    if (!Number.isFinite(obs.lat) || !Number.isFinite(obs.lon)) continue;
+    addMarker(obs, '!', obs.severity === 'critical' ? 'obstacle-critical' : 'obstacle-warning', obs.message);
+  }
+
   // Ziel-Marker (ziehbar)
   addMarker(
     plan.to,
@@ -433,15 +1005,25 @@ function renderResult(plan) {
     'to'
   );
 
-  // Ausschnitt sauber einpassen
-  const bounds = coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
-  map.fitBounds(bounds, { padding: 60, duration: 400 });
+  syncViaUi();
+
+  // Ausschnitt sauber einpassen (nicht bei Stützpunkt-/Marker-Feinjustierung)
+  if (fitBounds) {
+    const bounds = coords.reduce((b, c) => b.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
+    map.fitBounds(bounds, { padding: 60, duration: 400 });
+  }
 
   // KPI-Karten
   const s = plan.stats;
   const sign = s.netElevationChangeM > 0 ? '+' : '';
   const routeLabel =
-    plan.route.mode === 'direct' ? 'Luftlinie' : plan.route.mode === 'sw' ? 'Schlauchwagen' : 'Feld- & Waldwege';
+    plan.route.mode === 'direct'
+      ? 'Luftlinie'
+      : plan.route.mode === 'custom'
+        ? 'Eigene Strecke'
+        : plan.route.mode === 'sw'
+          ? 'Schlauchwagen'
+          : 'Feld- & Waldwege';
   const kpis = [
     { label: 'Strecke', value: `${s.totalDistanceM} m`, sub: `${routeLabel} · ${plan.direction.compassDe}` },
     { label: 'Höhenprofil', value: `${sign}${s.netElevationChangeM} Hm`, sub: `Anstieg ${s.totalAscentM} m · max. ${s.maxElevationM} m` },
@@ -486,20 +1068,44 @@ function renderResult(plan) {
     doubleBTip.replaceChildren();
   }
 
+  const renderWarnings = (p) => {
+    if (p.warnings.length) {
+      warningsList.hidden = false;
+      warningsList.classList.toggle('has-critical', p.warnings.some((w) => w.severity === 'critical'));
+      warningsList.replaceChildren(
+        ...p.warnings.map((w) => {
+          const li = document.createElement('li');
+          if (w.severity === 'critical') li.className = 'is-critical';
+          li.textContent = w.message;
+          return li;
+        })
+      );
+    } else {
+      warningsList.hidden = true;
+      warningsList.classList.remove('has-critical');
+      warningsList.replaceChildren();
+    }
+  };
+
   // Warnungen
-  if (plan.warnings.length) {
-    warningsList.hidden = false;
-    warningsList.replaceChildren(
-      ...plan.warnings.map((w) => {
-        const li = document.createElement('li');
-        li.textContent = w.message;
-        return li;
-      })
-    );
-  } else {
-    warningsList.hidden = true;
-    warningsList.replaceChildren();
-  }
+  renderWarnings(plan);
+
+  // Vektorkarten-Schnittprüfung (z. B. Bahnstrecke im Ziel-Snapping-Anschlussstück oder bei Luftlinie)
+  const genAtRender = planGeneration;
+  const runVectorObstacleCheck = () => {
+    if (genAtRender !== planGeneration || lastPlan !== plan) return;
+    const extra = detectVectorObstaclesFromMap(map, plan);
+    const added = mergeObstaclesIntoPlan(plan, extra);
+    if (!added.length) return;
+    for (const obs of added) {
+      if (!Number.isFinite(obs.lat) || !Number.isFinite(obs.lon)) continue;
+      addMarker(obs, '!', obs.severity === 'critical' ? 'obstacle-critical' : 'obstacle-warning', obs.message);
+    }
+    renderWarnings(plan);
+    aiSummaryText.textContent = formatPlanSummary(plan);
+  };
+  runVectorObstacleCheck();
+  map.once('idle', runVectorObstacleCheck);
 
   // Pumpenliste
   pumpsList.replaceChildren(
@@ -523,7 +1129,7 @@ function renderResult(plan) {
   resultPanel.hidden = false;
 }
 
-async function runPlan() {
+async function runPlan({ fitBounds = true } = {}) {
   const gen = ++planGeneration;
   calcBtn.disabled = true;
   setStatus('Berechne Route, Höhenprofil und Hydraulik …');
@@ -535,6 +1141,10 @@ async function runPlan() {
     if (!fromPt || !toPt) {
       throw new Error('Bitte Start und Ziel eingeben oder zwei Punkte auf der Karte anklicken.');
     }
+    if (fromPt !== selectedFrom || toPt !== selectedTo) {
+      viaPoints = [];
+      addingViaMode = false;
+    }
     selectedFrom = fromPt;
     selectedTo = toPt;
     fromInput.value = selectedFrom.label;
@@ -543,6 +1153,7 @@ async function runPlan() {
     const plan = await planWaterSupply({
       from: selectedFrom,
       to: selectedTo,
+      viaPoints,
       flowLpm: Number(flowSelect.value),
       lines: Number(linesSelect.value),
       routeMode: modeSelect.value,
@@ -551,7 +1162,7 @@ async function runPlan() {
     if (gen !== planGeneration) return;
 
     lastPlan = plan;
-    renderResult(plan);
+    renderResult(plan, { fitBounds });
     setStatus(`Fertig (${plan.route.source} · ${plan.elevation.source}, ${plan.elevation.tilesLoaded} Kachel(n)).`);
   } catch (err) {
     if (gen !== planGeneration) return;
@@ -566,16 +1177,52 @@ form.addEventListener('submit', (e) => {
   runPlan();
 });
 
+modeSelect.addEventListener('change', () => {
+  if (selectedFrom && selectedTo) {
+    runPlan({ fitBounds: false });
+  }
+});
+
+addViaBtn?.addEventListener('click', () => {
+  if (!selectedFrom || !selectedTo) return;
+  addingViaMode = !addingViaMode;
+  syncViaUi();
+  if (addingViaMode) {
+    setStatus('Stützpunkt-Modus aktiv: Klicke auf die Karte (z. B. Unterführung/Brücke), um Zwischenpunkte zu setzen.');
+  } else {
+    setStatus('Stützpunkt-Modus beendet.');
+  }
+});
+
+clearViaBtn?.addEventListener('click', () => {
+  viaPoints = [];
+  addingViaMode = false;
+  syncViaUi();
+  if (selectedFrom && selectedTo) runPlan({ fitBounds: false });
+  else drawSelectionMarkers();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && addingViaMode) {
+    addingViaMode = false;
+    syncViaUi();
+    setStatus('Stützpunkt-Modus beendet.');
+  }
+});
+
 resetBtn.addEventListener('click', () => {
   planGeneration++;
   selectedFrom = null;
   selectedTo = null;
+  viaPoints = [];
+  addingViaMode = false;
   lastPlan = null;
   calcBtn.disabled = false;
   fromInput.value = '';
   toInput.value = '';
   resultPanel.hidden = true;
   clearMapOverlays();
+  syncViaUi();
   setStatus('Zurückgesetzt. Wähle ein Beispiel oder klicke Start & Ziel auf der Karte.');
 });
 
@@ -584,7 +1231,13 @@ function buildPrintableHtmlSheet(plan, mapDataUrl) {
   const a = plan.assumptions;
   const lineLabel = s.lines === 1 ? 'Einfach-B (75 mm)' : s.lines === 2 ? 'Doppel-B (2× 75 mm)' : `${s.lines}× B`;
   const routeLabel =
-    plan.route.mode === 'direct' ? 'Luftlinie' : plan.route.mode === 'sw' ? 'Schlauchwagen-Wege' : 'Feld- & Waldwege';
+    plan.route.mode === 'direct'
+      ? 'Luftlinie'
+      : plan.route.mode === 'custom'
+        ? 'Eigene Strecke'
+        : plan.route.mode === 'sw'
+          ? 'Schlauchwagen-Wege'
+          : 'Feld- & Waldwege';
   const now = new Date();
   const dateStr = now.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const timeStr = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -702,7 +1355,7 @@ function buildPrintableHtmlSheet(plan, mapDataUrl) {
   // Fußzeile (Lizenzen + Disclaimer, kein doppelter Zeitstempel)
   const foot = el('div', 'ps-foot');
   foot.append(
-    el('div', '', `Daten & Lizenzen: Kartendaten © OpenStreetMap-Mitwirkende (ODbL 1.0) · Routing: ${plan.route.source} · Höhen: ${plan.elevation.source} (Open Data)`),
+    el('div', '', `Daten & Lizenzen: Kartendaten © OpenStreetMap-Mitwirkende (ODbL 1.0) · Routing: ${plan.route.source} · Höhen: ${plan.elevation.source} (Open Data${/^Terrarium/i.test(plan.elevation.source || '') ? `: ${elevationCredit()}` : ''})`),
     el('div', '', plan.disclaimer)
   );
 
@@ -736,7 +1389,7 @@ exportPdfBtn.addEventListener('click', async () => {
   const origText = exportPdfBtn.textContent;
   exportPdfBtn.textContent = 'Bereite Druckblatt vor …';
   try {
-    const mapDataUrl = await renderMapImageDataUrl(lastPlan, { map });
+    const mapDataUrl = await renderMapImageDataUrl(lastPlan, { map, cartoLogo: cartoVectorActive, liveAttribution: shownAttributionText() });
     buildPrintableHtmlSheet(lastPlan, mapDataUrl);
     await new Promise((r) => setTimeout(r, 80));
     window.print();
@@ -755,7 +1408,7 @@ exportPngBtn.addEventListener('click', async () => {
   exportPngBtn.textContent = 'Erzeuge DIN-A4-Bild …';
   try {
     // Live-Screenshot der echten OpenFireMap-Vektorkarte inkl. Projektionsfunktion übergeben
-    const blob = await renderPlanToA4PngBlob(lastPlan, { map });
+    const blob = await renderPlanToA4PngBlob(lastPlan, { map, cartoLogo: cartoVectorActive, liveAttribution: shownAttributionText() });
     const slug = `${lastPlan.from.label}-${lastPlan.to.label}`
       .toLowerCase()
       .replace(/[^a-z0-9äöüß]+/g, '-')
@@ -796,8 +1449,11 @@ for (const btn of document.querySelectorAll('[data-preset]')) {
     if (!preset) return;
     selectedFrom = { ...preset.from };
     selectedTo = { ...preset.to };
+    viaPoints = [];
+    addingViaMode = false;
     fromInput.value = selectedFrom.label;
     toInput.value = selectedTo.label;
+    syncViaUi();
     runPlan();
   });
 }

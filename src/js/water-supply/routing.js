@@ -41,7 +41,9 @@ assign costfactor
   2.0
 
 ---context:node
-assign initialcost = 0
+assign initialcost
+  switch railway=level_crossing|crossing 1500
+  0
 `;
 
 /** Eigenes BRouter-Profil: Befahrbare Straßen & gute Feld-/Waldwege für Schlauchwagen (SW). */
@@ -66,8 +68,181 @@ assign costfactor
   10000
 
 ---context:node
-assign initialcost = 0
+assign initialcost
+  switch railway=level_crossing|crossing 1500
+  switch barrier=bollard|cycle_barrier|stile|turnstile|kissing_gate 10000
+  switch barrier=gate|lift_gate|swing_gate 300
+  0
 `;
+
+const SW_BARRIER_VALUES = new Set(['gate', 'lift_gate', 'swing_gate', 'bollard', 'chain', 'block', 'cycle_barrier']);
+
+function parseTagString(raw) {
+  const tags = {};
+  if (typeof raw !== 'string' || !raw.trim()) return tags;
+  for (const token of raw.trim().split(/\s+/)) {
+    const eq = token.indexOf('=');
+    if (eq > 0) {
+      tags[token.slice(0, eq)] = token.slice(eq + 1);
+    }
+  }
+  return tags;
+}
+
+/**
+ * Wertet die BRouter-Segmenttabelle (`feature.properties.messages`) nach taktisch relevanten
+ * Hindernissen entlang der Schlauchleitung aus (Bahnübergänge, Autobahnen/Kraftfahrstraßen,
+ * Furten, Bundes-/Staatsstraßen sowie Durchfahrtshindernisse im Schlauchwagen-Modus).
+ *
+ * @param {Array<Array<string>>} messages
+ * @param {{ mode?: string, initialOffsetM?: number }} [options]
+ * @returns {Array<{
+ *   type: 'railway_crossing' | 'motorway_crossing' | 'ford' | 'major_road' | 'barrier',
+ *   severity: 'critical' | 'warning',
+ *   label: string,
+ *   distanceM: number,
+ *   lat: number,
+ *   lon: number,
+ *   message: string
+ * }>}
+ */
+export function extractBrouterObstacles(messages, { mode = 'tracks', initialOffsetM = 0 } = {}) {
+  if (!Array.isArray(messages) || messages.length < 2) return [];
+  const header = Array.isArray(messages[0]) ? messages[0] : [];
+  const col = (name, fallback) => {
+    const idx = header.indexOf(name);
+    return idx >= 0 ? idx : fallback;
+  };
+  const lonIdx = col('Longitude', 0);
+  const latIdx = col('Latitude', 1);
+  const distIdx = col('Distance', 3);
+  const wayIdx = col('WayTags', 9);
+  const nodeIdx = col('NodeTags', 10);
+
+  const obstacles = [];
+  const lastDistByType = new Map();
+  let cumDistM = Number.isFinite(initialOffsetM) ? Math.max(0, initialOffsetM) : 0;
+
+  const pushObstacle = (obs, dedupeRadiusM = 80) => {
+    const prevDist = lastDistByType.get(obs.type);
+    if (prevDist != null && Math.abs(obs.distanceM - prevDist) < dedupeRadiusM) return;
+    lastDistByType.set(obs.type, obs.distanceM);
+    obstacles.push(obs);
+  };
+
+  for (let i = 1; i < messages.length; i++) {
+    const row = messages[i];
+    if (!Array.isArray(row)) continue;
+
+    const segDist = Number(row[distIdx]);
+    if (Number.isFinite(segDist) && segDist > 0) {
+      cumDistM += segDist;
+    }
+    const distM = Math.round(cumDistM);
+    const rawLon = Number(row[lonIdx]);
+    const rawLat = Number(row[latIdx]);
+    // BRouter liefert Longitude/Latitude in `properties.messages` stets als ganzzahlige Mikrograd
+    // (auch nahe dem Nullmeridian / Äquator, z. B. "100" = 0.0001°).
+    const lon = Number.isFinite(rawLon) ? rawLon / 1e6 : NaN;
+    const lat = Number.isFinite(rawLat) ? rawLat / 1e6 : NaN;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+
+    const wayTags = parseTagString(row[wayIdx]);
+    const nodeTags = parseTagString(row[nodeIdx]);
+
+    if (
+      nodeTags.railway === 'level_crossing' ||
+      nodeTags.railway === 'crossing' ||
+      wayTags.railway === 'level_crossing' ||
+      wayTags.railway === 'crossing'
+    ) {
+      pushObstacle(
+        {
+          type: 'railway_crossing',
+          severity: 'critical',
+          label: 'Bahnübergang',
+          distanceM: distM,
+          lat,
+          lon,
+          message: `Bahnübergang bei ca. ${distM} m — Schlauchleitung über Gleise regulär nicht zulässig (Gleissperrung nötig). Unter-/Überführung oder andere Wasserstelle prüfen.`
+        },
+        25
+      );
+    }
+
+    if (
+      wayTags.highway === 'motorway' ||
+      wayTags.highway === 'motorway_link' ||
+      wayTags.highway === 'trunk' ||
+      wayTags.highway === 'trunk_link'
+    ) {
+      pushObstacle(
+        {
+          type: 'motorway_crossing',
+          severity: 'critical',
+          label: 'Autobahn / Kraftfahrstraße',
+          distanceM: distM,
+          lat,
+          lon,
+          message: `Autobahn / Kraftfahrstraße bei ca. ${distM} m — nicht mit Schlauchleitung überquerbar. Brücke/Unterführung oder andere Wasserstelle wählen.`
+        },
+        120
+      );
+    }
+
+    if (nodeTags.ford === 'yes' || wayTags.ford === 'yes') {
+      pushObstacle(
+        {
+          type: 'ford',
+          severity: 'critical',
+          label: 'Furt / Gewässerquerung',
+          distanceM: distM,
+          lat,
+          lon,
+          message: `Furt / Gewässerquerung bei ca. ${distM} m — Verlegung und Befahrbarkeit vor Ort prüfen.`
+        },
+        50
+      );
+    }
+
+    if (
+      wayTags.highway === 'primary' ||
+      wayTags.highway === 'primary_link' ||
+      wayTags.highway === 'secondary' ||
+      wayTags.highway === 'secondary_link'
+    ) {
+      pushObstacle(
+        {
+          type: 'major_road',
+          severity: 'warning',
+          label: 'Bundes-/Staatsstraße',
+          distanceM: distM,
+          lat,
+          lon,
+          message: `Bundes-/Staatsstraße bei ca. ${distM} m — Schlauchbrücken und Verkehrsabsicherung einplanen.`
+        },
+        150
+      );
+    }
+
+    if (mode === 'sw' && nodeTags.barrier && SW_BARRIER_VALUES.has(nodeTags.barrier)) {
+      pushObstacle(
+        {
+          type: 'barrier',
+          severity: 'warning',
+          label: 'Schranke / Poller',
+          distanceM: distM,
+          lat,
+          lon,
+          message: `Durchfahrtshindernis (${nodeTags.barrier}) bei ca. ${distM} m — Zufahrt für Schlauchwagen prüfen.`
+        },
+        30
+      );
+    }
+  }
+
+  return obstacles;
+}
 
 const uploadedProfileIds = new Map();
 
@@ -102,7 +277,116 @@ function attachRequestedEndpoints(points, from, to) {
   return out;
 }
 
-async function routeWithBrouter(from, to, mode, { brouterUrl = DEFAULT_BROUTER_URL, fetchImpl = globalThis.fetch } = {}) {
+function normalizeViaPoints(viaPoints) {
+  if (!Array.isArray(viaPoints)) return [];
+  return viaPoints
+    .filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lon))
+    .map((p) => ({ lat: p.lat, lon: p.lon }));
+}
+
+function projectPointOnSegmentMeters(p, a, b) {
+  const cosLat = Math.cos(((a.lat + b.lat) * 0.5 * Math.PI) / 180);
+  const toX = (lon) => lon * 111320 * cosLat;
+  const toY = (lat) => lat * 110540;
+  const px = toX(p.lon);
+  const py = toY(p.lat);
+  const ax = toX(a.lon);
+  const ay = toY(a.lat);
+  const bx = toX(b.lon);
+  const by = toY(b.lat);
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  let t = lenSq > 0 ? ((px - ax) * dx + (py - ay) * dy) / lenSq : 0;
+  t = Math.max(0, Math.min(1, t));
+  const cx = ax + t * dx;
+  const cy = ay + t * dy;
+  return {
+    distSq: (px - cx) ** 2 + (py - cy) ** 2,
+    t,
+    segLenM: Math.sqrt(lenSq)
+  };
+}
+
+function projectPointAlongPolyline(pt, polyline, minAlongM = 0) {
+  let cumM = 0;
+  let bestDistSq = Infinity;
+  let bestAlongM = minAlongM;
+  for (let i = 0; i < polyline.length - 1; i++) {
+    const proj = projectPointOnSegmentMeters(pt, polyline[i], polyline[i + 1]);
+    const segStartM = cumM;
+    const segEndM = cumM + proj.segLenM;
+    if (segEndM >= minAlongM) {
+      let t = proj.t;
+      if (segStartM + t * proj.segLenM < minAlongM && proj.segLenM > 0) {
+        t = Math.min(1, (minAlongM - segStartM) / proj.segLenM);
+      }
+      const alongM = segStartM + t * proj.segLenM;
+      // Bei korrigiertem t Abstand zum geklemmten Punkt bestimmen
+      let distSq = proj.distSq;
+      if (t !== proj.t) {
+        const clamped = {
+          lat: polyline[i].lat + t * (polyline[i + 1].lat - polyline[i].lat),
+          lon: polyline[i].lon + t * (polyline[i + 1].lon - polyline[i].lon)
+        };
+        distSq = projectPointOnSegmentMeters(pt, clamped, clamped).distSq;
+      }
+      if (distSq < bestDistSq) {
+        bestDistSq = distSq;
+        bestAlongM = alongM;
+      }
+    }
+    cumM = segEndM;
+  }
+  return { alongM: bestAlongM, distSq: bestDistSq };
+}
+
+/**
+ * Bestimmt die passende Einfügeposition eines neuen Stützpunkts `pt` zwischen `from`, `vias` und `to`.
+ * Liegt eine geroutete Streckengeometrie `routePoints` vor, wird der Klick entlang dieser
+ * tatsächlichen Geometrie den jeweiligen Etappen (monoton je bestehendem Stützpunkt) zugeordnet,
+ * damit Umwege eines Routenabschnitts nicht fälschlich einer anderen Luftlinien-Sehne zugeschlagen werden.
+ *
+ * @param {{ lat: number, lon: number }} pt
+ * @param {{ lat: number, lon: number }} from
+ * @param {Array<{ lat: number, lon: number }>} vias
+ * @param {{ lat: number, lon: number }} to
+ * @param {Array<{ lat: number, lon: number }> | null} [routePoints]
+ * @returns {number}
+ */
+export function findViaInsertIndex(pt, from, vias, to, routePoints = null) {
+  if (!Array.isArray(vias) || vias.length === 0) return 0;
+
+  if (Array.isArray(routePoints) && routePoints.length >= 2) {
+    let minAlongM = 0;
+    const viaAlongM = [];
+    for (const via of vias) {
+      const proj = projectPointAlongPolyline(via, routePoints, minAlongM);
+      viaAlongM.push(proj.alongM);
+      minAlongM = proj.alongM;
+    }
+    const clickProj = projectPointAlongPolyline(pt, routePoints, 0);
+    let idx = 0;
+    while (idx < viaAlongM.length && clickProj.alongM > viaAlongM[idx]) {
+      idx++;
+    }
+    return idx;
+  }
+
+  const anchors = [from, ...vias, to];
+  let bestIdx = vias.length;
+  let bestDistSq = Infinity;
+  for (let i = 0; i < anchors.length - 1; i++) {
+    const { distSq } = projectPointOnSegmentMeters(pt, anchors[i], anchors[i + 1]);
+    if (distSq < bestDistSq) {
+      bestDistSq = distSq;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
+async function routeWithBrouter(from, to, mode, { viaPoints = [], brouterUrl = DEFAULT_BROUTER_URL, fetchImpl = globalThis.fetch } = {}) {
   const base = brouterUrl.replace(/\/$/, '');
   const profileText = mode === 'sw' ? BROUTER_PROFILE_SW : BROUTER_PROFILE_TRACKS;
   const fallbackProfile = mode === 'sw' ? 'car-eco' : 'hiking-beta';
@@ -116,7 +400,8 @@ async function routeWithBrouter(from, to, mode, { brouterUrl = DEFAULT_BROUTER_U
     profileParam = fallbackProfile;
   }
 
-  const lonlats = `${from.lon},${from.lat}|${to.lon},${to.lat}`;
+  const waypoints = [from, ...viaPoints, to];
+  const lonlats = waypoints.map((p) => `${p.lon},${p.lat}`).join('|');
   const url = `${base}?lonlats=${encodeURIComponent(lonlats)}&profile=${encodeURIComponent(profileParam)}&alternativeidx=0&format=geojson`;
   const res = await fetchImpl(url);
   if (!res.ok) throw new Error(`BRouter HTTP ${res.status}`);
@@ -125,22 +410,36 @@ async function routeWithBrouter(from, to, mode, { brouterUrl = DEFAULT_BROUTER_U
   if (!Array.isArray(coords) || coords.length < 2) {
     throw new Error('Keine Route in BRouter-Antwort enthalten.');
   }
-  const points = attachRequestedEndpoints(
-    coords.map(([lon, lat]) => ({ lat, lon })),
-    from,
-    to
-  );
+  const rawPoints = coords.map(([lon, lat]) => ({ lat, lon }));
+  const startSnapM = haversineDistanceM(from, rawPoints[0]);
+  const endSnapM = haversineDistanceM(rawPoints[rawPoints.length - 1], to);
+  const startSnapped = startSnapM > 2;
+  const endSnapped = endSnapM > 2;
+  const initialOffsetM = startSnapped ? startSnapM : 0;
+  const points = attachRequestedEndpoints(rawPoints, from, to);
+  const messages = data?.features?.[0]?.properties?.messages;
+  const obstaclesChecked = Array.isArray(messages) && messages.length >= 2;
+  const obstacles = extractBrouterObstacles(messages, {
+    mode,
+    initialOffsetM
+  });
   const modeLabel = mode === 'sw' ? 'Schlauchwagen / befahrbare Wege' : 'Feld- & Waldwege';
   return {
     points,
+    obstacles,
+    obstaclesChecked,
+    startSnapped,
+    endSnapped,
     mode,
     source: usedCustom ? `BRouter (Feuerwehr-Profil: ${modeLabel})` : `BRouter (${fallbackProfile})`
   };
 }
 
-async function routeWithOsrm(from, to, { osrmBaseUrl = DEFAULT_OSRM_BASE_URL, fetchImpl = globalThis.fetch } = {}) {
+async function routeWithOsrm(from, to, { viaPoints = [], osrmBaseUrl = DEFAULT_OSRM_BASE_URL, fetchImpl = globalThis.fetch } = {}) {
   const baseUrl = osrmBaseUrl.replace(/\/$/, '');
-  const url = `${baseUrl}/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson`;
+  const waypoints = [from, ...viaPoints, to];
+  const coordList = waypoints.map((p) => `${p.lon},${p.lat}`).join(';');
+  const url = `${baseUrl}/${coordList}?overview=full&geometries=geojson`;
   const res = await fetchImpl(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json();
@@ -171,13 +470,25 @@ async function routeWithOsrm(from, to, { osrmBaseUrl = DEFAULT_OSRM_BASE_URL, fe
 export async function routeHoseLine(from, to, options = {}) {
   const rawMode = options.mode ?? 'tracks';
   const mode = rawMode === 'road' ? 'tracks' : rawMode;
+  const viaPoints = normalizeViaPoints(options.viaPoints);
+
+  if (mode === 'custom') {
+    return {
+      points: [{ lat: from.lat, lon: from.lon }, ...viaPoints, { lat: to.lat, lon: to.lon }],
+      obstacles: [],
+      obstaclesChecked: false,
+      mode: 'custom',
+      source: viaPoints.length
+        ? `Eigene Strecke (${viaPoints.length} Stützpunkt${viaPoints.length === 1 ? '' : 'e'})`
+        : 'Eigene Strecke (direkt)'
+    };
+  }
 
   if (mode === 'direct') {
     return {
-      points: [
-        { lat: from.lat, lon: from.lon },
-        { lat: to.lat, lon: to.lon }
-      ],
+      points: [{ lat: from.lat, lon: from.lon }, ...viaPoints, { lat: to.lat, lon: to.lon }],
+      obstacles: [],
+      obstaclesChecked: false,
       mode: 'direct',
       source: 'Luftlinie (Querfeldein)'
     };
@@ -188,6 +499,7 @@ export async function routeHoseLine(from, to, options = {}) {
   // 1. Primär: BRouter mit maßgeschneidertem Feuerwehr-Profil
   try {
     return await routeWithBrouter(from, to, mode, {
+      viaPoints,
       brouterUrl: options.brouterUrl ?? DEFAULT_BROUTER_URL,
       fetchImpl
     });
@@ -195,11 +507,14 @@ export async function routeHoseLine(from, to, options = {}) {
     // 2. Fallback: OSRM
     try {
       const points = await routeWithOsrm(from, to, {
+        viaPoints,
         osrmBaseUrl: options.osrmBaseUrl ?? DEFAULT_OSRM_BASE_URL,
         fetchImpl
       });
       return {
         points,
+        obstacles: [],
+        obstaclesChecked: false,
         mode,
         source: 'OSRM (Fallback)',
         fallbackNotice: `BRouter nicht verfügbar (${brouterErr.message}); Ausweich-Routing über OSRM genutzt.`
@@ -207,10 +522,9 @@ export async function routeHoseLine(from, to, options = {}) {
     } catch (osrmErr) {
       // 3. Letzter Fallback: Luftlinie
       return {
-        points: [
-          { lat: from.lat, lon: from.lon },
-          { lat: to.lat, lon: to.lon }
-        ],
+        points: [{ lat: from.lat, lon: from.lon }, ...viaPoints, { lat: to.lat, lon: to.lon }],
+        obstacles: [],
+        obstaclesChecked: false,
         mode: 'direct',
         source: 'Luftlinie (Fallback)',
         fallbackNotice: `Wege-Routing nicht verfügbar (${brouterErr.message} / ${osrmErr.message}); es wurde mit Luftlinie gerechnet.`

@@ -36,12 +36,17 @@ async function expectAllControlsReachable(page, dialogSelector) {
         await control.scrollIntoViewIfNeeded();
         const result = await control.evaluate((el) => {
             const r = el.getBoundingClientRect();
+            // Mehrzeilige Inline-Links spannen mit getBoundingClientRect() eine Hüllbox über
+            // fremde Geschwisterelemente (z. B. ein vorangestelltes <strong>). Über getClientRects()
+            // wird jede tatsächliche Zeilen-Box des Bedienelements geprüft.
+            const rects = Array.from(el.getClientRects()).filter((rect) => rect.width > 0 && rect.height > 0);
+            const boxes = rects.length > 0 ? rects : [r];
             // Mitte und vier Eckpunkte (leicht eingerückt): ein darüberliegendes Element verdeckt oft nur einen Teil
             const points = [[0.5, 0.5], [0.15, 0.2], [0.85, 0.2], [0.15, 0.8], [0.85, 0.8]];
-            const hit = points.every(([fx, fy]) => {
-                const h = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+            const hit = boxes.every((box) => points.every(([fx, fy]) => {
+                const h = document.elementFromPoint(box.left + box.width * fx, box.top + box.height * fy);
                 return !!h && (h === el || el.contains(h) || h.contains(el));
-            });
+            }));
             return {
                 id: el.id || el.textContent.trim().slice(0, 30),
                 top: r.top,

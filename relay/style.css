@@ -103,6 +103,37 @@ html, body {
   color: var(--accent-dark);
 }
 
+.chip[aria-pressed="true"] {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+  color: #fff;
+}
+
+.via-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.via-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.via-popup button {
+  align-self: flex-start;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--accent-dark);
+  border-radius: 0.35rem;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .form {
   display: flex;
   flex-direction: column;
@@ -247,6 +278,64 @@ html, body {
   border-left: 3px solid var(--warn-border);
   border-radius: 0.4rem;
   font-size: 0.8rem;
+}
+
+.warnings-list.has-critical {
+  background: #fee2e2;
+  border-left-color: #b91c1c;
+  color: #7f1d1d;
+}
+
+.warnings-list li.is-critical {
+  font-weight: 600;
+  color: #991b1b;
+}
+
+.pump-badge.obstacle-critical {
+  background: #b91c1c;
+  border-color: #fef2f2;
+  font-size: 0.9rem;
+}
+
+.pump-badge.obstacle-warning {
+  background: #d97706;
+  border-color: #fffbeb;
+  font-size: 0.9rem;
+}
+
+.relay-3d-btn {
+  width: 29px;
+  height: 29px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.relay-3d-btn.is-active {
+  background: #dc2626 !important;
+  color: #ffffff;
+}
+
+.relay-3d-factor-btn {
+  width: 29px;
+  height: 29px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.maplibregl-ctrl-group .relay-3d-factor-btn[hidden] {
+  display: none;
 }
 
 .pumps-list {
@@ -467,8 +556,15 @@ html, body {
 
 .pump-badge.source { background: #2563eb; cursor: grab; }
 .pump-badge.target { background: #16a34a; cursor: grab; }
+.pump-badge.via {
+  background: #334155;
+  border-color: #ffffff;
+  font-size: 11px;
+  cursor: grab;
+}
 .pump-badge.source:active,
-.pump-badge.target:active { cursor: grabbing; }
+.pump-badge.target:active,
+.pump-badge.via:active { cursor: grabbing; }
 
 @media (max-width: 900px) {
   .layout {
@@ -490,4 +586,9 @@ html, body {
   .sidebar {
     padding: 0.75rem 0.85rem 1rem;
   }
+}
+
+.sidebar footer {
+  padding-top: 1rem;
+  font-size: 0.875rem;
 }

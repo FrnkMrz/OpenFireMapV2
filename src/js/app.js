@@ -18,23 +18,34 @@ import { warmupPipeline } from './pipeline.js';
 // Expose State globally for tests and debugging
 if (typeof window !== 'undefined') {
   window.State = State;
-}
 
-/**
- * Blendet den zeitlich begrenzten Hinweis zur Erreichbarkeit der Kontaktadresse aus.
- */
-function showEmailAvailabilityNotice() {
-  const notice = document.getElementById('email-availability-notice');
-  if (!notice) return;
-
-  const expiresAt = Date.parse(notice.dataset.expiresAt ?? '');
-  const remainingMs = expiresAt - Date.now();
-  if (!Number.isFinite(expiresAt) || remainingMs <= 0) return;
-
-  notice.hidden = false;
-  window.setTimeout(() => {
-    notice.hidden = true;
-  }, remainingMs);
+  // Nach einem frischen Deployment ändert Vite die Hashes nachgeladener JS-Module.
+  // Lädt ein länger offener Tab dann ein Lazy-Modul nach, fängt `vite:preloadError`
+  // das ab und lädt die Seite einmalig sauber neu (mit 15-s-Schutz gegen Endlosschleifen).
+  window.addEventListener('vite:preloadError', (event) => {
+    const key = 'ofm_chunk_reload_at';
+    const now = Date.now();
+    let canAutoReload = false;
+    if (navigator.onLine !== false) {
+      try {
+        const lastReload = Number(sessionStorage.getItem(key) || 0);
+        if (!lastReload || now - lastReload > 15_000) {
+          sessionStorage.setItem(key, String(now));
+          canAutoReload = true;
+        }
+      } catch {
+        // Ohne speicherbaren Reload-Schutz (z. B. gesperrter sessionStorage) nicht automatisch neu laden
+        canAutoReload = false;
+      }
+    }
+    if (canAutoReload) {
+      event.preventDefault();
+      window.location.reload();
+      return;
+    }
+    // Event nicht abbrechen, damit aufrufende Module (z. B. Export) den Fehler sauber fangen können
+    showNotification('OpenFireMap wurde aktualisiert — bitte Seite neu laden.', 'warning', 10000);
+  });
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -47,7 +58,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 1) i18n (Default: de, Fallback: en)
     await initI18n();
     updatePageLanguage();
-    showEmailAvailabilityNotice();
 
     // 2) UI initialisieren
     setupUI();
@@ -64,11 +74,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       const exportModule = await import('./export.js');
       exportModule.initSelectionLogic();
 
-      // 5b) Voice-First-Prototyp nur bei explizitem ?voice=1 lazy laden (Standard: aus, 0 Overhead)
-      if (new URLSearchParams(window.location.search).get('voice') === '1') {
-        const voiceModule = await import('./assistant/voice-ui.js');
-        voiceModule.initVoiceAssistant();
-      }
+      // 5b) Sprachbedienung: Standard an, Schalter in „Info & Recht“, Notbremse Config.voice.enabled.
+      // voice-ui.js wird erst geladen, wenn sie startet (voice-setting.js).
+      const voiceSetting = await import('./assistant/voice-setting.js');
+      voiceSetting.initVoiceSetting();
     }
   } catch (err) {
     console.error('[OpenFireMapV2] Fataler Fehler beim Start:', err);

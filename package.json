@@ -13,7 +13,7 @@
     "test": "vitest test/",
     "test:ci": "vitest run test/",
     "test:coverage": "vitest run test/ --coverage",
-    "lint": "eslint \"src/**/*.js\"",
+    "lint": "eslint \"src/**/*.js\" \"relay/*.js\" \"tools/voice-worker/src/*.js\" \"scripts/*.mjs\"",
     "i18n:check": "node ./scripts/i18n-check.mjs",
     "handout:build": "node ./scripts/build-handout.mjs",
     "help:build": "node ./scripts/build-help.mjs",
@@ -50,10 +50,10 @@
   "dependencies": {
     "@mapbox/vector-tile": "^3.0.0",
     "@maplibre/maplibre-gl-leaflet": "^0.1.4",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "jspdf": "^4.2.0",
     "leaflet": "^1.9.4",
-    "maplibre-gl": "^6.20.0",
+    "maplibre-gl": "^6.22.0",
     "pbf": "^5.2.1",
     "pmtiles": "^4.5.0"
   }

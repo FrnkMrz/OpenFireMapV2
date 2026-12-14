@@ -57,8 +57,61 @@ test('Layer-Menü öffnet und schließt', async ({ page }) => {
     await expect(layerMenu).toHaveClass(/hidden/);
 });
 
+test.describe('Ebenen-Menü schließt von selbst', () => {
+    // Topo-Raster, damit keine Vektorkarte mitspielt; Zoom 6 ohne Feuerwehr-Symbole, damit der Kartenklick frei ist
+    const URL = '/?lang=de#6/49.555/11.35/topo';
+
+    test.beforeEach(async ({ page }) => {
+        await page.clock.install();
+        await gotoReady(page, URL);
+    });
+
+    test('ohne Maus im Menü nach 10 s', async ({ page }) => {
+        const menu = page.locator('#layer-menu');
+        await page.locator('#layer-btn-trigger').click();
+        await expect(menu).not.toHaveClass(/hidden/);
+        await page.clock.fastForward(9000);
+        await expect(menu).not.toHaveClass(/hidden/);
+        await page.clock.fastForward(1500);
+        await expect(menu).toHaveClass(/hidden/);
+        await expect(page.locator('#layer-btn-trigger')).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    test('bleibt offen, solange die Maus darin ist, und schließt nach dem Verlassen', async ({ page }) => {
+        const menu = page.locator('#layer-menu');
+        await page.locator('#layer-btn-trigger').click();
+        await menu.locator('#btn-osm').hover();
+        await page.clock.fastForward(15000);
+        await expect(menu).not.toHaveClass(/hidden/);
+        const box = await page.locator('#map').boundingBox();
+        await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.5);
+        await page.clock.fastForward(10500);
+        await expect(menu).toHaveClass(/hidden/);
+    });
+
+    test('Klick auf die Karte schließt sofort, die Ebene bleibt', async ({ page }) => {
+        const menu = page.locator('#layer-menu');
+        await page.locator('#layer-btn-trigger').click();
+        await expect(menu).not.toHaveClass(/hidden/);
+        const box = await page.locator('#map').boundingBox();
+        await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.5);
+        await expect(menu).toHaveClass(/hidden/);
+        expect(await page.evaluate(() => window.State.activeLayerKey)).toBe('topo');
+    });
+
+    test('Klick auf die Karte lässt das Export-Menü offen', async ({ page }) => {
+        const menu = page.locator('#export-menu');
+        await page.locator('#export-btn-trigger').click();
+        await expect(menu).not.toHaveClass(/hidden/);
+        const box = await page.locator('#map').boundingBox();
+        await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.5);
+        await expect(menu).not.toHaveClass(/hidden/);
+    });
+});
+
 test('wiederholte Kachelausfälle öffnen die manuelle Hintergrundwahl', async ({ page }) => {
-    await gotoReady(page, '/?lang=de#14/49.555/11.35/voyager');
+    // Rasterebene (die CARTO-Vektorkarten prüft tests/carto-vector.spec.js)
+    await gotoReady(page, '/?lang=de#14/49.555/11.35/topo');
 
     await page.evaluate(() => {
         const glMap = window.State.map.getNativeMap();
@@ -232,17 +285,18 @@ test('Export-Titel-Modal schließt sich bei Klick auf Abbrechen', async ({ page 
 });
 
 
-// Zoom-Anzeige der Status-Box: Startzoom aus Permalink bzw. gespeicherter Ansicht, nicht der Platzhalter aus index.html
+// Zoom-Anzeige der Status-Box: Startzoom aus Permalink oder Standardansicht, danach Änderungen per Tastatur
 test.describe('Zoom-Anzeige', () => {
     test('übernimmt den Zoom aus dem Permalink beim Start', async ({ page }) => {
         await gotoReady(page, '/?lang=de#17/49.45280/11.07700/voyager');
         await expect(page.locator('#zoom-val')).toHaveText('17.0');
     });
 
-    test('übernimmt den Zoom der gespeicherten Ansicht (ohne Hash)', async ({ page }) => {
+    test('zeigt ohne Hash den Standardzoom auch bei alter gespeicherter Ansicht', async ({ page }) => {
         await page.addInitScript(() => localStorage.setItem('ofm_last_view', JSON.stringify({ center: [49.4528, 11.077], zoom: 16 })));
         await gotoReady(page, '/?lang=de');
-        await expect(page.locator('#zoom-val')).toHaveText('16.0');
+        await expect.poll(() => page.evaluate(() => window.State.map?.getZoom())).toBe(14);
+        await expect(page.locator('#zoom-val')).toHaveText('14.0');
     });
 
     test('folgt dem Zoom per Tastatur', async ({ page }) => {
@@ -289,18 +343,13 @@ test.describe('Details per Tipp auf Touch-Geräten', () => {
 });
 
 test('Maus: Klick auf ein Symbol bei Zoom 17 zeichnet nur den Radius, keine Details', async ({ page }) => {
-    await gotoReady(page, '/?lang=de#17/49.45280/11.07700/voyager');
-    await page.waitForFunction(() => document.querySelectorAll('.ofm-marker[aria-label="Hydrant"]').length > 5, null, { timeout: 60000 });
-    const xy = await page.evaluate(() => {
-        for (const el of document.querySelectorAll('.ofm-marker[aria-label="Hydrant"]')) {
-            const r = el.getBoundingClientRect();
-            const x = r.x + r.width / 2, y = r.y + r.height / 2;
-            if (x > 300 && x < innerWidth - 300 && y > 200 && y < innerHeight - 200) return [x, y];
-        }
-        return null;
-    });
-    expect(xy).not.toBeNull();
-    await page.mouse.click(xy[0], xy[1]);
+    await page.route('**/api/interpreter', route => route.fulfill({
+        json: { elements: [
+            { type: 'node', id: 1, lat: 40.7128, lon: -74.006, tags: { emergency: 'fire_hydrant', name: 'Testhydrant' } },
+        ] },
+    }));
+    await gotoReady(page, '/?lang=de#17/40.7128/-74.0060/voyager');
+    await page.getByRole('button', { name: 'Hydrant: Testhydrant', exact: true }).click();
     await expect(page.locator('.range-label')).toHaveCount(1);
     await expect(page.locator('.ofm-tooltip:not(.range-label)')).toHaveCount(0);
 });

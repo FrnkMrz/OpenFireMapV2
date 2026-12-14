@@ -19,24 +19,26 @@ Der Export gibt es nur am Computer. Für einen gestalteten Plan mit Gitter, Stra
 
 ## Schritt für Schritt {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Das Export-Menü.
 :::
 
 :::steps
-1. **Export-Menü öffnen:** der Knopf mit dem Pfeil nach unten, oben links neben Kartenebenen.
+1. **Export-Menü öffnen:** der Knopf mit dem Pfeil nach unten, oben links neben Kartenebenen. Das Menü heißt **Export & Werkzeuge**.
 2. **Format-Vorlage wählen (1):** **Frei** für einen beliebigen Ausschnitt, **DIN quer** oder **DIN hoch** für das Seitenverhältnis eines DIN-Blatts.
 3. **Ausschnitt festlegen:** mit **Ausschnitt auf Karte wählen (2)** ziehst du ein Rechteck auf der Karte. **Sichtbaren Ausschnitt übernehmen (3)** nimmt den aktuellen Ausschnitt (bei DIN im passenden Seitenverhältnis). Wählst du nichts, exportiert OpenFireMap den sichtbaren Ausschnitt.
-4. **Detailgrad wählen (4):** Zoomstufe 15 bis 18. Je höher, desto mehr Details und desto größer die Datei. Unter den Knöpfen steht, bis zu welcher Fläche die gewählte Stufe reicht: Zoom 18 reicht bis etwa 3 × 3 km. Kann der Browser so große Bilder nicht anlegen, sind es etwa 1,5 × 1,5 km; die Angabe unter den Knöpfen gilt immer für deinen Browser. Ist der Ausschnitt größer, nimmt der Export automatisch die nächstkleinere Stufe und sagt das vorher an.
-5. **Grundkarte wählen (nur PNG/PDF):** **Farbe** zeichnet die Karte in ihren normalen Farben, **S/W** in kräftigen Grautönen für Schwarz-Weiß-Drucker (siehe [unten](#farbe)).
-6. **Gestaltung wählen (nur PNG/PDF):** **Plan** liefert den fertigen Plan mit Rahmen, Kopf und Fußzeile, **Nur Karte** nur den Kartenausschnitt (siehe [unten](#nur-karte)).
-7. **Format anklicken:** Hydrantenplan als **PNG (5)** oder **PDF**, Hydranten als **GPX (6)** oder **CSV**.
+4. **Format anklicken:** Hydrantenplan als **PNG (4)** oder **PDF**, Hydranten als **GPX (5)** oder **CSV**. Bei PNG und PDF öffnet sich der Dialog **Plan erstellen** mit den folgenden Einstellungen, bei GPX und CSV nur der Titel.
+5. **Detailgrad wählen:** Zoomstufe 15 bis 18. Je höher, desto mehr Details und desto größer die Datei. Unter den Knöpfen steht, bis zu welcher Fläche die gewählte Stufe reicht: Zoom 18 reicht bis etwa 3 × 3 km. Kann der Browser so große Bilder nicht anlegen, sind es etwa 1,5 × 1,5 km; die Angabe unter den Knöpfen gilt immer für deinen Browser. Ist der Ausschnitt größer, nimmt der Export automatisch die nächstkleinere Stufe und sagt das vorher an.
+6. **Grundkarte wählen:** **Farbe** zeichnet die Karte in ihren normalen Farben, **S/W** in kräftigen Grautönen für Schwarz-Weiß-Drucker (siehe [unten](#farbe)).
+7. **Gestaltung wählen:** **Plan** liefert den fertigen Plan mit Rahmen, Kopf und Fußzeile, **Nur Karte** nur den Kartenausschnitt (siehe [unten](#nur-karte)).
 8. **Titel prüfen:** OpenFireMap schlägt einen Titel mit dem Ortsnamen vor. Ändere ihn bei Bedarf und klicke auf **Erstellen**. Bei **Nur Karte** bestimmt der Titel nur den Dateinamen.
 :::
 
 :::figure title frame=plain
-Der Titel wird vorgeschlagen und lässt sich vor dem Erstellen ändern.
+Der Dialog „Plan erstellen“: Titel, Detailgrad, Grundkarte und Gestaltung.
 :::
+
+Unter **Werkzeuge** im selben Menü startest du die [Schlauchleitungsplanung](../relay/). Sie ist kein Export, sondern ein eigenes Werkzeug.
 
 Während der Plan entsteht, zeigt ein Fortschrittsfenster, was gerade passiert. **Vorgang abbrechen** stoppt den Export jederzeit.
 
@@ -59,7 +61,7 @@ Der Dateiname enthält Datum, Uhrzeit, Detailgrad und Titel, zum Beispiel `2026-
 
 ## Farbe oder Schwarz-Weiß {#farbe}
 
-Unter **Grundkarte (PNG/PDF)** wählst du, wie die Karte unter den Symbolen aussieht:
+Unter **Grundkarte** wählst du, wie die Karte unter den Symbolen aussieht:
 
 - **Farbe:** die Grundkarte in ihren normalen Farben. Richtig für Farbdrucker und alles, was am Bildschirm angesehen wird.
 - **S/W:** die Grundkarte in kräftigen Grautönen mit hohem Kontrast, gedacht für Laserdrucker und Kopierer. Gebäude, Straßenränder und Gewässer bleiben unterscheidbar, statt in hellem Grau zu verschwimmen.

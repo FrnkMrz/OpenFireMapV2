@@ -15,17 +15,17 @@ order: 5
 | CSV | Tabelle mat Detailer | Tabellen, Analyse |
 Export ass nëmmen um Computer. Fir Gitter an Index den [Uertsplang](../town-plan/) benotzen.
 ## Schrëtt fir Schrëtt {#ablauf}
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Exportmenü.
 :::
 :::steps
 1. Uewen lénks de Pfeil no ënne nieft de Schichten drécken.
 2. Fräi, A4 quer oder A4 héich auswielen.
 3. Beräich op der Kaart zéien oder „Sichtbaren Ausschnëtt benotzen“ drécken.
-4. Zoom 15 bis 18 wielen. Méi héich heescht méi Detail a méi grouss Datei.
-5. Fir PNG/PDF d’Grondkaart **FAARF** oder **S/W** wielen (kuck [ënnen](#farbe)).
-6. Fir PNG/PDF **PLAN** oder **NËMMEN KAART** wielen (kuck [ënnen](#nur-karte)).
-7. PNG/PDF-Kaart oder GPX/CSV-Punkten auswielen.
+4. PNG/PDF-Kaart oder GPX/CSV-Punkten auswielen. Bei PNG/PDF geet d'Fënster **Plang erstellen** mat de folgenden Astellungen op.
+5. Zoom 15 bis 18 wielen. Méi héich heescht méi Detail a méi grouss Datei.
+6. Fir PNG/PDF d’Grondkaart **FAARF** oder **S/W** wielen (kuck [ënnen](#farbe)).
+7. Fir PNG/PDF **PLAN** oder **NËMMEN KAART** wielen (kuck [ënnen](#nur-karte)).
 8. Titel iwwerpréiwen a „Erstellen“ drécken.
 :::
 :::figure title frame=plain
@@ -39,7 +39,7 @@ PNG/PDF enthalen Hannergrond, Pompjeesobjeten, Gemengegrenzen, Titel, Moossstaf,
 :::
 ## Faarf oder Schwaarz-Wäiss {#farbe}
 
-Ënner **Grondkaart (PNG/PDF)** zeechent **FAARF** d’Kaart an hiren normale Faarwen. **S/W** zeechent d’Grondkaart a kräftege Grotéin mat héijem Kontrast, geduecht fir Laserdrécker a Kopéiermaschinnen. D’Pompjeeë-Symboler an d’Gemengegrenze bleiwen a Faarf. Loftbiller ginn nëmmen a Grotéin ëmgewandelt. D’Astellung gëtt net gespäichert.
+Ënner **Grondkaart** zeechent **FAARF** d’Kaart an hiren normale Faarwen. **S/W** zeechent d’Grondkaart a kräftege Grotéin mat héijem Kontrast, geduecht fir Laserdrécker a Kopéiermaschinnen. D’Pompjeeë-Symboler an d’Gemengegrenze bleiwen a Faarf. Loftbiller ginn nëmmen a Grotéin ëmgewandelt. D’Astellung gëtt net gespäichert.
 
 ## Nëmmen Kaart {#nur-karte}
 

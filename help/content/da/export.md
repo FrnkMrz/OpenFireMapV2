@@ -19,7 +19,7 @@ Eksport er kun tilgængelig på computer. Til en plan med gitter og gadeindeks b
 
 ## Trin for trin {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Eksportmenuen.
 :::
 
@@ -27,10 +27,10 @@ Eksportmenuen.
 1. Åbn eksportmenuen via knappen med pil ned.
 2. Vælg frit format eller A4 liggende/stående.
 3. Tegn et område på kortet, eller vælg **Use visible area**.
-4. Vælg detaljeniveau fra zoom 15 til 18.
-5. Vælg til PNG/PDF baggrundskortet **FARVE** eller **S/H** (se [nedenfor](#farbe)).
-6. Vælg til PNG/PDF **PLAN** eller **KUN KORT** (se [nedenfor](#nur-karte)).
-7. Vælg PNG, PDF, GPX eller CSV.
+4. Vælg PNG, PDF, GPX eller CSV. Ved PNG/PDF åbner dialogen **Opret kort** med de følgende indstillinger.
+5. Vælg detaljeniveau fra zoom 15 til 18.
+6. Vælg til PNG/PDF baggrundskortet **FARVE** eller **S/H** (se [nedenfor](#farbe)).
+7. Vælg til PNG/PDF **PLAN** eller **KUN KORT** (se [nedenfor](#nur-karte)).
 8. Kontrollér titlen, og vælg **Create**.
 :::
 
@@ -42,7 +42,7 @@ PNG og PDF indeholder kort, titel, målestok, dato og OpenStreetMap-kreditering.
 
 ## Farve eller sort/hvid {#farbe}
 
-Under **Baggrundskort (PNG/PDF)** tegner **FARVE** kortet i de normale farver. **S/H** tegner baggrundskortet i kraftige gråtoner med høj kontrast, beregnet til laserprintere og kopimaskiner. Brandvæsenets symboler og kommunegrænser forbliver i farver. Luftfotos omdannes kun til gråtoner. Indstillingen gemmes ikke.
+Under **Baggrundskort** tegner **FARVE** kortet i de normale farver. **S/H** tegner baggrundskortet i kraftige gråtoner med høj kontrast, beregnet til laserprintere og kopimaskiner. Brandvæsenets symboler og kommunegrænser forbliver i farver. Luftfotos omdannes kun til gråtoner. Indstillingen gemmes ikke.
 
 ## Kun kort {#nur-karte}
 

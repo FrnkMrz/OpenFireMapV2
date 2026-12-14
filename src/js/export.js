@@ -19,6 +19,7 @@ import { t, getLang } from "./i18n.js";
 import { showNotification, hideNotification, toggleExportMenu } from "./ui.js";
 import { rectSizeKm, isRectWithinKm, clampOffsetToKm, getElementLatLon } from "./geometry.js";
 import { cancelSelectionMode } from "./map.js";
+import { loadCartoLogoImage, drawCartoLogo } from "./carto-logo.js";
 import { getHydrantMarkerType, getWaterMarkerKind } from "./marker-symbols.js";
 import { jsPDF } from "jspdf";
 import { applyPrintTone, monochromeToneFor } from "./print-tone.js";
@@ -1267,8 +1268,9 @@ function drawPlainOverlay(ctx, { width, height, format, attribution, mPerPx }) {
   ctx.textBaseline = "top";
   lines.forEach((line, i) => ctx.fillText(line, width - inset - pad, boxY + pad + i * lineH, usable));
   ctx.textBaseline = "alphabetic";
+  const box = { boxX, boxY, boxW, inset, fontSize };
 
-  if (width < Config.exportPlain.scaleBarMinWidthPx) return;
+  if (width < Config.exportPlain.scaleBarMinWidthPx) return box;
   const scaleFont = Math.max(14, Math.round(fontSize * 1.2));
   const bar = scaleBarSize(mPerPx, width);
   const scaleBoxW = bar.scaleW + 20;
@@ -1276,6 +1278,7 @@ function drawPlainOverlay(ctx, { width, height, format, attribution, mPerPx }) {
   const x = inset + 10;
   const y = besideBox ? height - inset - 10 : boxY - inset - 10;
   drawScaleBar(ctx, x, y, bar, scaleFont);
+  return box;
 }
 
 function loadExportTiles(tiles, layer, pixelRatio, signal) {
@@ -1540,7 +1543,33 @@ async function generateMapCanvas(signal) {
   let basemapAttribution = rasterConf.textAttr || "";
   let vectorDrawn = false;
   let basemapFallback = null; // Grund (Text); runImageExport meldet ihn nach dem Download (sonst überschreibt "Download gestartet" die Warnung)
-  if (isVector) {
+  let basemapFallbackKey = "export_basemap_fallback"; // Text der Meldung je Art der Vektorkarte
+  let cartoLogo = null; // { img } nur bei gezeichneter CARTO-Vektorkarte (Logo-Pflicht des Vector Grant)
+  if (isVector && layerConf.vector === "carto") {
+    // CARTO-Vektorkarte: weltweit, also kein Untergrund. Gezeichnet wird die ganze Exportfläche bei der Export-Zoomstufe,
+    // nicht der sichtbare Ausschnitt. Fehlt eine Kachel oder scheitert WebGL: Raster-Zwilling derselben Karte.
+    basemapFallbackKey = "export_carto_vector_fallback";
+    try {
+      const mod = await import("./basemap-carto.js");
+      signal.throwIfAborted();
+      setStatus(`${t("loading_tiles")} (Z${targetZoom})`);
+      await mod.renderCartoToCanvas(ctx, {
+        styleUrl: layerConf.styleUrl, startTileX, startTileY, zoom: targetZoom, width: mapWidth, height: mapHeight,
+        left: margin, top: mapTop, pixelRatio, signal, lang: getLang(),
+        onProgress: (done, total) => { if (total > 1 && done < total) setStatus(`${t("loading_tiles")} (Z${targetZoom}, ${done + 1}/${total})`); },
+      });
+      vectorDrawn = true;
+      basemapAttribution = layerConf.textAttr || "";
+      if (layerConf.cartoLogo) cartoLogo = { img: await loadCartoLogoImage() };
+    } catch (e) {
+      if (signal.aborted) throw signal.reason ?? e;
+      console.warn("Export: CARTO-Vektorkarte nicht gezeichnet, nutze Rasterkacheln", e);
+      basemapFallback = String(e?.message || e || "?").slice(0, 120);
+      // Teilweise gezeichnete Blöcke nicht unter den Rasterkacheln stehen lassen
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(margin, mapTop, mapWidth, mapHeight);
+    }
+  } else if (isVector) {
     try {
       const mod = await import("./basemap-ofm.js");
       const source = await mod.getBasemapSource();
@@ -1548,9 +1577,28 @@ async function generateMapCanvas(signal) {
       signal.throwIfAborted();
       const rect = tileRectToBounds({ startTileX, startTileY, width: mapWidth, height: mapHeight, zoom: targetZoom });
       const underlay = mod.needsUnderlay(rect, source.bounds);
-      // Außerhalb der Datei ist die Vektorkarte durchsichtig: dort die Raster-Ebene darunter, wie auf dem Bildschirm
+      // Außerhalb der Datei ist die Vektorkarte durchsichtig: dort die CARTO-Vektorkarte darunter, wie auf dem
+      // Bildschirm (mit Logo); scheitert sie, deren Rasterkacheln
       let underlayDrawn = false;
-      if (underlay) {
+      const underlayConf = Config.layers[layerConf.exportUnderlay];
+      if (underlay && underlayConf?.vector === "carto") {
+        try {
+          const cmod = await import("./basemap-carto.js");
+          signal.throwIfAborted();
+          await cmod.renderCartoToCanvas(ctx, {
+            styleUrl: underlayConf.styleUrl, startTileX, startTileY, zoom: targetZoom, width: mapWidth, height: mapHeight,
+            left: margin, top: mapTop, pixelRatio, signal, lang: getLang(),
+          });
+          underlayDrawn = true;
+          if (underlayConf.cartoLogo) cartoLogo = { img: await loadCartoLogoImage() };
+        } catch (err) {
+          if (signal.aborted) throw signal.reason ?? err;
+          console.warn("Export: CARTO-Untergrund nicht als Vektorkarte gezeichnet, nutze Rasterkacheln", err);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(margin, mapTop, mapWidth, mapHeight);
+        }
+      }
+      if (underlay && !underlayDrawn) {
         // Fehlt der Untergrund (z. B. CARTO gesperrt), bleibt der Rand eben weiß; die eigene Karte wird trotzdem gezeichnet
         underlayDrawn = await drawRaster().then(() => true, (err) => {
           if (signal.aborted) throw signal.reason ?? err;
@@ -1560,7 +1608,7 @@ async function generateMapCanvas(signal) {
       }
       setStatus(`${t("loading_tiles")} (Z${targetZoom})`);
       await mod.renderBasemapToCanvas(ctx, {
-        url: source.url, startTileX, startTileY, zoom: targetZoom, width: mapWidth, height: mapHeight,
+        url: source.url, bounds: source.bounds, startTileX, startTileY, zoom: targetZoom, width: mapWidth, height: mapHeight,
         left: margin, top: mapTop, pixelRatio, signal,
         onProgress: (done, total) => { if (total > 1 && done < total) setStatus(`${t("loading_tiles")} (Z${targetZoom}, ${done + 1}/${total})`); },
       });
@@ -1573,6 +1621,7 @@ async function generateMapCanvas(signal) {
       console.warn("Export: Vektor-Grundkarte nicht gezeichnet, nutze Rasterkacheln", e);
       // Kurzer technischer Grund für die Meldung (z. B. kein WebGL, Zeitlimit), damit man ohne Konsole sieht, woran es lag
       basemapFallback = String(e?.message || e || "?").slice(0, 120);
+      cartoLogo = null; // die Rasterkacheln überdecken einen schon gezeichneten CARTO-Untergrund
     }
   }
   if (!vectorDrawn) await drawRaster();
@@ -1585,8 +1634,9 @@ async function generateMapCanvas(signal) {
     mapTop * pixelRatio,
     mapWidth * pixelRatio,
     mapHeight * pixelRatio,
-    // Druckkurve nur für Rasterkacheln (die eigene Grundkarte ist schon kräftig genug); S/W für jede Ebene
-    vectorDrawn ? null : Config.exportPrintTone?.[isVector ? layerConf.exportLayer : layerKey],
+    // Druckkurve je gezeichneter Ebene: Rasterkacheln (bei Vektor-Ebenen der Rückfall) bzw. die Vektorkarte selbst
+    // (eigene Grundkarte ohne Eintrag: schon kräftig genug); S/W für jede Ebene
+    Config.exportPrintTone?.[vectorDrawn ? layerKey : (isVector ? layerConf.exportLayer : layerKey)] ?? null,
     State.exportColorMode === "bw" ? monochromeToneFor(Config.exportMonochrome, vectorDrawn ? layerKey : (isVector ? layerConf.exportLayer : layerKey)) : null,
   );
 
@@ -1662,9 +1712,16 @@ async function generateMapCanvas(signal) {
   const attribution = exportAttributionText(basemapAttribution);
 
   if (layout === "plain") {
-    drawPlainOverlay(ctx, { width: totalWidth, height: totalHeight, format: State.exportFormat, attribution, mPerPx });
+    const box = drawPlainOverlay(ctx, { width: totalWidth, height: totalHeight, format: State.exportFormat, attribution, mPerPx });
+    // Logo rechts über der Quellenangabe, wie auf der Karte
+    if (cartoLogo) {
+      drawCartoLogo(ctx, cartoLogo.img, {
+        x: totalWidth - box.inset, bottom: box.boxY - Math.round(box.fontSize * 0.3),
+        height: Math.max(16, Math.round(box.fontSize * 1.4)), align: "right",
+      });
+    }
     const safeTitle = exportFilenameTitle(titleText);
-    return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback, zoomReduced, layout, pixelRatio, title: titleText, attribution };
+    return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback, basemapFallbackKey, zoomReduced, layout, pixelRatio, title: titleText, attribution };
   }
 
   ctx.fillStyle = Config.colors.bgHeader;
@@ -1703,6 +1760,9 @@ async function generateMapCanvas(signal) {
     mapWidth - 24,
   );
 
+  // CARTO-Logo unten links in der Karte (rechts steht der Maßstab), Quellenangabe steht im Kopf
+  if (cartoLogo) drawCartoLogo(ctx, cartoLogo.img, { x: margin + 16, bottom: mapTop + mapHeight - 16, height: 28, align: "left" });
+
   // Maßstab unten rechts in der Karte
   const bar = scaleBarSize(mPerPx, mapWidth);
   drawScaleBar(ctx, margin + mapWidth - bar.scaleW - 40, mapTop + mapHeight - 40, bar);
@@ -1720,7 +1780,7 @@ async function generateMapCanvas(signal) {
   ctx.fillText(timeStr, margin + mapWidth, footerY);
 
   const safeTitle = exportFilenameTitle(titleText);
-  return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback, zoomReduced, layout, pixelRatio, title: titleText, attribution };
+  return { canvas, filename: `${safeTitle}_Z${targetZoom}`, basemapFallback, basemapFallbackKey, zoomReduced, layout, pixelRatio, title: titleText, attribution };
 }
 
 // -----------------------------------------------------------
@@ -1824,7 +1884,7 @@ async function runImageExport(download, message) {
       const z = result.zoomReduced;
       notes.push(t("export_zoom_reduced").replaceAll("{to}", z.to).replaceAll("{from}", z.from).replaceAll("{km}", formatKm(z.km)));
     }
-    if (result.basemapFallback) notes.push(`${t("export_basemap_fallback")} (${result.basemapFallback})`);
+    if (result.basemapFallback) notes.push(`${t(result.basemapFallbackKey || "export_basemap_fallback")} (${result.basemapFallback})`);
     if (notes.length) showNotification([message, ...notes].join(" "), 12000, 'warning');
     else showNotification(message, 3000, 'success');
   } catch (error) {

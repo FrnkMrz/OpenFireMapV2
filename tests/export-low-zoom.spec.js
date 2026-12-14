@@ -13,7 +13,7 @@ async function prepare(page, overpass, position = [49.555, 11.35]) {
     await page.waitForFunction(() => window.State && window.State.map);
     await page.locator('#export-btn-trigger').click();
     await page.locator('#select-view-btn').click();
-    await page.locator('#zoom-15').click();
+    await page.evaluate(async () => (await import('/src/js/export.js')).setExportZoom(15)); // Zoom steht im Dialog „Plan erstellen“
 }
 
 async function startPdf(page) {

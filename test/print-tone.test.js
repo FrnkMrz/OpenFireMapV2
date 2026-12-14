@@ -29,8 +29,8 @@ describe('Druckkurve', () => {
     }
   });
 
-  it('Voyager: Hintergrund wird Papierweiß, Gebäude heben sich deutlich ab', () => {
-    const luts = buildPrintToneLuts(Config.exportPrintTone.voyager);
+  it('Voyager (Raster-Rückfall): Hintergrund wird Papierweiß, Gebäude heben sich deutlich ab', () => {
+    const luts = buildPrintToneLuts(Config.exportPrintTone.voyager_raster);
     const bg = [250, 246, 240];
     const building = [243, 234, 220];
     expect(tone(bg, luts)).toEqual([255, 255, 255]);
@@ -106,9 +106,10 @@ describe('Schwarz-Weiß-Druck', () => {
     expect(d[0]).toBe(Math.round(0.2126 * 200 + 0.7152 * 40 + 0.0722 * 40));
   });
 
-  it('Voyager: Papierweiß bleibt weiß, Gebäude bleiben sichtbar', () => {
-    expect(mono([250, 246, 240])).toEqual([255, 255, 255]);
-    const bw = contrast(mono([250, 246, 240]), mono([243, 234, 220]));
+  it('Voyager: Papierweiß bleibt weiß, Gebäude bleiben sichtbar (Vektor und Raster-Rückfall)', () => {
+    expect(mono([251, 248, 243])).toEqual([255, 255, 255]);
+    expect(mono([250, 246, 240], 'voyager_raster')).toEqual([255, 255, 255]);
+    const bw = contrast(mono([250, 246, 240], 'voyager_raster'), mono([243, 234, 220], 'voyager_raster'));
     expect(bw).toBeGreaterThan(1.3);
   });
 

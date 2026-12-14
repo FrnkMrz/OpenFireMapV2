@@ -29,6 +29,23 @@ const CARTO_API_KEY_PROD = "cb1_3rhl_1_c46f6032a1460d7cdb99badc";
 const CARTO_API_KEY_DEV = "cb1_3rhl_2_871839cfa0266fa0775520b8";
 const CARTO_API_KEY = import.meta.env?.DEV === true ? CARTO_API_KEY_DEV : CARTO_API_KEY_PROD;
 
+// CARTO-Vektorkarten: offizielle, von CARTO gehostete Style-URLs (CARTO empfiehlt sie statt eigener Kopien, weil sich die
+// referenzierten Kacheln, Schriften und Symbole ändern können). Der Schlüssel steht in der Style-URL; CARTO setzt ihn dann
+// selbst in alle URLs des Stils (Kacheln, Schriften, Symbole auf tiles.basemaps.cartocdn.com). Raster und Vektor teilen
+// sich das Monatskontingent.
+const cartoVectorStyleUrl = (name) => `https://basemaps.cartocdn.com/gl/${name}-gl-style/style.json?key=${CARTO_API_KEY}`;
+// Link laut https://carto.com/attribution/ („The word CARTO links to this page“)
+const CARTO_ATTRIBUTION = '&copy; <a href="https://carto.com/attribution/" target="_blank" rel="noopener noreferrer">CARTO</a>';
+
+// Geländeschummerung der eigenen Grundkarte (basemap-style.js, Terrarium-Kacheln von s3.amazonaws.com/elevation-tiles-prod):
+// Die Quellen der Mapzen Terrain Tiles verlangen Namensnennung (https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+// Für DACHLiLu: EU-DEM (Copernicus), DGM Österreich (CC BY 3.0 AT) und SRTM (USGS). Volltext in docs/DATENQUELLEN.md und
+// im Dialog „Info & Recht“; Karte und Export nennen die Kurzform mit Link.
+export const ELEVATION_ATTRIBUTION =
+  '| Relief: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener noreferrer">Mapzen Terrain Tiles</a> ' +
+  '(Copernicus EU-DEM, &copy; offene Daten Österreichs DGM, USGS SRTM)';
+export const ELEVATION_TEXT_ATTRIBUTION = "Relief: Mapzen Terrain Tiles (Copernicus EU-DEM, © offene Daten Österreichs DGM, USGS SRTM)";
+
 export const Config = {
   // ----------------------------------------------------------------------------------------
   // 1) Startverhalten der Karte
@@ -44,6 +61,8 @@ export const Config = {
   // defaultLayerArea (DACHLiLu), die eigene Feuerwehr-Grundkarte, sonst defaultLayerElsewhere. Ragt der Ausschnitt
   // über das Rechteck der Grundkarte hinaus, liegt CARTO darunter; ohne WebGL oder Basiskarte ersetzt CARTO sie ganz.
   defaultLayer: "ofm",
+  // Frühere Ebenen-Kennungen in Links → heutige Ebene (Testphase der CARTO-Vektorkarten)
+  layerAliases: { voyager_vector: "voyager", positron_vector: "positron", dark_vector: "dark" },
   defaultLayerElsewhere: "voyager",
   defaultLayerArea: DACHLILU_COVERAGE,
 
@@ -158,7 +177,7 @@ export const Config = {
     allowedHosts: ['frnkmrz.github.io', 'ff-rollhofen.github.io'],
     storageKey: 'ofm_photos',
     minZoom: 15,
-    radiusM: { fire_hydrant: 30, suction_point: 30, water_tank: 30, defibrillator: 30, fire_station: 60 },
+    radiusM: { fire_hydrant: 12, suction_point: 30, water_tank: 30, defibrillator: 30, fire_station: 60 },
     fetchRadiusM: 100,
     registryRetryMs: 60 * 1000,
     refreshMs: 5 * 60 * 1000, // Verzeichnisstand (Manifeste, Zellindizes) höchstens so lange behalten, dann neu laden
@@ -210,6 +229,27 @@ export const Config = {
   cartoApiKey: CARTO_API_KEY,
 
   /**
+   * Höchstdauer für das Laden eines CARTO-Vektorstils (basemap-carto.js). Danach Rückfall auf den Raster-Zwilling
+   * (Anzeige) bzw. die Rasterkacheln (Export); der nächste Versuch lädt neu.
+   */
+  cartoStyleTimeoutMs: 15000,
+
+  /**
+   * CARTO-Logo bei sichtbarer CARTO-Vektorkarte (Bedingung des CARTO Vector Grant: Logo mit Link auf carto.com neben
+   * der Quellenangabe, siehe map.js setCartoLogo).
+   * - src: offizielles Logo „Positive“ (für helle Hintergründe) von https://carto.com/brand/ (Paket
+   *   CARTO-logo-positive.zip, SVG unverändert). Steht auf weißem Feld, passt darum auf jeder Karte; null = Schriftzug.
+   * - width/height: Anzeigegröße in px (Seitenverhältnis der Datei 230 × 90)
+   * Der Export zeichnet dasselbe Logo in PNG und PDF (carto-logo.js drawCartoLogo).
+   */
+  cartoLogo: {
+    href: "https://carto.com/",
+    src: "/carto/CARTO-logo-positive.svg",
+    width: 56,
+    height: 22,
+  },
+
+  /**
    * Karten-Hintergründe (Basemaps).
    * - url: Tile-URL-Template
    * - attr: Attribution für die Webseite (HTML erlaubt)
@@ -218,55 +258,94 @@ export const Config = {
    */
   layers: {
     // Eigene Basiskarte: Protomaps-Vektorkarte im Feuerwehr-Stil, Rechteck um DACHLiLu, siehe basemap-ofm.js.
-    // "underlay" liegt darunter (lädt nur, wenn der Ausschnitt über das Rechteck der Datei hinausragt). Der Export
-    // zeichnet die Vektorkarte selbst (renderBasemapToCanvas); "exportLayer" ist dort Untergrund außerhalb der Datei
-    // und Rückfall, wenn das Zeichnen scheitert (kein WebGL, Basiskarte nicht erreichbar).
+    // "underlay": CARTO-Vektorkarte darunter (lädt nur, wenn der Ausschnitt über das Rechteck der Datei hinausragt;
+    // scheitert sie, ihr Raster-Zwilling). Der Export zeichnet die Vektorkarte selbst (renderBasemapToCanvas), außerhalb
+    // der Datei darunter "exportUnderlay" (CARTO-Vektor); "exportLayer" (Raster) ist Rückfall für beides.
     ofm: {
       vector: true,
       underlay: "voyager",
       // Quellenangabe der Fremdkarte, solange sie sichtbar ist (OSM steht schon in attr)
-      underlayAttr: '&copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>',
-      exportLayer: "voyager",
+      underlayAttr: CARTO_ATTRIBUTION,
+      exportUnderlay: "voyager",
+      exportLayer: "voyager_raster",
       attr:
         OSM_ATTRIBUTION + ' ' +
-        '&copy; <a href="https://protomaps.com" target="_blank" rel="noopener noreferrer">Protomaps</a>',
-      textAttr: "© Protomaps",
+        '&copy; <a href="https://protomaps.com" target="_blank" rel="noopener noreferrer">Protomaps</a> ' + ELEVATION_ATTRIBUTION,
+      textAttr: "© Protomaps | " + ELEVATION_TEXT_ATTRIBUTION,
       maxZoom: 19,
     },
     ofm_night: {
       vector: true,
       night: true,
       underlay: "dark",
-      underlayAttr: '&copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>',
-      exportLayer: "voyager",
+      underlayAttr: CARTO_ATTRIBUTION,
+      // Export wie bei ofm hell (Papier)
+      exportUnderlay: "voyager",
+      exportLayer: "voyager_raster",
       attr: OSM_ATTRIBUTION + ' ' +
-        '&copy; <a href="https://protomaps.com" target="_blank" rel="noopener noreferrer">Protomaps</a>',
-      textAttr: "© Protomaps",
+        '&copy; <a href="https://protomaps.com" target="_blank" rel="noopener noreferrer">Protomaps</a> ' + ELEVATION_ATTRIBUTION,
+      textAttr: "© Protomaps | " + ELEVATION_TEXT_ATTRIBUTION,
       maxZoom: 19,
     },
-    voyager: {
+    // CARTO-Rasterkarten: nur noch Rückfall der Vektorkarten (kein WebGL, Stil nicht ladbar) und Kachelquelle der
+    // Rückfälle im Export. internal: nicht wählbar (kein Knopf, ein Link damit startet die Standard-Ebene).
+    voyager_raster: {
+      internal: true,
       url: `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`,
       attr:
-        OSM_ATTRIBUTION + ' ' +
-        '&copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>',
+        OSM_ATTRIBUTION + ' ' + CARTO_ATTRIBUTION,
       textAttr: "© CARTO",
       maxZoom: 18,
     },
-    positron: {
+    positron_raster: {
+      internal: true,
       url: `https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`,
       attr:
-        OSM_ATTRIBUTION + ' ' +
-        '&copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>',
+        OSM_ATTRIBUTION + ' ' + CARTO_ATTRIBUTION,
       textAttr: "© CARTO",
       maxZoom: 18,
     },
-    dark: {
+    dark_raster: {
+      internal: true,
       url: `https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`,
       attr:
-        OSM_ATTRIBUTION + ' ' +
-        '&copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>',
+        OSM_ATTRIBUTION + ' ' + CARTO_ATTRIBUTION,
       textAttr: "© CARTO",
       maxZoom: 18,
+    },
+    // CARTO-Vektorkarten (siehe basemap-carto.js). Tragen seit der Ablösung der Rasterkarten deren Kennungen, damit
+    // alte Links weiter passen; die Kennungen aus der Testphase (voyager_vector …) leiten layerAliases hierher.
+    // - vector: "carto" (die eigene Grundkarte hat vector: true)
+    // - styleUrl: gehosteter CARTO-Stil mit Schlüssel
+    // - exportLayer: Raster-Zwilling; Rückfall, wenn WebGL oder der Stil fehlt (Anzeige und Export)
+    // - cartoLogo: CARTO-Logo mit Link auf carto.com, solange die Ebene sichtbar ist (Bedingung des Vector Grant)
+    voyager: {
+      vector: "carto",
+      styleUrl: cartoVectorStyleUrl("voyager"),
+      exportLayer: "voyager_raster",
+      cartoLogo: true,
+      attr: OSM_ATTRIBUTION + ' ' + CARTO_ATTRIBUTION,
+      textAttr: "© CARTO",
+      maxZoom: 19,
+    },
+    positron: {
+      vector: "carto",
+      styleUrl: cartoVectorStyleUrl("positron"),
+      exportLayer: "positron_raster",
+      cartoLogo: true,
+      attr: OSM_ATTRIBUTION + ' ' + CARTO_ATTRIBUTION,
+      textAttr: "© CARTO",
+      maxZoom: 19,
+    },
+    dark: {
+      vector: "carto",
+      styleUrl: cartoVectorStyleUrl("dark-matter"),
+      exportLayer: "dark_raster",
+      cartoLogo: true,
+      night: true,
+      attr: OSM_ATTRIBUTION + ' ' + CARTO_ATTRIBUTION,
+      textAttr: "© CARTO",
+      maxZoom: 19,
     },
     satellite: {
       url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
@@ -363,8 +442,11 @@ export const Config = {
    * Abgestimmt am 23.11.2026 an Nürnberg Altstadt, Zoom 18.
    */
   exportPrintTone: {
-    voyager: { blackPoint: 100, whitePoint: [250, 246, 240], gamma: 1.9 },
-    positron: { blackPoint: 100, whitePoint: [246, 246, 245], gamma: 1.9 },
+    // CARTO-Vektor: Hintergrundfarbe aus dem Stil (background-color); Raster-Zwilling als Rückfall im Export
+    voyager: { blackPoint: 100, whitePoint: [251, 248, 243], gamma: 1.9 },
+    positron: { blackPoint: 100, whitePoint: [250, 250, 248], gamma: 1.9 },
+    voyager_raster: { blackPoint: 100, whitePoint: [250, 246, 240], gamma: 1.9 },
+    positron_raster: { blackPoint: 100, whitePoint: [246, 246, 245], gamma: 1.9 },
     osm: { blackPoint: 40, whitePoint: [255, 255, 255], gamma: 1.4 },
     osmde: { blackPoint: 40, whitePoint: [255, 255, 255], gamma: 1.4 },
   },
@@ -383,7 +465,7 @@ export const Config = {
     blackPoint: 20,
     whitePoint: 250,
     gamma: 1.8,
-    invertLayers: ["dark"],
+    invertLayers: ["dark", "dark_raster"],
     layerOverrides: {
       satellite: { blackPoint: 0, whitePoint: 255, gamma: 1 },
       bayern_dop: { blackPoint: 0, whitePoint: 255, gamma: 1 },
@@ -455,11 +537,16 @@ export const Config = {
   },
 
   /**
-   * Opt-in Sprachbedienung (?voice=1, Prototyp):
-   * Feste Allowlist erlaubter Proxy-Endpunkte (verhindert Datenabfluss über präparierte Links).
-   * http://localhost:8787 wird nur auf localhost/127.0.0.1 zugelassen.
+   * Sprachbedienung (Mikrofon-Knopf auf der Karte, assistant/voice-setting.js):
+   * - enabled: Notbremse. false = nie laden, Schalter in „Info & Recht“ ausgeblendet (gilt auch für ?voice=1).
+   * - storageKey: Nutzerschalter in „Info & Recht“ ('0' = aus, '1' = an; ohne Eintrag an).
+   *   ?voice=1 lädt immer (Test, erlaubt voice_endpoint/voice_provider), ?voice=0 lässt sie für diesen Aufruf aus.
+   * - allowedEndpoints: feste Allowlist erlaubter Proxy-Endpunkte (verhindert Datenabfluss über präparierte Links).
+   *   http://localhost:8787 wird nur auf localhost/127.0.0.1 zugelassen.
    */
   voice: {
+    enabled: true,
+    storageKey: "ofm_voice",
     allowedEndpoints: [
       "https://voice.openfiremap.org",
     ],

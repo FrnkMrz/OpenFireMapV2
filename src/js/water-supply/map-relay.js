@@ -16,7 +16,14 @@ import { createGeoBounds } from '../geo-bounds.js';
 import { Config } from '../config.js';
 import { getLang } from '../i18n.js';
 import { isOtherDialogOpen, registerDialog, unregisterDialog } from '../ui.js';
-import { compareWaterSources, geocodePlace, planWaterSupply, reverseGeocodePlace } from './index.js';
+import {
+  compareWaterSources,
+  detectVectorObstaclesFromMap,
+  geocodePlace,
+  mergeObstaclesIntoPlan,
+  planWaterSupply,
+  reverseGeocodePlace
+} from './index.js';
 
 // Bewusst nur Deutsch und Englisch (wie /relay/ und /overlay/): Fachbegriffe der Wasserförderung über lange
 // Wegstrecken (B-Schläuche, Verstärkerpumpen, Doppel-B) folgen deutscher Feuerwehrnorm, andere Sprachen sehen Englisch.
@@ -57,6 +64,8 @@ const TEXTS = {
     exportedPng: (name) => `DIN-A4-Bild bereit (${name}).`,
     exportedPdf: (name) => `DIN-A4-PDF erstellt (${name}).`,
     exportFailed: (msg) => `Export fehlgeschlagen: ${msg}`,
+    staleChunkError: 'OpenFireMap wurde inzwischen aktualisiert — bitte Seite einmal neu laden.',
+    reloadBtn: 'Neu laden',
     openFull: 'Im Vollbild öffnen (/relay/)',
     notFound: (q) => `Ort nicht gefunden: „${q}“`,
     needBoth: 'Bitte zuerst ein Ziel auf der Karte anklicken oder eingeben.',
@@ -104,6 +113,8 @@ const TEXTS = {
     exportedPng: (name) => `A4 image ready (${name}).`,
     exportedPdf: (name) => `A4 PDF created (${name}).`,
     exportFailed: (msg) => `Export failed: ${msg}`,
+    staleChunkError: 'OpenFireMap was updated in the meantime — please reload the page.',
+    reloadBtn: 'Reload',
     openFull: 'Open full page (/relay/)',
     notFound: (q) => `Place not found: “${q}”`,
     needBoth: 'Please click a target on the map or enter an address first.',
@@ -140,6 +151,26 @@ function el(tag, attrs = {}, ...children) {
   }
   node.append(...children.filter((c) => c != null));
   return node;
+}
+
+function isStaleChunkError(err) {
+  const msg = String(err?.message || err || '');
+  return /Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module|ChunkLoadError/i.test(
+    msg
+  );
+}
+
+function showExportError(err) {
+  if (!ui) return;
+  const L10N = txt();
+  if (isStaleChunkError(err)) {
+    ui.status.className = 'ofm-relay-status is-error';
+    const btn = el('button', { type: 'button', class: 'ofm-relay-tip-btn' }, L10N.reloadBtn);
+    btn.addEventListener('click', () => window.location.reload());
+    ui.status.replaceChildren(el('span', {}, `${L10N.staleChunkError} `), btn);
+    return;
+  }
+  setStatus(L10N.exportFailed(err?.message || String(err)), true);
 }
 
 function setStatus(msg, isError = false) {
@@ -180,12 +211,21 @@ function ensureRelayRouteLayers(glMap) {
 }
 
 function makeBadgeElement(label, role) {
-  const cls = role === 'source' ? 'is-source' : role === 'target' ? 'is-target' : '';
+  const cls =
+    role === 'source'
+      ? 'is-source'
+      : role === 'target'
+        ? 'is-target'
+        : role === 'obstacle-critical'
+          ? 'is-obstacle-critical'
+          : role === 'obstacle-warning'
+            ? 'is-obstacle-warning'
+            : '';
   const node = document.createElement('div');
   node.className = `ofm-relay-badge ${cls}`.trim();
   node.style.width = '26px';
   node.style.height = '26px';
-  node.style.zIndex = '900';
+  node.style.zIndex = role?.startsWith('obstacle') ? '950' : '900';
   node.textContent = label;
   return node;
 }
@@ -375,17 +415,23 @@ function renderElevationSvg(plan) {
   ui.chart.replaceChildren(svg);
 }
 
+// Hintergrund des A4-Exports: Rasterebene wie gewählt; bei Vektorebenen die CARTO-Vektorkarte (eigene Karte: Voyager,
+// nachts Dark Matter) mit ihrem Raster-Zwilling als Rückfall
 function resolveExportBasemap() {
   const key = State.activeLayerKey && Config.layers[State.activeLayerKey] ? State.activeLayerKey : 'ofm';
   let cfg = Config.layers[key];
+  let vector;
   if (cfg?.vector) {
-    cfg = Config.layers[cfg.exportLayer || 'voyager'];
+    const carto = Config.layers[cfg.vector === 'carto' ? key : cfg.night ? 'dark' : 'voyager'];
+    vector = { styleUrl: carto.styleUrl, attribution: carto.textAttr, lang: getLang() };
+    cfg = Config.layers[carto.exportLayer];
   }
-  if (!cfg?.url) return { tileUrl: undefined, tileAttribution: undefined };
+  if (!cfg?.url) return { tileUrl: undefined, tileAttribution: undefined, vector };
   const sub = Array.isArray(cfg.subdomains) && cfg.subdomains.length ? cfg.subdomains[0] : 'a';
   return {
     tileUrl: String(cfg.url).replace('{s}', sub).replace('{r}', ''),
-    tileAttribution: cfg.textAttr || ''
+    tileAttribution: cfg.textAttr || '',
+    vector
   };
 }
 
@@ -444,7 +490,7 @@ async function exportPlanAsPng() {
     if (gen === generation && ui) setStatus(L10N.exportedPng(filename));
   } catch (err) {
     if (err?.name !== 'AbortError' && gen === generation && ui) {
-      setStatus(L10N.exportFailed(err?.message || String(err)), true);
+      showExportError(err);
     }
   } finally {
     if (ui) {
@@ -482,12 +528,68 @@ async function exportPlanAsPdf() {
     pdf.save(filename);
     if (gen === generation && ui) setStatus(L10N.exportedPdf(filename));
   } catch (err) {
-    if (gen === generation && ui) setStatus(L10N.exportFailed(err?.message || String(err)), true);
+    if (gen === generation && ui) showExportError(err);
   } finally {
     if (ui) {
       ui.exportPngBtn.disabled = false;
       ui.exportPdfBtn.disabled = false;
     }
+  }
+}
+
+function getActiveMaplibreMap() {
+  const layers = Object.values(State.map?._layers || {});
+  const glLayer = layers.find((l) => typeof l?.getMaplibreMap === 'function');
+  return glLayer ? glLayer.getMaplibreMap() : null;
+}
+
+function renderWarningsList(plan) {
+  if (!ui) return;
+  if (plan.warnings.length) {
+    ui.warnings.hidden = false;
+    const hasCritical = plan.warnings.some((w) => w.severity === 'critical');
+    ui.warnings.classList.toggle('has-critical', hasCritical);
+    ui.warnings.replaceChildren(
+      ...plan.warnings.map((w) => {
+        const cls = w.severity === 'critical' ? 'is-critical' : w.severity === 'info' ? 'is-info' : '';
+        const item = el('li', cls ? { class: cls } : {}, w.message);
+        if (Number.isFinite(w.lat) && Number.isFinite(w.lon)) {
+          item.classList.add('is-clickable');
+          item.addEventListener('click', () => State.map?.panTo([w.lat, w.lon]));
+        }
+        return item;
+      })
+    );
+  } else {
+    ui.warnings.hidden = true;
+    ui.warnings.classList.remove('has-critical');
+    ui.warnings.replaceChildren();
+  }
+}
+
+function addObstacleMarkers(obstacles) {
+  if (!State.map) return;
+  for (const obs of obstacles || []) {
+    if (!Number.isFinite(obs.lat) || !Number.isFinite(obs.lon)) continue;
+    const role = obs.severity === 'critical' ? 'obstacle-critical' : 'obstacle-warning';
+    addRelayMarker(obs.lat, obs.lon, '!', role, obs.message, null);
+  }
+}
+
+function scheduleVectorObstacleCheck(plan, gen) {
+  const gl = getActiveMaplibreMap();
+  if (!gl) return;
+  const runCheck = () => {
+    if (gen !== generation || lastPlan !== plan) return;
+    const extra = detectVectorObstaclesFromMap(gl, plan);
+    const added = mergeObstaclesIntoPlan(plan, extra);
+    if (!added.length) return;
+    addObstacleMarkers(added);
+    renderWarningsList(plan);
+  };
+  runCheck();
+  if (typeof gl.once === 'function') {
+    gl.once('idle', runCheck);
   }
 }
 
@@ -518,6 +620,8 @@ function renderResult(plan) {
       : `${p.label} @ ${p.distanceM} m (${p.hosesFromPrevious} B / ${p.hosesFromStart} ges. · ${p.elevationM} m · ${p.inletBar} → ${p.outletBar} bar)`;
     addRelayMarker(p.lat, p.lon, p.label, isSource ? 'source' : 'booster', popup, isSource ? 'from' : null);
   }
+
+  addObstacleMarkers(plan.obstacles);
 
   addRelayMarker(
     plan.to.lat,
@@ -568,13 +672,8 @@ function renderResult(plan) {
     ui.tip.replaceChildren();
   }
 
-  if (plan.warnings.length) {
-    ui.warnings.hidden = false;
-    ui.warnings.replaceChildren(...plan.warnings.map((w) => el('li', {}, w.message)));
-  } else {
-    ui.warnings.hidden = true;
-    ui.warnings.replaceChildren();
-  }
+  renderWarningsList(plan);
+  scheduleVectorObstacleCheck(plan, generation);
 
   ui.pumps.replaceChildren(
     ...plan.pumps.map((p) => {
@@ -684,6 +783,19 @@ function renderComparison(comparison) {
 
     const s = entry.plan.stats;
     const sign = s.netElevationChangeM > 0 ? '+' : '';
+    const obsList = entry.plan.obstacles || [];
+    const criticalObs = obsList.filter((o) => o.severity === 'critical');
+    const warnObs = obsList.filter((o) => o.severity !== 'critical');
+    const obsNodes = [];
+    if (criticalObs.length) {
+      obsNodes.push(
+        el('div', { class: 'ofm-relay-compare-obstacle is-critical' }, `⚠ ${criticalObs.map((o) => o.label).join(' · ')}`)
+      );
+    } else if (warnObs.length) {
+      obsNodes.push(
+        el('div', { class: 'ofm-relay-compare-obstacle' }, `⚠ ${warnObs.map((o) => o.label).join(' · ')}`)
+      );
+    }
     const btn = el(
       'button',
       { type: 'button', class: 'ofm-relay-compare-row' },
@@ -697,7 +809,8 @@ function renderComparison(comparison) {
         'div',
         { class: 'ofm-relay-compare-meta' },
         `${L10N.comparePumps(s.pumpCount)} · ${s.totalDistanceM} m · ${s.hosesWithReserve} B · ${sign}${s.netElevationChangeM} Hm`
-      )
+      ),
+      ...obsNodes
     );
     btn.addEventListener('click', () => {
       for (const other of ui.compareList.querySelectorAll('.ofm-relay-compare-row')) {

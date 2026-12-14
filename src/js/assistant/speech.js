@@ -402,6 +402,15 @@ export function createVoiceRecorder({
       throw e;
     }
 
+    // cancel() während der Mikrofon-Freigabe (z. B. Sprachbedienung abgeschaltet): Stream sofort schließen,
+    // nichts aufnehmen. Sonst liefe nach dem Erlauben eine Aufnahme ohne sichtbaren Stopp-Knopf.
+    if (cancelled) {
+      cleanup(); // stoppt die Spuren des eben erhaltenen Streams
+      const e = new Error('Sprachaufnahme abgebrochen.');
+      e.code = 'recording_cancelled';
+      throw e;
+    }
+
     const mimeType = selectSupportedAudioMimeType(MediaRecorderClass);
     const recorderOpts = mimeType ? { mimeType } : undefined;
     recorder = new MediaRecorderClass(stream, recorderOpts);

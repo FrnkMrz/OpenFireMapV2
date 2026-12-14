@@ -767,6 +767,8 @@ describe('Progressives Rendern: Zustand, Status-Flackern & Export-Konsistenz', (
   // =========================================================================
   describe('10. Pufferring bei kleiner Bewegung', () => {
     it('Bewegung innerhalb activeFetchBounds bricht laufenden Puffer-Request NICHT ab', async () => {
+      const mapModule = await startMapLogic();
+
       const boundsA = State.map.getBounds();
       State.cachedPoiElements = [{ id: 'h_A' }];
       State.loadedPoiBounds = boundsA;
@@ -777,14 +779,13 @@ describe('Progressives Rendern: Zustand, Status-Flackern & Export-Konsistenz', (
       const controllerFetch = new AbortController();
       State.controllers.fetch = controllerFetch;
       const bufferPromise = new Promise(() => {});
+      State.pendingBufferFetches.clear();
       State.pendingBufferFetches.add(bufferPromise);
 
       // activeFetchBounds deckt Nürnberg + Puffer ab (inkl. der neuen Position!)
       State.activeFetchBounds = {
         contains: (b) => true // deckt die neue Position voll ab!
       };
-
-      const mapModule = await startMapLogic();
 
       // Nutzer bewegt sich leicht innerhalb des Pufferbereichs
       mapModule._testing.onViewChange();
@@ -915,7 +916,11 @@ describe('Progressives Rendern: Zustand, Status-Flackern & Export-Konsistenz', (
 
       const overpassBodies = [];
       vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options) => {
-        overpassBodies.push(decodeURIComponent(String(options?.body || '').replace(/\+/g, ' ')));
+        // Asynchrone Hintergrund-Fetches (z. B. CARTO-Style aus vorangegangenem Test) nicht als Overpass-Abfrage werten
+        if (!options?.body) {
+          return { ok: false, status: 404, json: async () => ({}) };
+        }
+        overpassBodies.push(decodeURIComponent(String(options.body).replace(/\+/g, ' ')));
         return { ok: true, json: async () => ({ elements: [
           { type: 'node', id: 2, lat: 49.451, lon: 11.071, tags: { emergency: 'fire_hydrant', ref: 'neu' } }
         ] }) };

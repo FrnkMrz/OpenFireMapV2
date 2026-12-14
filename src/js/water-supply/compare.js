@@ -330,10 +330,21 @@ export async function compareWaterSources({
     }
   }
 
+  // Nur nachweislich hindernisfreie Routen (`obstaclesChecked === true` und 0 kritische Hindernisse)
+  // erhalten Rang 0; ungeprüfte Fallbacks (z. B. OSRM/Luftlinie) werden nicht bevorzugt.
+  const obstacleTier = (plan) => {
+    if (!plan.route?.obstaclesChecked) return 1;
+    const crit = (plan.obstacles || []).filter((o) => o.severity === 'critical').length;
+    return crit === 0 ? 0 : 1;
+  };
+
   evaluated.sort((a, b) => {
     if (a.plan && !b.plan) return -1;
     if (!a.plan && b.plan) return 1;
     if (!a.plan && !b.plan) return a.airDistanceM - b.airDistanceM;
+    const tierA = obstacleTier(a.plan);
+    const tierB = obstacleTier(b.plan);
+    if (tierA !== tierB) return tierA - tierB;
     const sa = a.plan.stats;
     const sb = b.plan.stats;
     if (sa.pumpCount !== sb.pumpCount) return sa.pumpCount - sb.pumpCount;

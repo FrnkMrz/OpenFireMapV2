@@ -29,12 +29,14 @@ describe('needsUnderlay (Ebene OpenFireMap)', () => {
   it('Ebene ist als Vektor mit Raster-Ersatz für Export und Untergrund eingetragen', () => {
     const conf = Config.layers.ofm;
     expect(conf.vector).toBe(true);
-    expect(Config.layers[conf.underlay]?.url).toBeTruthy();
+    // Untergrund: CARTO-Vektorkarte (mit eigenem Raster-Rückfall); Export-Rückfall: Rasterebene
+    expect(Config.layers[conf.underlay]?.vector).toBe('carto');
+    expect(Config.layers[Config.layers[conf.underlay].exportLayer]?.url).toBeTruthy();
     expect(Config.layers[conf.exportLayer]?.url).toBeTruthy();
     expect(conf.underlayAttr).toContain('CARTO');
-    // Standard beim Start ist die eigene Karte; ihr Untergrund und Export-Rückfall sind Rasterebenen
+    // Standard beim Start ist die eigene Karte
     expect(Config.defaultLayer).toBe('ofm');
     expect(Config.layers[Config.defaultLayer].vector).toBe(true);
-    expect(Config.layers.ofm_night).toMatchObject({ vector: true, night: true, underlay: 'dark', exportLayer: 'voyager' });
+    expect(Config.layers.ofm_night).toMatchObject({ vector: true, night: true, underlay: 'dark', exportLayer: 'voyager_raster' });
   });
 });

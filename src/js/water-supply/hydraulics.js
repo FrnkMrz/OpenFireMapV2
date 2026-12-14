@@ -149,16 +149,27 @@ export function calculateWaterSupply(samples, options = {}) {
   }
 
   // Pass 2: Zieldruck-Prüfung – falls am Ziel < targetEndBar anliegt, eine abschließende Verstärkerpumpe
-  // am frühestmöglichen Punkt nach der letzten Pumpe einplanen, von dem das Ziel mit >= targetEndBar erreicht wird.
-  // Liegt diese neue Pumpe zu dicht an der vorherigen Verstärkerpumpe (< 100 m), balancieren wir den letzten
-  // Abschnitt zwischen der vorletzten Pumpe und dem neuen End-Booster gleichmäßig aus.
+  // möglichst symmetrisch in der Mitte des letzten Abschnitts (zwischen letzter Pumpe und Ziel) einplanen,
+  // solange der Eingangsdruck überall >= minInletBar bleibt und am Ziel >= targetEndBar ankommt.
+  // Liegt diese neue Pumpe trotzdem zu dicht an der vorherigen Verstärkerpumpe (< 100 m), balancieren wir
+  // den letzten Abschnitt zwischen der vorletzten Pumpe und dem neuen End-Booster gleichmäßig aus.
   let endPressureBoosterIdx = null;
   if (pressure < cfg.targetEndBar) {
+    const midDistM = (samples[lastPumpIdx].distanceM + samples[samples.length - 1].distanceM) / 2;
     let bestEndBooster = null;
+    let bestMidDelta = Infinity;
+    let pFromLast = cfg.pumpOutBar;
     for (let candidate = lastPumpIdx + 1; candidate < samples.length - 1; candidate++) {
+      const ds = samples[candidate].distanceM - samples[candidate - 1].distanceM;
+      const dh = samples[candidate].elevationM - samples[candidate - 1].elevationM;
+      pFromLast = pFromLast - frictionPer100m * (ds / 100) - cfg.barPerMeterElevation * dh;
+      if (pFromLast < cfg.minInletBar) break;
       if (canReachEndWithTargetPressure(samples, candidate, frictionPer100m, cfg)) {
-        bestEndBooster = candidate;
-        break;
+        const midDelta = Math.abs(samples[candidate].distanceM - midDistM);
+        if (midDelta < bestMidDelta) {
+          bestMidDelta = midDelta;
+          bestEndBooster = candidate;
+        }
       }
     }
     if (bestEndBooster !== null) {

@@ -20,14 +20,12 @@ function loadLang(file) {
   // 1) Versuch: export default {...}
   const mDefault = src.match(/export\s+default\s+(\{[\s\S]*\});?\s*$/m);
   if (mDefault) {
-    // eslint-disable-next-line no-new-func
     return Function(`"use strict"; return (${mDefault[1]});`)();
   }
 
   // 2) Versuch: export const strings = {...}
   const mStrings = src.match(/export\s+const\s+strings\s*=\s*(\{[\s\S]*?\});/m);
   if (mStrings) {
-    // eslint-disable-next-line no-new-func
     return Function(`"use strict"; return (${mStrings[1]});`)();
   }
 

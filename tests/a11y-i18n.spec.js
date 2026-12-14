@@ -16,7 +16,7 @@ test.describe('Beschriftungen folgen der Sprache', () => {
         await expect(page.locator('#layer-btn-trigger')).toHaveAttribute('aria-label', 'Open layer menu');
         await expect(page.locator('#export-btn-trigger')).toHaveAttribute('aria-label', 'Open export menu');
         await expect(page.locator('#export-menu [role="group"]').first()).toHaveAttribute('aria-label', 'Choose format');
-        await expect(page.locator('#export-menu [role="group"]').nth(1)).toHaveAttribute('aria-label', 'Choose zoom level');
+        await expect(page.locator('#export-plan-options [role="group"]').first()).toHaveAttribute('aria-label', 'Choose zoom level');
         await expect(page.locator('#legal-close-btn')).toHaveAttribute('aria-label', 'Close');
         await expect(page.locator('#export-close-btn')).toHaveAttribute('aria-label', 'Close');
         await expect(page.locator('#legal-title')).toContainText('Legal');

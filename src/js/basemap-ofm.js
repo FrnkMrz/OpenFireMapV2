@@ -2,13 +2,10 @@
 // Protomaps-Vektorkarte DACHLiLu (Feuerwehr-Stil, basemap-style.js) aus der Pipeline-Domain,
 // sowie Raster-Basemaps (CARTO, Esri Satellit, OpenTopoMap, OSM, BayernAtlas).
 // Außerhalb des PMTiles-Rechtecks scheint die eingebettete CARTO-Underlay-Source durch (visibility via needsUnderlay).
-import * as maplibregl from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Protocol, PMTiles } from "pmtiles";
+import { maplibregl, ensureMaplibreWorker, renderStyleToCanvas } from "./basemap-gl.js";
 import { buildFireStyle } from "./basemap-style.js";
 import { rasterizeIcons } from "./basemap-icons.js";
-import { planVectorBlocks, blockCamera } from "./basemap-export-plan.js";
 import { Config } from "./config.js";
 import { loadBasemapManifest } from "./basemap-manifest.js";
 
@@ -29,7 +26,7 @@ let protocol = null;
 export function ensureProtocol() {
   if (protocol) return protocol;
   protocol = new Protocol();
-  maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
+  ensureMaplibreWorker();
   maplibregl.addProtocol("pmtiles", protocol.tile);
   return protocol;
 }
@@ -68,8 +65,8 @@ export function loadBasemapIcons(night = false) {
 }
 
 /** Stil der Ebene: Feuerwehr-Stil (basemap-style.js), Schriften von dieser Webseite. */
-export function buildStyle(pmtilesUrl, night = false, buildings3d = false) {
-  return buildFireStyle({ pmtilesUrl, glyphsUrl: `${location.origin}/ortsplan-fonts/{fontstack}/{range}.pbf`, night, buildings3d });
+export function buildStyle(pmtilesUrl, night = false, { hillshade = true, bounds = null, buildings3d = false } = {}) {
+  return buildFireStyle({ pmtilesUrl, glyphsUrl: `${location.origin}/ortsplan-fonts/{fontstack}/{range}.pbf`, night, hillshade, demBounds: bounds, buildings3d });
 }
 
 /** Meldet die Symbole bei der MapLibre-Karte an; fehlt eines trotzdem, liefert styleimagemissing es nach. */
@@ -118,7 +115,9 @@ export function expandRasterTiles(layerCfg) {
 
 /** Erzeugt einen nativen MapLibre-Style für eine Raster-Basiskarte aus `Config.layers`. */
 export function buildRasterStyle(layerKey) {
-  const conf = Config.layers[layerKey] || Config.layers.voyager;
+  const rawConf = Config.layers[layerKey] || Config.layers.voyager_raster || Config.layers.voyager;
+  // Bei Vektor-Ebenen (z. B. CARTO auf main) auf den konfigurierten Raster-Zwilling (exportLayer) ausweichen
+  const conf = rawConf?.url ? rawConf : (Config.layers[rawConf?.exportLayer] || Config.layers.voyager_raster || Config.layers.voyager);
   return {
     version: 8,
     sources: {
@@ -127,7 +126,7 @@ export function buildRasterStyle(layerKey) {
         tiles: expandRasterTiles(conf),
         tileSize: 256,
         maxzoom: conf.maxNativeZoom ?? conf.maxZoom ?? 18,
-        attribution: conf.attr || conf.textAttr || "",
+        attribution: rawConf?.attr || conf.attr || conf.textAttr || "",
       },
     },
     layers: [
@@ -147,12 +146,13 @@ export function buildRasterStyle(layerKey) {
  *
  * @returns {Promise<{style: object, manifest: object, bounds: object|null, icons: Map|null}|null>}
  */
-export async function buildOfmNativeStyle({ night = false, buildings3d = false, underlayKey = "voyager", attr = "", underlayAttr = "", initialUnderlayVisible = false } = {}) {
+export async function buildOfmNativeStyle({ night = false, buildings3d = false, hillshade = true, underlayKey = "voyager", attr = "", underlayAttr = "", initialUnderlayVisible = false } = {}) {
   const manifest = await loadBasemapManifest();
   if (!manifest) return null;
   const url = `${Config.pipeline.url}/${manifest.file}`;
   const bounds = await readBasemapBounds(url);
-  const style = buildStyle(url, night, buildings3d);
+  // Ohne bekannte Archivgrenzen keine weltweite Schummerung über den CARTO-Untergrund zeichnen
+  const style = buildStyle(url, night, { hillshade: hillshade && Boolean(bounds), bounds, buildings3d });
 
   // Attribution an der Protomaps-Source setzen (OSM + Protomaps)
   if (style.sources?.protomaps) {
@@ -160,13 +160,14 @@ export async function buildOfmNativeStyle({ night = false, buildings3d = false, 
   }
 
   // Eingebettete Underlay-Raster-Source (CARTO) für Gebiete außerhalb von DACHLiLu
-  const underlayConf = Config.layers[underlayKey] || Config.layers.voyager;
+  const rawUnderlay = Config.layers[underlayKey] || Config.layers.voyager_raster || Config.layers.voyager;
+  const underlayConf = rawUnderlay?.url ? rawUnderlay : (Config.layers[rawUnderlay?.exportLayer] || Config.layers.voyager_raster);
   style.sources[UNDERLAY_SOURCE_ID] = {
     type: "raster",
     tiles: expandRasterTiles(underlayConf),
     tileSize: 256,
     maxzoom: underlayConf.maxNativeZoom ?? underlayConf.maxZoom ?? 18,
-    attribution: underlayAttr || underlayConf.attr || "",
+    attribution: underlayAttr || rawUnderlay?.attr || underlayConf?.attr || "",
   };
   style.layers.unshift({
     id: UNDERLAY_LAYER_ID,
@@ -193,70 +194,20 @@ export async function getBasemapSource() {
   return { url, bounds: await readBasemapBounds(url) };
 }
 
-/** Wartet auf "idle" (alles geladen und gezeichnet), höchstens timeoutMs; Abbruch über signal. */
-function waitIdle(glMap, signal, timeoutMs) {
-  return new Promise((resolve, reject) => {
-    const done = (fn, v) => { clearTimeout(timer); signal?.removeEventListener("abort", onAbort); glMap.off("idle", onIdle); fn(v); };
-    const onIdle = () => done(resolve);
-    const onAbort = () => done(reject, signal.reason);
-    const timer = setTimeout(() => done(reject, new Error("Grundkarte: Zeitlimit beim Zeichnen")), timeoutMs);
-    glMap.once("idle", onIdle);
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
-}
-
 /**
- * Zeichnet die Grundkarte in den Export-Canvas: unsichtbare MapLibre-Karte, Block für Block (passt in jeden
- * WebGL-Canvas), je Block mit Rand gezeichnet und nur der innere Teil übernommen (keine abgeschnittenen Beschriftungen
- * an den Nähten). Ausrichtung wie die Rasterkacheln des Exports: Ursprung startTileX/startTileY bei Zoom `zoom`.
+ * Zeichnet die Grundkarte in den Export-Canvas (blockweise, siehe renderStyleToCanvas in basemap-gl.js).
+ * Ausrichtung wie die Rasterkacheln des Exports: Ursprung startTileX/startTileY bei Zoom `zoom`.
  * @param {CanvasRenderingContext2D} ctx Export-Canvas, mit ctx.scale(pixelRatio) skaliert
  * @param {{url:string, startTileX:number, startTileY:number, zoom:number, width:number, height:number, left:number,
  *   top:number, pixelRatio:number, signal?:AbortSignal, onProgress?:(done:number, total:number)=>void}} o
  */
 export async function renderBasemapToCanvas(ctx, o) {
   ensureProtocol();
+  const bounds = o.bounds ?? await readBasemapBounds(o.url);
   const icons = await loadBasemapIcons(false).catch(() => null);
-  const { pad, blocks } = planVectorBlocks({ width: o.width, height: o.height, pixelRatio: o.pixelRatio });
-  if (!blocks.length) return;
-
-  const box = document.createElement("div");
-  box.setAttribute("aria-hidden", "true");
-  Object.assign(box.style, { position: "fixed", left: "-100000px", top: "0", width: "512px", height: "512px", pointerEvents: "none" });
-  document.body.appendChild(box);
-  const sizeBox = (b) => { box.style.width = `${b.w + 2 * pad}px`; box.style.height = `${b.h + 2 * pad}px`; };
-  sizeBox(blocks[0]);
-
-  const first = blockCamera(o, blocks[0]);
-  let glMap = null;
-  try {
-    glMap = new maplibregl.Map({
-      container: box,
-      style: buildStyle(o.url),
-      center: first.center,
-      zoom: first.zoom,
-      interactive: false,
-      attributionControl: false,
-      fadeDuration: 0, // Beschriftungen sofort voll sichtbar, sonst halb durchsichtig im Bild
-      pixelRatio: o.pixelRatio,
-      canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true },
-    });
-    if (icons) registerIcons(glMap, icons);
-    for (let i = 0; i < blocks.length; i++) {
-      o.signal?.throwIfAborted();
-      const b = blocks[i];
-      sizeBox(b);
-      const idle = waitIdle(glMap, o.signal, 60000);
-      glMap.resize();
-      glMap.jumpTo(blockCamera(o, b));
-      glMap.triggerRepaint();
-      await idle;
-      const pr = o.pixelRatio;
-      ctx.drawImage(glMap.getCanvas(), pad * pr, pad * pr, b.w * pr, b.h * pr, o.left + b.x, o.top + b.y, b.w, b.h);
-      o.onProgress?.(i + 1, blocks.length);
-    }
-  } finally {
-    // auch wenn schon das Anlegen scheitert (kein WebGL): Hilfselement immer entfernen
-    glMap?.remove();
-    box.remove();
-  }
+  await renderStyleToCanvas(ctx, {
+    ...o,
+    style: buildStyle(o.url, false, { hillshade: o.hillshade !== false && Boolean(bounds), bounds }),
+    setup: icons ? (glMap) => registerIcons(glMap, icons) : undefined,
+  });
 }

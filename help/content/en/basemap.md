@@ -102,6 +102,8 @@ The grey dashed **municipal boundaries** are not part of the basemap. OpenFireMa
 
 Uninhabited **forest, field and hill names** as well as isolated farms are intentionally shown smaller, italic and dimmed from zoom level 14 so they cannot be mistaken for populated villages or towns.
 
+Subtle **terrain hillshading** (relief) shows slopes and valleys, darker at night. It lies under water, roads and labels and also appears in exports.
+
 ## Signs {#schilder}
 
 Square signs with letters mark places that matter in an emergency: many people, people who need help, or orientation. They are never red and have a different shape from the round fire service symbols.
@@ -134,6 +136,7 @@ Outside the map area, the night map is replaced by CARTO's **Night (Dark)** map,
 
 - **Area:** The map covers a rectangle around Germany, Austria, Switzerland, Liechtenstein and Luxembourg. At the edges and outside it, a CARTO map lies underneath.
 - **Data:** The basemap is rebuilt from OpenStreetMap from time to time, not continuously like the fire service objects. A new road may therefore be missing for a while.
+- **Relief is approximate:** The hillshading is based on open elevation data with a grid of about 30 m (Mapzen Terrain Tiles: Copernicus EU-DEM, Austrian DGM, USGS SRTM), which is no longer updated.
 - **Not a satnav:** The map does not show clearance heights, weight limits, turn restrictions or road closures.
 - **As good as OpenStreetMap:** If something is missing or wrongly classified, it is usually the data. How to improve it yourself is explained under [Contribute](../contribute/).
 

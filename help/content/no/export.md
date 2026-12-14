@@ -19,7 +19,7 @@ Eksport er bare tilgjengelig på datamaskin. For en utformet plan med rutenett, 
 
 ## Trinn for trinn {#ablauf}
 
-:::figure export frame=plain spots=format,select,view,zoom,png,gpx
+:::figure export frame=plain spots=format,select,view,png,gpx
 Eksportmenyen.
 :::
 
@@ -27,10 +27,10 @@ Eksportmenyen.
 1. **Åpne eksportmenyen:** knappen med nedoverpil øverst til venstre ved siden av kartlagene.
 2. **Velg sideforhold (1):** **Fritt** for ethvert område, **A4 liggende** eller **A4 stående** for A4-format.
 3. **Velg område:** **Velg område på kartet (2)** lar deg dra et rektangel. **Bruk synlig område (3)** tar gjeldende visning (i A4-forhold hvis valgt). Hvis du ikke velger noe, eksporteres den synlige visningen.
-4. **Velg detaljnivå (4):** zoom 15 til 18. Høyere nivå gir mer detaljer og større fil. For en gate passer 18; for en hel by er 16 bedre.
-5. Velg for PNG/PDF bakgrunnskartet **FARGE** eller **S/H** (se [nedenfor](#farbe)).
-6. Velg for PNG/PDF **PLAN** eller **BARE KART** (se [nedenfor](#nur-karte)).
-7. **Velg format:** hydrantkart som **PNG (5)** eller **PDF**, hydranter som **GPX (6)** eller **CSV**.
+4. **Velg format:** hydrantkart som **PNG (4)** eller **PDF**, hydranter som **GPX (5)** eller **CSV**. Ved PNG/PDF åpnes vinduet **Lag kart** med innstillingene nedenfor.
+5. **Velg detaljnivå:** zoom 15 til 18. Høyere nivå gir mer detaljer og større fil. For en gate passer 18; for en hel by er 16 bedre.
+6. Velg for PNG/PDF bakgrunnskartet **FARGE** eller **S/H** (se [nedenfor](#farbe)).
+7. Velg for PNG/PDF **PLAN** eller **BARE KART** (se [nedenfor](#nur-karte)).
 8. **Kontroller tittelen:** OpenFireMap foreslår en tittel med stedsnavnet. Endre ved behov og klikk **Opprett**.
 :::
 
@@ -52,7 +52,7 @@ Bytt til bakgrunnen **Utskrift (Light)** før eksport. Symbolene blir tydeligere
 
 ## Farge eller svart-hvitt {#farbe}
 
-Under **Bakgrunnskart (PNG/PDF)** tegner **FARGE** kartet i vanlige farger. **S/H** tegner bakgrunnskartet i kraftige gråtoner med høy kontrast, beregnet for laserskrivere og kopimaskiner. Brannvesenets symboler og kommunegrenser forblir i farger. Flyfoto gjøres bare om til gråtoner. Innstillingen lagres ikke.
+Under **Bakgrunnskart** tegner **FARGE** kartet i vanlige farger. **S/H** tegner bakgrunnskartet i kraftige gråtoner med høy kontrast, beregnet for laserskrivere og kopimaskiner. Brannvesenets symboler og kommunegrenser forblir i farger. Flyfoto gjøres bare om til gråtoner. Innstillingen lagres ikke.
 
 ## Bare kart {#nur-karte}
 

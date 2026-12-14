@@ -95,6 +95,24 @@ export function parseVoiceFlagConfig(
   return { endpoint: normalizedEndpoint, provider, token };
 }
 
+/**
+ * Endpunkt für den Start: mit ?voice=1 aus den Test-Parametern (parseVoiceFlagConfig),
+ * sonst der Standard (localhost: lokaler Worker, sonst erster Eintrag der Allowlist).
+ * Ob die Sprachbedienung überhaupt startet, entscheidet voice-setting.js.
+ */
+export function resolveVoiceEndpointConfig(
+  search = globalThis.window?.location?.search || '',
+  hostname = globalThis.window?.location?.hostname || ''
+) {
+  if (new URLSearchParams(search).get('voice') === '1') return parseVoiceFlagConfig(search, hostname);
+  const isLocalHost = hostname === 'localhost' || hostname === '127.0.0.1';
+  const endpoint = isLocalHost
+    ? (Config.voice?.localDevEndpoint || DEFAULT_LOCAL_ENDPOINT)
+    : (Config.voice?.allowedEndpoints?.[0] || '');
+  if (!isAllowedVoiceEndpoint(endpoint, hostname)) return null;
+  return { endpoint: new URL(endpoint).origin, provider: 'cloudflare', token: '' };
+}
+
 /** Entfernt `voice_token` nach dem Einlesen aus der Adresszeile, damit es nicht im Verlauf bleibt. */
 function stripVoiceTokenFromUrl() {
   try {
@@ -373,8 +391,13 @@ async function executeChipAction(chip, { onRerunRelay } = {}) {
     await onRerunRelay(chip.payload);
   } else if (chip.action === 'copy_text' && chip.payload?.text && navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(chip.payload.text);
-  } else if (chip.action === 'open_url' && chip.payload?.url) {
-    window.open(chip.payload.url, '_blank', 'noopener,noreferrer');
+  } else if (chip.action === 'open_url' && typeof chip.payload?.url === 'string') {
+    const raw = chip.payload.url;
+    if (!raw.startsWith('/') && !raw.startsWith('https://')) return;
+    const url = URL.canParse(raw, window.location.origin) ? new URL(raw, window.location.origin) : null;
+    if (url && (raw.startsWith('/') ? url.origin === window.location.origin : url.protocol === 'https:')) {
+      window.open(url.href, '_blank', 'noopener,noreferrer');
+    }
   } else if (chip.action === 'set_photo_gaps_mode') {
     const btn = document.getElementById('btn-photo-gaps');
     if (chip.payload?.enabled && btn?.hidden) {
@@ -453,7 +476,7 @@ function vibrateShort(pattern) {
  * @param {ReturnType<typeof createWorkerSpeechProvider>} [options.speechProvider]
  */
 export function initVoiceAssistant(options = {}) {
-  const flag = parseVoiceFlagConfig();
+  const flag = resolveVoiceEndpointConfig();
   const endpoint = options.endpoint || flag?.endpoint;
   const provider = options.provider || flag?.provider || 'cloudflare';
   const token = options.token ?? flag?.token ?? '';
@@ -465,6 +488,7 @@ export function initVoiceAssistant(options = {}) {
 
   let isRecording = false;
   let isBusy = false;
+  let disposed = false; // destroy() gelaufen (z. B. Sprachbedienung in „Info & Recht“ abgeschaltet)
   let autoHideTimer = null;
   let recordingTimerId = null;
   let recordingStartedAt = 0;
@@ -1002,6 +1026,11 @@ export function initVoiceAssistant(options = {}) {
     tonePlayer.unlock();
     try {
       await recorder.start();
+      if (disposed) {
+        // Während der Mikrofon-Freigabe abgeschaltet: keine Aufnahme ohne sichtbare Bedienung
+        recorder.cancel();
+        return;
+      }
       isRecording = true;
       recordingStartedAt = Date.now();
       tonePlayer.play('start');
@@ -1015,6 +1044,7 @@ export function initVoiceAssistant(options = {}) {
     } catch (err) {
       stopRecordingTimer();
       isRecording = false;
+      if (disposed) return;
       setButtonVisual('idle');
       renderStatusMessage(err?.message || 'Mikrofon konnte nicht gestartet werden.', true);
     }
@@ -1099,6 +1129,7 @@ export function initVoiceAssistant(options = {}) {
 
   return {
     destroy() {
+      disposed = true;
       cancelAutoHide();
       stopRecordingTimer();
       tonePlayer.close();

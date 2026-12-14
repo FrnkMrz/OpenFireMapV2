@@ -43,3 +43,13 @@ namespace_id = "1001"
   [ratelimits.simple]
   limit = 20
   period = 60
+
+# Weltweit verbindliches Tagesbudget (Durable Object mit SQLite-Backend, auch im Cloudflare Free-Plan nutzbar).
+# Zählt atomar pro UTC-Tag über alle Rechenzentren und Isolate-Neustarts hinweg.
+[[durable_objects.bindings]]
+name = "VOICE_DAILY_BUDGET"
+class_name = "DailyBudgetCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyBudgetCounter"]

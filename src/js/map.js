@@ -245,7 +245,7 @@ export function initMapLogic() {
         if (closeMapOverlays()) e.preventDefault();
     });
 
-    // 1) Startposition bestimmen: Permalink-Hash > localStorage > Config-Default
+    // 1) Startposition bestimmen: Permalink-Hash vor Config-Default
     let startCenter = Config.defaultCenter;
     let startZoom = Config.defaultZoom;
     let startLayer;
@@ -257,22 +257,6 @@ export function initMapLogic() {
         startZoom = permalink.zoom;
         startLayer = permalink.layer;
         console.log('[Permalink] Starte mit Hash-Position:', permalink);
-    } else {
-        // 1b) Fallback: letzte Position aus localStorage
-        try {
-            const savedView = localStorage.getItem('ofm_last_view');
-            if (savedView) {
-                const parsed = JSON.parse(savedView);
-                if (Array.isArray(parsed.center) && parsed.center.length === 2 &&
-                    typeof parsed.center[0] === 'number' && typeof parsed.center[1] === 'number' &&
-                    typeof parsed.zoom === 'number') {
-                    startCenter = parsed.center;
-                    startZoom = parsed.zoom;
-                }
-            }
-        } catch (e) {
-            console.warn('Fehler beim Laden der letzten Position:', e);
-        }
     }
 
     const initialLayerKey = resolveLayer(startLayer, startCenter[0], startCenter[1]);
@@ -409,7 +393,7 @@ export function initMapLogic() {
         const layerConf = Config.layers[State.activeLayerKey] || {};
         State.map.applyTerrain?.({
             exaggeration: State.terrainExaggeration || 0,
-            hillshade: Boolean(layerConf.vector),
+            hillshade: layerConf.vector === true,
             night: layerConf.night === true,
         });
     });
@@ -1020,7 +1004,7 @@ export function initMapLogic() {
         }
     });
 
-    // Zoom-Anzeige: bei jeder Zoomänderung und einmal sofort. Die Startposition (Permalink, gespeicherte Ansicht)
+    // Zoom-Anzeige: bei jeder Zoomänderung und einmal sofort. Die Startposition (Permalink oder Standardansicht)
     // setzt schon der Map-Konstruktor, bevor dieser Listener existiert; sonst bliebe der Platzhalter 14.0 aus index.html stehen.
     const updateZoomDisplay = () => {
         const el = document.getElementById('zoom-val');
@@ -1138,7 +1122,8 @@ export function setBaseLayer(requestedKey) {
 
     const conf = Config.layers[key];
     const glMap = State.map.getNativeMap();
-    if (conf.vector) {
+    // Eigene OFM-Vektorkarte (CARTO-Vektorstyles folgen in einem separaten MR; solange nutzt buildRasterStyle den Raster-Zwilling)
+    if (conf.vector === true) {
         setVectorBaseLayer(key, conf).catch((err) => {
             console.warn('[basemap] Unerwarteter Fehler beim Laden der Vektor-Ebene:', err);
         });
@@ -1193,7 +1178,7 @@ function syncTerrainButtonsState() {
 function syncBuildings3DButtonState() {
     const btn = document.getElementById('btn-buildings-3d');
     if (!btn) return;
-    const isVector = Boolean(Config.layers[State.activeLayerKey]?.vector);
+    const isVector = Config.layers[State.activeLayerKey]?.vector === true;
     const active = Boolean(State.buildings3d) && isVector;
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     btn.classList.toggle('active', active);
@@ -1215,7 +1200,7 @@ export function setTerrain3D(exaggeration) {
     const layerConf = Config.layers[State.activeLayerKey] || {};
     State.map.applyTerrain?.({
         exaggeration: next,
-        hillshade: Boolean(layerConf.vector),
+        hillshade: layerConf.vector === true,
         night: layerConf.night === true,
     });
 
@@ -1236,7 +1221,7 @@ export function setBuildings3D(enabled) {
     if (!State.map) return;
 
     const conf = Config.layers[State.activeLayerKey];
-    if (conf?.vector) {
+    if (conf?.vector === true) {
         setVectorBaseLayer(State.activeLayerKey, conf).catch((err) => {
             console.warn('[basemap] Fehler beim Umschalten der 3D-Gebäude:', err);
         });
@@ -1566,7 +1551,7 @@ function generateTooltip(tags, clusterMembers) {
     }
 
     // Cluster Logic: Render alle enthaltenen Hydranten
-    let html = `<div class="p-2 min-w-[200px]"><div class="font-bold text-sm border-b border-white/20 pb-1 mb-2 text-blue-400">${clusterMembers.length} ${t('cluster_info')}</div><div class="flex flex-col gap-3">`;
+    let html = `<div class="p-2 min-w-[200px]"><div class="font-bold text-sm border-b border-white/20 pb-1 mb-2 text-blue-400">${clusterMembers.length} ${escapeHtml(t('cluster_info'))}</div><div class="flex flex-col gap-3">`;
 
     clusterMembers.forEach((member, i) => {
         const safeTags = member.tags || {};
