@@ -70,7 +70,7 @@ export const strings = {
   export_zoom_limit: "Yakınlaştırma {z}: yaklaşık {km} × {km} km’ye kadar.",
   export_zoom_limit_over: "Bu alan daha büyük, yakınlaştırma {to} ile dışa aktarılacak.",
   cancel_btn: "İptal",
-  zoom_info: "Daha fazla ayrıntı için yakınlaştırın.",
+  zoom_info: "ZOOM",
   data_info: "Veri yükleniyor…",
   status_current: "Güncel",
   status_loading: "Yükleniyor…",

@@ -70,7 +70,7 @@ export const strings = {
   export_zoom_limit: "Масштаб {z}: примерно до {km} × {km} км.",
   export_zoom_limit_over: "Эта область больше и будет экспортирована с масштабом {to}.",
   cancel_btn: "Отмена",
-  zoom_info: "Увеличьте масштаб, чтобы увидеть больше деталей.",
+  zoom_info: "Масштаб",
   data_info: "Загрузка данных…",
   status_current: "Актуально",
   status_loading: "Загрузка…",

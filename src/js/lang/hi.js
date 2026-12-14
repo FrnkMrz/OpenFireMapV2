@@ -70,7 +70,7 @@ export const strings = {
   export_zoom_limit: "ज़ूम {z}: लगभग {km} × {km} किमी तक।",
   export_zoom_limit_over: "यह क्षेत्र बड़ा है और ज़ूम {to} पर निर्यात होगा।",
   cancel_btn: "रद्द करें",
-  zoom_info: "अधिक विवरण के लिए ज़ूम इन करें।",
+  zoom_info: "ज़ूम",
   data_info: "डेटा लोड हो रहा है…",
   status_current: "अप-टू-डेट",
   status_loading: "लोड हो रहा है…",

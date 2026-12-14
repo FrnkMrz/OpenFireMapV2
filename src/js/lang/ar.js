@@ -70,7 +70,7 @@ export const strings = {
   export_zoom_limit: "التكبير {z}: حتى نحو {km} × {km} كم.",
   export_zoom_limit_over: "هذه المنطقة أكبر وسيتم تصديرها بمستوى التكبير {to}.",
   cancel_btn: "إلغاء",
-  zoom_info: "كبّر لرؤية مزيد من التفاصيل.",
+  zoom_info: "تكبير",
   data_info: "جارٍ تحميل البيانات…",
   status_current: "محدّث",
   status_loading: "جارٍ التحميل…",

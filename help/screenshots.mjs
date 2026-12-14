@@ -75,7 +75,19 @@ async function settle(page) {
     const gl = layers.find((l) => l.getMaplibreMap)?.getMaplibreMap();
     return gl ? gl.loaded() && gl.areTilesLoaded() : layers.some((l) => l._url);
   }, null, { timeout: 60000, polling: 250 });
+  await waitForDataStatus(page);
   await page.waitForTimeout(3000);
+}
+
+// Datenstand fertig: Laden und Live-Aktualisierung („Sync…“ in jeder Sprache)
+// zeigt data-status.js blau an, fertige Zustände grün. Overpass braucht
+// manchmal über eine Minute, darum lange Frist und Warnung statt Abbruch.
+async function waitForDataStatus(page) {
+  const done = await page.waitForFunction(() => {
+    const el = document.getElementById('data-status');
+    return el && el.textContent.trim() && !el.className.includes('text-blue-400');
+  }, null, { timeout: 120000, polling: 500 }).then(() => true, () => false);
+  if (!done) console.warn(`  Datenstand noch nicht fertig: ${await page.locator('#data-status').textContent().catch(() => '?')}`);
 }
 
 
@@ -171,8 +183,6 @@ async function photoGapsShot(browser, lang) {
   // Zähler zeigt ein Ergebnis („… 2 von 24“), Marker tragen ihren Zustand
   await page.waitForFunction(() => /\d+\D+\d+/.test(document.getElementById('photo-gap-summary')?.textContent || '')
     && document.querySelector('.ofm-gap-missing') && document.querySelector('.ofm-gap-present'), null, { timeout: 60000 });
-  // Live-Aktualisierung abwarten, sonst steht „Sync…“ im Datenstand
-  await page.waitForFunction(() => !/Sync…|LÄDT|LOADING/i.test(document.getElementById('data-status')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(1500);
   await shot(page, 'photo-gaps', lang);
   const spots = await measure(page, photoGapsSpots, DESKTOP);
@@ -224,7 +234,7 @@ try {
     await d.waitForTimeout(400);
 
     // Datenstand-Popover: erst warten, bis die Live-Aktualisierung durch ist
-    await d.waitForFunction(() => !/Sync…|LÄDT|LOADING/i.test(document.getElementById('data-status')?.textContent || ''), null, { timeout: 30000 }).catch(() => {});
+    await waitForDataStatus(d);
     await d.waitForTimeout(2000);
     await d.click('#data-info-btn');
     await d.waitForTimeout(700);
@@ -304,5 +314,8 @@ try {
   await browser.close();
 }
 
-writeFileSync(join(root, 'help', 'shots.json'), JSON.stringify({ taken: new Date().toISOString().slice(0, 10), ...result }, null, 2) + '\n');
+// Teillauf (HELP_SHOTS_LANGS): Lagen der übrigen Sprachen aus der vorhandenen Datei behalten
+const shotsFile = join(root, 'help', 'shots.json');
+const kept = process.env.HELP_SHOTS_LANGS && existsSync(shotsFile) ? JSON.parse(readFileSync(shotsFile, 'utf8')) : {};
+writeFileSync(shotsFile, JSON.stringify({ ...kept, taken: new Date().toISOString().slice(0, 10), ...result }, null, 2) + '\n');
 console.log('Bilder geschrieben nach', imgDir);
