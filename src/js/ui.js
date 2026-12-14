@@ -996,10 +996,10 @@ function setupMenuAutoClose() {
     }
 
     // Klick auf die Karte schließt das Ebenen-Menü sofort. Bedienelemente auf der Karte (Hinweise, Knöpfe,
-    // Leaflet-Steuerelemente) zählen nicht, sonst schlösse z. B. „Hintergrund wählen“ das Menü gleich wieder.
+    // MapLibre-Steuerelemente) zählen nicht, sonst schlösse z. B. „Hintergrund wählen“ das Menü gleich wieder.
     document.getElementById('map')?.addEventListener('click', (e) => {
         if (!isOpen('layer-menu', layerMenu)) return;
-        if (e.target?.closest?.('button, a, input, select, textarea, [role="alert"], .leaflet-control')) return;
+        if (e.target?.closest?.('button, a, input, select, textarea, [role="alert"], .maplibregl-ctrl')) return;
         cancelTimer(layerMenu);
         close('layer-menu', layerMenu);
     });

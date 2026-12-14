@@ -221,8 +221,8 @@ function bindTooltipButton(marker) {
     const node = marker.getTooltip()?.getElement?.();
     if (!node || node.__ofmPhotoBound) return;
     node.__ofmPhotoBound = true;
-    // Leaflet schließt den Tooltip, wenn der Marker den Fokus verliert (per Tastatur oder Tipp geöffnet), und
-    // setzt beim Drücken auf die Karte den Fokus auf die Karte. Beides nähme dem Marker den Fokus, der Knopf
+    // Der Tooltip schließt sich, wenn der Marker den Fokus verliert (per Tastatur oder Tipp geöffnet), und
+    // ein Druck auf die Karte würde den Fokus verschieben. Beides nähme dem Marker den Fokus, der Knopf
     // verschwände vor dem Klick: Drücken am Knopf nicht an die Karte weitergeben und keinen Fokuswechsel zulassen.
     for (const type of ['pointerdown', 'mousedown', 'touchstart']) {
         node.addEventListener(type, (e) => {
@@ -242,7 +242,7 @@ function bindTooltipButton(marker) {
 }
 
 /**
- * Hinweis für die Ansage der Marker-Details per Tastatur ('' ohne Fotos). Leaflet öffnet den Tooltip schon beim
+ * Hinweis für die Ansage der Marker-Details per Tastatur ('' ohne Fotos). Der Tooltip öffnet schon beim
  * Fokussieren, der Knopf steht dann meist schon da; sonst sagt decorateMarkerTooltip() den Hinweis selbst an.
  */
 export function photoKeyboardHint(marker) {

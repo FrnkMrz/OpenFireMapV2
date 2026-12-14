@@ -52,7 +52,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     console.log('[OpenFireMapV2] App startet...');
 
-    // 0) Pipeline frühzeitig aufwärmen (parallel zu Leaflet/i18n/UI, nicht blockierend)
+    // 0) Pipeline frühzeitig aufwärmen (parallel zu i18n/UI/MapLibre, nicht blockierend)
     warmupPipeline();
 
     // 1) i18n (Default: de, Fallback: en)

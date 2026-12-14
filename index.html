@@ -40,9 +40,8 @@
 
     <!--
       WICHTIG:
-      Scripts werden am Ende des <body> geladen.
-      So bleibt die Reihenfolge stabil (Leaflet -> config -> app),
-      ohne Timing-Probleme mit defer/module.
+      Scripts werden am Ende des <body> geladen (ES-Module mit MapLibre GL, config, app),
+      damit das DOM beim Start vollständig bereitsteht.
     -->
 </head>
 
@@ -871,13 +870,13 @@
                             SRTM and GMTED2010 data courtesy of the U.S. Geological Survey.
                         </li>
                         <li>
-                            <strong>Software-Bibliotheken:</strong> <a href="https://leafletjs.com/" target="_blank"
-                                rel="noopener noreferrer"
-                                class="focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs">Leaflet</a>, <a
-                                href="https://tailwindcss.com/" target="_blank" rel="noopener noreferrer"
-                                class="focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs">Tailwind CSS</a>, <a
+                            <strong>Software-Bibliotheken:</strong> <a
                                 href="https://maplibre.org/" target="_blank" rel="noopener noreferrer"
-                                class="focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs">MapLibre GL JS</a> (Vektorkarten und Ortsplan), jsPDF, PMTiles und fflate.
+                                class="focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs">MapLibre GL JS</a> (Hauptkarte, Vektorkarten, 3D-Gelände und Ortsplan), <a
+                                href="https://tailwindcss.com/" target="_blank" rel="noopener noreferrer"
+                                class="focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs">Tailwind CSS</a>, <a href="https://leafletjs.com/" target="_blank"
+                                rel="noopener noreferrer"
+                                class="focus:outline-hidden focus:ring-2 focus:ring-blue-500 rounded-xs">Leaflet</a> (Overlay-Seite), jsPDF, PMTiles und fflate.
                         </li>
                     </ul>
                 </section>

@@ -338,7 +338,7 @@ export function setExportZoom(zoom) {
   updateZoomLimitHint();
 }
 
-/** Leaflet-Bounds als schlichtes Rechteck (für die Größenprüfung in geometry.js) */
+/** GeoBounds als schlichtes Rechteck (für die Größenprüfung in geometry.js) */
 function boundsToRect(bounds) {
   return { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() };
 }
@@ -923,7 +923,7 @@ export function cancelExport() {
 /* -----------------------------------------------------------------------------
    Tile-/Projektion-Helfer (WebMercator)
    -----------------------------------------------------------------------------
-   Leaflet-Kacheln sind in "Tiles" organisiert:
+   WebMercator-Kacheln sind in "Tiles" organisiert:
    - Zoom z: Welt ist in 2^z Tiles pro Achse geteilt
    - lat/lon -> Tile-Koordinaten (x/y) per WebMercator-Formel
    Diese Funktionen sind reine Mathematik und haben keine Nebenwirkungen.

@@ -1,5 +1,7 @@
 # Umsetzungsplan: Migration der Hauptkarte von Leaflet auf MapLibre GL nativ (inkl. 3D-Gelände & 3D-Gebäude)
 
+> **Status: Umgesetzt & gemergt (PR #391, 14.12.2026).** Alle Schritte (Bounds-/Geometrie-Entkopplung, native MapLibre-GL-Hauptkarte, Export/Fotos/Relay/Voice-Anbindung, 3D-Gelände + 3D-Gebäude sowie native CARTO-Vektorkarten inkl. Logo & Sprachwechsel) sind auf `main`. Nebenseiten (`/overlay/`, `/symbols/`, `/ortsplan/`) blieben wie geplant unberührt.
+
 ## 1. Ziel & Scope
 
 Die Standard-Hauptkarte von OpenFireMap (`index.html`, `src/js/map.js`) soll von **Leaflet (`L.map` + `@maplibre/maplibre-gl-leaflet`)** auf **MapLibre GL JS nativ (`maplibre-gl` v6)** umgestellt werden. Dadurch werden echtes **3D-Gelände** (Kippen/Neigen, Drehen, Geländehöhe über Terrarium-DEM mit Überhöhungsfaktor) sowie optional **3D-Gebäude (`fill-extrusion`)** aus den Protomaps-Höhendaten direkt auf der Hauptkarte möglich.
