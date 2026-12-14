@@ -262,11 +262,14 @@ jobs:
   # ========================================================================================
   # JOB 5: DEPLOY
   # - Nimmt das Pages-Artefakt aus `checks` und deployt nach GitHub Pages
-  # - Läuft nur bei Push auf main, wenn `checks` und `build` erfolgreich waren
+  # - Läuft nur bei Push auf main, wenn `checks` erfolgreich war
+  # - WICHTIG: Hängt bewusst nur von `checks` ab (nicht von `build`), weil `build` über `e2e`
+  #   einen bei Push auf `main` übersprungenen Vorgänger hat und GitHub Actions sonst `deploy`
+  #   trotz erfolgreichem `build` überspringt.
   # ========================================================================================
   deploy:
     runs-on: ubuntu-latest
-    needs: [checks, build]
+    needs: checks
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     # Obergrenze für den ganzen Job: deploy-pages wartet selbst bis zu 10 min
     # auf GitHub Pages. Ohne Grenze stünde ein hängender Job bis zu 6 h.
