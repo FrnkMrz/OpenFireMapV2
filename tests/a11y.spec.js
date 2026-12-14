@@ -195,13 +195,13 @@ test.describe('Menü- und Karten-Struktur', () => {
         for (const btn of await buttons.all()) {
             expect(['true', 'false']).toContain(await btn.getAttribute('aria-pressed'));
         }
-        await expect(menu.locator('button[aria-pressed="true"]')).toHaveCount(1);
+        await expect(menu.locator('button.layer-btn[aria-pressed="true"]')).toHaveCount(1);
 
         // Auswahl wechselt den gedrückten Button
         await jsClick(page, '#layer-btn-trigger');
         await page.locator('#btn-osm').click();
         await expect(page.locator('#btn-osm')).toHaveAttribute('aria-pressed', 'true');
-        await expect(menu.locator('button[aria-pressed="true"]')).toHaveCount(1);
+        await expect(menu.locator('button.layer-btn[aria-pressed="true"]')).toHaveCount(1);
     });
 
     test('Grundkarte Farbe/S-W im Export ist eine Gruppe aus Buttons mit aria-pressed', async ({ page }) => {
