@@ -151,6 +151,36 @@ html, body {
   box-shadow: 0 0 0 2px #f59e0b, 0 2px 6px rgba(15, 23, 42, 0.35);
 }
 
+.pump-badge.is-draggable {
+  cursor: grab;
+}
+
+.pump-badge.is-draggable:active {
+  cursor: grabbing;
+}
+
+.pump-badge.is-pinned {
+  box-shadow: 0 0 0 2.5px #10b981, 0 2px 6px rgba(15, 23, 42, 0.35);
+}
+
+.pump-range-hint {
+  font-size: 0.74rem;
+  color: #047857;
+  font-weight: 600;
+}
+
+.pump-pinned-badge {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  vertical-align: middle;
+}
+
 .form {
   display: flex;
   flex-direction: column;

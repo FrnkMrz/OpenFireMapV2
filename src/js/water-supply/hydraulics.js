@@ -54,19 +54,71 @@ export function frictionLossPer100mBar(flowPerLineLpm) {
 }
 
 /**
+ * Prüft, ob von Startindex `fromIdx` (mit `pumpOutBar`) der Zielindex `toIdx`
+ * erreicht werden kann, ohne unterwegs unter `minInletBar` zu fallen und bei `toIdx`
+ * mindestens `requiredEndBar` zu liefern.
+ */
+function canReachIndexWithPressure(samples, fromIdx, toIdx, requiredEndBar, frictionPer100m, cfg) {
+  if (fromIdx < 0 || toIdx <= fromIdx || toIdx >= samples.length) return false;
+  let p = cfg.pumpOutBar;
+  for (let i = fromIdx + 1; i <= toIdx; i++) {
+    const ds = samples[i].distanceM - samples[i - 1].distanceM;
+    const dh = samples[i].elevationM - samples[i - 1].elevationM;
+    p = p - frictionPer100m * (ds / 100) - cfg.barPerMeterElevation * dh;
+    if (i < toIdx && p < cfg.minInletBar) return false;
+  }
+  return p >= requiredEndBar;
+}
+
+/**
  * Prüft, ob von Startindex `startIdx` mit `pumpOutBar` das Ziel `samples.length - 1`
  * erreicht werden kann, ohne unterwegs unter `minInletBar` zu fallen und am Ende
  * mindestens `targetEndBar` zu liefern.
  */
 function canReachEndWithTargetPressure(samples, startIdx, frictionPer100m, cfg) {
-  let p = cfg.pumpOutBar;
-  for (let i = startIdx + 1; i < samples.length; i++) {
-    const ds = samples[i].distanceM - samples[i - 1].distanceM;
-    const dh = samples[i].elevationM - samples[i - 1].elevationM;
-    p = p - frictionPer100m * (ds / 100) - cfg.barPerMeterElevation * dh;
-    if (i < samples.length - 1 && p < cfg.minInletBar) return false;
+  return canReachIndexWithPressure(samples, startIdx, samples.length - 1, cfg.targetEndBar, frictionPer100m, cfg);
+}
+
+/**
+ * Berechnet für jede Verstärkerpumpe den hydraulisch zulässigen Verschiebebereich
+ * `[minIndex .. maxIndex]`, innerhalb dessen die Vorgängerpumpe >= minInletBar liefert
+ * und die nächste Pumpe (>= minInletBar) bzw. das Ziel (>= targetEndBar) erreicht wird.
+ */
+function attachPumpMovableRanges(pumps, samples, frictionPer100m, cfg, pinnedIndices) {
+  const lastSampleIdx = samples.length - 1;
+  for (let k = 1; k < pumps.length; k++) {
+    const pump = pumps[k];
+    const prevIdx = pumps[k - 1].index;
+    const isLast = k === pumps.length - 1;
+    const nextIdx = isLast ? lastSampleIdx : pumps[k + 1].index;
+    const requiredAtNext = isLast ? cfg.targetEndBar : cfg.minInletBar;
+
+    let minIndex = pump.index;
+    let maxIndex = pump.index;
+    let foundMin = false;
+
+    for (let c = prevIdx + 1; c < nextIdx; c++) {
+      const okFromPrev = canReachIndexWithPressure(samples, prevIdx, c, cfg.minInletBar, frictionPer100m, cfg);
+      if (!okFromPrev) break; // weiter hinten sinkt der Druck ab prevIdx nur weiter oder bleibt unzulässig
+      const okToNext = canReachIndexWithPressure(samples, c, nextIdx, requiredAtNext, frictionPer100m, cfg);
+      if (okToNext) {
+        if (!foundMin) {
+          minIndex = c;
+          foundMin = true;
+        }
+        maxIndex = c;
+      }
+    }
+
+    if (pump.index < minIndex) minIndex = pump.index;
+    if (pump.index > maxIndex) maxIndex = pump.index;
+
+    pump.minIndex = minIndex;
+    pump.maxIndex = maxIndex;
+    pump.minDistanceM = round(samples[minIndex].distanceM, 0);
+    pump.maxDistanceM = round(samples[maxIndex].distanceM, 0);
+    pump.pinned = pinnedIndices.has(pump.index);
   }
-  return p >= cfg.targetEndBar;
 }
 
 /**
@@ -114,8 +166,22 @@ export function calculateWaterSupply(samples, options = {}) {
   const frictionPer100m = frictionLossPer100mBar(flowPerLineLpm);
   const warnings = [];
   const boosterIndices = new Set();
+  const pinnedIndices = new Set();
 
-  // Pass 1: Vorwärts-Simulation – setzt Verstärkerpumpen immer dann, wenn der Druck unter minInletBar fallen würde.
+  // Optionale manuell verschobene Pumpenpositionen: { 2: sampleIdx, 3: sampleIdx, ... } (Key = Pumpennummer ab 2)
+  const rawPinned = options.pinnedBoosterIndices && typeof options.pinnedBoosterIndices === 'object'
+    ? options.pinnedBoosterIndices
+    : {};
+  const getPinnedTargetForNextPump = () => {
+    const nextPumpNum = boosterIndices.size + 2; // P2 = 2, P3 = 3, ...
+    const raw = rawPinned[nextPumpNum] ?? rawPinned[`P${nextPumpNum}`];
+    if (!Number.isInteger(raw)) return null;
+    if (raw <= 0 || raw >= samples.length - 1) return null;
+    return raw;
+  };
+
+  // Pass 1: Vorwärts-Simulation – respektiert manuell gesetzte Pumpen im zulässigen Druckbereich
+  // und setzt Verstärkerpumpen immer dann, wenn der Druck unter minInletBar fallen würde.
   let pressure = cfg.pumpOutBar;
   let lastPumpIdx = 0;
   for (let i = 1; i < samples.length; i++) {
@@ -123,9 +189,21 @@ export function calculateWaterSupply(samples, options = {}) {
     const dh = samples[i].elevationM - samples[i - 1].elevationM;
     const nextPressure = pressure - frictionPer100m * (ds / 100) - cfg.barPerMeterElevation * dh;
 
+    const pinnedTarget = getPinnedTargetForNextPump();
+    if (pinnedTarget !== null && i === pinnedTarget && i > lastPumpIdx && nextPressure >= cfg.minInletBar) {
+      boosterIndices.add(i);
+      pinnedIndices.add(i);
+      lastPumpIdx = i;
+      pressure = cfg.pumpOutBar;
+      continue;
+    }
+
     if (nextPressure < cfg.minInletBar) {
       if (i - 1 > lastPumpIdx) {
         boosterIndices.add(i - 1);
+        if (pinnedTarget !== null && pinnedTarget >= i - 1) {
+          pinnedIndices.add(i - 1);
+        }
         lastPumpIdx = i - 1;
         pressure = cfg.pumpOutBar - frictionPer100m * (ds / 100) - cfg.barPerMeterElevation * dh;
         if (pressure < cfg.minInletBar) {
@@ -176,7 +254,7 @@ export function calculateWaterSupply(samples, options = {}) {
       endPressureBoosterIdx = bestEndBooster;
       const distGapM = samples[bestEndBooster].distanceM - samples[lastPumpIdx].distanceM;
       const minSpacingM = Math.max(100, cfg.hoseLengthM * 5);
-      if (lastPumpIdx > 0 && distGapM < minSpacingM) {
+      if (lastPumpIdx > 0 && distGapM < minSpacingM && !pinnedIndices.has(lastPumpIdx)) {
         const sortedPrev = [...boosterIndices].sort((a, b) => a - b);
         const prevAnchorIdx = sortedPrev.length >= 2 ? sortedPrev[sortedPrev.length - 2] : 0;
         const midIdx = Math.floor((prevAnchorIdx + bestEndBooster) / 2);
@@ -336,6 +414,8 @@ export function calculateWaterSupply(samples, options = {}) {
       message: `Bei ${cfg.flowLpm} l/min ist der Reibungsverlust einer einzelnen B-Leitung sehr hoch (${round(frictionPer100m, 2)} bar/100 m). Doppel-B-Leitung empfohlen.`
     });
   }
+
+  attachPumpMovableRanges(pumps, samples, frictionPer100m, cfg, pinnedIndices);
 
   return {
     assumptions: cfg,

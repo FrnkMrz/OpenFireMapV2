@@ -194,3 +194,59 @@ export async function planWaterSupply(params) {
       'Rechnerische Abschätzung für Planung und Übung (Richtwerte nach FwDV). Im Einsatz zählen tatsächlicher Manometerdruck, Schlauchzustand, Armaturen und Gelände.'
   };
 }
+
+/**
+ * Berechnet nur die Hydraulik eines bestehenden Plans mit manuell verschobenen Verstärkerpumpen
+ * lokal in < 1 ms neu (ohne erneutes Routing oder Höhenkachel-Laden).
+ *
+ * @param {object} plan - bestehender Plan aus `planWaterSupply()`
+ * @param {Record<number, number>} [pinnedBoosterIndices] - z. B. `{ 2: 18 }` für P2 an Sample-Index 18
+ * @returns {object} neuer Plan mit aktualisierten Pumpen, Profil, Stats & Warnungen
+ */
+export function recalculatePlanHydraulics(plan, pinnedBoosterIndices = {}) {
+  if (!plan || !Array.isArray(plan.profile) || plan.profile.length < 2) return plan;
+  const samples = plan.profile.map((p) => ({
+    lat: p.lat,
+    lon: p.lon,
+    distanceM: p.distanceM,
+    elevationM: p.elevationM
+  }));
+  const hydraulicsOptions = {
+    ...DEFAULT_HYDRAULICS,
+    ...(plan.assumptions || {}),
+    pinnedBoosterIndices
+  };
+  const result = calculateWaterSupply(samples, hydraulicsOptions);
+
+  // Bestehende Routen-/Hindernis-Warnungen behalten, alte Hydraulik-Warnungen durch die neuen ersetzen
+  const HYDRAULIC_WARNING_TYPES = new Set(['steep_segment', 'low_target_pressure', 'overpressure', 'double_b_recommended']);
+  const nonHydraulicWarnings = (plan.warnings || []).filter((w) => !HYDRAULIC_WARNING_TYPES.has(w.type));
+  const warnings = [...nonHydraulicWarnings, ...result.warnings];
+
+  let alternativeDoubleB = null;
+  if (hydraulicsOptions.lines === 1 && result.stats.pumpCount >= 2) {
+    const doubleResult = calculateWaterSupply(samples, { ...hydraulicsOptions, lines: 2, pinnedBoosterIndices: {} });
+    const pumpsSaved = result.stats.pumpCount - doubleResult.stats.pumpCount;
+    if (pumpsSaved > 0) {
+      alternativeDoubleB = {
+        pumpCount: doubleResult.stats.pumpCount,
+        boosterCount: doubleResult.stats.boosterCount,
+        pumpsSaved,
+        hosesExact: doubleResult.stats.hosesExact,
+        hosesWithReserve: doubleResult.stats.hosesWithReserve,
+        frictionPer100mBar: doubleResult.stats.frictionPer100mBar,
+        endPressureBar: doubleResult.stats.endPressureBar
+      };
+    }
+  }
+
+  return {
+    ...plan,
+    assumptions: result.assumptions,
+    stats: result.stats,
+    pumps: result.pumps,
+    warnings,
+    profile: result.profile,
+    alternativeDoubleB
+  };
+}
