@@ -416,4 +416,55 @@ describe('planner & tool-schema', () => {
     expect(plan.route.viaPoints[0].directAfter).toBe(true);
     expect(plan.warnings.some((w) => w.type === 'hybrid_offroad_notice')).toBe(true);
   });
+
+  it('übernimmt den Gesamtstrecken-Offset auch in den Hindernis-Meldungstext nach einem Querfeldein-Abschnitt', async () => {
+    let callCount = 0;
+    const fetchMock = async (url, init) => {
+      if (init?.method === 'POST') {
+        return { ok: true, json: async () => ({ name: 'custom_test' }) };
+      }
+      callCount++;
+      const decoded = decodeURIComponent(String(url));
+      const lonlatsMatch = decoded.match(/lonlats=([^&]+)/);
+      const pts = (lonlatsMatch?.[1] || '').split('|').map((pair) => pair.split(',').map(Number));
+      // Zweiter gerouteter Block meldet einen Bahnübergang 100 m nach Block-Beginn
+      const messages = callCount === 2
+        ? [
+            ['Longitude', 'Latitude', 'Elevation', 'Distance', 'CostPerKm', 'ElevCost', 'TurnCost', 'NodeCost', 'InitialCost', 'WayTags', 'NodeTags'],
+            ['11333500', '49541300', '350', '100', '0', '0', '0', '0', '0', 'highway=track', 'railway=level_crossing']
+          ]
+        : [
+            ['Longitude', 'Latitude', 'Elevation', 'Distance', 'CostPerKm', 'ElevCost', 'TurnCost', 'NodeCost', 'InitialCost', 'WayTags', 'NodeTags'],
+            ['11335000', '49541900', '350', '50', '0', '0', '0', '0', '0', 'highway=track', '']
+          ];
+      return {
+        ok: true,
+        json: async () => ({
+          features: [{ geometry: { coordinates: pts }, properties: { messages } }]
+        })
+      };
+    };
+
+    const plan = await planWaterSupply({
+      from: { lat: 49.542, lon: 11.339, label: 'Hydrant' },
+      to: { lat: 49.5412, lon: 11.331, label: 'Ziel' },
+      viaPoints: [
+        { lat: 49.542, lon: 11.336, directAfter: true },
+        { lat: 49.542, lon: 11.334 }
+      ],
+      routeMode: 'tracks',
+      fetchImpl: fetchMock,
+      elevationProvider: async (pts) => ({
+        samples: pts.map((p) => ({ ...p, elevationM: 350 })),
+        tilesLoaded: 1,
+        source: 'Test DEM'
+      })
+    });
+
+    const railObs = plan.obstacles.find((o) => o.type === 'railway_crossing');
+    expect(railObs).toBeDefined();
+    // ~216 m (Block 1) + ~144 m (Querfeldein) + 100 m (im Block 2) ≈ 460 m (nicht 100 m!)
+    expect(railObs.distanceM).toBeGreaterThan(400);
+    expect(railObs.message).toContain(`ca. ${railObs.distanceM} m`);
+  });
 });

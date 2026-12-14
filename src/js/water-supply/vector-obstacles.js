@@ -89,15 +89,42 @@ export function segmentIntersection(a1, a2, b1, b2) {
 function getUncheckedSegmentIndices(plan) {
   const pts = plan?.route?.points;
   if (!Array.isArray(pts) || pts.length < 2) return [];
-  const lastSeg = pts.length - 2;
+  const totalEdges = pts.length - 1;
+  const lastSeg = totalEdges - 1;
 
-  // Bei Luftlinie oder ungeprüftem Fallback (OSRM) alle Segmente prüfen
+  // Bei Luftlinie oder komplett ungeprüfter Route alle Segmente prüfen
   if (plan.route.mode === 'direct' || !plan.route.obstaclesChecked) {
-    return Array.from({ length: pts.length - 1 }, (_, i) => i);
+    return Array.from({ length: totalEdges }, (_, i) => i);
   }
 
-  // Bei BRouter-Routen nur die ungerouteten Snapping-Anschlussstücke am Start/Ziel prüfen,
-  // damit höhenfreie Brücken/Unterführungen im gerouteten Teil keine Fehlalarme auslösen.
+  // Bei segmentierten / hybriden Routen je Abschnitt genau die ungeprüften Kanten bestimmen:
+  // Querfeldein-Abschnitte, Fallback-Abschnitte und interne Snapping-Anschlussstücke werden geprüft,
+  // echt von BRouter geprüfte Weg-Geometrie bleibt ausgenommen (keine Brücken-Fehlalarme).
+  const segments = plan.route.segments;
+  if (Array.isArray(segments) && segments.length > 0) {
+    const segEdgeTotal = segments.reduce(
+      (sum, s) => sum + (Array.isArray(s?.points) && s.points.length >= 2 ? s.points.length - 1 : 0),
+      0
+    );
+    if (segEdgeTotal === totalEdges) {
+      const indexSet = new Set();
+      let offset = 0;
+      for (const seg of segments) {
+        const edgeCount = Array.isArray(seg?.points) && seg.points.length >= 2 ? seg.points.length - 1 : 0;
+        if (edgeCount === 0) continue;
+        if (seg.type === 'direct' || !seg.obstaclesChecked) {
+          for (let i = 0; i < edgeCount; i++) indexSet.add(offset + i);
+        } else {
+          if (seg.startSnapped) indexSet.add(offset);
+          if (seg.endSnapped) indexSet.add(offset + edgeCount - 1);
+        }
+        offset += edgeCount;
+      }
+      return [...indexSet].sort((a, b) => a - b);
+    }
+  }
+
+  // Rückfall für ältere Plan-Objekte ohne `route.segments`
   const indices = [];
   if (plan.route.startSnapped) indices.push(0);
   if (plan.route.endSnapped && lastSeg !== 0) indices.push(lastSeg);
