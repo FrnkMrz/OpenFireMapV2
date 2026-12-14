@@ -16,8 +16,8 @@ How OpenFireMap is built: the web app runs in the browser and talks directly to 
 
 | Building block | Technology | Job |
 |---|---|---|
-| Web app | JavaScript (ES modules, no framework), [Vite](https://vite.dev/), [Leaflet](https://leafletjs.com/), [Tailwind CSS](https://tailwindcss.com/) | map, symbols, controls, export |
-| OpenFireMap base map | [MapLibre GL JS](https://maplibre.org/) inside Leaflet, vector tiles as [PMTiles](https://docs.protomaps.com/pmtiles/), own style | background map for DACHLiLu, day and night |
+| Web app | JavaScript (ES modules, no framework), [Vite](https://vite.dev/), [MapLibre GL JS](https://maplibre.org/), [Tailwind CSS](https://tailwindcss.com/) | map, 3D terrain, symbols, controls, export |
+| OpenFireMap base map | [MapLibre GL JS](https://maplibre.org/) native, vector tiles as [PMTiles](https://docs.protomaps.com/pmtiles/), own style | background map for DACHLiLu, day and night, incl. 3D buildings |
 | Hosting | [GitHub Pages](https://pages.github.com/) | serves HTML, JavaScript and CSS |
 | Fire service data | [OpenStreetMap](https://www.openstreetmap.org/), prepared as [PMTiles](https://docs.protomaps.com/pmtiles/) | hydrants, water points, stations, defibrillators, municipal boundaries |
 | Data delivery | [Cloudflare R2](https://www.cloudflare.com/developer-platform/products/r2/) with edge cache | prepared tiles for 48 countries and territories, base map |
@@ -29,13 +29,13 @@ The web app's source code is public on GitHub: [FrnkMrz/OpenFireMapV2](https://g
 
 ## The web app in the browser {#web-app}
 
-The app consists of JavaScript modules without a framework. [Vite](https://vite.dev/) bundles them at build time, [Leaflet](https://leafletjs.com/) draws map, symbols and circles. The start sequence:
+The app consists of JavaScript modules without a framework. [Vite](https://vite.dev/) bundles them at build time, [MapLibre GL JS](https://maplibre.org/) renders the main map natively via WebGL (including 3D terrain, overview dots and accessible DOM symbols; [Leaflet](https://leafletjs.com/) is only still used on the `/overlay/` page). The start sequence:
 
 :::steps
 1. **Language:** the interface loads its texts (30 languages, German and English as fallback).
 2. **Interface:** buttons, menus and dialogs are wired up. On phones a separate control layer sits on top and triggers the desktop buttons instead of duplicating logic.
-3. **Map:** Leaflet starts at the area in the address bar (`#zoom/lat/lon/layer`) or at the last place viewed. If the link names no layer, the app picks one by the starting place: the OpenFireMap map in DACHLiLu, Voyager elsewhere.
-4. **Loading later:** the export part (PDF, PNG, GPX, CSV) loads after start-up, and MapLibre for the base map only once an OpenFireMap layer is selected. This makes the map appear sooner.
+3. **Map:** MapLibre GL starts at the area in the address bar (`#zoom/lat/lon/layer`) or at the last place viewed. If the link names no layer, the app picks one by the starting place: the OpenFireMap map in DACHLiLu, Voyager elsewhere.
+4. **Loading later:** the export part (PDF, PNG, GPX, CSV), the hose relay calculator and optional modules load on demand or after the map has started. This makes the map appear sooner.
 :::
 
 All fixed values such as addresses, time limits and colours live in one place, [`src/js/config.js`](https://github.com/FrnkMrz/OpenFireMapV2/blob/main/src/js/config.js). The map area is always in the address bar, so any view can be shared as a link.
@@ -62,9 +62,9 @@ The **OpenFireMap** and **OpenFireMap · Night** layers are not images but vecto
 :::steps
 1. **Build:** the pipeline builds vector tiles in the [Protomaps](https://protomaps.com/) schema from OpenStreetMap extracts with [Planetiler](https://github.com/onthegomap/planetiler). The area is a rectangle around Germany, Austria, Switzerland, Liechtenstein and Luxembourg with some margin. The map is rebuilt at intervals, not daily like the fire service objects.
 2. **Delivery:** the result is a single PMTiles file on Cloudflare. A small pointer file names the current version, so all browsers switch to a new build at the same time. As with the fire service objects, the browser reads only the tiles of the current view with HTTP range requests.
-3. **Drawing:** [MapLibre GL JS](https://maplibre.org/) draws the tiles with WebGL as one layer inside the Leaflet map. Leaflet still draws the symbols and circles on top. MapLibre only loads once you select a vector layer (OpenFireMap or CARTO).
-4. **Style:** the fire service style is written in the project itself: no red, strong roads, early house numbers and square signs for hospitals, schools and similar places. The browser creates the signs itself, the font (Noto Sans) is served from openfiremap.org. The night version uses the same tiles with different colours.
-5. **Relief:** terrain hillshading shows slopes and valleys. The heights come from the open [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Copernicus EU-DEM, Austrian DGM, USGS SRTM), which the browser loads from Amazon S3, only within the base map's area.
+3. **Drawing:** [MapLibre GL JS](https://maplibre.org/) draws the entire main map natively with WebGL: base map, municipal boundaries, 100 m circle and overview dots run directly on the WebGL canvas, while detailed fire service symbols from zoom 17 sit on top as accessible DOM markers.
+4. **Style & 3D buildings:** the fire service style is written in the project itself: no red, strong roads, early house numbers and square signs for hospitals, schools and similar places. The browser creates the signs itself, the font (Noto Sans) is served from openfiremap.org. The night version uses the same tiles with different colours. Optionally, the browser extrudes buildings in 3D using their height data.
+5. **Relief & 3D terrain:** terrain hillshading shows slopes and valleys. Optionally, real 3D terrain (`1× / 1.5× / 2×`) can be turned on in the layers menu. The heights come from the open [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Copernicus EU-DEM, Austrian DGM, USGS SRTM), which the browser loads from Amazon S3.
 :::
 
 If the view extends beyond the rectangle, the app puts a CARTO map underneath (Voyager, at night Night (Dark)) that only shows where the own map has no tiles. Inside the rectangle it does not request CARTO at all. If the base map cannot be reached or WebGL is missing, only the CARTO map remains.
@@ -243,5 +243,5 @@ The legal details are in the [privacy policy](/datenschutz/#en).
 - Data: [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), extracts from [Geofabrik](https://download.geofabrik.de/)
 - Formats and tools: [PMTiles](https://github.com/protomaps/PMTiles), [Tippecanoe](https://github.com/felt/tippecanoe), [Osmium](https://osmcode.org/osmium-tool/), [pyosmium](https://osmcode.org/pyosmium/), [Planetiler](https://github.com/onthegomap/planetiler)
 - Services: [Overpass API](https://wiki.openstreetmap.org/wiki/Overpass_API), [Nominatim](https://nominatim.org/), [Cloudflare R2](https://www.cloudflare.com/developer-platform/products/r2/), [GitHub Pages](https://pages.github.com/)
-- Libraries: [Leaflet](https://leafletjs.com/), [MapLibre GL JS](https://maplibre.org/), [jsPDF](https://github.com/parallax/jsPDF), [Vite](https://vite.dev/), [Tailwind CSS](https://tailwindcss.com/)
+- Libraries: [MapLibre GL JS](https://maplibre.org/), [Leaflet](https://leafletjs.com/) (overlay page), [jsPDF](https://github.com/parallax/jsPDF), [Vite](https://vite.dev/), [Tailwind CSS](https://tailwindcss.com/)
 - Data status: [status page](/status/)

@@ -10,7 +10,7 @@ OpenFireMapV2 is a client-side interactive web map for fire-service-related obje
 
 - **Vanilla JavaScript** (ES modules, no framework)
 - **Vite** for bundling/dev server (builds to `docs/`)
-- **Leaflet** for map rendering (npm dependency)
+- **MapLibre GL JS** for native map rendering on the main map (incl. optional 3D terrain & 3D buildings), `/relay/`, and `/ortsplan/` (**Leaflet** remains only on `/overlay/`)
 - **Tailwind CSS** v4 (`@tailwindcss/vite`, configured in CSS: `src/input.css`, `src/tailwind-v3-theme.css`)
 - **Vitest** for unit tests, **Playwright** for e2e tests
 - **OpenStreetMap / Overpass API / Nominatim** for geodata
@@ -23,8 +23,10 @@ src/
   js/           # Application JavaScript (ES modules)
     lang/       # i18n translation files (30+ languages)
     config.js   # Central config (URLs, colors, zoom, performance) — no magic numbers in code
-    app.js      # Main entry: bootstraps i18n → UI → Leaflet → map → export (lazy)
-    map.js      # Map init, markers, permalink (#zoom/lat/lon/layer), share
+    app.js      # Main entry: bootstraps i18n → UI → native MapLibre GL map → export (lazy)
+    map-engine.js # Native MapLibre GL wrapper (App-Zoom-Konvention, 3D-Gelände, Style-Restore, Tastatur)
+    geo-bounds.js # Renderer-unabhängige GeoBounds-Abstraktion (MapLibre & Leaflet kompatibel)
+    map.js      # Map init, hybrid markers (WebGL dots + accessible DOM markers), permalink (#zoom/lat/lon/layer), share
     api.js      # Overpass/Nominatim API calls
     cache.js    # Client-side caching (localStorage, configurable TTL)
     state.js    # Shared mutable app state (singleton object)
@@ -91,7 +93,7 @@ GitHub Actions workflow (`.github/workflows/pages.yml`) runs on push to `main`:
 
 ## Key Architecture Notes
 
-- **Bootstrap order** (`app.js`): i18n → UI → wait for `window.L` (lokal ausgeliefertes Leaflet) → `initMapLogic()` → lazy-import `export.js`
+- **Bootstrap order** (`app.js`): i18n → UI → `initMapLogic()` (natives MapLibre GL inkl. WebGL-Prüfung, `map-engine.js`) → lazy-import `export.js` (nur die Overlay-Seite `/overlay/` nutzt noch Leaflet)
 - **Impressum & Datenschutz** (`impressum/index.html`, `datenschutz/index.html`, Stil `src/legal.css`): statische Seiten ohne Skript, Deutsch oben, Englisch unter `#en`, eigene CSP. Der Kopfkommentar der Datenschutzerklärung nennt die Code-Stellen jeder Aussage: Wer den Datenfluss ändert (neuer Host im Browser, neue Kartenebene, neuer Speicherschlüssel, andere Speicherdauer), passt die Seite im selben PR an. Links mit `data-legal-page="imprint|privacy"` bekommen ihr Ziel aus der festen Liste `LEGAL_PAGES` in `i18n.js` (außer bei Deutsch mit `#en`); aus der Karte und dem Ortsplan öffnen sie einen neuen Tab.
 - **Mobile UI** (`mobile-ui.js`): loaded as an IIFE script tag, not imported. Detects mobile via `pointer: coarse` / touch / `window.innerWidth < 1370`, hides desktop controls, proxies actions by calling `.click()` on hidden desktop buttons — no logic is duplicated
 - **State** (`state.js`): single mutable singleton; all modules share it via import. Key fields: `map`, `markerLayer`, `cachedElements`, `isFetchingData`, `isFetchingBoundaries`, `pendingBufferFetches`, `activeFetchBounds`, `activeLayerKey`, `exportFormat`, `selection`

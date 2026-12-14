@@ -10,8 +10,8 @@
  */
 
 export const State = {
-    // Hier speichern wir die "Leaflet Map Instance". 
-    // Das ist das Herzstück der Karte, über das wir zoomen oder pannen können.
+    // Hier speichern wir die Map-Engine-Instanz (natives MapLibre GL via map-engine.js).
+    // Das ist das Herzstück der Karte, über das wir zoomen, verschieben und kippen können.
     map: null,
     userMarker: null, // HIER NEU: Speichert den pulsierenden Punkt
     userLocationTimer: null,
@@ -20,8 +20,8 @@ export const State = {
     lastUserPosition: null,
 
     // --- LAYER GRUPPEN (Folien) ---
-    // Leaflet organisiert Dinge in "Layers". Wir nutzen Gruppen, um z.B. alle
-    // Hydranten auf einmal ein- oder ausblenden zu können.
+    // Wir nutzen Layer-Gruppen, um z. B. alle Hydranten, Grenzen oder den 100-m-Kreis
+    // gemeinsam ein-, ausblenden oder neu zeichnen zu können.
     markerLayer: null,      // Hier kommen die Icons (Hydranten, Wachen) rein
     boundaryLayer: null,    // Hier kommen die Gemeindegrenzen rein
     rangeLayerGroup: null,  // Hier kommt der orangene 100m Kreis rein

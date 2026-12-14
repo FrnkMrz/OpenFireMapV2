@@ -6,13 +6,13 @@ OpenFireMapV2 ist eine clientseitige Webanwendung. Es gibt kein eigenes Backend,
 
 - Vanilla JavaScript als ES-Module
 - Vite für Entwicklung und Produktions-Build
-- Leaflet für Karte, Layer, Marker und Permalinks
+- MapLibre GL JS nativ für die interaktive Hauptkarte (inkl. optionalem 3D-Gelände und 3D-Gebäuden), den Schlauchleitungsrechner `/relay/` und den Ortsplan `/ortsplan/`; Leaflet wird nur noch auf der Overlay-Seite `/overlay/` genutzt
 - Tailwind CSS für die Oberfläche
 - IndexedDB und `localStorage` für lokalen Cache und Einstellungen
 - lazy geladene Exportmodule für PNG und PDF sowie Datenexporte als GPX und CSV
 - 30+ Sprachdateien mit Deutsch als Standardsprache und Englisch als Fallback
 
-Die interaktive Hauptkarte bleibt eine Leaflet-Anwendung. Der Ortsplan unter `/ortsplan/` und `/ortsplan/blatt/` ist ein separater, nicht in der Hauptnavigation verlinkter Druck-Workflow auf Basis von MapLibre GL JS. Er verwendet dieselben fachlichen Feuerwehrdaten, aber eine eigene Grundkarte und Druckdarstellung; er ist auf Computer und Tablets beschränkt und derzeit auf Deutschland begrenzt.
+Die interaktive Hauptkarte nutzt **MapLibre GL JS nativ** (`src/js/map-engine.js`, `src/js/map.js`) mit hybrider Marker-Darstellung (WebGL-Punkte in den Übersichtszoomstufen, barrierefreie DOM-Marker für die Detail-Symbole), nativen Vektor- und Raster-Basiskarten sowie optionalem **3D-Gelände** (Terrarium-DEM mit wählbarer Überhöhung `1× / 1,5× / 2×`, Kippen/Drehen und Nord-Ausrichtung) und optionalen **3D-Gebäuden** (`fill-extrusion` auf den OFM-Vektorebenen). Der Ortsplan unter `/ortsplan/` und `/ortsplan/blatt/` ist ein separater, nicht in der Hauptnavigation verlinkter Druck-Workflow auf Basis von MapLibre GL JS. Er verwendet dieselben fachlichen Feuerwehrdaten, aber eine eigene Grundkarte und Druckdarstellung; er ist auf Computer und Tablets beschränkt und derzeit auf Deutschland begrenzt.
 
 Der Build wird nach `docs/` geschrieben und über GitHub Pages veröffentlicht.
 

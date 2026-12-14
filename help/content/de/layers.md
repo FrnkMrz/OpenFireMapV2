@@ -30,6 +30,8 @@ Voyager, Druck und Nacht sind **Vektorkarten** von CARTO: Dein Browser zeichnet 
 
 Die gewählte Hintergrundkarte bleibt beim Teilen erhalten und auch dann, wenn du die Karte in ein anderes Land schiebst. Die OpenFireMap-Karte reicht über ein Rechteck um Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg; außerhalb davon und wenn sie nicht geladen werden kann, erscheint bei OpenFireMap die Karte Voyager, bei OpenFireMap · Nacht die Karte Nacht (Dunkel). Beim [Export](../export/) zeichnen beide OpenFireMap-Ebenen den hellen Stil, außerhalb und als Ersatz dient Voyager.
 
+Im selben Menü **Kartenebenen** lassen sich bei Bedarf auch **3D-Gelände** (`Aus / 1× / 1,5× / 2×`) und **3D-Gebäude** (auf den OpenFireMap-Ebenen) zuschalten – mehr dazu unter [3D-Gelände und 3D-Gebäude](../basemap/#3d).
+
 :::tip Die OpenFireMap-Karte erklärt
 Was Straßen, Brücken, Unterführungen, Gewässer und Schilder der OpenFireMap-Karte bedeuten, hell und bei Nacht, zeigt die Seite **[Die OpenFireMap-Karte](../basemap/)** mit Legende und Beispielbildern.
 :::

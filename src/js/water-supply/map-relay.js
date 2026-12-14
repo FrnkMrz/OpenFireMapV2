@@ -5,7 +5,7 @@
  *        Wird erst beim Klick auf „Schlauchleitung von hier“ im Tooltip eines Hydranten,
  *        Ansaugpunkts oder einer Zisterne geladen – das Hauptbundle bleibt schlank.
  *
- * Zeichnet Route und Pumpen-Marker (P1..Pn, Z) direkt auf die laufende Leaflet-Karte samt
+ * Zeichnet Route und Pumpen-Marker (P1..Pn, Z) direkt auf die laufende MapLibre-GL-Karte samt
  * allen aktiven Ebenen und Hydranten. Alle Berechnungen laufen deterministisch über
  * `src/js/water-supply/planner.js` (BRouter + Terrarium DEM + FwDV-Hydraulik).
  * ==========================================================================================

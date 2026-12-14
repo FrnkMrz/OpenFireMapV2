@@ -105,6 +105,17 @@ Unbewohnte **Flur-, Wald- und Hügelnamen** sowie Einzelhöfe erscheinen bewusst
 
 Eine leichte **Geländeschummerung** (Relief) zeigt Hänge und Täler, nachts dunkler. Sie liegt unter Gewässern, Straßen und Beschriftungen und erscheint auch im Export.
 
+## 3D-Gelände und 3D-Gebäude {#3d}
+
+Im Menü **Kartenebenen** lassen sich auf der Hauptkarte zwei optionale 3D-Ansichten zuschalten (standardmäßig aus):
+
+- **3D-Gelände (`Aus / 1× / 1,5× / 2×`):** Lädt die offenen Terrarium-Höhendaten und hebt Berge, Täler und Hanglagen plastisch an – funktioniert mit jeder Hintergrundkarte. Mit gedrückter rechter Maustaste (oder `Strg` + Ziehen, am Touchscreen mit zwei Fingern) lässt sich die Karte kippen und drehen. Der Überhöhungsfaktor steuert die Stärke: **`1×`** realistisch für Hochgebirge/Alpen, **`1,5×`** für Mittelgebirge und **`2×`** für sanfte Hügel. Sobald die Karte gedreht oder gekippt ist, erscheint oben rechts ein **Kompass-Knopf**, der mit einem Klick wieder nach Norden und in die Draufsicht zurücksetzt.
+- **3D-Gebäude:** Auf den OpenFireMap-Vektorebenen (hell und Nacht) werden Gebäude anhand ihrer Höhen- bzw. Geschossangaben aus OpenStreetMap räumlich dargestellt. Das erleichtert in engen oder gekippten Ansichten die Orientierung an größeren Hallen, Hochhäusern und Klinikkomplexen.
+
+:::tip 3D und Export
+Exporte (PNG/PDF) nutzen immer die flache Draufsicht (2D) mit Geländeschummerung, damit Maßstab und Lesbarkeit auf Papier sauber bleiben.
+:::
+
 ## Schilder {#schilder}
 
 Eckige Schilder mit Buchstaben markieren Orte, die im Einsatz wichtig sind: viele Menschen, Menschen, die Hilfe brauchen, oder Orientierung. Sie sind nie rot und anders geformt als die runden Feuerwehr-Symbole.

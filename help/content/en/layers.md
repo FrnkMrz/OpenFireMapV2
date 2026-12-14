@@ -30,6 +30,8 @@ Voyager, Print and Night are **vector maps** from CARTO: your browser draws them
 
 The chosen background is kept when you share a link, and also when you move the map into another country. The OpenFireMap map covers a rectangle around Germany, Austria, Switzerland, Liechtenstein and Luxembourg; outside it, or if it cannot be loaded, OpenFireMap shows Voyager and OpenFireMap · Night shows Night (Dark). For [export](../export/), both OpenFireMap layers draw the light style, with Voyager outside the coverage and as a fallback.
 
+In the same **Map layers** menu you can also enable **3D terrain** (`Off / 1× / 1.5× / 2×`) and **3D buildings** (on the OpenFireMap layers) — see [3D terrain and 3D buildings](../basemap/#3d) for details.
+
 :::tip The OpenFireMap basemap explained
 What the roads, bridges, underpasses, water and signs of the OpenFireMap map mean, in light and night mode, is shown on **[The OpenFireMap basemap](../basemap/)** with a legend and example images.
 :::

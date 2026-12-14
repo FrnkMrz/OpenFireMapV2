@@ -104,6 +104,17 @@ Uninhabited **forest, field and hill names** as well as isolated farms are inten
 
 Subtle **terrain hillshading** (relief) shows slopes and valleys, darker at night. It lies under water, roads and labels and also appears in exports.
 
+## 3D terrain and 3D buildings {#3d}
+
+In the **Map layers** menu, two optional 3D views can be switched on for the main map (off by default):
+
+- **3D terrain (`Off / 1× / 1.5× / 2×`):** loads the open Terrarium elevation tiles and renders hills, valleys and slopes in 3D — works with every background map. Hold the right mouse button (or `Ctrl` + drag, or use two fingers on a touchscreen) to tilt and rotate the map. The exaggeration factor sets the height scale: **`1×`** realistic for high mountains/Alps, **`1.5×`** for uplands and **`2×`** for gentle terrain. Whenever the map is rotated or tilted, a **compass button** appears at the top right to reset north and return to the flat view in one click.
+- **3D buildings:** on the OpenFireMap vector layers (light and night), buildings are extruded using their height or level data from OpenStreetMap. This helps with orientation around large halls, tower blocks and hospital complexes when the map is tilted.
+
+:::tip 3D and exports
+Exports (PNG/PDF) always use the flat 2D top-down view with hillshading so scale and legibility stay clean on paper.
+:::
+
 ## Signs {#schilder}
 
 Square signs with letters mark places that matter in an emergency: many people, people who need help, or orientation. They are never red and have a different shape from the round fire service symbols.
