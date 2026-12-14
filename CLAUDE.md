@@ -100,6 +100,7 @@ Der Deploy-Job hat ein Limit von 15 min. Scheitert er, zeigt der Schritt „Show
 - Main branch: `main`
 - Commit messages: short, descriptive (English)
 - Branch naming: `feature/`, `fix/`, `perf/` prefixes
+- Versioning: CalVer `YY.M.MICRO` (two-digit year, month `1..12` without leading zero for SemVer/npm compatibility, sequential release number within the month starting at `1`, e.g. `26.12.1`, `27.1.1`); keep `package.json` and `src/js/version.js` in sync (checked by `test/version.test.js`)
 
 ## Key Architecture Notes
 
