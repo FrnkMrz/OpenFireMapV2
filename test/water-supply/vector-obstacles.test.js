@@ -143,4 +143,33 @@ describe('vector-obstacles (Schnittprüfung für Snapping-Anschlussstücke & Luf
     expect(hits[1].label).toBe('Bahnbrücke');
     expect(hits[1].message).toContain('Unterführung');
   });
+
+  it('prüft Querfeldein-Abschnitte einer Hybrid-Route gegen Bahnlinien, ignoriert aber geprüfte BRouter-Abschnitte', () => {
+    const p0 = { lat: 49.5522, lon: 11.3370 };
+    const p1 = { lat: 49.5522, lon: 11.3395 }; // vor Bahnlinie (11.3400)
+    const p2 = { lat: 49.5522, lon: 11.3405 }; // hinter Bahnlinie (Querfeldein kreuzt 11.3400)
+    const p3 = { lat: 49.5522, lon: 11.3420 };
+    const plan = {
+      route: {
+        mode: 'tracks',
+        obstaclesChecked: true,
+        startSnapped: false,
+        endSnapped: false,
+        points: [p0, p1, p2, p3],
+        segments: [
+          { type: 'routed', points: [p0, p1], obstaclesChecked: true, startSnapped: false, endSnapped: false },
+          { type: 'direct', points: [p1, p2], obstaclesChecked: false, startSnapped: false, endSnapped: false },
+          { type: 'routed', points: [p2, p3], obstaclesChecked: true, startSnapped: false, endSnapped: false }
+        ],
+        obstacles: []
+      },
+      obstacles: [],
+      warnings: []
+    };
+
+    const hits = findVectorObstaclesInFeatures(plan, [railFeature]);
+    expect(hits).toHaveLength(1);
+    expect(hits[0].type).toBe('railway_crossing');
+    expect(hits[0].severity).toBe('critical');
+  });
 });

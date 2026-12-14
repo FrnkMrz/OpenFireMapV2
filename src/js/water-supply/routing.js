@@ -292,7 +292,7 @@ function polylineLengthM(points) {
   return total;
 }
 
-async function routeSingleLegBlock(from, to, viaPoints, mode, options) {
+async function routeSingleLegBlock(from, to, viaPoints, mode, options, distanceOffsetM = 0) {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
 
   // 1. Primär: BRouter mit maßgeschneidertem Feuerwehr-Profil
@@ -300,7 +300,8 @@ async function routeSingleLegBlock(from, to, viaPoints, mode, options) {
     return await routeWithBrouter(from, to, mode, {
       viaPoints,
       brouterUrl: options.brouterUrl ?? DEFAULT_BROUTER_URL,
-      fetchImpl
+      fetchImpl,
+      distanceOffsetM
     });
   } catch (brouterErr) {
     // 2. Fallback: OSRM
@@ -434,7 +435,7 @@ export function findViaInsertIndex(pt, from, vias, to, routePoints = null) {
   return bestIdx;
 }
 
-async function routeWithBrouter(from, to, mode, { viaPoints = [], brouterUrl = DEFAULT_BROUTER_URL, fetchImpl = globalThis.fetch } = {}) {
+async function routeWithBrouter(from, to, mode, { viaPoints = [], brouterUrl = DEFAULT_BROUTER_URL, fetchImpl = globalThis.fetch, distanceOffsetM = 0 } = {}) {
   const base = brouterUrl.replace(/\/$/, '');
   const profileText = mode === 'sw' ? BROUTER_PROFILE_SW : BROUTER_PROFILE_TRACKS;
   const fallbackProfile = mode === 'sw' ? 'car-eco' : 'hiking-beta';
@@ -463,7 +464,8 @@ async function routeWithBrouter(from, to, mode, { viaPoints = [], brouterUrl = D
   const endSnapM = haversineDistanceM(rawPoints[rawPoints.length - 1], to);
   const startSnapped = startSnapM > 2;
   const endSnapped = endSnapM > 2;
-  const initialOffsetM = startSnapped ? startSnapM : 0;
+  const baseOffsetM = Number.isFinite(distanceOffsetM) ? Math.max(0, distanceOffsetM) : 0;
+  const initialOffsetM = baseOffsetM + (startSnapped ? startSnapM : 0);
   const points = attachRequestedEndpoints(rawPoints, from, to);
   const messages = data?.features?.[0]?.properties?.messages;
   const obstaclesChecked = Array.isArray(messages) && messages.length >= 2;
@@ -553,7 +555,13 @@ export async function routeHoseLine(from, to, options = {}) {
     const single = await routeSingleLegBlock(from, to, viaPoints, mode, options);
     return {
       ...single,
-      segments: [{ type: single.mode === 'direct' ? 'direct' : 'routed', points: single.points }],
+      segments: [{
+        type: single.mode === 'direct' ? 'direct' : 'routed',
+        points: single.points,
+        obstaclesChecked: Boolean(single.obstaclesChecked),
+        startSnapped: Boolean(single.startSnapped),
+        endSnapped: Boolean(single.endSnapped)
+      }],
       offroadDistanceM: 0
     };
   }
@@ -599,6 +607,9 @@ export async function routeHoseLine(from, to, options = {}) {
     const block = blocks[bIdx];
     let segPoints;
     let segType = block.type;
+    let segObstaclesChecked = false;
+    let segStartSnapped = false;
+    let segEndSnapped = false;
 
     if (block.type === 'direct') {
       segPoints = block.nodes.map((p) => ({ lat: p.lat, lon: p.lon }));
@@ -607,23 +618,29 @@ export async function routeHoseLine(from, to, options = {}) {
       const bFrom = block.nodes[0];
       const bTo = block.nodes[block.nodes.length - 1];
       const bVias = block.nodes.slice(1, -1);
-      const res = await routeSingleLegBlock(bFrom, bTo, bVias, mode, options);
+      const res = await routeSingleLegBlock(bFrom, bTo, bVias, mode, options, cumDistM);
       segPoints = res.points;
       if (res.mode === 'direct') segType = 'direct';
-      if (res.obstaclesChecked) obstaclesChecked = true;
-      if (bIdx === 0 && res.startSnapped) startSnapped = true;
-      if (bIdx === blocks.length - 1 && res.endSnapped) endSnapped = true;
+      segObstaclesChecked = Boolean(res.obstaclesChecked);
+      segStartSnapped = Boolean(res.startSnapped);
+      segEndSnapped = Boolean(res.endSnapped);
+      if (segObstaclesChecked) obstaclesChecked = true;
+      if (bIdx === 0 && segStartSnapped) startSnapped = true;
+      if (bIdx === blocks.length - 1 && segEndSnapped) endSnapped = true;
       if (!routedSource && res.source) routedSource = res.source;
       if (!fallbackNotice && res.fallbackNotice) fallbackNotice = res.fallbackNotice;
       for (const obs of res.obstacles || []) {
-        allObstacles.push({
-          ...obs,
-          distanceM: Math.round(cumDistM + (Number.isFinite(obs.distanceM) ? obs.distanceM : 0))
-        });
+        allObstacles.push(obs);
       }
     }
 
-    segments.push({ type: segType, points: segPoints });
+    segments.push({
+      type: segType,
+      points: segPoints,
+      obstaclesChecked: segObstaclesChecked,
+      startSnapped: segStartSnapped,
+      endSnapped: segEndSnapped
+    });
     if (allPoints.length === 0) {
       allPoints.push(...segPoints);
     } else {
