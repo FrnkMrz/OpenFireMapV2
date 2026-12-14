@@ -2,7 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
     testDir: './tests',
-    fullyParallel: false,
+    // Ermöglicht gleichmäßiges Playwright-Sharding (--shard=X/4) nach Einzeltests statt ganzen Dateien,
+    // während workers: 1 pro Runner die Tests weiterhin streng sequenziell und stabil ausführt.
+    fullyParallel: true,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 2 : 0,
     workers: 1,

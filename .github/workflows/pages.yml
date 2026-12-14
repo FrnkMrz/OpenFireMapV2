@@ -162,6 +162,16 @@ jobs:
       - name: Check i18n
         run: npm run i18n:check
 
+      # npm run build erzeugt über handout:build PDFs mit Playwright Chromium
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps chromium
+
       - name: Build project
         env:
           VITE_RASTER_MANIFEST_URL: ${{ vars.VITE_RASTER_MANIFEST_URL || 'https://raster-pilot.openfiremap.org/manifest.json' }}
