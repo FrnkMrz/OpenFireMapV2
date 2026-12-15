@@ -85,7 +85,7 @@ Standalone full-screen calculator at /relay/ with 3D terrain enabled (3D & 1.5×
 
 Right below the summary figures in the panel, three handoff options are available:
 
-- **Share image / PNG:** generates a complete A4 data sheet as a PNG image including the active basemap, hose route, pump and obstacle markers, elevation chart, pump table, and hydraulic basis. On mobile devices it opens the native share sheet (e.g. WhatsApp); on desktop it downloads the file.
+- **Share image / PNG:** generates a complete A4 data sheet as a PNG image including the active basemap, hose route, pump and obstacle markers, elevation chart, pump table, and hydraulic basis. The map is redrawn sharply for this sheet (300 dpi), with bold, outlined buildings on the OpenFireMap basemap. On mobile devices it opens the native share sheet (e.g. WhatsApp); on desktop it downloads the file.
 - **PDF (A4):** saves the same data sheet as a ready-to-print PDF file.
 - **Open full screen (`/relay/`):** opens the standalone page **[openfiremap.org/relay](/relay/)** (interface in German) for large screens or pre-planning. Start, target, hydraulic settings, and the active basemap are passed locally via the URL fragment (`#…`) and are never sent to the server.
 

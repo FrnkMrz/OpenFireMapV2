@@ -420,8 +420,8 @@ function renderElevationSvg(plan) {
   ui.chart.replaceChildren(svg);
 }
 
-// Hintergrund des A4-Exports: Rasterebene wie gewählt; bei Vektorebenen die CARTO-Vektorkarte (eigene Karte: Voyager,
-// nachts Dark Matter) mit ihrem Raster-Zwilling als Rückfall
+// Hintergrund des A4-Exports: Rasterebene wie gewählt; die eigene Karte selbst (nachts Dark Matter), sonst die
+// CARTO-Vektorkarte; Rückfall ist die CARTO-Vektorkarte (Voyager) und danach ihr Raster-Zwilling
 function resolveExportBasemap() {
   const key = State.activeLayerKey && Config.layers[State.activeLayerKey] ? State.activeLayerKey : 'ofm';
   let cfg = Config.layers[key];
@@ -429,6 +429,8 @@ function resolveExportBasemap() {
   if (cfg?.vector) {
     const carto = Config.layers[cfg.vector === 'carto' ? key : cfg.night ? 'dark' : 'voyager'];
     vector = { styleUrl: carto.styleUrl, attribution: carto.textAttr, lang: getLang() };
+    // Eigene Karte hell: auf dem Blatt dieselbe Karte in der Druckfassung, CARTO nur noch als Rückfall
+    if (cfg.vector !== 'carto' && !cfg.night) vector.ofm = { attribution: `© OpenStreetMap | ${cfg.textAttr}`.replaceAll(' | ', ' · ') };
     cfg = Config.layers[carto.exportLayer];
   }
   if (!cfg?.url) return { tileUrl: undefined, tileAttribution: undefined, vector };

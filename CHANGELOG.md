@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- **Gebäude im Druck besser erkennbar:** Export und Schlauchleitungsblatt zeichnen Gebäude der OpenFireMap-Karte jetzt satter, deckend und mit echter dunkler Umrandung (`applyPrintBuildings` in `basemap-style.js`); die Karte am Bildschirm bleibt unverändert.
+- **Schlauchleitungsblatt mit 300 dpi:** Die Karte wird für das Blatt neu gezeichnet (`relay/print-map.js`) statt vom Bildschirm übernommen, in 2D unabhängig vom Zoom am Bildschirm und immer mit der ganzen Leitung. Aus der Hauptkarte heraus zeigt das Blatt bei der Ebene „OpenFireMap“ jetzt diese Karte statt CARTO Voyager. Hindernis-Marker erscheinen auch im Blatt von `/relay/`.
+
 ## [v26.12.1] - 2026-12-14
 
 - **Neues Versionsschema (CalVer `YY.M.MICRO` statt `0.x`):** OpenFireMapV2 wechselt mit `v26.12.1` von `0.x.y` auf eine kalenderbasierte Versionsnummer (`Jahr.Monat.Release`, z. B. `26.12.1` für das erste Release im Dezember 2026, `26.12.2` für ein Folge-Release im selben Monat, `27.1.1` im Januar 2027). Bei einer kontinuierlich weiterentwickelten Web-App ohne klassische „1.0-Fertigstellung“ sagt `0.12` wenig über die Aktualität aus – am neuen Schema ist der Stand auf einen Blick ablesbar. Der Monat ohne führende Null hält die Nummer vollständig SemVer- und `npm`-kompatibel; `test/version.test.js` prüft Format und Gleichstand zwischen `package.json` und `src/js/version.js`.

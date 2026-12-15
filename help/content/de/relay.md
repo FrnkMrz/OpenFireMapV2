@@ -85,7 +85,7 @@ Eigenständige Vollbild-Ansicht unter /relay/ mit aktiviertem 3D-Gelände (3D & 
 
 Direkt unter den Kennzahlen im Panel stehen drei Wege zur Weitergabe bereit:
 
-- **Bild teilen / PNG:** erzeugt ein fertiges DIN-A4-Datenblatt als PNG-Bild mit aktiver Hintergrundkarte, Route, Pumpen- und Hindernis-Markern, Höhenprofil, Pumpen-Tabelle und Rechengrundlage. Auf Smartphones öffnet sich direkt das Teilen-Menü (z. B. für WhatsApp oder Messenger), am Computer startet der Download.
+- **Bild teilen / PNG:** erzeugt ein fertiges DIN-A4-Datenblatt als PNG-Bild mit aktiver Hintergrundkarte, Route, Pumpen- und Hindernis-Markern, Höhenprofil, Pumpen-Tabelle und Rechengrundlage. Die Karte wird dafür neu und scharf gezeichnet (300 dpi), auf der OpenFireMap-Karte mit kräftigen, umrandeten Gebäuden. Auf Smartphones öffnet sich direkt das Teilen-Menü (z. B. für WhatsApp oder Messenger), am Computer startet der Download.
 - **PDF (DIN A4):** speichert dasselbe Datenblatt als druckfertige PDF-Datei.
 - **Im Vollbild öffnen (`/relay/`):** öffnet die eigenständige Seite **[openfiremap.org/relay](/relay/)** für große Bildschirme oder die Vorplanung. Start, Ziel, Hydraulik-Parameter und aktive Hintergrundkarte werden dabei über das URL-Fragment (`#…`) lokal im Browser übergeben und nicht an den Server übertragen.
 
