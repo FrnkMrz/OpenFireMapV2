@@ -21,6 +21,7 @@ import { buildFireStyle } from '../src/js/basemap-style.js';
 import { rasterizeIcons } from '../src/js/basemap-icons.js';
 import { getMarkerSvg } from '../src/js/marker-symbols-core.js';
 import { elevationCredit, renderMapImageDataUrl, renderPlanToA4PngBlob } from './export-a4.js';
+import { pickScaleBar } from './export-legend.js';
 import { createPrintView } from './print-map.js';
 import { WATER_ICON_MIN_ZOOM, WATER_MIN_ZOOM, clampWaterBounds, waterMinZoomForPitch } from './water-zoom.js';
 import { buildDistanceTicksGeoJson, rasterizeDistanceTickIcons } from '../src/js/water-supply/distance-ticks.js';
@@ -1652,7 +1653,7 @@ resetBtn.addEventListener('click', () => {
   setStatus('Zurückgesetzt. Wähle ein Beispiel oder klicke Start & Ziel auf der Karte.');
 });
 
-function buildPrintableHtmlSheet(plan, mapDataUrl) {
+function buildPrintableHtmlSheet(plan, mapDataUrl, mapMeta = {}) {
   const s = plan.stats;
   const a = plan.assumptions;
   const lineLabel = s.lines === 1 ? 'Einfach-B (75 mm)' : s.lines === 2 ? 'Doppel-B (2× 75 mm)' : `${s.lines}× B`;
@@ -1700,28 +1701,58 @@ function buildPrintableHtmlSheet(plan, mapDataUrl) {
   img.src = mapDataUrl;
   img.alt = 'OpenFireMap Kartenausschnitt der Schlauchleitung';
 
-  // Kompakte Karten-Legende
+  // Zweizeilige Einsatz-Legende mit Entnahme-Typ, Maßstabsbalken und Nordpfeil
   const legend = el('div', 'ps-legend');
-  const addLegendDot = (cls, badge, label) => {
-    const item = el('span', 'ps-legend-item');
+  const legendLeft = el('div', 'ps-legend-left');
+  const row1 = el('div', 'ps-legend-row');
+  const row2 = el('div', 'ps-legend-row');
+  const addLegendDot = (parent, cls, badge, label, bold = false) => {
+    const item = el('span', bold ? 'ps-legend-item is-strong' : 'ps-legend-item');
     item.append(el('span', `ps-legend-dot ${cls}`, badge), document.createTextNode(` ${label}`));
-    legend.append(item);
+    parent.append(item);
   };
-  addLegendDot('is-source', 'P1', 'Entnahme');
-  addLegendDot('is-booster', 'P2', 'Verstärker');
-  addLegendDot('is-target', 'Z', 'Ziel');
+  const rawFrom = String(plan.from?.label || 'Entnahme').trim();
+  const fromShort = rawFrom.length > 46 ? `${rawFrom.slice(0, 45)}…` : rawFrom;
+  addLegendDot(row1, 'is-source', 'P1', `Entnahme: ${fromShort}`, true);
+  addLegendDot(row1, 'is-booster', 'P2', 'Verstärker');
+  addLegendDot(row1, 'is-target', 'Z', 'Ziel');
+
   const lineItem = el('span', 'ps-legend-item');
-  lineItem.append(el('span', 'ps-legend-line'), document.createTextNode(' Leitung (Querstrich = 100 m / 5 B)'));
-  legend.append(lineItem);
+  lineItem.append(el('span', 'ps-legend-line'), document.createTextNode(' Schlauchleitung (Querstrich = 100 m / 5 B)'));
+  row2.append(lineItem);
   const hasDirect = (plan.route?.segments || []).some((seg) => seg.type === 'direct') || plan.route?.mode === 'direct';
   if (hasDirect) {
     const dirItem = el('span', 'ps-legend-item');
     dirItem.append(el('span', 'ps-legend-line is-direct'), document.createTextNode(' Querfeldein'));
-    legend.append(dirItem);
+    row2.append(dirItem);
   }
   if ((plan.obstacles || []).length) {
-    addLegendDot('is-obstacle', '!', 'Hindernis');
+    addLegendDot(row2, 'is-obstacle', '!', 'Hindernis');
   }
+  legendLeft.append(row1, row2);
+  legend.append(legendLeft);
+
+  const legendRight = el('div', 'ps-legend-right');
+  const sb = pickScaleBar(mapMeta?.metersPerPx, 118);
+  if (sb) {
+    const scaleBox = el('div', 'ps-scale');
+    const labels = el('div', 'ps-scale-labels');
+    labels.append(el('span', '', '0'), el('span', '', sb.halfLabel), el('span', '', sb.label));
+    const bar = el('div', 'ps-scale-bar');
+    // 1136 Canvas-px entsprechen ~190 mm Druckbreite → Umrechnung in mm für exakten Maßstab
+    const mmW = Math.max(12, Math.min(34, (sb.widthPx / 1136) * 190));
+    bar.style.width = `${mmW.toFixed(1)}mm`;
+    labels.style.width = `${mmW.toFixed(1)}mm`;
+    scaleBox.append(labels, bar, el('div', 'ps-scale-cap', 'Maßstab'));
+    legendRight.append(scaleBox);
+  }
+  const north = el('div', 'ps-north');
+  const arrow = el('span', 'ps-north-arrow', '▲');
+  const bearingDeg = Number(mapMeta?.bearingDeg) || 0;
+  if (bearingDeg) arrow.style.transform = `rotate(${-bearingDeg}deg)`;
+  north.append(el('span', 'ps-north-n', 'N'), arrow);
+  legendRight.append(north);
+  legend.append(legendRight);
 
   // KPIs
   const kpisWrap = el('div', 'ps-kpis');
@@ -1902,10 +1933,15 @@ exportPdfBtn.addEventListener('click', async () => {
   const plan = lastPlan;
   const unlock = lockExportButtons(exportPdfBtn, 'Drucke …');
   try {
+    let mapMeta = {};
     const mapDataUrl = await renderMapImageDataUrl(plan, {
-      map, cartoLogo: cartoVectorActive, liveAttribution: shownAttributionText(), createView: (o) => createSheetView(plan, o)
+      map,
+      cartoLogo: cartoVectorActive,
+      liveAttribution: shownAttributionText(),
+      createView: (o) => createSheetView(plan, o),
+      onMeta: (m) => { mapMeta = m; }
     });
-    buildPrintableHtmlSheet(plan, mapDataUrl);
+    buildPrintableHtmlSheet(plan, mapDataUrl, mapMeta);
     await new Promise((r) => setTimeout(r, 80));
     window.print();
   } catch (err) {
