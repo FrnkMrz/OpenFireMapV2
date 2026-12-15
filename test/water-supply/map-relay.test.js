@@ -33,6 +33,7 @@ import { registerDialog, unregisterDialog } from '../../src/js/ui.js';
 import {
   closeRelayPanel,
   isRelayPanelOpen,
+  openRelayFromTarget,
   openRelayFromWaterSource
 } from '../../src/js/water-supply/map-relay.js';
 
@@ -541,6 +542,78 @@ describe('water-supply/map-relay.js', () => {
     expect(panel.querySelector('#ofm-relay-from').value).toBe('Saugstelle Weiher');
     expect(panel.querySelector('.ofm-relay-results').hidden).toBe(false);
     expect(planWaterSupplyMock).not.toHaveBeenCalled();
+  });
+
+  it('startet über openRelayFromTarget direkt ab Einsatzstelle Z mit automatischem Alternativen-Vergleich', async () => {
+    const mockPlan = {
+      from: { lat: 49.543, lon: 11.361, label: 'Unterflurhydrant DN 100' },
+      to: { lat: 49.548, lon: 11.372, label: 'Einsatzstelle Wald' },
+      direction: { compassDe: 'Nordost', bearingDeg: 45 },
+      route: { mode: 'tracks', points: [{ lat: 49.543, lon: 11.361 }, { lat: 49.548, lon: 11.372 }], source: 'BRouter' },
+      elevation: { source: 'Terrarium DEM' },
+      profile: [{ distanceM: 0, elevationM: 320 }, { distanceM: 900, elevationM: 335 }],
+      pumps: [{ index: 1, role: 'source', label: 'P1', distanceM: 0, lat: 49.543, lon: 11.361, elevationM: 320, inletBar: null, outletBar: 8 }],
+      stats: { totalDistanceM: 900, netElevationChangeM: 15, totalAscentM: 15, maxElevationM: 335, minElevationM: 320, hosesExact: 45, hosesWithReserve: 50, pumpCount: 1, boosterCount: 0, endPressureBar: 5.4, flowLpm: 800, flowPerLineLpm: 800, frictionPer100mBar: 1.2 },
+      assumptions: { lines: 1, pumpOutBar: 8, minInletBar: 1.5, targetEndBar: 5, maxPressureBar: 10, reserveFactor: 0.1 },
+      warnings: [],
+      obstacles: [],
+      disclaimer: 'Richtwerte.'
+    };
+    compareWaterSourcesMock.mockResolvedValue({
+      target: { lat: 49.548, lon: 11.372, label: '49.54800, 11.37200' },
+      candidatesCount: 1,
+      evaluatedCount: 1,
+      disclaimer: 'Richtwerte.',
+      results: [
+        {
+          source: { id: 'node:2', lat: 49.543, lon: 11.361, kind: 'hydrant', diameterMm: 100, label: 'Unterflurhydrant DN 100' },
+          plan: mockPlan,
+          error: null
+        }
+      ]
+    });
+
+    openRelayFromTarget({ lat: 49.548, lon: 11.372, label: 'Einsatzstelle Wald' }, { autoCompare: true });
+    const panel = document.getElementById('ofm-relay-panel');
+    expect(panel).not.toBeNull();
+    expect(panel.querySelector('#ofm-relay-to').value).toBe('Einsatzstelle Wald');
+    expect(panel.querySelector('#ofm-relay-from').value).toBe('');
+
+    await vi.waitFor(() => {
+      expect(compareWaterSourcesMock).toHaveBeenCalledTimes(1);
+      expect(panel.querySelector('.ofm-relay-compare').hidden).toBe(false);
+    });
+
+    panel.querySelector('.ofm-relay-compare-row').click();
+    expect(panel.querySelector('#ofm-relay-from').value).toBe('Unterflurhydrant DN 100');
+    expect(panel.querySelector('.ofm-relay-results').hidden).toBe(false);
+  });
+
+  it('setzt bei offenem Ziel Z ohne P1 per Klick auf die freie Karte (z. B. Gewässer) den Start P1 und berechnet', async () => {
+    planWaterSupplyMock.mockResolvedValue({
+      from: { lat: 49.543, lon: 11.361, label: 'Pegnitz, Rollhofen' },
+      to: { lat: 49.548, lon: 11.372, label: 'Einsatzstelle' },
+      direction: { compassDe: 'Nordost', bearingDeg: 45 },
+      route: { mode: 'tracks', points: [{ lat: 49.543, lon: 11.361 }, { lat: 49.548, lon: 11.372 }], source: 'BRouter' },
+      elevation: { source: 'Terrarium DEM' },
+      profile: [{ distanceM: 0, elevationM: 320 }, { distanceM: 900, elevationM: 335 }],
+      pumps: [{ index: 1, role: 'source', label: 'P1', distanceM: 0, lat: 49.543, lon: 11.361, elevationM: 320, inletBar: null, outletBar: 8 }],
+      stats: { totalDistanceM: 900, netElevationChangeM: 15, totalAscentM: 15, maxElevationM: 335, minElevationM: 320, hosesExact: 45, hosesWithReserve: 50, pumpCount: 1, boosterCount: 0, endPressureBar: 5.4, flowLpm: 800, flowPerLineLpm: 800, frictionPer100mBar: 1.2 },
+      assumptions: { lines: 1, pumpOutBar: 8, minInletBar: 1.5, targetEndBar: 5, maxPressureBar: 10, reserveFactor: 0.1 },
+      warnings: [],
+      obstacles: [],
+      disclaimer: 'Richtwerte.'
+    });
+    reverseGeocodePlaceMock.mockResolvedValue('Pegnitz, Rollhofen');
+
+    openRelayFromTarget({ lat: 49.548, lon: 11.372, label: 'Einsatzstelle' }, { autoCompare: false });
+    mockMap.emit('click', { latlng: { lat: 49.543, lng: 11.361 } });
+
+    await vi.waitFor(() => {
+      expect(planWaterSupplyMock).toHaveBeenCalledTimes(1);
+    });
+    const panel = document.getElementById('ofm-relay-panel');
+    expect(panel.querySelector('#ofm-relay-from').value).toBe('Pegnitz, Rollhofen');
   });
 
   it('erlaubt BRouter, OSRM, Photon und Terrarium-S3 in index.html CSP connect-src', () => {
