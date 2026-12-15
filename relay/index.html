@@ -25,8 +25,10 @@
   <div class="layout">
     <aside class="sidebar" aria-label="Steuerung und Berechnungsergebnis">
       <header class="brand">
+        <span class="eyebrow">OpenFireMap · Planung</span>
         <h1>Schlauchleitungsrechner</h1>
-        <p class="subtitle">Wasserförderung über lange Wegstrecken · <a href="/help/relay/" target="_blank" rel="noopener">Anleitung &amp; Hilfe</a></p>
+        <p class="subtitle">Wasserförderung über lange Wegstrecken</p>
+        <p class="help-link-row"><a href="/help/relay/" target="_blank" rel="noopener">Anleitung &amp; Hilfe ↗</a></p>
       </header>
 
       <section class="presets" aria-label="Beispielstrecke">
@@ -47,46 +49,17 @@
           <input id="to-input" name="to" type="text" placeholder="Adresse oder 2. Klick auf Karte" autocomplete="off">
         </div>
 
-        <div class="grid-2">
-          <div class="field">
-            <label for="flow-select">Förderstrom</label>
-            <select id="flow-select" name="flowLpm">
-              <option value="400">400 l/min</option>
-              <option value="600">600 l/min</option>
-              <option value="800" selected>800 l/min (Standard)</option>
-              <option value="1000">1.000 l/min</option>
-              <option value="1200">1.200 l/min</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="lines-select">Leitung</label>
-            <select id="lines-select" name="lines">
-              <option value="1" selected>Einfach-B (75 mm)</option>
-              <option value="2">Doppel-B (2× 75 mm)</option>
-            </select>
-          </div>
+        <div class="field field-prominent">
+          <label for="mode-select">Strecke (Wegeprofil)</label>
+          <select id="mode-select" name="routeMode">
+            <option value="tracks" selected>Feld- &amp; Waldwege (Feuerwehr)</option>
+            <option value="sw">Befahrbare Wege (Schlauchwagen)</option>
+            <option value="custom">Selbst zeichnen (Stützpunkte)</option>
+            <option value="direct">Luftlinie / Querfeldein</option>
+          </select>
         </div>
 
-        <div class="grid-2">
-          <div class="field">
-            <label for="mode-select">Strecke (BRouter)</label>
-            <select id="mode-select" name="routeMode">
-              <option value="tracks" selected>Feld- &amp; Waldwege (Feuerwehr)</option>
-              <option value="sw">Befahrbare Wege (Schlauchwagen)</option>
-              <option value="custom">Selbst zeichnen (Stützpunkte)</option>
-              <option value="direct">Luftlinie / Querfeldein</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="pressure-select">Ausgangsdruck</label>
-            <select id="pressure-select" name="pumpOutBar">
-              <option value="8" selected>8 bar (Standard)</option>
-              <option value="10">10 bar</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="field">
+        <div class="field field-prominent">
           <label for="basemap-select">Hintergrundkarte</label>
           <select id="basemap-select" name="layer">
             <option value="ofm" selected>OpenFireMap (Standard)</option>
@@ -103,16 +76,38 @@
           </select>
         </div>
 
+        <div class="grid-2 grid-compact">
+          <div class="field field-compact">
+            <label for="flow-select">Förderstrom</label>
+            <select id="flow-select" name="flowLpm">
+              <option value="400">400 l/min</option>
+              <option value="600">600 l/min</option>
+              <option value="800" selected>800 l/min</option>
+              <option value="1000">1.000 l/min</option>
+              <option value="1200">1.200 l/min</option>
+            </select>
+          </div>
+          <div class="field field-compact">
+            <label for="pressure-select">Ausgangsdruck</label>
+            <select id="pressure-select" name="pumpOutBar">
+              <option value="8" selected>8 bar</option>
+              <option value="10">10 bar</option>
+            </select>
+          </div>
+        </div>
+
         <div class="actions">
           <button type="submit" class="btn-primary" id="calc-btn">Schlauchleitung berechnen</button>
           <button type="button" class="btn-secondary" id="reset-btn">Zurücksetzen</button>
         </div>
 
         <div id="via-bar" class="via-bar" hidden>
-          <button type="button" class="chip chip-edit" id="edit-mode-btn" aria-pressed="false">✎ Leitung bearbeiten</button>
-          <button type="button" class="chip" id="add-via-btn" aria-pressed="false" hidden>+ Stützpunkt setzen</button>
-          <button type="button" class="chip" id="snap-roads-btn" hidden>Auf Wege einrasten</button>
-          <button type="button" class="chip" id="clear-via-btn" hidden>Stützpunkte löschen</button>
+          <button type="button" class="btn-edit-full" id="edit-mode-btn" aria-pressed="false">✎ Leitung bearbeiten</button>
+          <div class="via-tools">
+            <button type="button" class="chip" id="add-via-btn" aria-pressed="false" hidden>+ Stützpunkt setzen</button>
+            <button type="button" class="chip" id="snap-roads-btn" hidden>Auf Wege einrasten</button>
+            <button type="button" class="chip" id="clear-via-btn" hidden>Stützpunkte löschen</button>
+          </div>
         </div>
 
         <p class="hint">Tipp: Klick auf Hydrant oder Karte setzt <strong>P1</strong> &amp; <strong>Z</strong>. Zum Verschieben von Pumpen, Stützpunkten oder Querfeldein-Abschnitten einfach <strong>„Leitung bearbeiten“</strong> einschalten.</p>
@@ -120,26 +115,25 @@
 
       <div id="status" class="status" role="status" aria-live="polite"></div>
 
-      <section id="result-panel" class="result-panel" hidden>
-        <div class="export-bar" aria-label="Export und Teilen">
-          <button type="button" class="btn-export" id="export-png-btn">DIN-A4-Blatt teilen / speichern</button>
-          <button type="button" class="btn-export secondary" id="export-pdf-btn">DIN-A4 / PDF drucken</button>
+      <section id="result-panel" class="result-panel" hidden aria-labelledby="result-heading">
+        <div class="section-divider">
+          <h2 id="result-heading" class="result-title">Auswertung</h2>
+        </div>
+
+        <div class="export-bar" aria-label="Export und Drucken">
+          <button type="button" class="btn-export" id="export-png-btn">PNG speichern</button>
+          <button type="button" class="btn-export secondary" id="export-pdf-btn">PDF drucken</button>
         </div>
 
         <div class="kpi-grid" id="kpi-grid"></div>
 
         <ul id="warnings-list" class="warnings-list" hidden></ul>
 
-        <h2>Pumpenstandorte</h2>
+        <h3>Pumpenstandorte</h3>
         <ol id="pumps-list" class="pumps-list"></ol>
 
-        <h2>Höhenprofil &amp; Pumpen</h2>
+        <h3>Höhenprofil &amp; Pumpen</h3>
         <div id="elevation-chart" class="elevation-chart" aria-label="Höhenprofil der Schlauchleitung"></div>
-
-        <details class="ai-preview">
-          <summary>KI-Antworttext (deterministisch, für OpenFireMap-Assistent)</summary>
-          <pre id="ai-summary-text"></pre>
-        </details>
 
         <p class="disclaimer" id="disclaimer-text"></p>
       </section>

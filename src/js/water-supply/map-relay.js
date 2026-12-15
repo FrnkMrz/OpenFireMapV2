@@ -15,6 +15,7 @@ import { State } from '../state.js';
 import { createGeoBounds } from '../geo-bounds.js';
 import { Config } from '../config.js';
 import { getLang } from '../i18n.js';
+import { buildDistanceTicksGeoJson, rasterizeDistanceTickIcons } from './distance-ticks.js';
 import { isOtherDialogOpen, registerDialog, unregisterDialog } from '../ui.js';
 import {
   compareWaterSources,
@@ -186,7 +187,9 @@ function setStatus(msg, isError = false) {
 
 const EMPTY_RELAY_FC = { type: 'FeatureCollection', features: [] };
 let relayRouteGeoJson = EMPTY_RELAY_FC;
+let relayTicksGeoJson = EMPTY_RELAY_FC;
 let relayMarkers = [];
+let cachedTickIcons = null;
 
 function ensureRelayRouteLayers(glMap) {
   if (!glMap) return;
@@ -211,6 +214,47 @@ function ensureRelayRouteLayers(glMap) {
       source: 'ofm-relay-route',
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: { 'line-color': '#dc2626', 'line-width': 4.5, 'line-opacity': 0.95 }
+    });
+  }
+  if (!glMap.getSource('ofm-relay-ticks')) {
+    glMap.addSource('ofm-relay-ticks', { type: 'geojson', data: relayTicksGeoJson });
+  } else {
+    glMap.getSource('ofm-relay-ticks').setData(relayTicksGeoJson);
+  }
+  if (typeof glMap.addImage === 'function' && typeof glMap.hasImage === 'function') {
+    try {
+      cachedTickIcons ??= rasterizeDistanceTickIcons();
+      for (const [id, img] of cachedTickIcons.entries()) {
+        if (!glMap.hasImage(id)) glMap.addImage(id, img.data, { pixelRatio: img.pixelRatio });
+      }
+    } catch { /* jsdom ohne Canvas-2D-Kontext */ }
+  }
+  const tickLayout = {
+    'icon-image': ['get', 'iconId'],
+    'icon-rotate': ['get', 'bearing'],
+    'icon-rotation-alignment': 'map',
+    'icon-pitch-alignment': 'map',
+    'icon-allow-overlap': true,
+    'icon-ignore-placement': true
+  };
+  if (!glMap.getLayer('ofm-relay-ticks-major')) {
+    glMap.addLayer({
+      id: 'ofm-relay-ticks-major',
+      type: 'symbol',
+      source: 'ofm-relay-ticks',
+      minzoom: 12,
+      filter: ['==', ['get', 'isMajor'], true],
+      layout: tickLayout
+    });
+  }
+  if (!glMap.getLayer('ofm-relay-ticks-minor')) {
+    glMap.addLayer({
+      id: 'ofm-relay-ticks-minor',
+      type: 'symbol',
+      source: 'ofm-relay-ticks',
+      minzoom: 14,
+      filter: ['!=', ['get', 'isMajor'], true],
+      layout: tickLayout
     });
   }
 }
@@ -241,9 +285,13 @@ function clearRelayLayer() {
   }
   relayMarkers = [];
   relayRouteGeoJson = EMPTY_RELAY_FC;
+  relayTicksGeoJson = EMPTY_RELAY_FC;
   const glMap = State.map?.getNativeMap?.();
   if (glMap?.getSource?.('ofm-relay-route')) {
     glMap.getSource('ofm-relay-route').setData(EMPTY_RELAY_FC);
+  }
+  if (glMap?.getSource?.('ofm-relay-ticks')) {
+    glMap.getSource('ofm-relay-ticks').setData(EMPTY_RELAY_FC);
   }
 }
 
@@ -478,8 +526,9 @@ async function exportPlanAsPng() {
     const filename = buildPlanFilename(plan, 'png');
     const file = typeof File === 'function' ? new File([blob], filename, { type: 'image/png' }) : null;
 
+    const preferNativeShare = Boolean(globalThis.matchMedia?.('(pointer: coarse)').matches);
     let shared = false;
-    if (file && navigator.canShare?.({ files: [file] })) {
+    if (preferNativeShare && file && navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({
           title: `${plan.from.label} → ${plan.to.label}`,
@@ -614,6 +663,7 @@ function renderResult(plan) {
       geometry: { type: 'LineString', coordinates: coords }
     }]
   };
+  relayTicksGeoJson = buildDistanceTicksGeoJson(plan);
   const glMap = State.map.getNativeMap?.();
   if (glMap) {
     if (State.map.isStyleReady?.()) {
