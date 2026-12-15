@@ -1401,3 +1401,27 @@ html.ofm-mobile-ui #data-info-popover {
 .ofm-map-ctx-item.is-source strong {
     color: #1d4ed8;
 }
+
+.ofm-relay-badge.is-compare {
+    background: #0b5fa5;
+    border: 2px solid #ffffff;
+    font-size: 0.72rem;
+    opacity: 0.92;
+}
+
+.ofm-relay-compare-direct {
+    margin: 0.2rem 0.5rem 0.4rem;
+    padding: 0.22rem 0.55rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #0b5fa5;
+    background: #e7f0f9;
+    border: 1px solid #bfdbfe;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.ofm-relay-compare-direct:hover {
+    background: #dbeafe;
+    border-color: #0b5fa5;
+}

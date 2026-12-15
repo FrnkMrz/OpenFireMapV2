@@ -79,6 +79,8 @@ const TEXTS = {
     compareEmpty: 'Keine Wasserentnahmestellen im aktuellen Kartenausschnitt geladen — bitte näher heranzoomen.',
     compareUnknownDn: 'DN unbekannt',
     comparePumps: (n) => (n === 1 ? '1 Pumpe' : `${n} Pumpen`),
+    compareAir: (m) => `Luftlinie ${m} m`,
+    compareDirectBtn: (m) => `Querfeldein (${m} m)`,
     compareFailed: 'Berechnung fehlgeschlagen'
   },
   en: {
@@ -130,6 +132,8 @@ const TEXTS = {
     compareEmpty: 'No water sources loaded in the current map view — please zoom in closer.',
     compareUnknownDn: 'DN unknown',
     comparePumps: (n) => (n === 1 ? '1 pump' : `${n} pumps`),
+    compareAir: (m) => `straight ${m} m`,
+    compareDirectBtn: (m) => `Direct (${m} m)`,
     compareFailed: 'Calculation failed'
   }
 };
@@ -188,11 +192,37 @@ function setStatus(msg, isError = false) {
 const EMPTY_RELAY_FC = { type: 'FeatureCollection', features: [] };
 let relayRouteGeoJson = EMPTY_RELAY_FC;
 let relayTicksGeoJson = EMPTY_RELAY_FC;
+let relayCompareGeoJson = EMPTY_RELAY_FC;
 let relayMarkers = [];
+let relayCompareMarkers = [];
 let cachedTickIcons = null;
 
 function ensureRelayRouteLayers(glMap) {
   if (!glMap) return;
+  // Gestrichelte Luftlinien des Wasserstellen-Vergleichs liegen bewusst unter der aktiven roten Leitung
+  if (!glMap.getSource('ofm-relay-compare')) {
+    glMap.addSource('ofm-relay-compare', { type: 'geojson', data: relayCompareGeoJson });
+  } else {
+    glMap.getSource('ofm-relay-compare').setData(relayCompareGeoJson);
+  }
+  if (!glMap.getLayer('ofm-relay-compare-casing')) {
+    glMap.addLayer({
+      id: 'ofm-relay-compare-casing',
+      type: 'line',
+      source: 'ofm-relay-compare',
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': '#ffffff', 'line-width': 3.5, 'line-opacity': 0.65 }
+    });
+  }
+  if (!glMap.getLayer('ofm-relay-compare-line')) {
+    glMap.addLayer({
+      id: 'ofm-relay-compare-line',
+      type: 'line',
+      source: 'ofm-relay-compare',
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': '#0b5fa5', 'line-width': 2, 'line-opacity': 0.75, 'line-dasharray': [4, 4] }
+    });
+  }
   if (!glMap.getSource('ofm-relay-route')) {
     glMap.addSource('ofm-relay-route', { type: 'geojson', data: relayRouteGeoJson });
   } else {
@@ -269,7 +299,9 @@ function makeBadgeElement(label, role) {
           ? 'is-obstacle-critical'
           : role === 'obstacle-warning'
             ? 'is-obstacle-warning'
-            : '';
+            : role === 'compare'
+              ? 'is-compare'
+              : '';
   const node = document.createElement('div');
   node.className = `ofm-relay-badge ${cls}`.trim();
   node.style.width = '26px';
@@ -277,6 +309,56 @@ function makeBadgeElement(label, role) {
   node.style.zIndex = role?.startsWith('obstacle') ? '950' : '900';
   node.textContent = label;
   return node;
+}
+
+function clearCompareOverlay() {
+  for (const m of relayCompareMarkers) {
+    try { m.remove(); } catch { /* ignore */ }
+  }
+  relayCompareMarkers = [];
+  relayCompareGeoJson = EMPTY_RELAY_FC;
+  const glMap = State.map?.getNativeMap?.();
+  if (glMap?.getSource?.('ofm-relay-compare')) {
+    glMap.getSource('ofm-relay-compare').setData(EMPTY_RELAY_FC);
+  }
+}
+
+/** Zeichnet dezente gestrichelte Luftlinien von Z zu allen verglichenen Wasserstellen inkl. Nummern-Badges. */
+function drawCompareAirLines(comparison) {
+  clearCompareOverlay();
+  if (!State.map || !comparison?.target || !Array.isArray(comparison.results) || !comparison.results.length) return;
+  const t = comparison.target;
+  const features = [];
+  const boundsPts = [[t.lat, t.lon]];
+  for (let i = 0; i < comparison.results.length; i++) {
+    const entry = comparison.results[i];
+    const src = entry?.source;
+    if (!src || !Number.isFinite(src.lat) || !Number.isFinite(src.lon)) continue;
+    features.push({
+      type: 'Feature',
+      properties: { rank: i + 1, airDistanceM: entry.airDistanceM ?? null },
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [src.lon, src.lat],
+          [t.lon, t.lat]
+        ]
+      }
+    });
+    boundsPts.push([src.lat, src.lon]);
+    const airHint = Number.isFinite(entry.airDistanceM) ? ` (${txt().compareAir(entry.airDistanceM)})` : '';
+    const m = State.map.addDomMarker(src.lat, src.lon, {
+      element: makeBadgeElement(String(i + 1), 'compare')
+    });
+    m.bindPopup(textPopup(`${i + 1}. ${src.label}${airHint}`));
+    relayCompareMarkers.push(m);
+  }
+  relayCompareGeoJson = { type: 'FeatureCollection', features };
+  const glMap = State.map.getNativeMap?.();
+  if (glMap) ensureRelayRouteLayers(glMap);
+  if (boundsPts.length >= 2) {
+    State.map.fitBounds(boundsPts, { padding: [55, 55], maxZoom: 16 });
+  }
 }
 
 function clearRelayLayer() {
@@ -374,6 +456,7 @@ function updateFullPageLink() {
 
 function drawSelectionMarkers() {
   updateFullPageLink();
+  clearCompareOverlay();
   clearRelayLayer();
   if (!State.map) return;
   if (selectedFrom) {
@@ -651,6 +734,7 @@ function scheduleVectorObstacleCheck(plan, gen) {
 function renderResult(plan) {
   lastPlan = plan;
   const L10N = txt();
+  clearCompareOverlay();
   clearRelayLayer();
   if (!State.map) return;
 
@@ -772,6 +856,7 @@ async function runPlan() {
   // damit bei geänderten Parametern oder Fehler keine veralteten Pumpen stehen bleiben.
   ui.results.hidden = true;
   ui.compareBox.hidden = true;
+  clearCompareOverlay();
   drawSelectionMarkers();
   setStatus(txt().computing);
   try {
@@ -827,6 +912,12 @@ function renderComparison(comparison) {
 
     const s = entry.plan.stats;
     const sign = s.netElevationChangeM > 0 ? '+' : '';
+    const airM = Number.isFinite(entry.airDistanceM) ? entry.airDistanceM : null;
+    const isDirectMode = ui.routeSelect?.value === 'direct';
+    const distPart = airM != null && !isDirectMode
+      ? `${s.totalDistanceM} m (${L10N.compareAir(airM)})`
+      : `${s.totalDistanceM} m`;
+    const isLongDetour = airM != null && !isDirectMode && airM > 0 && s.totalDistanceM >= airM * 1.35 && (s.totalDistanceM - airM) >= 120;
     const obsList = entry.plan.obstacles || [];
     const criticalObs = obsList.filter((o) => o.severity === 'critical');
     const warnObs = obsList.filter((o) => o.severity !== 'critical');
@@ -852,7 +943,7 @@ function renderComparison(comparison) {
       el(
         'div',
         { class: 'ofm-relay-compare-meta' },
-        `${L10N.comparePumps(s.pumpCount)} · ${s.totalDistanceM} m · ${s.hosesWithReserve} B · ${sign}${s.netElevationChangeM} Hm`
+        `${L10N.comparePumps(s.pumpCount)} · ${distPart} · ${s.hosesWithReserve} B · ${sign}${s.netElevationChangeM} Hm`
       ),
       ...obsNodes
     );
@@ -870,12 +961,30 @@ function renderComparison(comparison) {
       renderResult(entry.plan);
       setStatus(`${entry.plan.route.source} · ${entry.plan.elevation.source}`);
     });
-    rows.push(el('li', { class: 'ofm-relay-compare-item' }, btn));
+    const itemChildren = [btn];
+    if (isLongDetour) {
+      const directBtn = el('button', { type: 'button', class: 'ofm-relay-compare-direct' }, L10N.compareDirectBtn(airM));
+      directBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        selectedFrom = {
+          lat: entry.source.lat,
+          lon: entry.source.lon,
+          label: entry.source.label
+        };
+        ui.fromInput.value = selectedFrom.label;
+        if (ui.routeSelect) ui.routeSelect.value = 'direct';
+        updateFullPageLink();
+        runPlan();
+      });
+      itemChildren.push(directBtn);
+    }
+    rows.push(el('li', { class: 'ofm-relay-compare-item' }, ...itemChildren));
   }
 
   ui.compareList.replaceChildren(...rows);
   ui.compareDisclaimer.textContent = comparison.disclaimer;
   ui.compareBox.hidden = false;
+  drawCompareAirLines(comparison);
 }
 
 async function runCompare() {
@@ -887,6 +996,7 @@ async function runCompare() {
   lastPlan = null;
   ui.results.hidden = true;
   ui.compareBox.hidden = true;
+  clearCompareOverlay();
   drawSelectionMarkers();
   setStatus(L10N.comparing(0, 0));
 
@@ -944,6 +1054,7 @@ function resetRelayPlan() {
   ui.compareBox.hidden = true;
   ui.calcBtn.disabled = false;
   ui.compareBtn.disabled = false;
+  clearCompareOverlay();
   drawSelectionMarkers();
   setStatus(txt().pickHint);
 }
@@ -1259,6 +1370,7 @@ export function closeRelayPanel() {
     panelEl = null;
     ui = null;
   }
+  clearCompareOverlay();
   clearRelayLayer();
   State.map?.unregisterStyleRestorer?.('ofm-relay-route');
   if (mapClickHandler && State.map) {
