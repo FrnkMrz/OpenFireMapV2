@@ -329,7 +329,11 @@ function drawCompareAirLines(comparison) {
   if (!State.map || !comparison?.target || !Array.isArray(comparison.results) || !comparison.results.length) return;
   const t = comparison.target;
   const features = [];
-  const boundsPts = [[t.lat, t.lon]];
+  let minLat = t.lat;
+  let maxLat = t.lat;
+  let minLon = t.lon;
+  let maxLon = t.lon;
+  let count = 1;
   for (let i = 0; i < comparison.results.length; i++) {
     const entry = comparison.results[i];
     const src = entry?.source;
@@ -345,19 +349,29 @@ function drawCompareAirLines(comparison) {
         ]
       }
     });
-    boundsPts.push([src.lat, src.lon]);
+    if (src.lat < minLat) minLat = src.lat;
+    if (src.lat > maxLat) maxLat = src.lat;
+    if (src.lon < minLon) minLon = src.lon;
+    if (src.lon > maxLon) maxLon = src.lon;
+    count++;
     const airHint = Number.isFinite(entry.airDistanceM) ? ` (${txt().compareAir(entry.airDistanceM)})` : '';
-    const m = State.map.addDomMarker(src.lat, src.lon, {
-      element: makeBadgeElement(String(i + 1), 'compare')
-    });
-    m.bindPopup(textPopup(`${i + 1}. ${src.label}${airHint}`));
-    relayCompareMarkers.push(m);
+    if (State.map.addMarker) {
+      const m = State.map.addMarker(src.lat, src.lon, {
+        element: makeBadgeElement(String(i + 1), 'compare'),
+        anchor: 'center'
+      });
+      if (State.map.createPopup && typeof m?.setPopup === 'function') {
+        m.setPopup(State.map.createPopup({ offset: 16 }).setDOMContent(textPopup(`${i + 1}. ${src.label}${airHint}`)));
+      }
+      if (m) relayCompareMarkers.push(m);
+    }
   }
   relayCompareGeoJson = { type: 'FeatureCollection', features };
   const glMap = State.map.getNativeMap?.();
   if (glMap) ensureRelayRouteLayers(glMap);
-  if (boundsPts.length >= 2) {
-    State.map.fitBounds(boundsPts, { padding: [55, 55], maxZoom: 16 });
+  if (count >= 2) {
+    // normalizeBounds erwartet bei Arrays exakt zwei Ecken [[south, west], [north, east]]
+    State.map.fitBounds([[minLat, minLon], [maxLat, maxLon]], { padding: [55, 55], maxZoom: 16 });
   }
 }
 
