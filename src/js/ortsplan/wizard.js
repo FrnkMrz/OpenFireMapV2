@@ -6,9 +6,10 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 // Der Worker ist bei maplibre-gl 6 eine eigene Datei; ?url lässt Vite sie in die Auslieferung (assets/) übernehmen, sonst fehlt sie im Build
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { Protocol, PMTiles } from "pmtiles";
+import { Protocol } from "pmtiles";
 import { Config } from "../config.js";
 import { APP_VERSION } from "../version.js";
+import { openBasemapArchive } from "../basemap-source.js";
 import { getSources, SHEET_PATH } from "./sources.js";
 import { fetchPlaceSuggestion } from "./place.js";
 import { buildStyle } from "./style.js";
@@ -72,7 +73,7 @@ for (const s of NICE_SCALES) $("scale").add(new Option(s.toLocaleString("de-DE")
 
 // ---- Karte ----
 const protocol = new Protocol();
-const baseArchive = new PMTiles(baseUrl);
+const baseArchive = openBasemapArchive(baseUrl);
 protocol.add(baseArchive);
 maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
 maplibregl.addProtocol("pmtiles", protocol.tile);

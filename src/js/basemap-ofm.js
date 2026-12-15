@@ -2,12 +2,13 @@
 // Protomaps-Vektorkarte DACHLiLu (Feuerwehr-Stil, basemap-style.js) aus der Pipeline-Domain,
 // sowie Raster-Basemaps (CARTO, Esri Satellit, OpenTopoMap, OSM, BayernAtlas).
 // Außerhalb des PMTiles-Rechtecks scheint die eingebettete CARTO-Underlay-Source durch (visibility via needsUnderlay).
-import { Protocol, PMTiles } from "pmtiles";
+import { Protocol } from "pmtiles";
 import { maplibregl, ensureMaplibreWorker, renderStyleToCanvas } from "./basemap-gl.js";
 import { applyPrintBuildings, buildFireStyle } from "./basemap-style.js";
 import { rasterizeIcons } from "./basemap-icons.js";
 import { Config } from "./config.js";
 import { loadBasemapManifest } from "./basemap-manifest.js";
+import { openBasemapArchive } from "./basemap-source.js";
 
 export { maplibregl, loadBasemapManifest };
 export { needsUnderlay } from "./basemap-coverage.js";
@@ -37,7 +38,7 @@ export function ensureProtocol() {
  */
 export async function readBasemapBounds(pmtilesUrl) {
   try {
-    const file = new PMTiles(pmtilesUrl);
+    const file = openBasemapArchive(pmtilesUrl);
     ensureProtocol().add(file);
     const h = await file.getHeader();
     const b = { south: h.minLat, west: h.minLon, north: h.maxLat, east: h.maxLon };

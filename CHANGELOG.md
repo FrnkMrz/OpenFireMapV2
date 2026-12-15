@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- **Grundkarte bleibt nach einer Pause nicht mehr leer (15.12.2026):** Schickt der Server auf den ersten Abruf der OpenFireMap-Grundkarte die ganze Datei (HTTP 200 statt 206), bricht der Client die Übertragung sofort ab und holt denselben Bereich nach 0,3 s und, falls nötig, nach weiteren 1,2 s neu. Bisher lud die Karte danach keine Grundkarte mehr, auf `/relay/` bis zum Neuladen der Seite. Gemeinsame Quelle `src/js/basemap-source.js` für Hauptkarte, Export, `/relay/` und `/ortsplan/`. Tests: `test/basemap-source.test.js`, `tests/basemap-full-response.spec.js`.
 - **Gebäude im Druck besser erkennbar:** Export und Schlauchleitungsblatt zeichnen Gebäude der OpenFireMap-Karte jetzt satter, deckend und mit echter dunkler Umrandung (`applyPrintBuildings` in `basemap-style.js`); die Karte am Bildschirm bleibt unverändert.
 - **Schlauchleitungsblatt mit 300 dpi:** Die Karte wird für das Blatt neu gezeichnet (`relay/print-map.js`) statt vom Bildschirm übernommen, in 2D unabhängig vom Zoom am Bildschirm und immer mit der ganzen Leitung. Aus der Hauptkarte heraus zeigt das Blatt bei der Ebene „OpenFireMap“ jetzt diese Karte statt CARTO Voyager. Hindernis-Marker erscheinen auch im Blatt von `/relay/`.
 
