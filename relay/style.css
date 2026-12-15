@@ -1,16 +1,31 @@
+/* Schriften der Doku (/help/fonts/, SIL OFL 1.1) – gleiches Erscheinungsbild wie /help/ */
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 400; font-display: swap; src: url('/help/fonts/barlow-400-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 400; font-display: swap; src: url('/help/fonts/barlow-400-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 500; font-display: swap; src: url('/help/fonts/barlow-500-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 500; font-display: swap; src: url('/help/fonts/barlow-500-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 600; font-display: swap; src: url('/help/fonts/barlow-600-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Barlow'; font-style: normal; font-weight: 600; font-display: swap; src: url('/help/fonts/barlow-600-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url('/help/fonts/barlow-condensed-600-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 600; font-display: swap; src: url('/help/fonts/barlow-condensed-600-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url('/help/fonts/barlow-condensed-700-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap; src: url('/help/fonts/barlow-condensed-700-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
 :root {
-  --bg: #f8fafc;
+  --bg: #f3f6f9;
   --surface: #ffffff;
-  --text: #0f172a;
-  --muted: #475569;
-  --border: #e2e8f0;
-  --accent: #dc2626;
-  --accent-dark: #b91c1c;
-  --blue: #2563eb;
+  --text: #0f1b2a;
+  --muted: #4a5868;
+  --border: #dbe2e9;
+  --accent: #c8102e;
+  --accent-dark: #9e0b22;
+  --blue: #0b5fa5;
+  --water-tint: #e7f0f9;
+  --water-line: #cfdeec;
+  --aed: #0e7a3e;
   --warn-bg: #fef3c7;
   --warn-border: #f59e0b;
-  --tip-bg: #eff6ff;
-  --tip-border: #3b82f6;
+  --f-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --f-body: "Barlow", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -40,9 +55,10 @@
 html, body {
   margin: 0;
   height: 100%;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--f-body);
   color: var(--text);
   background: var(--bg);
+  -webkit-font-smoothing: antialiased;
 }
 
 .layout {
@@ -62,16 +78,62 @@ html, body {
   gap: 0.9rem;
 }
 
+.brand {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.75rem;
+}
+
+.eyebrow {
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 0.2rem;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 18px;
+  height: 2.5px;
+  background: currentColor;
+  border-radius: 2px;
+}
+
 .brand h1 {
   margin: 0;
-  font-size: 1.25rem;
-  color: var(--accent-dark);
+  font-family: var(--f-display);
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--text);
 }
 
 .subtitle {
-  margin: 0.2rem 0 0;
-  font-size: 0.85rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.88rem;
   color: var(--muted);
+}
+
+.help-link-row {
+  margin: 0.35rem 0 0;
+  font-size: 0.84rem;
+}
+
+.help-link-row a {
+  color: var(--blue);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid var(--water-line);
+}
+
+.help-link-row a:hover {
+  color: var(--text);
+  border-bottom-color: var(--text);
 }
 
 .label-small {
@@ -176,8 +238,39 @@ html, body {
 
 .via-bar {
   display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.via-tools {
+  display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+}
+
+.btn-edit-full {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.52rem 0.9rem;
+  border-radius: 0.5rem;
+  border: 1.5px solid var(--blue);
+  background: var(--water-tint);
+  color: var(--blue);
+  font-family: var(--f-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.btn-edit-full:hover {
+  background: #d8e8f6;
+}
+
+.btn-edit-full[aria-pressed="true"] {
+  background: var(--aed);
+  border-color: var(--aed);
+  color: #ffffff;
 }
 
 .via-popup {
@@ -330,9 +423,57 @@ html, body {
 
 .status.error { color: var(--accent-dark); font-weight: 600; }
 
-.result-panel h2 {
-  font-size: 0.92rem;
-  margin: 0.9rem 0 0.4rem;
+.field-prominent label {
+  font-size: 0.84rem;
+  color: var(--text);
+}
+
+.field-prominent select {
+  font-weight: 500;
+  border-color: #c2cedb;
+  background: var(--surface);
+}
+
+.grid-compact {
+  gap: 0.5rem;
+  padding: 0.45rem 0.55rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.field-compact label {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.field-compact select {
+  padding: 0.34rem 0.45rem;
+  font-size: 0.82rem;
+}
+
+.section-divider {
+  border-top: 2px solid var(--border);
+  padding-top: 0.85rem;
+  margin-bottom: 0.65rem;
+}
+
+.result-panel .result-title {
+  font-family: var(--f-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  margin: 0;
+}
+
+.result-panel h3 {
+  font-family: var(--f-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0.95rem 0 0.4rem;
 }
 
 .kpi-grid {

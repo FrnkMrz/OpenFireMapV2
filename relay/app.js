@@ -7,7 +7,6 @@ import {
   detectVectorObstaclesFromMap,
   extractWaterSources,
   findViaInsertIndex,
-  formatPlanSummary,
   geocodePlace,
   mergeObstaclesIntoPlan,
   planWaterSupply,
@@ -24,6 +23,7 @@ import { getMarkerSvg } from '../src/js/marker-symbols-core.js';
 import { elevationCredit, renderMapImageDataUrl, renderPlanToA4PngBlob } from './export-a4.js';
 import { createPrintView } from './print-map.js';
 import { WATER_ICON_MIN_ZOOM, WATER_MIN_ZOOM, clampWaterBounds, waterMinZoomForPitch } from './water-zoom.js';
+import { buildDistanceTicksGeoJson, rasterizeDistanceTickIcons } from '../src/js/water-supply/distance-ticks.js';
 
 const ROLLHOFEN_CENTER = { lat: 49.542, lon: 11.365 };
 const PIPELINE_URL = Config.pipeline.url;
@@ -43,7 +43,6 @@ const form = document.getElementById('plan-form');
 const fromInput = document.getElementById('from-input');
 const toInput = document.getElementById('to-input');
 const flowSelect = document.getElementById('flow-select');
-const linesSelect = document.getElementById('lines-select');
 const modeSelect = document.getElementById('mode-select');
 const pressureSelect = document.getElementById('pressure-select');
 const basemapSelect = document.getElementById('basemap-select');
@@ -62,7 +61,6 @@ const kpiGrid = document.getElementById('kpi-grid');
 const warningsList = document.getElementById('warnings-list');
 const pumpsList = document.getElementById('pumps-list');
 const elevationChart = document.getElementById('elevation-chart');
-const aiSummaryText = document.getElementById('ai-summary-text');
 const disclaimerText = document.getElementById('disclaimer-text');
 const exportPngBtn = document.getElementById('export-png-btn');
 const exportPdfBtn = document.getElementById('export-pdf-btn');
@@ -70,6 +68,8 @@ const printSheet = document.getElementById('print-sheet');
 
 let selectedFrom = null;
 let selectedTo = null;
+let relayLines = 1;
+let cachedTickIcons = null;
 let viaPoints = [];
 let pinnedBoosterIndices = {};
 let editMode = false;
@@ -608,6 +608,9 @@ function clearMapOverlays() {
   if (map && mapReady && map.getSource('hose-route')) {
     map.getSource('hose-route').setData({ type: 'FeatureCollection', features: [] });
   }
+  if (map && mapReady && map.getSource('hose-route-ticks')) {
+    map.getSource('hose-route-ticks').setData({ type: 'FeatureCollection', features: [] });
+  }
 }
 
 function addMarker(pt, label, cls, popupText, draggableKind = null) {
@@ -752,12 +755,13 @@ async function createSheetView(plan, { ratio, targetPx }) {
     rasterizeIcons(Boolean(Config.layers[shownLayerKey]?.night)).catch(() => new Map()),
     rasterizeWaterSourceIcons()
   ]);
+  const tickIcons = (cachedTickIcons ??= rasterizeDistanceTickIcons());
   return createPrintView({
     map,
     points: [...plan.route.points, ...plan.pumps, plan.to],
     ratio,
     targetPx,
-    images: new Map(icons.flatMap((m) => [...m])),
+    images: new Map([...icons.flatMap((m) => [...m]), ...tickIcons]),
     loadWater: loadPrintWaterSources
   });
 }
@@ -896,6 +900,41 @@ function ensureRouteLayers() {
     filter: ['==', ['get', 'segmentType'], 'direct'],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: { 'line-color': '#dc2626', 'line-width': 5, 'line-dasharray': [2.2, 1.8] }
+  });
+  // Dezente 100-m-Querstriche (5 B-Schläuche) entlang der roten Leitung
+  map.addSource('hose-route-ticks', {
+    type: 'geojson',
+    data: { type: 'FeatureCollection', features: [] }
+  });
+  try {
+    cachedTickIcons ??= rasterizeDistanceTickIcons();
+    for (const [id, img] of cachedTickIcons.entries()) {
+      if (!map.hasImage(id)) map.addImage(id, img.data, { pixelRatio: img.pixelRatio });
+    }
+  } catch { /* Canvas-Fallback */ }
+  const tickLayout = {
+    'icon-image': ['get', 'iconId'],
+    'icon-rotate': ['get', 'bearing'],
+    'icon-rotation-alignment': 'map',
+    'icon-pitch-alignment': 'map',
+    'icon-allow-overlap': true,
+    'icon-ignore-placement': true
+  };
+  map.addLayer({
+    id: 'hose-route-ticks-major',
+    type: 'symbol',
+    source: 'hose-route-ticks',
+    minzoom: 12,
+    filter: ['==', ['get', 'isMajor'], true],
+    layout: tickLayout
+  });
+  map.addLayer({
+    id: 'hose-route-ticks-minor',
+    type: 'symbol',
+    source: 'hose-route-ticks',
+    minzoom: 14,
+    filter: ['!=', ['get', 'isMajor'], true],
+    layout: tickLayout
   });
 }
 
@@ -1042,6 +1081,9 @@ async function initMap(initialLayerKey = 'ofm') {
     applyTerrainState({ animate: false });
     if (lastPlan && map.getSource('hose-route')) {
       map.getSource('hose-route').setData(buildRouteGeoJson(lastPlan));
+    }
+    if (lastPlan && map.getSource('hose-route-ticks')) {
+      map.getSource('hose-route-ticks').setData(buildDistanceTicksGeoJson(lastPlan));
     }
     try {
       const icons = await rasterizeIcons(Boolean(Config.layers[shownLayerKey]?.night));
@@ -1331,6 +1373,7 @@ function renderResult(plan, { fitBounds = true } = {}) {
 
   const coords = plan.route.points.map((p) => [p.lon, p.lat]);
   map.getSource('hose-route').setData(buildRouteGeoJson(plan));
+  map.getSource('hose-route-ticks')?.setData(buildDistanceTicksGeoJson(plan));
   if (editMode) {
     showAllPumpRanges(plan);
   } else {
@@ -1444,7 +1487,6 @@ function renderResult(plan, { fitBounds = true } = {}) {
       addMarker(obs, '!', obs.severity === 'critical' ? 'obstacle-critical' : 'obstacle-warning', obs.message);
     }
     renderWarnings(plan);
-    aiSummaryText.textContent = formatPlanSummary(plan);
   };
   runVectorObstacleCheck();
   map.once('idle', runVectorObstacleCheck);
@@ -1476,7 +1518,6 @@ function renderResult(plan, { fitBounds = true } = {}) {
   );
 
   renderElevationSvg(plan);
-  aiSummaryText.textContent = formatPlanSummary(plan);
   disclaimerText.textContent = plan.disclaimer;
   resultPanel.hidden = false;
 }
@@ -1508,7 +1549,7 @@ async function runPlan({ fitBounds = true } = {}) {
       to: selectedTo,
       viaPoints,
       flowLpm: Number(flowSelect.value),
-      lines: Number(linesSelect.value),
+      lines: relayLines,
       routeMode: modeSelect.value,
       pumpOutBar: Number(pressureSelect.value)
     });
@@ -1830,8 +1871,11 @@ exportPngBtn.addEventListener('click', async () => {
     const filename = `schlauchleitung-${slug || 'plan'}.png`;
     const file = new File([blob], filename, { type: 'image/png' });
 
+    // Auf Desktop/Mac immer direkt als PNG herunterladen (macOS canShare bietet sonst nur „Teilen“ ohne Speichern).
+    // Nur auf Touch-Geräten (pointer: coarse) das native Teilen-Menü nutzen, mit Fallback auf Download.
+    const preferNativeShare = Boolean(globalThis.matchMedia?.('(pointer: coarse)').matches);
     let shared = false;
-    if (navigator.canShare?.({ files: [file] })) {
+    if (preferNativeShare && navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ title: `Schlauchleitungsplan: ${plan.from.label} → ${plan.to.label}`, files: [file] });
         shared = true;
@@ -1850,7 +1894,7 @@ exportPngBtn.addEventListener('click', async () => {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     }
-    setStatus(`DIN-A4-Bild erstellt (${filename}).`);
+    setStatus(shared ? `DIN-A4-Bild geteilt (${filename}).` : `DIN-A4-Bild gespeichert (${filename}).`);
   } catch (err) {
     if (err?.name !== 'AbortError') {
       setStatus(`Export fehlgeschlagen: ${err.message || err}`, true);
@@ -1909,7 +1953,7 @@ function readRelayParams() {
 function applyUrlParams() {
   const params = readRelayParams();
   setSelectIfValid(flowSelect, params.get('flow'));
-  setSelectIfValid(linesSelect, params.get('lines'));
+  if (params.get('lines') === '2') relayLines = 2;
   setSelectIfValid(modeSelect, params.get('route'));
   setSelectIfValid(pressureSelect, params.get('pressure'));
 

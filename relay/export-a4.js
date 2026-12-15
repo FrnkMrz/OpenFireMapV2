@@ -9,6 +9,7 @@
  */
 
 import { ELEVATION_TEXT_ATTRIBUTION } from '../src/js/config.js';
+import { computeDistanceTicks } from '../src/js/water-supply/distance-ticks.js';
 
 const A4_W = 1240;
 const A4_H = 1754;
@@ -331,6 +332,28 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
     ctx.stroke();
   }
   ctx.setLineDash([]);
+
+  // Dezente 100-m-Querstriche (5 B-Schläuche) senkrecht zur roten Leitung
+  const pumpDists = (plan.pumps || []).map((p) => p?.distanceM).filter(Number.isFinite);
+  const ticks = computeDistanceTicks(plan.route.points, { excludeDistancesM: pumpDists });
+  for (const tk of ticks) {
+    if (!tk.isMajor && zoom < 14) continue;
+    const { cx, cy } = toCanvas(tk);
+    // bearing: 0° = Nord (0, -1), 90° = Ost (1, 0) → Normale 90° quer dazu: (cos(b), sin(b))
+    const rad = (tk.bearing * Math.PI) / 180;
+    const half = tk.isMajor ? 8 : 6;
+    const dx = Math.cos(rad) * half;
+    const dy = Math.sin(rad) * half;
+    ctx.beginPath();
+    ctx.moveTo(cx - dx, cy - dy);
+    ctx.lineTo(cx + dx, cy + dy);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = tk.isMajor ? 4.4 : 3.8;
+    ctx.stroke();
+    ctx.strokeStyle = tk.isMajor ? '#991b1b' : '#b91c1c';
+    ctx.lineWidth = tk.isMajor ? 2.2 : 1.6;
+    ctx.stroke();
+  }
 
   for (const p of plan.pumps) {
     const { cx, cy } = toCanvas(p);
