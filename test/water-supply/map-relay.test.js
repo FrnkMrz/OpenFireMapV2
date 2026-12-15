@@ -567,6 +567,7 @@ describe('water-supply/map-relay.js', () => {
       results: [
         {
           source: { id: 'node:2', lat: 49.543, lon: 11.361, kind: 'hydrant', diameterMm: 100, label: 'Unterflurhydrant DN 100' },
+          airDistanceM: 340,
           plan: mockPlan,
           error: null
         }
@@ -583,6 +584,10 @@ describe('water-supply/map-relay.js', () => {
       expect(compareWaterSourcesMock).toHaveBeenCalledTimes(1);
       expect(panel.querySelector('.ofm-relay-compare').hidden).toBe(false);
     });
+    expect(panel.textContent).toContain('Luftlinie 340 m');
+    const directBtn = panel.querySelector('.ofm-relay-compare-direct');
+    expect(directBtn).not.toBeNull();
+    expect(directBtn.textContent).toContain('Querfeldein (340 m)');
 
     // Ändern von Förderstrom/Druck/Route im Ziel-zuerst-Modus startet den Vergleich mit neuen Parametern neu
     const flowSel = panel.querySelector('#ofm-relay-flow');
@@ -593,7 +598,12 @@ describe('water-supply/map-relay.js', () => {
       expect(compareWaterSourcesMock).toHaveBeenLastCalledWith(expect.objectContaining({ flowLpm: 1200 }));
     });
 
-    panel.querySelector('.ofm-relay-compare-row').click();
+    // Klick auf „Querfeldein (340 m)“ schaltet auf Luftlinie um und berechnet direkt neu
+    planWaterSupplyMock.mockResolvedValue(mockPlan);
+    panel.querySelector('.ofm-relay-compare-direct').click();
+    await vi.waitFor(() => {
+      expect(planWaterSupplyMock).toHaveBeenCalledWith(expect.objectContaining({ routeMode: 'direct' }));
+    });
     expect(panel.querySelector('#ofm-relay-from').value).toBe('Unterflurhydrant DN 100');
     expect(panel.querySelector('.ofm-relay-results').hidden).toBe(false);
   });
