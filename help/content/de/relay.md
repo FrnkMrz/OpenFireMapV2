@@ -13,7 +13,7 @@ Bei Bränden abseits des Hydrantennetzes, in Aussiedlerhöfen oder im Wald muss 
 
 - **Wege-Routing für die Feuerwehr:** bevorzugt Feld-, Wald- und Wirtschaftswege statt Hauptstraßen oder wahlweise befahrbare Wege für den Schlauchwagen (SW).
 - **Höhenprofil alle 20 m:** berücksichtigt Steigungen, Gefälle und Kuppen auf Basis von Terrarium-Höhendaten.
-- **Pumpenstandorte (P1 … Pn):** berechnet Entnahme- und Verstärkerpumpen nach FwDV-Richtwerten und prüft automatisch, ob eine **Doppel-B-Leitung** Pumpen spart.
+- **Pumpenstandorte (P1 … Pn):** berechnet Entnahme- und Verstärkerpumpen nach FwDV-Richtwerten (für Einfach-B und wahlweise Doppel-B).
 - **Hindernis-Prüfung:** meidet Autobahnen und Bahnübergänge und warnt sichtbar, wenn ein Hindernis nicht umgangen werden kann.
 - **Leitung bearbeiten, freies Zeichnen & 3D-Gelände (`/relay/`):** ziehbare Stützpunkte, einzelne Querfeldein-Abschnitte, im Hydraulik-Korridor verschiebbare Verstärkerpumpen, Modus *Selbst zeichnen* (mit *Auf Wege einrasten*) und zuschaltbares 3D-Gelände.
 - **Teilen & Drucken:** erzeugt mit einem Klick ein DIN-A4-Datenblatt als PNG-Bild oder PDF.
@@ -36,10 +36,6 @@ Du kannst den Rechner direkt aus jeder Wasserentnahmestelle auf der Hauptkarte s
 Sowohl **P1** als auch **Z** lassen sich anschließend direkt auf der Karte per Maus oder Finger verschieben; der Rechner berechnet Strecke, Höhenprofil und Pumpen automatisch neu. Ein Klick auf eine Pumpe in der Liste zentriert die Karte genau auf diesen Standort.
 
 Du kannst den Vollbild-Rechner außerdem direkt über das Menü **Export & Werkzeuge** (Desktop, Abschnitt **Werkzeuge**) bzw. das **Hauptmenü** (Mobil) unter **Schlauchleitung planen** öffnen.
-
-:::tip Tipp: Doppel-B-Leitung
-Braucht eine Einfach-B-Leitung mindestens zwei Pumpen und spart eine parallele zweite B-Leitung mindestens eine Verstärkerpumpe ein, zeigt das Panel automatisch einen Hinweis mit einem direkten Umschalt-Knopf an.
-:::
 
 ## Hindernisse und Warnungen {#hindernisse}
 

@@ -13,7 +13,7 @@ For incidents away from the hydrant network, on remote farms, or in forests, fir
 
 - **Fire-service routing:** prefers farm tracks, forest roads, and paths over busy main roads, or drivable roads for hose-layer vehicles.
 - **Elevation profile every 20 m:** accounts for climbs, descents, and crests using Terrarium elevation tiles.
-- **Pump placements (P1 … Pn):** calculates source and booster pumps using German fire-service hydraulic guidelines (FwDV) and automatically checks whether a **double-B line** saves pumps.
+- **Pump placements (P1 … Pn):** calculates source and booster pumps using German fire-service hydraulic guidelines (FwDV) for single-B and optional double-B lines.
 - **Obstacle detection:** avoids motorways and railway level crossings and warns clearly whenever an obstacle cannot be bypassed.
 - **Edit mode, freehand drawing & 3D terrain (`/relay/`):** draggable waypoints, per-leg cross-country segments, booster pumps draggable within their valid hydraulic corridor, *Draw manually* mode (with *Snap to roads*), and toggleable 3D terrain.
 - **Share & print:** generates a ready-to-share A4 data sheet as PNG or PDF with one click.
@@ -36,10 +36,6 @@ You can launch the calculator straight from any water source on the main map:
 Both **P1** and **Z** can be dragged directly on the map to adjust the layout; the calculator immediately recomputes distance, elevation, and pumps. Clicking any pump in the list pans the map straight to its location.
 
 You can also open the full-screen planner directly from the **Export & Tools** menu (desktop, section **Tools**) or the **main menu** (mobile) via **Plan hose relay**.
-
-:::tip Tip: Double-B line
-When a single-B line requires at least two pumps and laying two parallel B lines saves at least one booster pump, the panel automatically shows a hint with a one-click switch button.
-:::
 
 ## Obstacles and warnings {#hindernisse}
 

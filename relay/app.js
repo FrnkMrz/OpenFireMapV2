@@ -59,7 +59,6 @@ const clearViaBtn = document.getElementById('clear-via-btn');
 const statusEl = document.getElementById('status');
 const resultPanel = document.getElementById('result-panel');
 const kpiGrid = document.getElementById('kpi-grid');
-const doubleBTip = document.getElementById('double-b-tip');
 const warningsList = document.getElementById('warnings-list');
 const pumpsList = document.getElementById('pumps-list');
 const elevationChart = document.getElementById('elevation-chart');
@@ -1410,25 +1409,6 @@ function renderResult(plan, { fitBounds = true } = {}) {
       return box;
     })
   );
-
-  // Doppel-B-Tipp
-  if (plan.alternativeDoubleB) {
-    const alt = plan.alternativeDoubleB;
-    doubleBTip.hidden = false;
-    const text = document.createElement('span');
-    text.textContent = `Tipp Doppel-B: Spart ${alt.pumpsSaved} Verstärkerpumpe(n) (${alt.pumpCount} statt ${s.pumpCount} Pumpen, ${alt.hosesWithReserve} B-Schläuche inkl. Reserve).`;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.textContent = 'Auf Doppel-B umschalten';
-    btn.addEventListener('click', () => {
-      linesSelect.value = '2';
-      runPlan();
-    });
-    doubleBTip.replaceChildren(text, btn);
-  } else {
-    doubleBTip.hidden = true;
-    doubleBTip.replaceChildren();
-  }
 
   const renderWarnings = (p) => {
     if (p.warnings.length) {
