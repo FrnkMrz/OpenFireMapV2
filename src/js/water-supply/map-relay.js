@@ -993,6 +993,7 @@ function buildPanel() {
     sel.addEventListener('change', () => {
       updateFullPageLink();
       if (selectedFrom && selectedTo) runPlan();
+      else if (!selectedFrom && selectedTo && !compareBox.hidden) runCompare();
     });
   }
 

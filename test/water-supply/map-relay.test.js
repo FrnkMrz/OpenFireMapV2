@@ -584,6 +584,15 @@ describe('water-supply/map-relay.js', () => {
       expect(panel.querySelector('.ofm-relay-compare').hidden).toBe(false);
     });
 
+    // Ändern von Förderstrom/Druck/Route im Ziel-zuerst-Modus startet den Vergleich mit neuen Parametern neu
+    const flowSel = panel.querySelector('#ofm-relay-flow');
+    flowSel.value = '1200';
+    flowSel.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => {
+      expect(compareWaterSourcesMock).toHaveBeenCalledTimes(2);
+      expect(compareWaterSourcesMock).toHaveBeenLastCalledWith(expect.objectContaining({ flowLpm: 1200 }));
+    });
+
     panel.querySelector('.ofm-relay-compare-row').click();
     expect(panel.querySelector('#ofm-relay-from').value).toBe('Unterflurhydrant DN 100');
     expect(panel.querySelector('.ofm-relay-results').hidden).toBe(false);
