@@ -21,6 +21,7 @@ import { buildFireStyle } from '../src/js/basemap-style.js';
 import { rasterizeIcons } from '../src/js/basemap-icons.js';
 import { getMarkerSvg } from '../src/js/marker-symbols-core.js';
 import { elevationCredit, renderMapImageDataUrl, renderPlanToA4PngBlob } from './export-a4.js';
+import { createPrintView } from './print-map.js';
 
 const ROLLHOFEN_CENTER = { lat: 49.542, lon: 11.365 };
 const PIPELINE_URL = Config.pipeline.url;
@@ -720,6 +721,44 @@ function waterSourcesToGeoJson(elements) {
   };
 }
 
+async function loadWaterSources(bounds, zoom, signal) {
+  const roundedZoom = Math.round(zoom);
+  await ensureEuropeReady(bounds, roundedZoom);
+  signal.throwIfAborted();
+  const result = await fetchPipelinePmtiles(bounds, 'pois', { zoom: roundedZoom, signal, standalone: true });
+  signal.throwIfAborted();
+  return waterSourcesToGeoJson(Array.isArray(result) ? result : result?.elements || []);
+}
+
+/** Wasserstellen für den gedruckten Ausschnitt (kann größer sein als der Bildschirm). */
+async function loadPrintWaterSources(bounds, zoom, signal) {
+  if (zoom < 13) return null;
+  try {
+    return await loadWaterSources(bounds, zoom, signal);
+  } catch (err) {
+    // Außerhalb der Abdeckung gibt es auch am Bildschirm keine. Sonst lieber das Bildschirmbild als ein Blatt mit Lücken.
+    if (lastWaterSourcesGeoJson.features.length) throw err;
+    return null;
+  }
+}
+
+/** Druckkarte für das A4-Blatt: gleicher Stil, gleiche Ansicht, aber scharf und mit kräftigen Gebäuden. */
+async function createSheetView(plan, { ratio, targetPx }) {
+  if (!map || !mapReady) return null;
+  const icons = await Promise.all([
+    rasterizeIcons(Boolean(Config.layers[shownLayerKey]?.night)).catch(() => new Map()),
+    rasterizeWaterSourceIcons()
+  ]);
+  return createPrintView({
+    map,
+    points: [...plan.route.points, ...plan.pumps, plan.to],
+    ratio,
+    targetPx,
+    images: new Map(icons.flatMap((m) => [...m])),
+    loadWater: loadPrintWaterSources
+  });
+}
+
 async function refreshWaterSourcesOverlay() {
   if (!map || !mapReady || !map.getSource('relay-water-sources')) return;
   const zoom = map.getZoom();
@@ -732,18 +771,9 @@ async function refreshWaterSourcesOverlay() {
   const controller = new AbortController();
   waterSourcesAbort = controller;
   try {
-    const bounds = map.getBounds();
-    const roundedZoom = Math.round(zoom);
-    await ensureEuropeReady(bounds, roundedZoom);
+    const data = await loadWaterSources(map.getBounds(), zoom, controller.signal);
     if (controller.signal.aborted) return;
-    const result = await fetchPipelinePmtiles(bounds, 'pois', {
-      zoom: roundedZoom,
-      signal: controller.signal,
-      standalone: true
-    });
-    if (controller.signal.aborted) return;
-    const elements = Array.isArray(result) ? result : result?.elements || [];
-    lastWaterSourcesGeoJson = waterSourcesToGeoJson(elements);
+    lastWaterSourcesGeoJson = data;
     map.getSource('relay-water-sources')?.setData(lastWaterSourcesGeoJson);
   } catch {
     // Pipeline außerhalb des Abdeckungsgebiets oder abgebrochen: still ignorieren
@@ -1724,12 +1754,15 @@ window.addEventListener('beforeprint', () => {
 
 exportPdfBtn.addEventListener('click', async () => {
   if (!lastPlan) return;
+  const plan = lastPlan;
   exportPdfBtn.disabled = true;
   const origText = exportPdfBtn.textContent;
   exportPdfBtn.textContent = 'Bereite Druckblatt vor …';
   try {
-    const mapDataUrl = await renderMapImageDataUrl(lastPlan, { map, cartoLogo: cartoVectorActive, liveAttribution: shownAttributionText() });
-    buildPrintableHtmlSheet(lastPlan, mapDataUrl);
+    const mapDataUrl = await renderMapImageDataUrl(plan, {
+      map, cartoLogo: cartoVectorActive, liveAttribution: shownAttributionText(), createView: (o) => createSheetView(plan, o)
+    });
+    buildPrintableHtmlSheet(plan, mapDataUrl);
     await new Promise((r) => setTimeout(r, 80));
     window.print();
   } catch (err) {
@@ -1742,13 +1775,16 @@ exportPdfBtn.addEventListener('click', async () => {
 
 exportPngBtn.addEventListener('click', async () => {
   if (!lastPlan) return;
+  const plan = lastPlan;
   exportPngBtn.disabled = true;
   const origText = exportPngBtn.textContent;
   exportPngBtn.textContent = 'Erzeuge DIN-A4-Bild …';
   try {
-    // Live-Screenshot der echten OpenFireMap-Vektorkarte inkl. Projektionsfunktion übergeben
-    const blob = await renderPlanToA4PngBlob(lastPlan, { map, cartoLogo: cartoVectorActive, liveAttribution: shownAttributionText() });
-    const slug = `${lastPlan.from.label}-${lastPlan.to.label}`
+    // createView zeichnet die Karte für den Druck neu; map dient als Rückfall (Bildschirmbild)
+    const blob = await renderPlanToA4PngBlob(plan, {
+      map, cartoLogo: cartoVectorActive, liveAttribution: shownAttributionText(), createView: (o) => createSheetView(plan, o)
+    });
+    const slug = `${plan.from.label}-${plan.to.label}`
       .toLowerCase()
       .replace(/[^a-z0-9äöüß]+/g, '-')
       .replace(/^-|-$/g, '')
@@ -1756,12 +1792,17 @@ exportPngBtn.addEventListener('click', async () => {
     const filename = `schlauchleitung-${slug || 'plan'}.png`;
     const file = new File([blob], filename, { type: 'image/png' });
 
+    let shared = false;
     if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({
-        title: `Schlauchleitungsplan: ${lastPlan.from.label} → ${lastPlan.to.label}`,
-        files: [file]
-      });
-    } else {
+      try {
+        await navigator.share({ title: `Schlauchleitungsplan: ${plan.from.label} → ${plan.to.label}`, files: [file] });
+        shared = true;
+      } catch (shareErr) {
+        if (shareErr?.name === 'AbortError') throw shareErr;
+        // Dauerte das Zeichnen länger als die Klick-Freigabe des Browsers (NotAllowedError): stattdessen herunterladen
+      }
+    }
+    if (!shared) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

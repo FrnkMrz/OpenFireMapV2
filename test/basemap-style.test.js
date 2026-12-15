@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
-import { buildFireStyle, COLORS, NIGHT_COLORS, ROAD_CLASSES, poiFilter } from '../src/js/basemap-style.js';
+import { applyPrintBuildings, buildFireStyle, PRINT_BUILDING, COLORS, NIGHT_COLORS, ROAD_CLASSES, poiFilter } from '../src/js/basemap-style.js';
 import { POI_ICONS, ONEWAY_ICON, LEVEL_CROSSING_ICON, ICON_IDS, iconSvg } from '../src/js/basemap-icons.js';
 import { Config } from '../src/js/config.js';
 
@@ -245,6 +245,36 @@ describe('Nachtstil der Grundkarte', () => {
         expect(b.paint['fill-extrusion-color']).toBe(COLORS.building);
         expect(JSON.stringify(b.paint['fill-extrusion-height'])).toContain('"height"');
         expect(validateStyleMin(style3d)).toEqual([]);
+    });
+});
+
+describe('Druckfassung der Gebäude', () => {
+    const opts = { pmtilesUrl: 'https://example.org/de.pmtiles', glyphsUrl: 'https://example.org/fonts/{fontstack}/{range}.pbf' };
+    const screen = buildFireStyle(opts);
+    const print = applyPrintBuildings(screen);
+
+    it('zeichnet Gebäude deckend, dunkler und mit eigener Umrandung', () => {
+        const i = print.layers.findIndex((l) => l.id === 'buildings');
+        expect(print.layers[i].paint).toEqual({ 'fill-color': PRINT_BUILDING.fill });
+        const outline = print.layers[i + 1];
+        expect(outline).toMatchObject({ id: 'buildings-print-outline', type: 'line', 'source-layer': 'buildings', minzoom: print.layers[i].minzoom });
+        expect(outline.filter).toEqual(print.layers[i].filter);
+        expect(validateStyleMin(print)).toEqual([]);
+    });
+
+    it('hebt sich vom Kartengrund ab, Hausnummern bleiben lesbar', () => {
+        for (const ground of [COLORS.earth, COLORS.residential, COLORS.green]) {
+            expect(contrast(PRINT_BUILDING.line, ground)).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(contrast(PRINT_BUILDING.fill, COLORS.earth)).toBeGreaterThan(1.7);
+        expect(contrast(COLORS.houseNumber, PRINT_BUILDING.fill)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('lässt Bildschirmstil, Nachtkarte, 3D-Gebäude und fremde Stile unverändert', () => {
+        expect(screen.layers.find((l) => l.id === 'buildings').paint['fill-color']).toBe(COLORS.building);
+        for (const style of [buildFireStyle({ ...opts, night: true }), buildFireStyle({ ...opts, buildings3d: true }), { version: 8, sources: {}, layers: [{ id: 'basemap', type: 'raster' }] }]) {
+            expect(applyPrintBuildings(style)).toEqual(style);
+        }
     });
 });
 

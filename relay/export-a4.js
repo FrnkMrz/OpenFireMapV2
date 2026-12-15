@@ -5,13 +5,15 @@
  * DIN-A4-/PDF-Ausdruck (`window.print()`) genutzt, damit die OpenFireMap-Vektorkarte
  * im Ausdruck zuverlässig und scharf mitgedruckt wird.
  *
- * Format: 1240 × 1754 px (DIN A4 Hochformat @ 150 DPI).
+ * Format: 2480 × 3508 px (DIN A4 Hochformat @ 300 DPI), gezeichnet in Einheiten von 1240 × 1754.
  */
 
 import { ELEVATION_TEXT_ATTRIBUTION } from '../src/js/config.js';
 
 const A4_W = 1240;
 const A4_H = 1754;
+/** Pixel je Zeicheneinheit: 2 = 300 dpi, sonst verschwimmen feine Linien (Gebäude) im Druck. */
+const SHEET_SCALE = 2;
 const TILE_SIZE = 256;
 const BAYERN_ATTRIBUTION = '© Bayerische Vermessungsverwaltung (OpenData)';
 const BAYERN_TILE_URL = 'https://wmtsod1.bayernwolke.de/wmts/by_webkarte/smerc/{z}/{x}/{y}';
@@ -30,7 +32,7 @@ function latToWorldY(lat, zoom) {
   return ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * 2 ** zoom * TILE_SIZE;
 }
 
-function chooseZoom(points, boxW, boxH) {
+function chooseZoom(points, boxW, boxH, maxZoom = 16, step = 1) {
   let minLat = Infinity;
   let maxLat = -Infinity;
   let minLon = Infinity;
@@ -43,7 +45,7 @@ function chooseZoom(points, boxW, boxH) {
   }
   const padW = boxW * 0.82;
   const padH = boxH * 0.82;
-  for (let z = 16; z >= 10; z--) {
+  for (let z = maxZoom; z >= 10; z -= step) {
     const dx = Math.abs(lonToWorldX(maxLon, z) - lonToWorldX(minLon, z));
     const dy = Math.abs(latToWorldY(minLat, z) - latToWorldY(maxLat, z));
     if (dx <= padW && dy <= padH) {
@@ -87,7 +89,7 @@ function drawBadge(ctx, x, y, text, fill) {
   ctx.restore();
 }
 
-async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplate = BAYERN_TILE_URL, tileAttribution = '', vector = null, cartoLogo = false, liveAttribution = '') {
+async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplate = BAYERN_TILE_URL, tileAttribution = '', vector = null, cartoLogo = false, liveAttribution = '', printView = null) {
   ctx.save();
   roundRect(ctx, x, y, w, h, 10);
   ctx.fillStyle = '#f3f0ea';
@@ -95,7 +97,9 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
   ctx.clip();
 
   if (mapInstance && typeof mapInstance.getCanvas === 'function') {
-    const srcCanvas = mapInstance.getCanvas();
+    // Druckkarte (print-map.js) oder, falls sie nicht gezeichnet werden konnte, das Bildschirmbild
+    const srcCanvas = printView?.canvas ?? mapInstance.getCanvas();
+    const project = printView?.project ?? ((lngLat) => mapInstance.project(lngLat));
     const cssW = srcCanvas.clientWidth || srcCanvas.width;
     const cssH = srcCanvas.clientHeight || srcCanvas.height;
     const dprX = srcCanvas.width / cssW;
@@ -109,14 +113,14 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
     let minPy = Infinity;
     let maxPy = -Infinity;
     for (const pt of allPts) {
-      const pr = mapInstance.project([pt.lon, pt.lat]);
+      const pr = project([pt.lon, pt.lat]);
       if (pr.x < minPx) minPx = pr.x;
       if (pr.x > maxPx) maxPx = pr.x;
       if (pr.y < minPy) minPy = pr.y;
       if (pr.y > maxPy) maxPy = pr.y;
     }
 
-    const pad = 42;
+    const pad = printView?.pad ?? 42;
     const reqX1 = Math.max(0, minPx - pad);
     const reqY1 = Math.max(0, minPy - pad);
     const reqX2 = Math.min(cssW, maxPx + pad);
@@ -137,7 +141,13 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
     let drawW = w;
     let drawH = h;
 
-    if (cropW <= cssW && cropH <= cssH) {
+    if (printView?.full) {
+      // Druckkarte in 2D ist schon genau der Ausschnitt
+      offsetCssX = 0;
+      offsetCssY = 0;
+      cropW = cssW;
+      cropH = cssH;
+    } else if (cropW <= cssW && cropH <= cssH) {
       // Vollständige Route passt sauber im Ziel-Seitenverhältnis in den sichtbaren Canvas
       const cx = (reqX1 + reqX2) / 2;
       const cy = (reqY1 + reqY2) / 2;
@@ -171,13 +181,18 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
     const scaleX = drawW / cropW;
     const scaleY = drawH / cropH;
     const projectPt = (pt) => {
-      const p = mapInstance.project([pt.lon, pt.lat]);
+      const p = project([pt.lon, pt.lat]);
       return { cx: drawX + (p.x - offsetCssX) * scaleX, cy: drawY + (p.y - offsetCssY) * scaleY };
     };
 
     for (const p of plan.pumps) {
       const { cx, cy } = projectPt(p);
       drawBadge(ctx, cx, cy, p.label, p.role === 'source' ? '#2563eb' : '#dc2626');
+    }
+    for (const obs of plan.obstacles || []) {
+      if (!Number.isFinite(obs.lat) || !Number.isFinite(obs.lon)) continue;
+      const { cx, cy } = projectPt(obs);
+      drawBadge(ctx, cx, cy, '!', obs.severity === 'critical' ? '#b91c1c' : '#d97706');
     }
     const endPt = projectPt(plan.to);
     drawBadge(ctx, endPt.cx, endPt.cy, 'Z', '#16a34a');
@@ -220,11 +235,36 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
   }
 
   // Fallback über Bayern Webkarte, falls kein MapLibre-Canvas übergeben wurde
-  const { zoom, centerLat, centerLon } = chooseZoom(plan.route.points, w, h);
-  const centerX = lonToWorldX(centerLon, zoom);
-  const centerY = latToWorldY(centerLat, zoom);
-  const originX = centerX - w / 2;
-  const originY = centerY - h / 2;
+  const frameFor = (maxZoom, step) => {
+    const { zoom: z, centerLat, centerLon } = chooseZoom([...plan.route.points, plan.to], w, h, maxZoom, step);
+    return { zoom: z, originX: lonToWorldX(centerLon, z) - w / 2, originY: latToWorldY(centerLat, z) - h / 2 };
+  };
+
+  // Eigene Grundkarte in der Druckfassung (beliebige Zoomstufe); außerhalb ihres Gebiets oder bei Fehlern weiter unten CARTO
+  let ofmFrame = null;
+  if (vector?.ofm) {
+    try {
+      const [mod, { tileRectToBounds }] = await Promise.all([
+        import('../src/js/basemap-ofm.js'),
+        import('../src/js/basemap-export-plan.js')
+      ]);
+      const source = await mod.getBasemapSource();
+      if (!source) throw new Error('Grundkarte nicht veröffentlicht');
+      const frame = frameFor(18, 0.25);
+      const area = { startTileX: frame.originX / TILE_SIZE, startTileY: frame.originY / TILE_SIZE, zoom: frame.zoom, width: w, height: h };
+      if (!mod.needsUnderlay(tileRectToBounds(area), source.bounds)) {
+        await mod.renderBasemapToCanvas(ctx, {
+          ...area, url: source.url, bounds: source.bounds, left: x, top: y, pixelRatio: SHEET_SCALE, timeoutMs: 20000, failOnTileError: true
+        });
+        ofmFrame = frame;
+      }
+    } catch (err) {
+      console.warn('[relay] OpenFireMap-Grundkarte nicht gezeichnet, nutze CARTO:', err);
+      ctx.fillStyle = '#f3f0ea';
+      ctx.fillRect(x, y, w, h);
+    }
+  }
+  const { zoom, originX, originY } = ofmFrame ?? frameFor(16, 1);
 
   const minTileX = Math.floor(originX / TILE_SIZE);
   const maxTileX = Math.floor((originX + w) / TILE_SIZE);
@@ -233,12 +273,12 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
 
   // CARTO-Vektorkarte (Hauptkarte auf einer CARTO- oder der eigenen Ebene); scheitert sie, die Kacheln darunter
   let vectorDrawn = false;
-  if (vector?.styleUrl) {
+  if (!ofmFrame && vector?.styleUrl) {
     try {
       const mod = await import('../src/js/basemap-carto.js');
       await mod.renderCartoToCanvas(ctx, {
         styleUrl: vector.styleUrl, startTileX: originX / TILE_SIZE, startTileY: originY / TILE_SIZE, zoom,
-        width: w, height: h, left: x, top: y, pixelRatio: 1, timeoutMs: 15000, lang: vector.lang
+        width: w, height: h, left: x, top: y, pixelRatio: SHEET_SCALE, timeoutMs: 15000, lang: vector.lang
       });
       vectorDrawn = true;
     } catch (err) {
@@ -250,7 +290,7 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
 
   const tileTpl = tileUrlTemplate || BAYERN_TILE_URL;
   const jobs = [];
-  for (let tx = minTileX; tx <= maxTileX && !vectorDrawn; tx++) {
+  for (let tx = minTileX; tx <= maxTileX && !vectorDrawn && !ofmFrame; tx++) {
     for (let ty = minTileY; ty <= maxTileY; ty++) {
       const url = tileTpl.replace('{z}', String(zoom)).replace('{x}', String(tx)).replace('{y}', String(ty));
       jobs.push(
@@ -310,7 +350,7 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
     drawCartoLogo(ctx, await loadCartoLogoImage(), { x: x + 10, bottom: y + h - 10, height: 18, align: 'left' });
   }
 
-  const attribution = (vectorDrawn && vector.attribution) || tileAttribution || BAYERN_ATTRIBUTION;
+  const attribution = (ofmFrame && vector.ofm.attribution) || (vectorDrawn && vector.attribution) || tileAttribution || BAYERN_ATTRIBUTION;
   const attrLabel = `Karte: ${attribution}`;
   ctx.font = '11px system-ui, -apple-system, sans-serif';
   const attrW = Math.min(w - 16, Math.ceil(ctx.measureText(attrLabel).width) + 20);
@@ -329,6 +369,23 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
   ctx.stroke();
   ctx.restore();
   return attribution;
+}
+
+/** Druckkarte anlegen, zeichnen lassen und immer wieder freigeben; scheitert sie, bleibt das Bildschirmbild. */
+async function withPrintView(createView, w, h, draw) {
+  let view = null;
+  if (createView) {
+    try {
+      view = await createView({ ratio: w / h, targetPx: w * SHEET_SCALE });
+    } catch (err) {
+      console.warn('[relay] Druckkarte nicht gezeichnet, nutze das Bildschirmbild:', err);
+    }
+  }
+  try {
+    return await draw(view);
+  } finally {
+    view?.remove();
+  }
 }
 
 function drawElevationSection(ctx, plan, x, y, w, h) {
@@ -422,14 +479,17 @@ function drawElevationSection(ctx, plan, x, y, w, h) {
  *
  * @param {Awaited<ReturnType<import('../src/planner.js').planWaterSupply>>} plan
  * @param {{ map?: any, tileUrl?: string, tileAttribution?: string, liveAttribution?: string, cartoLogo?: boolean,
- *   vector?: { styleUrl: string, attribution?: string, lang?: string } }} [options] vector: CARTO-Vektorkarte vor den Kacheln
+ *   vector?: { styleUrl: string, attribution?: string, lang?: string, ofm?: { attribution: string } },
+ *   createView?: (o: { ratio: number, targetPx: number }) => Promise<object|null> }} [options]
+ *   vector: CARTO-Vektorkarte vor den Kacheln, mit ofm davor die eigene Grundkarte; createView: Druckkarte zu `map`
  * @returns {Promise<Blob>}
  */
-export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttribution, vector, cartoLogo = false, liveAttribution = '' } = {}) {
+export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttribution, vector, cartoLogo = false, liveAttribution = '', createView } = {}) {
   const canvas = document.createElement('canvas');
-  canvas.width = A4_W;
-  canvas.height = A4_H;
+  canvas.width = A4_W * SHEET_SCALE;
+  canvas.height = A4_H * SHEET_SCALE;
   const ctx = canvas.getContext('2d');
+  ctx.scale(SHEET_SCALE, SHEET_SCALE);
 
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, A4_W, A4_H);
@@ -494,7 +554,8 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttributio
   ctx.stroke();
 
   // 1. Kartenausschnitt
-  await drawMapSection(ctx, plan, M, 142, W, 554, map, tileUrl, tileAttribution, vector, cartoLogo, liveAttribution);
+  await withPrintView(createView, W, 554, (view) =>
+    drawMapSection(ctx, plan, M, 142, W, 554, map, tileUrl, tileAttribution, vector, cartoLogo, liveAttribution, view));
 
   // 2. KPI-Leiste (4 technische Kennzahlen)
   const kpiY = 716;
@@ -689,14 +750,17 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttributio
  * für das echte HTML-/PDF-Druckblatt mit klickbaren GPS-Links.
  *
  * @param {Awaited<ReturnType<import('../src/planner.js').planWaterSupply>>} plan
- * @param {{ map?: any, width?: number, height?: number, cartoLogo?: boolean, liveAttribution?: string }} [options]
+ * @param {{ map?: any, width?: number, height?: number, cartoLogo?: boolean, liveAttribution?: string,
+ *   createView?: (o: { ratio: number, targetPx: number }) => Promise<object|null> }} [options]
  * @returns {Promise<string>}
  */
-export async function renderMapImageDataUrl(plan, { map, width = 1136, height = 520, cartoLogo = false, liveAttribution = '' } = {}) {
+export async function renderMapImageDataUrl(plan, { map, width = 1136, height = 520, cartoLogo = false, liveAttribution = '', createView } = {}) {
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = width * SHEET_SCALE;
+  canvas.height = height * SHEET_SCALE;
   const ctx = canvas.getContext('2d');
-  await drawMapSection(ctx, plan, 0, 0, width, height, map, BAYERN_TILE_URL, '', null, cartoLogo, liveAttribution);
+  ctx.scale(SHEET_SCALE, SHEET_SCALE);
+  await withPrintView(createView, width, height, (view) =>
+    drawMapSection(ctx, plan, 0, 0, width, height, map, BAYERN_TILE_URL, '', null, cartoLogo, liveAttribution, view));
   return canvas.toDataURL('image/png');
 }

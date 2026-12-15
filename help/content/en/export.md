@@ -57,7 +57,7 @@ PNG and PDF contain the selected area with the base map, all fire service object
 
 The file name contains date, time, detail level and title, for example `2026-11-19_14-30_Z18_Nuremberg.png`.
 
-**Which base map ends up in the export:** The export uses the background map currently selected. With **OpenFireMap** and **OpenFireMap · Night** it always draws the [OpenFireMap map](../basemap/) in the light style, because it prints better. Outside its coverage, and if the browser cannot draw it (for example without WebGL), it uses Voyager instead and tells you after the download. The raster maps Voyager, Print (Light) and the two OSM styles are printed somewhat stronger than on screen, so roads and buildings do not fade on paper.
+**Which base map ends up in the export:** The export uses the background map currently selected. With **OpenFireMap** and **OpenFireMap · Night** it always draws the [OpenFireMap map](../basemap/) in the light style, because it prints better, and with bolder, dark-outlined buildings than on screen. Outside its coverage, and if the browser cannot draw it (for example without WebGL), it uses Voyager instead and tells you after the download. The raster maps Voyager, Print (Light) and the two OSM styles are printed somewhat stronger than on screen, so roads and buildings do not fade on paper.
 
 ## Colour or black and white {#farbe}
 

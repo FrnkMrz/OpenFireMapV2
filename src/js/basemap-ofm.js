@@ -4,7 +4,7 @@
 // Außerhalb des PMTiles-Rechtecks scheint die eingebettete CARTO-Underlay-Source durch (visibility via needsUnderlay).
 import { Protocol, PMTiles } from "pmtiles";
 import { maplibregl, ensureMaplibreWorker, renderStyleToCanvas } from "./basemap-gl.js";
-import { buildFireStyle } from "./basemap-style.js";
+import { applyPrintBuildings, buildFireStyle } from "./basemap-style.js";
 import { rasterizeIcons } from "./basemap-icons.js";
 import { Config } from "./config.js";
 import { loadBasemapManifest } from "./basemap-manifest.js";
@@ -195,7 +195,7 @@ export async function getBasemapSource() {
 }
 
 /**
- * Zeichnet die Grundkarte in den Export-Canvas (blockweise, siehe renderStyleToCanvas in basemap-gl.js).
+ * Zeichnet die Grundkarte in der Druckfassung (kräftige Gebäude) in den Export-Canvas (blockweise, siehe renderStyleToCanvas in basemap-gl.js).
  * Ausrichtung wie die Rasterkacheln des Exports: Ursprung startTileX/startTileY bei Zoom `zoom`.
  * @param {CanvasRenderingContext2D} ctx Export-Canvas, mit ctx.scale(pixelRatio) skaliert
  * @param {{url:string, startTileX:number, startTileY:number, zoom:number, width:number, height:number, left:number,
@@ -207,7 +207,7 @@ export async function renderBasemapToCanvas(ctx, o) {
   const icons = await loadBasemapIcons(false).catch(() => null);
   await renderStyleToCanvas(ctx, {
     ...o,
-    style: buildStyle(o.url, false, { hillshade: o.hillshade !== false && Boolean(bounds), bounds }),
+    style: applyPrintBuildings(buildStyle(o.url, false, { hillshade: o.hillshade !== false && Boolean(bounds), bounds })),
     setup: icons ? (glMap) => registerIcons(glMap, icons) : undefined,
   });
 }

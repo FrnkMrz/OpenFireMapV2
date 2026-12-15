@@ -57,7 +57,7 @@ PNG und PDF enthalten den gewählten Ausschnitt mit der Grundkarte, alle Feuerwe
 
 Der Dateiname enthält Datum, Uhrzeit, Detailgrad und Titel, zum Beispiel `2026-11-19_14-30_Z18_Nürnberg.png`.
 
-**Welche Grundkarte im Export landet:** Der Export nimmt die Hintergrundkarte, die gerade eingestellt ist. Bei **OpenFireMap** und **OpenFireMap · Nacht** zeichnet er die [OpenFireMap-Karte](../basemap/) immer im hellen Stil, weil er sich besser drucken lässt. Außerhalb ihres Gebiets und wenn der Browser sie nicht zeichnen kann (etwa ohne WebGL), nimmt er Voyager und sagt das nach dem Download an. Die Rasterkarten Voyager, Druck (Hell) und die beiden OSM-Stile druckt er etwas kräftiger als am Bildschirm, damit Straßen und Gebäude auf Papier nicht verblassen.
+**Welche Grundkarte im Export landet:** Der Export nimmt die Hintergrundkarte, die gerade eingestellt ist. Bei **OpenFireMap** und **OpenFireMap · Nacht** zeichnet er die [OpenFireMap-Karte](../basemap/) immer im hellen Stil, weil er sich besser drucken lässt, und mit kräftigeren, dunkel umrandeten Gebäuden als am Bildschirm. Außerhalb ihres Gebiets und wenn der Browser sie nicht zeichnen kann (etwa ohne WebGL), nimmt er Voyager und sagt das nach dem Download an. Die Rasterkarten Voyager, Druck (Hell) und die beiden OSM-Stile druckt er etwas kräftiger als am Bildschirm, damit Straßen und Gebäude auf Papier nicht verblassen.
 
 ## Farbe oder Schwarz-Weiß {#farbe}
 
