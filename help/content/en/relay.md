@@ -35,6 +35,11 @@ You can launch the calculator straight from any water source on the main map:
 
 Both **P1** and **Z** can be dragged directly on the map to adjust the layout; the calculator immediately recomputes distance, elevation, and pumps. Clicking any pump in the list pans the map straight to its location.
 
+**Start directly from an incident site (Z) or a water body (context menu):** **Right-clicking** (desktop, without dragging) or **long-pressing** (mobile/tablet) anywhere on the main map opens a context menu with two direct entry points:
+
+- **Incident site (Z): compare water sources:** sets the clicked spot as target **Z** and immediately compares the nearest loaded hydrants and suction points around it. Clicking a comparison row – or clicking a water body on the map – sets **P1** and calculates the route.
+- **Water source (P1) from here / Start from water body (P1):** starts from any point on the map as a custom suction point – ideal for streams, rivers, ponds, or unmapped suction points. On the OpenFireMap vector basemap, water bodies (river, stream, pond, lake) are detected automatically and named accordingly.
+
 You can also open the full-screen planner directly from the **Export & Tools** menu (desktop, section **Tools**) or the **main menu** (mobile) via **Plan hose relay**.
 
 ## Obstacles and warnings {#hindernisse}

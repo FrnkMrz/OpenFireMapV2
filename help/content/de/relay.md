@@ -35,6 +35,11 @@ Du kannst den Rechner direkt aus jeder Wasserentnahmestelle auf der Hauptkarte s
 
 Sowohl **P1** als auch **Z** lassen sich anschließend direkt auf der Karte per Maus oder Finger verschieben; der Rechner berechnet Strecke, Höhenprofil und Pumpen automatisch neu. Ein Klick auf eine Pumpe in der Liste zentriert die Karte genau auf diesen Standort.
 
+**Direkt von der Einsatzstelle (Z) oder einem Gewässer starten (Kontextmenü):** Ein **Rechtsklick** (Desktop, ohne Ziehen) bzw. **langes Drücken** (Smartphone/Tablet) auf einen beliebigen Punkt der Hauptkarte öffnet ein Kontextmenü mit zwei Direkteinstiegen:
+
+- **Einsatzstelle (Z): Wasserstellen vergleichen:** setzt die angeklickte Stelle direkt als Ziel **Z** und vergleicht sofort die nächsten geladenen Hydranten und Saugstellen ringsum. Ein Klick auf eine Zeile – oder auf ein Gewässer auf der Karte – übernimmt **P1** und berechnet die Route.
+- **Wasserentnahme (P1) ab hier / Ab Gewässer starten (P1):** startet an jedem beliebigen Kartenpunkt als freie Entnahmestelle – ideal für Bäche, Flüsse, Teiche oder unkartierte Saugstellen. Auf der OpenFireMap-Vektorkarte erkennt OpenFireMap Gewässer (Fluss, Bach, Teich, See) automatisch und benennt den Startpunkt passend.
+
 Du kannst den Vollbild-Rechner außerdem direkt über das Menü **Export & Werkzeuge** (Desktop, Abschnitt **Werkzeuge**) bzw. das **Hauptmenü** (Mobil) unter **Schlauchleitung planen** öffnen.
 
 ## Hindernisse und Warnungen {#hindernisse}
