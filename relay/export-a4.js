@@ -394,6 +394,86 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
   return attribution;
 }
 
+/** Kompakte einzeilige Legende direkt unter dem Kartenausschnitt. */
+function drawMapLegend(ctx, plan, x, y, w, h) {
+  ctx.save();
+  roundRect(ctx, x, y, w, h, 6);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fill();
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  const cy = y + h / 2;
+  let cx = x + 12;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+
+  const drawDot = (fill, badge, label) => {
+    ctx.beginPath();
+    ctx.arc(cx + 8, cy, 8, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 8.5px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(badge, cx + 8, cy + 0.5);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#334155';
+    ctx.font = '600 11px system-ui, -apple-system, sans-serif';
+    ctx.fillText(label, cx + 21, cy + 0.5);
+    cx += 21 + Math.ceil(ctx.measureText(label).width) + 18;
+  };
+
+  drawDot('#2563eb', 'P1', 'Entnahme');
+  drawDot('#dc2626', 'P2', 'Verstärker');
+  drawDot('#16a34a', 'Z', 'Ziel');
+
+  // Schlauchleitung + 100-m-Querstrich
+  ctx.strokeStyle = '#dc2626';
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + 26, cy);
+  ctx.stroke();
+  ctx.strokeStyle = '#991b1b';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx + 13, cy - 5);
+  ctx.lineTo(cx + 13, cy + 5);
+  ctx.stroke();
+  ctx.fillStyle = '#334155';
+  ctx.font = '600 11px system-ui, -apple-system, sans-serif';
+  const lineLbl = 'Leitung (Strich = 100 m / 5 B)';
+  ctx.fillText(lineLbl, cx + 32, cy + 0.5);
+  cx += 32 + Math.ceil(ctx.measureText(lineLbl).width) + 18;
+
+  const hasDirect = (plan.route?.segments || []).some((seg) => seg.type === 'direct') || plan.route?.mode === 'direct';
+  if (hasDirect && cx < x + w - 120) {
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + 22, cy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#334155';
+    ctx.fillText('Querfeldein', cx + 28, cy + 0.5);
+    cx += 28 + Math.ceil(ctx.measureText('Querfeldein').width) + 18;
+  }
+
+  if ((plan.obstacles || []).length && cx < x + w - 100) {
+    drawDot('#d97706', '!', 'Hindernis');
+  }
+
+  ctx.restore();
+}
+
 /** Druckkarte anlegen, zeichnen lassen und immer wieder freigeben; scheitert sie, bleibt das Bildschirmbild. */
 async function withPrintView(createView, w, h, draw) {
   let view = null;
@@ -576,9 +656,10 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttributio
   ctx.lineTo(A4_W - M, 132);
   ctx.stroke();
 
-  // 1. Kartenausschnitt
-  await withPrintView(createView, W, 554, (view) =>
-    drawMapSection(ctx, plan, M, 142, W, 554, map, tileUrl, tileAttribution, vector, cartoLogo, liveAttribution, view));
+  // 1. Kartenausschnitt + kompakte Legende direkt darunter
+  await withPrintView(createView, W, 526, (view) =>
+    drawMapSection(ctx, plan, M, 142, W, 526, map, tileUrl, tileAttribution, vector, cartoLogo, liveAttribution, view));
+  drawMapLegend(ctx, plan, M, 676, W, 30);
 
   // 2. KPI-Leiste (4 technische Kennzahlen)
   const kpiY = 716;

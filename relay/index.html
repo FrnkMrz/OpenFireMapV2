@@ -25,6 +25,9 @@
   <div class="layout">
     <aside class="sidebar" aria-label="Steuerung und Berechnungsergebnis">
       <header class="brand">
+        <div class="brand-top">
+          <a href="/" id="back-to-map-link" class="back-link">← Zurück zur Hauptkarte</a>
+        </div>
         <span class="eyebrow">OpenFireMap · Planung</span>
         <h1>Schlauchleitungsrechner</h1>
         <p class="subtitle">Wasserförderung über lange Wegstrecken</p>
@@ -121,7 +124,8 @@
         </div>
 
         <div class="export-bar" aria-label="Export und Drucken">
-          <button type="button" class="btn-export" id="export-png-btn">PNG speichern</button>
+          <button type="button" class="btn-export" id="export-png-btn">Bild speichern</button>
+          <button type="button" class="btn-export share" id="export-share-btn" hidden>Bild teilen</button>
           <button type="button" class="btn-export secondary" id="export-pdf-btn">PDF drucken</button>
         </div>
 
