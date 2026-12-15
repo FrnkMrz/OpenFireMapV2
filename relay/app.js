@@ -1,7 +1,7 @@
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { Protocol, PMTiles } from 'pmtiles';
+import { Protocol } from 'pmtiles';
 import {
   DEFAULT_TERRARIUM_URL,
   detectVectorObstaclesFromMap,
@@ -17,6 +17,7 @@ import {
 import { ensureEuropeReady, fetchPipelinePmtiles } from '../src/js/pipeline.js';
 import { Config, ELEVATION_ATTRIBUTION, ELEVATION_TEXT_ATTRIBUTION } from '../src/js/config.js';
 import { loadBasemapManifest } from '../src/js/basemap-manifest.js';
+import { openBasemapArchive } from '../src/js/basemap-source.js';
 import { buildFireStyle } from '../src/js/basemap-style.js';
 import { rasterizeIcons } from '../src/js/basemap-icons.js';
 import { getMarkerSvg } from '../src/js/marker-symbols-core.js';
@@ -130,7 +131,7 @@ async function resolvePmtilesUrl() {
  */
 async function readPmtilesBounds(url) {
   try {
-    const file = new PMTiles(url);
+    const file = openBasemapArchive(url);
     pmtilesProtocol?.add(file);
     const h = await file.getHeader();
     const b = { south: h.minLat, west: h.minLon, north: h.maxLat, east: h.maxLon };

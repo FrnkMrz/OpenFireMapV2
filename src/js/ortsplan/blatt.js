@@ -3,8 +3,9 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 // Der Worker ist bei maplibre-gl 6 eine eigene Datei; ?url lässt Vite sie in die Auslieferung (assets/) übernehmen, sonst fehlt sie im Build
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { Protocol, PMTiles } from "pmtiles";
+import { Protocol } from "pmtiles";
 import { Config } from "../config.js";
+import { openBasemapArchive } from "../basemap-source.js";
 import { getSources, WIZARD_PATH } from "./sources.js";
 import { basemapUntil } from "./attribution.js";
 import { buildStyle, zoomForScale, CSS_PX_PER_MM } from "./style.js";
@@ -139,7 +140,7 @@ if (owWanted && SRC.onewayUrl) {
 const owImage = owData ? (await loadIcons(["oneway"])).get("oneway") : null;
 
 const protocol = new Protocol();
-const baseArchive = new PMTiles(baseUrl);
+const baseArchive = openBasemapArchive(baseUrl);
 protocol.add(baseArchive);
 maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
 maplibregl.addProtocol("pmtiles", protocol.tile);

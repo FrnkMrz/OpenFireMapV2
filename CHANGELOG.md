@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- **Grundkarte bleibt nach einer Pause nicht mehr leer (15.12.2026):** Schickt der Server auf den ersten Abruf der OpenFireMap-Grundkarte die ganze Datei (HTTP 200 statt 206), bricht der Client die Übertragung sofort ab und holt denselben Bereich nach 0,3 s und, falls nötig, nach weiteren 1,2 s neu. Bisher lud die Karte danach keine Grundkarte mehr, auf `/relay/` bis zum Neuladen der Seite. Gemeinsame Quelle `src/js/basemap-source.js` für Hauptkarte, Export, `/relay/` und `/ortsplan/`. Tests: `test/basemap-source.test.js`, `tests/basemap-full-response.spec.js`.
+
 ## [v26.12.1] - 2026-12-14
 
 - **Neues Versionsschema (CalVer `YY.M.MICRO` statt `0.x`):** OpenFireMapV2 wechselt mit `v26.12.1` von `0.x.y` auf eine kalenderbasierte Versionsnummer (`Jahr.Monat.Release`, z. B. `26.12.1` für das erste Release im Dezember 2026, `26.12.2` für ein Folge-Release im selben Monat, `27.1.1` im Januar 2027). Bei einer kontinuierlich weiterentwickelten Web-App ohne klassische „1.0-Fertigstellung“ sagt `0.12` wenig über die Aktualität aus – am neuen Schema ist der Stand auf einen Blick ablesbar. Der Monat ohne führende Null hält die Nummer vollständig SemVer- und `npm`-kompatibel; `test/version.test.js` prüft Format und Gleichstand zwischen `package.json` und `src/js/version.js`.
