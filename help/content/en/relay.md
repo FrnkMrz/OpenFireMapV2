@@ -15,7 +15,7 @@ For incidents away from the hydrant network, on remote farms, or in forests, fir
 - **Elevation profile every 20 m:** accounts for climbs, descents, and crests using Terrarium elevation tiles.
 - **Pump placements (P1 … Pn):** calculates source and booster pumps using German fire-service hydraulic guidelines (FwDV) and automatically checks whether a **double-B line** saves pumps.
 - **Obstacle detection:** avoids motorways and railway level crossings and warns clearly whenever an obstacle cannot be bypassed.
-- **Custom waypoints & 3D terrain (`/relay/`):** draggable waypoints to guide routes through underpasses or bridges, a *Draw manually* mode, and toggleable 3D terrain.
+- **Edit mode, freehand drawing & 3D terrain (`/relay/`):** draggable waypoints, per-leg cross-country segments, booster pumps draggable within their valid hydraulic corridor, *Draw manually* mode (with *Snap to roads*), and toggleable 3D terrain.
 - **Share & print:** generates a ready-to-share A4 data sheet as PNG or PDF with one click.
 
 ## Starting directly on the main map {#hauptkarte}
@@ -85,17 +85,23 @@ Standalone full-screen calculator at /relay/ with 3D terrain enabled (3D & 1.5×
 
 Right below the summary figures in the panel, three handoff options are available:
 
-- **Share image / PNG:** generates a complete A4 data sheet as a PNG image including the active basemap, hose route, pump and obstacle markers, elevation chart, pump table, and hydraulic basis. The map is redrawn sharply for this sheet (300 dpi), with bold, outlined buildings on the OpenFireMap basemap. On mobile devices it opens the native share sheet (e.g. WhatsApp); on desktop it downloads the file.
-- **PDF (A4):** saves the same data sheet as a ready-to-print PDF file.
+- **Share image / PNG:** generates a complete A4 data sheet as a PNG image including the active basemap, hose route, pump and obstacle markers, elevation chart, pump table, and hydraulic basis. On mobile devices it opens the native share sheet (e.g. WhatsApp); on desktop it downloads the file.
+- **PDF (A4):** saves or prints the same data sheet as a ready-to-print PDF file (on `/relay/` also including clickable GPS links).
 - **Open full screen (`/relay/`):** opens the standalone page **[openfiremap.org/relay](/relay/)** (interface in German) for large screens or pre-planning. Start, target, hydraulic settings, and the active basemap are passed locally via the URL fragment (`#…`) and are never sent to the server.
+
+:::note Note on printing (300 dpi & bolder buildings)
+For both PNG and PDF exports, the map is freshly redrawn at **300 dpi** – in 2D always framing the entire hose line regardless of your current screen zoom. On the **OpenFireMap basemap**, buildings are automatically rendered more opaque and with a bolder dark outline than on screen so they remain crisp and legible on paper.
+:::
 
 ## 3D terrain, symbols, and waypoints on /relay/ {#vollbild}
 
 The standalone planner at **[openfiremap.org/relay](/relay/)** provides extra tools for detailed pre-planning:
 
-- **Authentic water-source symbols & one-click start:** From zoom 13 (dots) and 14.5 (symbols), hydrants (`U`, `O`, wall hydrant, standpipe) and fire water sources (suction point, tank, pond) appear with the familiar OpenFireMap symbols on **every** basemap (including satellite and regional maps). Hovering shows type and nominal diameter; clicking sets the source directly as start (**P1**).
-- **Draggable waypoints (detours & underpasses):** **Clicking directly on the red hose line** – or using **+ Stützpunkt setzen** – inserts a draggable waypoint (`1`, `2`, …) in the matching leg. This lets you steer a routed hose line through a known railway underpass, bridge, or specific track. **Drag** to adjust, **right-click** (or use the remove button in its popup) to delete.
-- **Draw manually (waypoints) mode:** Connects `P1 → 1 → 2 → … → Z` straight point-to-point – ideal for routes across meadows, steps, footbridges, or culverts without a mapped OSM path. Elevation profile, pump placements, vector obstacle checks, and A4 export update automatically.
+- **Authentic water-source symbols & one-click start:** From zoom 13 (dots; from 14 when tilted in 3D so the overview stays uncluttered) and 14.5 (symbols), hydrants (`U`, `O`, wall hydrant, standpipe) and fire water sources (suction point, tank, pond) appear with the familiar OpenFireMap symbols on **every** basemap (including satellite and regional maps). Hovering shows type and nominal diameter; clicking sets the source directly as start (**P1**).
+- **Explicit edit mode (`✎ Leitung bearbeiten`):** Unlocks route editing intentionally so pumps and waypoints are not moved by accident while panning or zooming. In edit mode you can drag **P1**, **Z**, waypoints, and booster pumps and toggle cross-country legs; click **✓ Bearbeiten beenden** to lock the route again.
+- **Draggable waypoints & cross-country legs:** In edit mode, **clicking directly on the red hose line** – or using **+ Stützpunkt setzen** – inserts a draggable waypoint (`1`, `2`, …) in the matching leg (e.g. to guide the line through a known railway underpass or bridge). **Drag** to adjust, **right-click** (or use **Stützpunkt entfernen** in its popup) to delete. Via **Ab hier querfeldein (Luftlinie)** in a waypoint's popup you can switch an individual leg to a dashed cross-country straight line (and back to roads via **✓ Querfeldein → zurück auf Wege**) while the rest of the route stays road-routed.
+- **Draggable booster pumps (`P2`, `P3`, …):** In edit mode, a **green highlight** along the hose line shows the hydraulically valid corridor for each booster pump (e.g. to move a pump onto a driveway, junction, or paved area). Downstream pumps and pressures recalculate automatically.
+- **Draw manually (waypoints) & Snap to roads:** Connects `P1 → 1 → 2 → … → Z` straight point-to-point – ideal for routes across meadows, steps, footbridges, or culverts without a mapped OSM path. Click **Auf Wege einrasten** afterwards to snap a freehand route back onto streets and tracks via all its waypoints. Elevation profile, pump placements, vector obstacle checks, and A4 export update automatically.
 - **3D terrain & exaggeration toggle (`1× / 1.5× / 2×`):** Click the **3D** button in the top-right map controls to enable real 3D terrain (Terrarium elevation tiles); rotate and tilt with the right mouse button or two-finger drag. Directly below the 3D button, the factor toggle switches live between **`1×`** (true scale – ideal for Alpine/high-mountain terrain), **`1.5×`** (default – ideal for rolling hills and low mountain ranges), and **`2×`** (flat terrain / gentle slopes).
 
 ## Calculation basis and limits {#grenzen}

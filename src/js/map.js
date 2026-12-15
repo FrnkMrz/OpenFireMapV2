@@ -323,6 +323,9 @@ export function initMapLogic() {
                 id: 'ofm-poi-dots-circle',
                 type: 'circle',
                 source: 'ofm-poi-dots',
+                // App-Zoom 12 = MapLibre-Zoom 11; Hydranten/Wasser/Defis erst ab App-Zoom 15 (= MapLibre 14),
+                // sodass sie beim Rauszoomen sofort während der Zoom-Geste verschwinden (nicht erst nach moveend).
+                minzoom: 11,
                 paint: {
                     'circle-radius': [
                         'case',
@@ -337,9 +340,10 @@ export function initMapLogic() {
                         '#ef4444',
                     ],
                     'circle-opacity': [
-                        'case',
-                        ['==', ['get', 'gapState'], 'present'], 0.35,
-                        1,
+                        'step', ['zoom'],
+                        ['case', ['==', ['get', 'dotKind'], 'station'], 1, 0],
+                        14,
+                        ['case', ['==', ['get', 'gapState'], 'present'], 0.35, 1],
                     ],
                     'circle-stroke-color': [
                         'case',
@@ -350,6 +354,12 @@ export function initMapLogic() {
                         'case',
                         ['==', ['get', 'gapState'], 'missing'], 3,
                         1.5,
+                    ],
+                    'circle-stroke-opacity': [
+                        'step', ['zoom'],
+                        ['case', ['==', ['get', 'dotKind'], 'station'], 1, 0],
+                        14,
+                        1,
                     ],
                 },
             });
