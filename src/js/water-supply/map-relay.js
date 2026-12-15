@@ -198,6 +198,12 @@ let relayMarkers = [];
 let relayCompareMarkers = [];
 let cachedTickIcons = null;
 let lastComparison = null;
+let lastComparisonParamsKey = '';
+
+function currentPlanParamsKey() {
+  if (!ui) return '';
+  return `${ui.flowSelect?.value || ''}|${ui.routeSelect?.value || ''}|${ui.pressureSelect?.value || ''}`;
+}
 
 function ensureRelayRouteLayers(glMap) {
   if (!glMap) return;
@@ -522,7 +528,6 @@ function updateFullPageLink() {
 
 function drawSelectionMarkers() {
   updateFullPageLink();
-  clearCompareOverlay();
   clearRelayLayer();
   if (!State.map) return;
   if (selectedFrom) {
@@ -800,7 +805,6 @@ function scheduleVectorObstacleCheck(plan, gen) {
 function renderResult(plan) {
   lastPlan = plan;
   const L10N = txt();
-  clearCompareOverlay();
   clearRelayLayer();
   if (!State.map) return;
 
@@ -991,12 +995,13 @@ function renderPendingComparison(target, candidates) {
 
 function renderComparison(comparison) {
   lastComparison = comparison;
+  lastComparisonParamsKey = currentPlanParamsKey();
   const L10N = txt();
   const rows = [];
   const rowButtons = [];
 
   const selectEntry = (idx, entry) => {
-    if (!entry?.plan) return;
+    if (!entry?.source) return;
     for (const other of ui.compareList.querySelectorAll('.ofm-relay-compare-row')) {
       other.classList.remove('is-active');
     }
@@ -1007,8 +1012,14 @@ function renderComparison(comparison) {
       label: entry.source.label
     };
     ui.fromInput.value = selectedFrom.label;
-    renderResult(entry.plan);
-    setStatus(`${entry.plan.route.source} · ${entry.plan.elevation.source}`);
+    // Stimmen Förderstrom, Druck und Wegeprofil noch mit dem Vergleich überein, direkt anzeigen;
+    // nach einer Parameter-Änderung frisch mit den aktuellen Einstellungen berechnen (ohne Vergleich zu verlieren).
+    if (entry.plan && lastComparisonParamsKey === currentPlanParamsKey()) {
+      renderResult(entry.plan);
+      setStatus(`${entry.plan.route.source} · ${entry.plan.elevation.source}`);
+    } else {
+      runPlan({ keepComparison: true });
+    }
   };
 
   for (let i = 0; i < comparison.results.length; i++) {
@@ -1394,6 +1405,8 @@ export function openRelayFromWaterSource(source) {
   ui.toInput.value = '';
   ui.results.hidden = true;
   ui.compareBox.hidden = true;
+  lastComparison = null;
+  clearCompareOverlay();
   drawSelectionMarkers();
   setStatus(txt().pickHint);
 
@@ -1430,6 +1443,8 @@ export function openRelayFromTarget(target, { autoCompare = true } = {}) {
   ui.toInput.value = fallbackLabel;
   ui.results.hidden = true;
   ui.compareBox.hidden = true;
+  lastComparison = null;
+  clearCompareOverlay();
   drawSelectionMarkers();
   setStatus(txt().pickFromHint);
 

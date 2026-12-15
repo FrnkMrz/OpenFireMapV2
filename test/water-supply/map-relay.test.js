@@ -608,9 +608,17 @@ describe('water-supply/map-relay.js', () => {
     routeSel.value = 'direct';
     routeSel.dispatchEvent(new Event('change'));
     await vi.waitFor(() => {
-      expect(planWaterSupplyMock).toHaveBeenCalledWith(expect.objectContaining({ routeMode: 'direct' }));
+      expect(planWaterSupplyMock).toHaveBeenCalledTimes(1);
+      expect(planWaterSupplyMock).toHaveBeenLastCalledWith(expect.objectContaining({ routeMode: 'direct' }));
     });
     expect(panel.querySelector('.ofm-relay-compare').hidden).toBe(false);
+
+    // Ein erneuter Klick auf eine Vergleichszeile nach Parameterwechsel rechnet frisch mit den aktuellen Einstellungen (direct)
+    panel.querySelector('.ofm-relay-compare-row').click();
+    await vi.waitFor(() => {
+      expect(planWaterSupplyMock).toHaveBeenCalledTimes(2);
+      expect(planWaterSupplyMock).toHaveBeenLastCalledWith(expect.objectContaining({ routeMode: 'direct', flowLpm: 1200 }));
+    });
   });
 
   it('setzt bei offenem Ziel Z ohne P1 per Klick auf die freie Karte (z. B. Gewässer) den Start P1 und berechnet', async () => {
