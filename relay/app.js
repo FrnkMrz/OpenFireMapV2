@@ -295,6 +295,7 @@ function syncViaUi() {
   if (map) {
     map.getCanvas().style.cursor = addingViaMode ? 'crosshair' : '';
   }
+  syncExportButtons();
 }
 
 function setEditMode(next) {
@@ -1785,21 +1786,37 @@ window.addEventListener('beforeprint', () => {
   }
 });
 
+let exportBusy = false;
+
+/** Sperrt beide Export-Knöpfe im Bearbeitungsmodus (grüne Hilfslinien) sowie während ein Export läuft. */
+function syncExportButtons() {
+  const blocked = exportBusy || editMode;
+  const tip = editMode ? 'Zum Teilen/Drucken zuerst „Bearbeiten beenden“ klicken.' : '';
+  if (exportPdfBtn) {
+    exportPdfBtn.disabled = blocked;
+    exportPdfBtn.title = tip;
+  }
+  if (exportPngBtn) {
+    exportPngBtn.disabled = blocked;
+    exportPngBtn.title = tip;
+  }
+}
+
 /** Sperrt beide Export-Knöpfe, solange einer arbeitet: sonst entstünden zwei Druckkarten (WebGL) zugleich. */
 function lockExportButtons(activeBtn, busyText) {
   const origText = activeBtn.textContent;
-  exportPdfBtn.disabled = true;
-  exportPngBtn.disabled = true;
+  exportBusy = true;
+  syncExportButtons();
   activeBtn.textContent = busyText;
   return () => {
-    exportPdfBtn.disabled = false;
-    exportPngBtn.disabled = false;
+    exportBusy = false;
     activeBtn.textContent = origText;
+    syncExportButtons();
   };
 }
 
 exportPdfBtn.addEventListener('click', async () => {
-  if (!lastPlan) return;
+  if (!lastPlan || editMode) return;
   const plan = lastPlan;
   const unlock = lockExportButtons(exportPdfBtn, 'Bereite Druckblatt vor …');
   try {
@@ -1817,7 +1834,7 @@ exportPdfBtn.addEventListener('click', async () => {
 });
 
 exportPngBtn.addEventListener('click', async () => {
-  if (!lastPlan) return;
+  if (!lastPlan || editMode) return;
   const plan = lastPlan;
   const unlock = lockExportButtons(exportPngBtn, 'Erzeuge DIN-A4-Bild …');
   try {
