@@ -283,6 +283,7 @@ export async function compareWaterSources({
   fetchImpl,
   tileProvider,
   elevationProvider,
+  onCandidates,
   onProgress
 }) {
   if (!target || !Number.isFinite(target.lat) || !Number.isFinite(target.lon)) {
@@ -300,6 +301,9 @@ export async function compareWaterSources({
     maxRadiusM,
     lang
   });
+  if (typeof onCandidates === 'function') {
+    onCandidates(candidates);
+  }
 
   // Gemeinsamer Höhenkachel-Provider, damit Terrarium-Kacheln über alle Kandidaten gecacht bleiben.
   // Wichtig: `createTerrariumTileProvider()` ist ein `(z, x, y)`-Tile-Loader (`tileProvider`),

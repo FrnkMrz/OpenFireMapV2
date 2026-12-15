@@ -80,7 +80,7 @@ const TEXTS = {
     compareUnknownDn: 'DN unbekannt',
     comparePumps: (n) => (n === 1 ? '1 Pumpe' : `${n} Pumpen`),
     compareAir: (m) => `Luftlinie ${m} m`,
-    compareDirectBtn: (m) => `Querfeldein (${m} m)`,
+    comparePending: 'Berechne Weg …',
     compareFailed: 'Berechnung fehlgeschlagen'
   },
   en: {
@@ -133,7 +133,7 @@ const TEXTS = {
     compareUnknownDn: 'DN unknown',
     comparePumps: (n) => (n === 1 ? '1 pump' : `${n} pumps`),
     compareAir: (m) => `straight ${m} m`,
-    compareDirectBtn: (m) => `Direct (${m} m)`,
+    comparePending: 'Calculating route …',
     compareFailed: 'Calculation failed'
   }
 };
@@ -193,9 +193,11 @@ const EMPTY_RELAY_FC = { type: 'FeatureCollection', features: [] };
 let relayRouteGeoJson = EMPTY_RELAY_FC;
 let relayTicksGeoJson = EMPTY_RELAY_FC;
 let relayCompareGeoJson = EMPTY_RELAY_FC;
+let relayCompareLabelsGeoJson = EMPTY_RELAY_FC;
 let relayMarkers = [];
 let relayCompareMarkers = [];
 let cachedTickIcons = null;
+let lastComparison = null;
 
 function ensureRelayRouteLayers(glMap) {
   if (!glMap) return;
@@ -221,6 +223,29 @@ function ensureRelayRouteLayers(glMap) {
       source: 'ofm-relay-compare',
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint: { 'line-color': '#0b5fa5', 'line-width': 2, 'line-opacity': 0.75, 'line-dasharray': [4, 4] }
+    });
+  }
+  if (!glMap.getSource('ofm-relay-compare-labels')) {
+    glMap.addSource('ofm-relay-compare-labels', { type: 'geojson', data: relayCompareLabelsGeoJson });
+  } else {
+    glMap.getSource('ofm-relay-compare-labels').setData(relayCompareLabelsGeoJson);
+  }
+  if (!glMap.getLayer('ofm-relay-compare-label')) {
+    glMap.addLayer({
+      id: 'ofm-relay-compare-label',
+      type: 'symbol',
+      source: 'ofm-relay-compare-labels',
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-size': 11,
+        'text-allow-overlap': true,
+        'text-ignore-placement': true
+      },
+      paint: {
+        'text-color': '#0b5fa5',
+        'text-halo-color': '#ffffff',
+        'text-halo-width': 2
+      }
     });
   }
   if (!glMap.getSource('ofm-relay-route')) {
@@ -317,21 +342,32 @@ function clearCompareOverlay() {
   }
   relayCompareMarkers = [];
   relayCompareGeoJson = EMPTY_RELAY_FC;
+  relayCompareLabelsGeoJson = EMPTY_RELAY_FC;
   const glMap = State.map?.getNativeMap?.();
   if (glMap?.getSource?.('ofm-relay-compare')) {
     glMap.getSource('ofm-relay-compare').setData(EMPTY_RELAY_FC);
   }
+  if (glMap?.getSource?.('ofm-relay-compare-labels')) {
+    glMap.getSource('ofm-relay-compare-labels').setData(EMPTY_RELAY_FC);
+  }
 }
 
-/** Zeichnet dezente gestrichelte Luftlinien von Z zu allen verglichenen Wasserstellen inkl. Nummern-Badges. */
-function drawCompareAirLines(comparison) {
+/**
+ * Zeichnet dezente gestrichelte Luftlinien samt Meter-Angabe und anklickbaren Nummern-Badges
+ * von Z zu allen verglichenen Wasserstellen (sofort beim Start, noch bevor BRouter fertig ist).
+ */
+function drawCompareAirLines(target, entries, { onPick, fit = true } = {}) {
   clearCompareOverlay();
-  if (!State.map || !comparison?.target || !Array.isArray(comparison.results) || !comparison.results.length) return;
-  const t = comparison.target;
+  if (!State.map || !target || !Array.isArray(entries) || !entries.length) return;
   const features = [];
-  const boundsPts = [[t.lat, t.lon]];
-  for (let i = 0; i < comparison.results.length; i++) {
-    const entry = comparison.results[i];
+  const labelFeatures = [];
+  let minLat = target.lat;
+  let maxLat = target.lat;
+  let minLon = target.lon;
+  let maxLon = target.lon;
+  let count = 1;
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i];
     const src = entry?.source;
     if (!src || !Number.isFinite(src.lat) || !Number.isFinite(src.lon)) continue;
     features.push({
@@ -341,23 +377,53 @@ function drawCompareAirLines(comparison) {
         type: 'LineString',
         coordinates: [
           [src.lon, src.lat],
-          [t.lon, t.lat]
+          [target.lon, target.lat]
         ]
       }
     });
-    boundsPts.push([src.lat, src.lon]);
+    if (Number.isFinite(entry.airDistanceM)) {
+      labelFeatures.push({
+        type: 'Feature',
+        properties: { label: `${entry.airDistanceM} m` },
+        geometry: {
+          type: 'Point',
+          coordinates: [(src.lon + target.lon) / 2, (src.lat + target.lat) / 2]
+        }
+      });
+    }
+    if (src.lat < minLat) minLat = src.lat;
+    if (src.lat > maxLat) maxLat = src.lat;
+    if (src.lon < minLon) minLon = src.lon;
+    if (src.lon > maxLon) maxLon = src.lon;
+    count++;
     const airHint = Number.isFinite(entry.airDistanceM) ? ` (${txt().compareAir(entry.airDistanceM)})` : '';
-    const m = State.map.addDomMarker(src.lat, src.lon, {
-      element: makeBadgeElement(String(i + 1), 'compare')
-    });
-    m.bindPopup(textPopup(`${i + 1}. ${src.label}${airHint}`));
-    relayCompareMarkers.push(m);
+    if (State.map.addMarker) {
+      const badgeEl = makeBadgeElement(String(i + 1), 'compare');
+      badgeEl.title = `${i + 1}. ${src.label}${airHint}`;
+      if (typeof onPick === 'function') {
+        badgeEl.style.cursor = 'pointer';
+        badgeEl.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          onPick(i, entry);
+        });
+      }
+      const m = State.map.addMarker(src.lat, src.lon, {
+        element: badgeEl,
+        anchor: 'center'
+      });
+      if (!onPick && State.map.createPopup && typeof m?.setPopup === 'function') {
+        m.setPopup(State.map.createPopup({ offset: 16 }).setDOMContent(textPopup(`${i + 1}. ${src.label}${airHint}`)));
+      }
+      if (m) relayCompareMarkers.push(m);
+    }
   }
   relayCompareGeoJson = { type: 'FeatureCollection', features };
+  relayCompareLabelsGeoJson = { type: 'FeatureCollection', features: labelFeatures };
   const glMap = State.map.getNativeMap?.();
   if (glMap) ensureRelayRouteLayers(glMap);
-  if (boundsPts.length >= 2) {
-    State.map.fitBounds(boundsPts, { padding: [55, 55], maxZoom: 16 });
+  if (fit && count >= 2) {
+    // normalizeBounds erwartet bei Arrays exakt zwei Ecken [[south, west], [north, east]]
+    State.map.fitBounds([[minLat, minLon], [maxLat, maxLon]], { padding: [55, 55], maxZoom: 16 });
   }
 }
 
@@ -846,7 +912,7 @@ async function resolveTargetInput() {
   return hits[0];
 }
 
-async function runPlan() {
+async function runPlan({ keepComparison = false } = {}) {
   const gen = ++generation;
   if (!ui) return;
   ui.calcBtn.disabled = true;
@@ -855,8 +921,11 @@ async function runPlan() {
   // Vorherige Ergebnisse und alte Route/Verstärker sofort invalidieren,
   // damit bei geänderten Parametern oder Fehler keine veralteten Pumpen stehen bleiben.
   ui.results.hidden = true;
-  ui.compareBox.hidden = true;
-  clearCompareOverlay();
+  if (!keepComparison) {
+    lastComparison = null;
+    ui.compareBox.hidden = true;
+    clearCompareOverlay();
+  }
   drawSelectionMarkers();
   setStatus(txt().computing);
   try {
@@ -891,14 +960,63 @@ async function runPlan() {
   }
 }
 
+/** Zeigt sofort nach dem Setzen von Z die Luftlinien-Entfernungen auf Karte & Liste (noch während BRouter rechnet). */
+function renderPendingComparison(target, candidates) {
+  if (!ui || !Array.isArray(candidates) || !candidates.length) return;
+  const L10N = txt();
+  const rows = candidates.map((entry, i) => {
+    const dnText = entry.source.diameterMm != null ? `DN ${entry.source.diameterMm}` : L10N.compareUnknownDn;
+    const airText = Number.isFinite(entry.airDistanceM) ? L10N.compareAir(entry.airDistanceM) : '';
+    return el(
+      'li',
+      { class: 'ofm-relay-compare-item is-pending' },
+      el(
+        'div',
+        { class: 'ofm-relay-compare-row' },
+        el(
+          'div',
+          { class: 'ofm-relay-compare-top' },
+          el('strong', {}, `${i + 1}. ${entry.source.label}`),
+          el('span', { class: 'ofm-relay-compare-dn' }, dnText)
+        ),
+        el('div', { class: 'ofm-relay-compare-meta' }, `${airText} · ${L10N.comparePending}`)
+      )
+    );
+  });
+  ui.compareList.replaceChildren(...rows);
+  ui.compareDisclaimer.textContent = '';
+  ui.compareBox.hidden = false;
+  drawCompareAirLines(target, candidates, { fit: true });
+}
+
 function renderComparison(comparison) {
+  lastComparison = comparison;
   const L10N = txt();
   const rows = [];
+  const rowButtons = [];
+
+  const selectEntry = (idx, entry) => {
+    if (!entry?.plan) return;
+    for (const other of ui.compareList.querySelectorAll('.ofm-relay-compare-row')) {
+      other.classList.remove('is-active');
+    }
+    rowButtons[idx]?.classList.add('is-active');
+    selectedFrom = {
+      lat: entry.source.lat,
+      lon: entry.source.lon,
+      label: entry.source.label
+    };
+    ui.fromInput.value = selectedFrom.label;
+    renderResult(entry.plan);
+    setStatus(`${entry.plan.route.source} · ${entry.plan.elevation.source}`);
+  };
+
   for (let i = 0; i < comparison.results.length; i++) {
     const entry = comparison.results[i];
     const dnText = entry.source.diameterMm != null ? `DN ${entry.source.diameterMm}` : L10N.compareUnknownDn;
 
     if (!entry.plan) {
+      rowButtons.push(null);
       rows.push(
         el(
           'li',
@@ -917,7 +1035,6 @@ function renderComparison(comparison) {
     const distPart = airM != null && !isDirectMode
       ? `${s.totalDistanceM} m (${L10N.compareAir(airM)})`
       : `${s.totalDistanceM} m`;
-    const isLongDetour = airM != null && !isDirectMode && airM > 0 && s.totalDistanceM >= airM * 1.35 && (s.totalDistanceM - airM) >= 120;
     const obsList = entry.plan.obstacles || [];
     const criticalObs = obsList.filter((o) => o.severity === 'critical');
     const warnObs = obsList.filter((o) => o.severity !== 'critical');
@@ -947,44 +1064,16 @@ function renderComparison(comparison) {
       ),
       ...obsNodes
     );
-    btn.addEventListener('click', () => {
-      for (const other of ui.compareList.querySelectorAll('.ofm-relay-compare-row')) {
-        other.classList.remove('is-active');
-      }
-      btn.classList.add('is-active');
-      selectedFrom = {
-        lat: entry.source.lat,
-        lon: entry.source.lon,
-        label: entry.source.label
-      };
-      ui.fromInput.value = selectedFrom.label;
-      renderResult(entry.plan);
-      setStatus(`${entry.plan.route.source} · ${entry.plan.elevation.source}`);
-    });
-    const itemChildren = [btn];
-    if (isLongDetour) {
-      const directBtn = el('button', { type: 'button', class: 'ofm-relay-compare-direct' }, L10N.compareDirectBtn(airM));
-      directBtn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        selectedFrom = {
-          lat: entry.source.lat,
-          lon: entry.source.lon,
-          label: entry.source.label
-        };
-        ui.fromInput.value = selectedFrom.label;
-        if (ui.routeSelect) ui.routeSelect.value = 'direct';
-        updateFullPageLink();
-        runPlan();
-      });
-      itemChildren.push(directBtn);
-    }
-    rows.push(el('li', { class: 'ofm-relay-compare-item' }, ...itemChildren));
+    btn.addEventListener('click', () => selectEntry(i, entry));
+    rowButtons.push(btn);
+    rows.push(el('li', { class: 'ofm-relay-compare-item' }, btn));
   }
 
   ui.compareList.replaceChildren(...rows);
   ui.compareDisclaimer.textContent = comparison.disclaimer;
   ui.compareBox.hidden = false;
-  drawCompareAirLines(comparison);
+  // Nummern-Badges auf der Karte sind direkt anklickbar und wählen denselben Kandidaten wie die Liste
+  drawCompareAirLines(comparison.target, comparison.results, { onPick: selectEntry, fit: true });
 }
 
 async function runCompare() {
@@ -1016,6 +1105,11 @@ async function runCompare() {
       routeMode: ui.routeSelect.value,
       pumpOutBar: Number(ui.pressureSelect.value),
       lang: currentLang(),
+      onCandidates: (candidates) => {
+        if (gen === generation && candidates.length) {
+          renderPendingComparison(selectedTo, candidates);
+        }
+      },
       onProgress: ({ completed, total }) => {
         if (gen === generation) setStatus(L10N.comparing(completed, total));
       }
@@ -1044,6 +1138,7 @@ function resetRelayPlan() {
   if (!ui) return;
   generation++;
   lastPlan = null;
+  lastComparison = null;
   selectedTo = null;
   if (initialSource) {
     selectedFrom = { ...initialSource };
@@ -1138,7 +1233,7 @@ function buildPanel() {
   for (const sel of [flowSelect, routeSelect, pressureSelect]) {
     sel.addEventListener('change', () => {
       updateFullPageLink();
-      if (selectedFrom && selectedTo) runPlan();
+      if (selectedFrom && selectedTo) runPlan({ keepComparison: Boolean(lastComparison && !compareBox.hidden) });
       else if (!selectedFrom && selectedTo && !compareBox.hidden) runCompare();
     });
   }
@@ -1362,6 +1457,7 @@ export function closeRelayPanel() {
   selectedFrom = null;
   selectedTo = null;
   lastPlan = null;
+  lastComparison = null;
   if (panelEl) {
     panelEl.hidden = true;
     panelEl.classList.add('hidden');
