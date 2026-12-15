@@ -10,6 +10,7 @@
 
 import { ELEVATION_TEXT_ATTRIBUTION } from '../src/js/config.js';
 import { computeDistanceTicks } from '../src/js/water-supply/distance-ticks.js';
+import { computeP1CalloutPosition, measureMetersPerPx, pickScaleBar } from './export-legend.js';
 
 const A4_W = 1240;
 const A4_H = 1754;
@@ -70,6 +71,41 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
   ctx.closePath();
+}
+
+/**
+ * Zeichnet P1 leicht versetzt neben dem exakten Entnahmepunkt (mit feinem Zielring und Zeigerlinie),
+ * damit das Hydranten- oder Saugstellen-Symbol an der Entnahmestelle frei sichtbar bleibt.
+ */
+function drawP1Callout(ctx, fromPt, nextPt, label, bounds) {
+  const pos = computeP1CalloutPosition({ x: fromPt.cx, y: fromPt.cy }, nextPt ? { x: nextPt.cx, y: nextPt.cy } : null, {
+    distPx: 28,
+    bounds
+  });
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(fromPt.cx, fromPt.cy);
+  ctx.lineTo(pos.x, pos.y);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 4.2;
+  ctx.stroke();
+  ctx.strokeStyle = '#2563eb';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Feiner offener Zielring direkt am Entnahmepunkt (lässt das Symbol in der Mitte frei)
+  ctx.beginPath();
+  ctx.arc(fromPt.cx, fromPt.cy, 5.5, 0, Math.PI * 2);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.strokeStyle = '#2563eb';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.restore();
+
+  drawBadge(ctx, pos.x, pos.y, label, '#2563eb');
 }
 
 function drawBadge(ctx, x, y, text, fill) {
@@ -186,9 +222,13 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
       return { cx: drawX + (p.x - offsetCssX) * scaleX, cy: drawY + (p.y - offsetCssY) * scaleY };
     };
 
+    const routePts = plan.route?.points || [];
+    const nextAfterStart = routePts.length > 1 ? projectPt(routePts[Math.min(3, routePts.length - 1)]) : projectPt(plan.to);
+    const mapBox = { x, y, w, h, pad: 24 };
     for (const p of plan.pumps) {
-      const { cx, cy } = projectPt(p);
-      drawBadge(ctx, cx, cy, p.label, p.role === 'source' ? '#2563eb' : '#dc2626');
+      const pt = projectPt(p);
+      if (p.role === 'source') drawP1Callout(ctx, pt, nextAfterStart, p.label, mapBox);
+      else drawBadge(ctx, pt.cx, pt.cy, p.label, '#dc2626');
     }
     for (const obs of plan.obstacles || []) {
       if (!Number.isFinite(obs.lat) || !Number.isFinite(obs.lon)) continue;
@@ -197,6 +237,11 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
     }
     const endPt = projectPt(plan.to);
     drawBadge(ctx, endPt.cx, endPt.cy, 'Z', '#16a34a');
+
+    const midLat = (plan.from.lat + plan.to.lat) / 2;
+    const midLon = (plan.from.lon + plan.to.lon) / 2;
+    const metersPerPx = measureMetersPerPx(midLat, midLon, projectPt);
+    const bearingDeg = typeof mapInstance.getBearing === 'function' ? mapInstance.getBearing() : 0;
 
     // CARTO-Logo bei aktiver CARTO-Vektorkarte im Live-Canvas (Bedingung des CARTO Vector Grant)
     if (cartoLogo) {
@@ -232,7 +277,7 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.restore();
-    return;
+    return { attribution: liveAttribution || '', metersPerPx, bearingDeg };
   }
 
   // Fallback über Bayern Webkarte, falls kein MapLibre-Canvas übergeben wurde
@@ -355,9 +400,13 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
     ctx.stroke();
   }
 
+  const routePts = plan.route?.points || [];
+  const nextAfterStart = routePts.length > 1 ? toCanvas(routePts[Math.min(3, routePts.length - 1)]) : toCanvas(plan.to);
+  const mapBox = { x, y, w, h, pad: 24 };
   for (const p of plan.pumps) {
-    const { cx, cy } = toCanvas(p);
-    drawBadge(ctx, cx, cy, p.label, p.role === 'source' ? '#2563eb' : '#dc2626');
+    const pt = toCanvas(p);
+    if (p.role === 'source') drawP1Callout(ctx, pt, nextAfterStart, p.label, mapBox);
+    else drawBadge(ctx, pt.cx, pt.cy, p.label, '#dc2626');
   }
   for (const obs of plan.obstacles || []) {
     if (!Number.isFinite(obs.lat) || !Number.isFinite(obs.lon)) continue;
@@ -366,6 +415,10 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
   }
   const endPt = toCanvas(plan.to);
   drawBadge(ctx, endPt.cx, endPt.cy, 'Z', '#16a34a');
+
+  const midLat = (plan.from.lat + plan.to.lat) / 2;
+  const midLon = (plan.from.lon + plan.to.lon) / 2;
+  const metersPerPx = measureMetersPerPx(midLat, midLon, toCanvas);
 
   // CARTO-Logo bei gezeichneter Vektorkarte (Bedingung des CARTO Vector Grant), links unten
   if (vectorDrawn) {
@@ -391,25 +444,42 @@ async function drawMapSection(ctx, plan, x, y, w, h, mapInstance, tileUrlTemplat
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.restore();
-  return attribution;
+  return { attribution, metersPerPx, bearingDeg: 0 };
 }
 
-/** Kompakte einzeilige Legende direkt unter dem Kartenausschnitt. */
-function drawMapLegend(ctx, plan, x, y, w, h) {
+/** Zweizeilige Einsatz-Legende mit Entnahme-Typ, Maßstabsbalken und Nordpfeil direkt unter dem Kartenausschnitt. */
+function drawMapLegend(ctx, plan, x, y, w, h, { metersPerPx = null, bearingDeg = 0 } = {}) {
   ctx.save();
-  roundRect(ctx, x, y, w, h, 6);
+  roundRect(ctx, x, y, w, h, 7);
   ctx.fillStyle = '#f8fafc';
   ctx.fill();
   ctx.strokeStyle = '#cbd5e1';
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  const cy = y + h / 2;
-  let cx = x + 12;
+  // Roter Hinweisschild-Akzent links (analog zur Online-Hilfe)
+  ctx.save();
+  roundRect(ctx, x, y, w, h, 7);
+  ctx.clip();
+  ctx.fillStyle = '#c8102e';
+  ctx.fillRect(x, y, 4, h);
+  ctx.restore();
+
+  const rightBoxW = 216;
+  const rightX = x + w - rightBoxW;
+  ctx.strokeStyle = '#dbe2e9';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(rightX, y + 7);
+  ctx.lineTo(rightX, y + h - 7);
+  ctx.stroke();
+
+  const row1Y = y + 16;
+  const row2Y = y + 37;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
 
-  const drawDot = (fill, badge, label) => {
+  const drawDot = (cx, cy, fill, badge, label, bold = false) => {
     ctx.beginPath();
     ctx.arc(cx + 8, cy, 8, 0, Math.PI * 2);
     ctx.fillStyle = fill;
@@ -422,54 +492,114 @@ function drawMapLegend(ctx, plan, x, y, w, h) {
     ctx.textAlign = 'center';
     ctx.fillText(badge, cx + 8, cy + 0.5);
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#334155';
-    ctx.font = '600 11px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = bold ? '#0f1b2a' : '#334155';
+    ctx.font = `${bold ? '700' : '600'} 11px system-ui, -apple-system, sans-serif`;
     ctx.fillText(label, cx + 21, cy + 0.5);
-    cx += 21 + Math.ceil(ctx.measureText(label).width) + 18;
+    return cx + 21 + Math.ceil(ctx.measureText(label).width) + 18;
   };
 
-  drawDot('#2563eb', 'P1', 'Entnahme');
-  drawDot('#dc2626', 'P2', 'Verstärker');
-  drawDot('#16a34a', 'Z', 'Ziel');
+  // Zeile 1: konkreter Entnahme-Typ bei P1 + P2 + Z
+  const rawFrom = String(plan.from?.label || 'Entnahme').trim();
+  const fromShort = rawFrom.length > 44 ? `${rawFrom.slice(0, 43)}…` : rawFrom;
+  let cx1 = x + 14;
+  cx1 = drawDot(cx1, row1Y, '#2563eb', 'P1', `Entnahme: ${fromShort}`, true);
+  if (cx1 + 110 < rightX) cx1 = drawDot(cx1, row1Y, '#dc2626', 'P2', 'Verstärker');
+  if (cx1 + 70 < rightX) drawDot(cx1, row1Y, '#16a34a', 'Z', 'Ziel');
 
-  // Schlauchleitung + 100-m-Querstrich
+  // Zeile 2: Schlauchleitung + 100-m-Strich, optional Querfeldein & Hindernis
+  let cx2 = x + 14;
   ctx.strokeStyle = '#dc2626';
   ctx.lineWidth = 3.5;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(cx, cy);
-  ctx.lineTo(cx + 26, cy);
+  ctx.moveTo(cx2, row2Y);
+  ctx.lineTo(cx2 + 26, row2Y);
   ctx.stroke();
   ctx.strokeStyle = '#991b1b';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(cx + 13, cy - 5);
-  ctx.lineTo(cx + 13, cy + 5);
+  ctx.moveTo(cx2 + 13, row2Y - 5);
+  ctx.lineTo(cx2 + 13, row2Y + 5);
   ctx.stroke();
   ctx.fillStyle = '#334155';
   ctx.font = '600 11px system-ui, -apple-system, sans-serif';
-  const lineLbl = 'Leitung (Strich = 100 m / 5 B)';
-  ctx.fillText(lineLbl, cx + 32, cy + 0.5);
-  cx += 32 + Math.ceil(ctx.measureText(lineLbl).width) + 18;
+  const lineLbl = 'Schlauchleitung (Querstrich = 100 m / 5 B)';
+  ctx.fillText(lineLbl, cx2 + 32, row2Y + 0.5);
+  cx2 += 32 + Math.ceil(ctx.measureText(lineLbl).width) + 18;
 
   const hasDirect = (plan.route?.segments || []).some((seg) => seg.type === 'direct') || plan.route?.mode === 'direct';
-  if (hasDirect && cx < x + w - 120) {
+  if (hasDirect && cx2 + 100 < rightX) {
     ctx.strokeStyle = '#dc2626';
     ctx.lineWidth = 3;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + 22, cy);
+    ctx.moveTo(cx2, row2Y);
+    ctx.lineTo(cx2 + 22, row2Y);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = '#334155';
-    ctx.fillText('Querfeldein', cx + 28, cy + 0.5);
-    cx += 28 + Math.ceil(ctx.measureText('Querfeldein').width) + 18;
+    ctx.fillText('Querfeldein', cx2 + 28, row2Y + 0.5);
+    cx2 += 28 + Math.ceil(ctx.measureText('Querfeldein').width) + 18;
   }
 
-  if ((plan.obstacles || []).length && cx < x + w - 100) {
-    drawDot('#d97706', '!', 'Hindernis');
+  if ((plan.obstacles || []).length && cx2 + 95 < rightX) {
+    drawDot(cx2, row2Y, '#d97706', '!', 'Hindernis');
   }
+
+  // Rechte Spalte: Maßstabsbalken (zweigeteilt) + Nordpfeil
+  const sb = pickScaleBar(metersPerPx, 118);
+  if (sb) {
+    const sx = rightX + 16;
+    const sy = y + 29;
+    const sw = sb.widthPx;
+    const sh = 6;
+    ctx.fillStyle = '#0f1b2a';
+    ctx.fillRect(sx, sy, sw / 2, sh);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(sx + sw / 2, sy, sw / 2, sh);
+    ctx.strokeStyle = '#0f1b2a';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(sx, sy, sw, sh);
+
+    ctx.fillStyle = '#334155';
+    ctx.font = '600 9.5px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('0', sx, sy - 7);
+    ctx.textAlign = 'center';
+    ctx.fillText(sb.halfLabel, sx + sw / 2, sy - 7);
+    ctx.textAlign = 'right';
+    ctx.fillText(sb.label, sx + sw, sy - 7);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#64748b';
+    ctx.font = '500 9px system-ui, -apple-system, sans-serif';
+    ctx.fillText('Maßstab', sx, sy + 14);
+  }
+
+  // Nordpfeil (gedreht um -bearingDeg, sodass N immer nach Norden zeigt)
+  const nx = x + w - 28;
+  const ny = y + h / 2 + 2;
+  ctx.save();
+  ctx.translate(nx, ny);
+  ctx.rotate((-bearingDeg * Math.PI) / 180);
+  ctx.beginPath();
+  ctx.moveTo(0, -13);
+  ctx.lineTo(6, 7);
+  ctx.lineTo(0, 3);
+  ctx.closePath();
+  ctx.fillStyle = '#c8102e';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, -13);
+  ctx.lineTo(-6, 7);
+  ctx.lineTo(0, 3);
+  ctx.closePath();
+  ctx.fillStyle = '#0f1b2a';
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#0f1b2a';
+  ctx.font = 'bold 9.5px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('N', nx, y + 10);
 
   ctx.restore();
 }
@@ -656,10 +786,10 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttributio
   ctx.lineTo(A4_W - M, 132);
   ctx.stroke();
 
-  // 1. Kartenausschnitt + kompakte Legende direkt darunter
-  await withPrintView(createView, W, 526, (view) =>
-    drawMapSection(ctx, plan, M, 142, W, 526, map, tileUrl, tileAttribution, vector, cartoLogo, liveAttribution, view));
-  drawMapLegend(ctx, plan, M, 676, W, 30);
+  // 1. Kartenausschnitt + zweizeilige Einsatz-Legende mit Maßstab & Nordpfeil direkt darunter
+  const mapMeta = await withPrintView(createView, W, 506, (view) =>
+    drawMapSection(ctx, plan, M, 142, W, 506, map, tileUrl, tileAttribution, vector, cartoLogo, liveAttribution, view));
+  drawMapLegend(ctx, plan, M, 656, W, 52, mapMeta || {});
 
   // 2. KPI-Leiste (4 technische Kennzahlen)
   const kpiY = 716;
@@ -858,13 +988,14 @@ export async function renderPlanToA4PngBlob(plan, { map, tileUrl, tileAttributio
  *   createView?: (o: { ratio: number, targetPx: number }) => Promise<object|null> }} [options]
  * @returns {Promise<string>}
  */
-export async function renderMapImageDataUrl(plan, { map, width = 1136, height = 520, cartoLogo = false, liveAttribution = '', createView } = {}) {
+export async function renderMapImageDataUrl(plan, { map, width = 1136, height = 520, cartoLogo = false, liveAttribution = '', createView, onMeta } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = width * SHEET_SCALE;
   canvas.height = height * SHEET_SCALE;
   const ctx = canvas.getContext('2d');
   ctx.scale(SHEET_SCALE, SHEET_SCALE);
-  await withPrintView(createView, width, height, (view) =>
+  const meta = await withPrintView(createView, width, height, (view) =>
     drawMapSection(ctx, plan, 0, 0, width, height, map, BAYERN_TILE_URL, '', null, cartoLogo, liveAttribution, view));
+  if (meta) onMeta?.(meta);
   return canvas.toDataURL('image/png');
 }
