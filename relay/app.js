@@ -1739,8 +1739,8 @@ function buildPrintableHtmlSheet(plan, mapDataUrl, mapMeta = {}) {
     const labels = el('div', 'ps-scale-labels');
     labels.append(el('span', '', '0'), el('span', '', sb.halfLabel), el('span', '', sb.label));
     const bar = el('div', 'ps-scale-bar');
-    // 1136 Canvas-px entsprechen ~190 mm Druckbreite → Umrechnung in mm für exakten Maßstab
-    const mmW = Math.max(12, Math.min(34, (sb.widthPx / 1136) * 190));
+    // 1136 Canvas-px entsprechen ~190 mm Druckbreite → exakte physikalische Breite ohne Verzerrung
+    const mmW = (sb.widthPx / 1136) * 190;
     bar.style.width = `${mmW.toFixed(1)}mm`;
     labels.style.width = `${mmW.toFixed(1)}mm`;
     scaleBox.append(labels, bar, el('div', 'ps-scale-cap', 'Maßstab'));
