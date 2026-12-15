@@ -68,6 +68,8 @@ const TEXTS = {
     openFullSub: '3D-Gelände, eigene Stützpunkte & Doppel-B',
     notFound: (q) => `Ort nicht gefunden: „${q}“`,
     needBoth: 'Bitte zuerst ein Ziel (Z) auf der Karte anklicken oder eine Adresse eingeben.',
+    needFrom: 'Bitte zuerst eine Wasserentnahmestelle (P1) aus der Liste oder per Klick auf die Karte wählen.',
+    pickFromHint: 'Wasserstelle aus dem Vergleich wählen oder auf die Karte klicken (z. B. Gewässer), um Start (P1) zu setzen.',
     compareBtn: 'Alternativen zu Z vergleichen',
     compareHint: 'Prüft bis zu 5 nahe Wasserstellen im Ausschnitt zum Ziel (Z), sortiert nach Pumpen, Strecke & Anstieg – Klick übernimmt die Route.',
     comparing: (done, total) => (total ? `Vergleiche Wasserstellen (${done}/${total}) …` : 'Suche nahe Wasserstellen …'),
@@ -117,6 +119,8 @@ const TEXTS = {
     openFullSub: '3D terrain, custom waypoints & Double-B',
     notFound: (q) => `Place not found: “${q}”`,
     needBoth: 'Please click a target (Z) on the map or enter an address first.',
+    needFrom: 'Please pick a water source (P1) from the comparison list or click on the map first.',
+    pickFromHint: 'Pick a water source from the comparison or click on the map (e.g. a river/pond) to set start (P1).',
     compareBtn: 'Compare sources for Z',
     compareHint: 'Evaluates up to 5 nearby water sources in view toward target (Z), sorted by pumps, distance & climb — click a row to switch route.',
     comparing: (done, total) => (total ? `Comparing water sources (${done}/${total}) …` : 'Finding nearby water sources …'),
@@ -284,6 +288,7 @@ function bindDraggable(marker, kind) {
       ui.toInput.value = resolved;
     }
     if (selectedFrom && selectedTo) runPlan();
+    else if (!selectedFrom && selectedTo) runCompare();
     else drawSelectionMarkers();
   });
 }
@@ -722,7 +727,8 @@ async function runPlan() {
   try {
     const toPt = await resolveTargetInput();
     if (gen !== generation) return;
-    if (!selectedFrom || !toPt) throw new Error(txt().needBoth);
+    if (!toPt) throw new Error(txt().needBoth);
+    if (!selectedFrom) throw new Error(txt().needFrom);
     selectedTo = toPt;
     ui.toInput.value = selectedTo.label;
     drawSelectionMarkers();
@@ -972,6 +978,7 @@ function buildPanel() {
     sel.addEventListener('change', () => {
       updateFullPageLink();
       if (selectedFrom && selectedTo) runPlan();
+      else if (!selectedFrom && selectedTo && !compareBox.hidden) runCompare();
     });
   }
 
@@ -1057,9 +1064,7 @@ function hasOtherOpenOverlay() {
   return !!mobileMenu && !mobileMenu.hidden && !mobileMenu.classList.contains('hidden');
 }
 
-export function openRelayFromWaterSource(source) {
-  if (!State.map || !source || !Number.isFinite(source.lat) || !Number.isFinite(source.lon)) return;
-
+function ensurePanelReady() {
   if (!panelEl) {
     panelEl = buildPanel();
     document.body.appendChild(panelEl);
@@ -1076,7 +1081,52 @@ export function openRelayFromWaterSource(source) {
 
   State.map.registerStyleRestorer?.('ofm-relay-route', ensureRelayRouteLayers);
 
-  generation++;
+  if (!isOpen) {
+    isOpen = true;
+    State.map.getContainer().classList.add('ofm-relay-picking');
+
+    mapClickHandler = async (e) => {
+      // K2: Kartenklicks ignorieren, wenn ein anderes Werkzeug (z. B. Export-Auswahl) oder ein Menü offen ist
+      if (State.selection?.active || hasOtherOpenOverlay()) return;
+      const origTarget = e?.originalEvent?.target;
+      if (origTarget?.closest?.('.ofm-marker, .ofm-relay-badge, .ofm-tooltip, .maplibregl-popup, .maplibregl-ctrl, #ofm-relay-panel, #ofm-map-context-menu')) return;
+
+      const gen = ++generation;
+      const { lat, lng } = e.latlng;
+      const tempLabel = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      const pickingFrom = !selectedFrom && Boolean(selectedTo);
+      if (pickingFrom) {
+        selectedFrom = { lat, lon: lng, label: tempLabel };
+        ui.fromInput.value = tempLabel;
+      } else {
+        selectedTo = { lat, lon: lng, label: tempLabel };
+        ui.toInput.value = tempLabel;
+      }
+      ui.results.hidden = true;
+      ui.compareBox.hidden = true;
+      drawSelectionMarkers();
+      setStatus(txt().resolving);
+      const resolved = await reverseGeocodePlace(lat, lng, { lang: currentLang() });
+      if (gen !== generation) return;
+      if (pickingFrom) {
+        selectedFrom.label = resolved;
+        ui.fromInput.value = resolved;
+      } else {
+        selectedTo.label = resolved;
+        ui.toInput.value = resolved;
+      }
+      drawSelectionMarkers();
+      runPlan();
+    };
+    State.map.on('click', mapClickHandler);
+  }
+}
+
+export function openRelayFromWaterSource(source) {
+  if (!State.map || !source || !Number.isFinite(source.lat) || !Number.isFinite(source.lon)) return;
+  ensurePanelReady();
+
+  const gen = ++generation;
   initialSource = {
     lat: source.lat,
     lon: source.lon,
@@ -1091,33 +1141,55 @@ export function openRelayFromWaterSource(source) {
   drawSelectionMarkers();
   setStatus(txt().pickHint);
 
-  if (!isOpen) {
-    isOpen = true;
-    State.map.getContainer().classList.add('ofm-relay-picking');
+  if (source.resolveLabel) {
+    reverseGeocodePlace(source.lat, source.lon, { lang: currentLang() }).then((resolved) => {
+      if (gen !== generation || !selectedFrom) return;
+      const prefix = source.labelPrefix ? `${source.labelPrefix} · ` : '';
+      const nextLabel = `${prefix}${resolved}`;
+      selectedFrom.label = nextLabel;
+      if (initialSource) initialSource.label = nextLabel;
+      if (ui?.fromInput) ui.fromInput.value = nextLabel;
+      updateFullPageLink();
+    }).catch(() => { /* Koordinaten-Label behalten */ });
+  }
+}
 
-    mapClickHandler = async (e) => {
-      // K2: Kartenklicks ignorieren, wenn ein anderes Werkzeug (z. B. Export-Auswahl) oder ein Menü offen ist
-      if (State.selection?.active || hasOtherOpenOverlay()) return;
-      const origTarget = e?.originalEvent?.target;
-      if (origTarget?.closest?.('.ofm-marker, .ofm-relay-badge, .ofm-tooltip, .maplibregl-popup, .maplibregl-ctrl, #ofm-relay-panel')) return;
+/**
+ * Öffnet das Schlauchleitungs-Panel auf der Hauptkarte direkt mit der Einsatzstelle als Ziel (Z)
+ * und vergleicht optional sofort die nächsten Wasserentnahmestellen rund um Z.
+ *
+ * @param {{ lat: number, lon: number, label?: string }} target
+ * @param {{ autoCompare?: boolean }} [options]
+ */
+export function openRelayFromTarget(target, { autoCompare = true } = {}) {
+  if (!State.map || !target || !Number.isFinite(target.lat) || !Number.isFinite(target.lon)) return;
+  ensurePanelReady();
 
-      const gen = ++generation;
-      const { lat, lng } = e.latlng;
-      const tempLabel = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-      selectedTo = { lat, lon: lng, label: tempLabel };
-      ui.toInput.value = tempLabel;
-      ui.results.hidden = true;
-      ui.compareBox.hidden = true;
-      drawSelectionMarkers();
-      setStatus(txt().resolving);
-      const resolved = await reverseGeocodePlace(lat, lng, { lang: currentLang() });
-      if (gen !== generation) return;
-      selectedTo.label = resolved;
-      ui.toInput.value = resolved;
-      drawSelectionMarkers();
-      runPlan();
-    };
-    State.map.on('click', mapClickHandler);
+  const gen = ++generation;
+  initialSource = null;
+  selectedFrom = null;
+  const fallbackLabel = target.label || `${target.lat.toFixed(5)}, ${target.lon.toFixed(5)}`;
+  selectedTo = { lat: target.lat, lon: target.lon, label: fallbackLabel };
+  ui.fromInput.value = '';
+  ui.toInput.value = fallbackLabel;
+  ui.results.hidden = true;
+  ui.compareBox.hidden = true;
+  drawSelectionMarkers();
+  setStatus(txt().pickFromHint);
+
+  if (!target.label) {
+    reverseGeocodePlace(target.lat, target.lon, { lang: currentLang() }).then((resolved) => {
+      if (!selectedTo || Math.abs(selectedTo.lat - target.lat) > 1e-6 || Math.abs(selectedTo.lon - target.lon) > 1e-6) return;
+      if (ui?.toInput && ui.toInput.value === fallbackLabel) {
+        selectedTo.label = resolved;
+        ui.toInput.value = resolved;
+        updateFullPageLink();
+      }
+    }).catch(() => { /* Koordinaten-Label behalten */ });
+  }
+
+  if (autoCompare && gen === generation) {
+    runCompare();
   }
 }
 

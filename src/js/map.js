@@ -22,6 +22,7 @@ import { getHydrantMarkerType, getMarkerSvg, getWaterMarkerKind } from './marker
 import { DEFAULT_BASEMAP_TILE_ERROR_CONFIG, monitorMapLibreTileErrors } from './tile-error-monitor.js';
 import { photoKindFor, decorateMarkerTooltip, openPhotoDialogFor, photoKeyboardHint } from './photos/photos.js';
 import { createMapEngine, hasWebGLSupport, createCirclePolygon } from './map-engine.js';
+import { initMapContextMenu } from './map-context-menu.js';
 import {
     buildRasterStyle,
     buildOfmNativeStyle,
@@ -1095,6 +1096,9 @@ export function initMapLogic() {
     };
     State.map.on('rotate pitch moveend', updateCompassButton);
     updateCompassButton();
+
+    // Kontextmenü (Rechtsklick / langes Drücken): Einsatzstelle Z vergleichen oder freie Entnahmestelle P1 (z. B. Gewässer) setzen
+    initMapContextMenu(State.map);
 
     // Initial load: 
     // Wir feuern 'moveend' SOFORT, damit Daten ohne Verzögerung geladen werden.

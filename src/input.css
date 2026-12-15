@@ -1331,3 +1331,73 @@ html.ofm-mobile-ui #data-info-popover {
         animation: none;
     }
 }
+
+/* Kontextmenü auf der Hauptkarte (Rechtsklick / langes Drücken) */
+.ofm-map-context-menu {
+    position: fixed;
+    z-index: 2600;
+    min-width: 240px;
+    max-width: min(310px, calc(100vw - 20px));
+    background: #ffffff;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.65rem;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.24);
+    padding: 0.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-family: system-ui, -apple-system, sans-serif;
+}
+
+.ofm-map-ctx-coords {
+    font-size: 0.7rem;
+    color: #64748b;
+    padding: 0.25rem 0.55rem 0.3rem;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ofm-map-ctx-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-radius: 0.45rem;
+    padding: 0.45rem 0.55rem;
+    cursor: pointer;
+    color: #0f172a;
+}
+
+.ofm-map-ctx-item strong {
+    font-size: 0.82rem;
+    font-weight: 650;
+    line-height: 1.25;
+}
+
+.ofm-map-ctx-item span {
+    font-size: 0.71rem;
+    color: #475569;
+    line-height: 1.25;
+}
+
+.ofm-map-ctx-item:hover,
+.ofm-map-ctx-item:focus-visible {
+    background: #f1f5f9;
+    outline: 2px solid #2563eb;
+    outline-offset: -2px;
+}
+
+.ofm-map-ctx-item.is-target strong {
+    color: #15803d;
+}
+
+.ofm-map-ctx-item.is-source strong {
+    color: #1d4ed8;
+}
