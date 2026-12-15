@@ -71,9 +71,12 @@ export async function createPrintView({ map, points, ratio, targetPx, images, lo
     el.remove();
   };
   try {
+    const printStyle = applyPrintBuildings(map.getStyle());
+    // Bearbeitungs-Hilfslinie (grüner Pumpen-Verschiebebereich) gehört nie auf das Druckblatt
+    printStyle.layers = printStyle.layers.filter((l) => l.id !== 'hose-pump-range-line');
     glMap = new maplibregl.Map({
       container: el,
-      style: applyPrintBuildings(map.getStyle()),
+      style: printStyle,
       center,
       zoom: s.zoom,
       pitch: map.getPitch(),

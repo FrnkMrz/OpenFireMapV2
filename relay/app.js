@@ -23,6 +23,7 @@ import { rasterizeIcons } from '../src/js/basemap-icons.js';
 import { getMarkerSvg } from '../src/js/marker-symbols-core.js';
 import { elevationCredit, renderMapImageDataUrl, renderPlanToA4PngBlob } from './export-a4.js';
 import { createPrintView } from './print-map.js';
+import { WATER_ICON_MIN_ZOOM, WATER_MIN_ZOOM, clampWaterBounds, waterMinZoomForPitch } from './water-zoom.js';
 
 const ROLLHOFEN_CENTER = { lat: 49.542, lon: 11.365 };
 const PIPELINE_URL = Config.pipeline.url;
@@ -58,7 +59,6 @@ const clearViaBtn = document.getElementById('clear-via-btn');
 const statusEl = document.getElementById('status');
 const resultPanel = document.getElementById('result-panel');
 const kpiGrid = document.getElementById('kpi-grid');
-const doubleBTip = document.getElementById('double-b-tip');
 const warningsList = document.getElementById('warnings-list');
 const pumpsList = document.getElementById('pumps-list');
 const elevationChart = document.getElementById('elevation-chart');
@@ -294,6 +294,7 @@ function syncViaUi() {
   if (map) {
     map.getCanvas().style.cursor = addingViaMode ? 'crosshair' : '';
   }
+  syncExportButtons();
 }
 
 function setEditMode(next) {
@@ -733,7 +734,7 @@ async function loadWaterSources(bounds, zoom, signal) {
 
 /** Wasserstellen für den gedruckten Ausschnitt (kann größer sein als der Bildschirm). */
 async function loadPrintWaterSources(bounds, zoom, signal) {
-  if (zoom < 13) return null;
+  if (zoom < WATER_MIN_ZOOM) return null;
   try {
     return await loadWaterSources(bounds, zoom, signal);
   } catch (err) {
@@ -761,24 +762,49 @@ async function createSheetView(plan, { ratio, targetPx }) {
   });
 }
 
+let appliedWaterRange = '';
+
+function clearWaterSourcesOverlay() {
+  lastWaterSourcesGeoJson = { type: 'FeatureCollection', features: [] };
+  map?.getSource('relay-water-sources')?.setData(lastWaterSourcesGeoJson);
+}
+
+/** Passt die Mindest-Zoomstufe der Hydranten-Kreise sofort an den 3D-Kippwinkel an. */
+function syncWaterLayerMinZoom(force = false) {
+  if (!map || !map.getLayer('relay-water-circles')) return;
+  const minZoom = Math.round(waterMinZoomForPitch(map.getPitch()) * 10) / 10;
+  const maxZoom = map.getLayer('relay-water-icons') ? WATER_ICON_MIN_ZOOM : 24;
+  const key = `${minZoom}:${maxZoom}`;
+  if (!force && appliedWaterRange === key) return;
+  appliedWaterRange = key;
+  map.setLayerZoomRange('relay-water-circles', minZoom, maxZoom);
+}
+
 async function refreshWaterSourcesOverlay() {
   if (!map || !mapReady || !map.getSource('relay-water-sources')) return;
+  // Laufenden Abruf immer zuerst abbrechen, sonst kann er nach dem Leeren veraltete Punkte zurückschreiben
+  if (waterSourcesAbort) {
+    waterSourcesAbort.abort();
+    waterSourcesAbort = null;
+  }
   const zoom = map.getZoom();
-  if (zoom < 13) {
-    lastWaterSourcesGeoJson = { type: 'FeatureCollection', features: [] };
-    map.getSource('relay-water-sources').setData(lastWaterSourcesGeoJson);
+  const pitch = map.getPitch();
+  syncWaterLayerMinZoom();
+  if (zoom < waterMinZoomForPitch(pitch)) {
+    clearWaterSourcesOverlay();
     return;
   }
-  if (waterSourcesAbort) waterSourcesAbort.abort();
   const controller = new AbortController();
   waterSourcesAbort = controller;
   try {
-    const data = await loadWaterSources(map.getBounds(), zoom, controller.signal);
+    const bounds = clampWaterBounds(map.getBounds(), map.getCenter(), zoom, pitch);
+    const data = await loadWaterSources(bounds, zoom, controller.signal);
     if (controller.signal.aborted) return;
     lastWaterSourcesGeoJson = data;
     map.getSource('relay-water-sources')?.setData(lastWaterSourcesGeoJson);
   } catch {
-    // Pipeline außerhalb des Abdeckungsgebiets oder abgebrochen: still ignorieren
+    // Bei Ladefehler (z. B. außerhalb der Abdeckung) keine veralteten Punkte stehen lassen
+    if (!controller.signal.aborted) clearWaterSourcesOverlay();
   }
 }
 
@@ -795,7 +821,7 @@ function ensureWaterIconLayer() {
       id: 'relay-water-icons',
       type: 'symbol',
       source: 'relay-water-sources',
-      minzoom: 14.5,
+      minzoom: WATER_ICON_MIN_ZOOM,
       layout: {
         'icon-image': ['get', 'iconId'],
         'icon-size': ['interpolate', ['linear'], ['zoom'], 14.5, 0.72, 16, 0.92, 18, 1.05],
@@ -805,9 +831,7 @@ function ensureWaterIconLayer() {
     },
     beforeId
   );
-  if (map.getLayer('relay-water-circles')) {
-    map.setLayerZoomRange('relay-water-circles', 13, 14.5);
-  }
+  syncWaterLayerMinZoom(true);
 }
 
 function ensureRouteLayers() {
@@ -821,14 +845,17 @@ function ensureRouteLayers() {
       id: 'relay-water-circles',
       type: 'circle',
       source: 'relay-water-sources',
-      minzoom: 13,
+      minzoom: WATER_MIN_ZOOM,
       paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 4.5, 15, 7, 17, 10],
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 2.2, 13.8, 3.8, 14.5, 5.5, 16, 7.5, 18, 9.5],
         'circle-color': ['case', ['get', 'isNatural'], '#2563eb', '#dc2626'],
+        'circle-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0, 13.4, 0.9, 14, 1],
         'circle-stroke-color': '#ffffff',
-        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 13, 1.2, 16, 2]
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 13, 0.6, 14.5, 1.3, 16, 1.8],
+        'circle-stroke-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0, 13.4, 0.9, 14, 1]
       }
     });
+    syncWaterLayerMinZoom(true);
   }
 
   if (map.getSource('hose-route')) return;
@@ -1048,6 +1075,10 @@ async function initMap(initialLayerKey = 'ofm') {
       restoreStyleOverlays();
       refreshWaterSourcesOverlay();
     }
+  });
+
+  map.on('pitch', () => {
+    if (mapReady) syncWaterLayerMinZoom();
   });
 
   map.on('moveend', () => {
@@ -1378,25 +1409,6 @@ function renderResult(plan, { fitBounds = true } = {}) {
       return box;
     })
   );
-
-  // Doppel-B-Tipp
-  if (plan.alternativeDoubleB) {
-    const alt = plan.alternativeDoubleB;
-    doubleBTip.hidden = false;
-    const text = document.createElement('span');
-    text.textContent = `Tipp Doppel-B: Spart ${alt.pumpsSaved} Verstärkerpumpe(n) (${alt.pumpCount} statt ${s.pumpCount} Pumpen, ${alt.hosesWithReserve} B-Schläuche inkl. Reserve).`;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.textContent = 'Auf Doppel-B umschalten';
-    btn.addEventListener('click', () => {
-      linesSelect.value = '2';
-      runPlan();
-    });
-    doubleBTip.replaceChildren(text, btn);
-  } else {
-    doubleBTip.hidden = true;
-    doubleBTip.replaceChildren();
-  }
 
   const renderWarnings = (p) => {
     if (p.warnings.length) {
@@ -1754,21 +1766,37 @@ window.addEventListener('beforeprint', () => {
   }
 });
 
+let exportBusy = false;
+
+/** Sperrt beide Export-Knöpfe im Bearbeitungsmodus (grüne Hilfslinien) sowie während ein Export läuft. */
+function syncExportButtons() {
+  const blocked = exportBusy || editMode;
+  const tip = editMode ? 'Zum Teilen/Drucken zuerst „Bearbeiten beenden“ klicken.' : '';
+  if (exportPdfBtn) {
+    exportPdfBtn.disabled = blocked;
+    exportPdfBtn.title = tip;
+  }
+  if (exportPngBtn) {
+    exportPngBtn.disabled = blocked;
+    exportPngBtn.title = tip;
+  }
+}
+
 /** Sperrt beide Export-Knöpfe, solange einer arbeitet: sonst entstünden zwei Druckkarten (WebGL) zugleich. */
 function lockExportButtons(activeBtn, busyText) {
   const origText = activeBtn.textContent;
-  exportPdfBtn.disabled = true;
-  exportPngBtn.disabled = true;
+  exportBusy = true;
+  syncExportButtons();
   activeBtn.textContent = busyText;
   return () => {
-    exportPdfBtn.disabled = false;
-    exportPngBtn.disabled = false;
+    exportBusy = false;
     activeBtn.textContent = origText;
+    syncExportButtons();
   };
 }
 
 exportPdfBtn.addEventListener('click', async () => {
-  if (!lastPlan) return;
+  if (!lastPlan || editMode) return;
   const plan = lastPlan;
   const unlock = lockExportButtons(exportPdfBtn, 'Bereite Druckblatt vor …');
   try {
@@ -1786,7 +1814,7 @@ exportPdfBtn.addEventListener('click', async () => {
 });
 
 exportPngBtn.addEventListener('click', async () => {
-  if (!lastPlan) return;
+  if (!lastPlan || editMode) return;
   const plan = lastPlan;
   const unlock = lockExportButtons(exportPngBtn, 'Erzeuge DIN-A4-Bild …');
   try {

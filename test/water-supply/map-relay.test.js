@@ -293,7 +293,7 @@ describe('water-supply/map-relay.js', () => {
     expect(panel.textContent).toContain('1000 m');
     expect(panel.textContent).toContain('P2');
     expect(panel.textContent).toContain('P3');
-    expect(panel.textContent).toContain('Tipp Doppel-B');
+    expect(panel.textContent).not.toContain('Tipp Doppel-B');
     expect(panel.querySelector('.ofm-relay-chart svg')).not.toBeNull();
     expect(mockMap.fitBounds).toHaveBeenCalledTimes(1);
 

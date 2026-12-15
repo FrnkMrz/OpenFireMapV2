@@ -55,8 +55,6 @@ const TEXTS = {
     kPumps: 'Pumpen',
     pumpsHeading: 'Pumpenstandorte',
     elevHeading: 'Höhenprofil',
-    doubleBTip: (saved, nextPumps, curPumps, hoses) =>
-      `Tipp Doppel-B (im Vollbild /relay/): Spart ${saved} Verstärkerpumpe(n) (${nextPumps} statt ${curPumps} Pumpen, ${hoses} B-Schläuche inkl. Reserve).`,
     exportPng: 'Bild teilen / PNG',
     exportPdf: 'PDF (DIN A4)',
     exportingPng: 'Erzeuge DIN-A4-Bild …',
@@ -106,8 +104,6 @@ const TEXTS = {
     kPumps: 'Pumps',
     pumpsHeading: 'Pump locations',
     elevHeading: 'Elevation profile',
-    doubleBTip: (saved, nextPumps, curPumps, hoses) =>
-      `Double-B tip (in full view /relay/): saves ${saved} booster pump(s) (${nextPumps} instead of ${curPumps} pumps, ${hoses} B hoses incl. reserve).`,
     exportPng: 'Share image / PNG',
     exportPdf: 'PDF (A4)',
     exportingPng: 'Generating A4 image …',
@@ -664,17 +660,6 @@ function renderResult(plan) {
     )
   );
 
-  if (plan.alternativeDoubleB) {
-    const alt = plan.alternativeDoubleB;
-    ui.tip.hidden = false;
-    ui.tip.replaceChildren(
-      el('span', {}, L10N.doubleBTip(alt.pumpsSaved, alt.pumpCount, s.pumpCount, alt.hosesWithReserve))
-    );
-  } else {
-    ui.tip.hidden = true;
-    ui.tip.replaceChildren();
-  }
-
   renderWarningsList(plan);
   scheduleVectorObstacleCheck(plan, generation);
 
@@ -1001,7 +986,6 @@ function buildPanel() {
     compareDisclaimer
   );
   const kpis = el('div', { class: 'ofm-relay-kpis' });
-  const tip = el('div', { class: 'ofm-relay-tip', hidden: '' });
   const warnings = el('ul', { class: 'ofm-relay-warnings', hidden: '' });
   const chart = el('div', { class: 'ofm-relay-chart' });
   const pumps = el('ul', { class: 'ofm-relay-pumps' });
@@ -1011,7 +995,6 @@ function buildPanel() {
     { class: 'ofm-relay-results', hidden: '' },
     kpis,
     el('div', { class: 'ofm-relay-export-row' }, exportPngBtn, exportPdfBtn),
-    tip,
     warnings,
     el('h3', {}, L10N.elevHeading),
     chart,
@@ -1052,7 +1035,6 @@ function buildPanel() {
     compareList,
     compareDisclaimer,
     kpis,
-    tip,
     warnings,
     chart,
     pumps,

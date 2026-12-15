@@ -13,9 +13,9 @@ Bei Bränden abseits des Hydrantennetzes, in Aussiedlerhöfen oder im Wald muss 
 
 - **Wege-Routing für die Feuerwehr:** bevorzugt Feld-, Wald- und Wirtschaftswege statt Hauptstraßen oder wahlweise befahrbare Wege für den Schlauchwagen (SW).
 - **Höhenprofil alle 20 m:** berücksichtigt Steigungen, Gefälle und Kuppen auf Basis von Terrarium-Höhendaten.
-- **Pumpenstandorte (P1 … Pn):** berechnet Entnahme- und Verstärkerpumpen nach FwDV-Richtwerten und prüft automatisch, ob eine **Doppel-B-Leitung** Pumpen spart.
+- **Pumpenstandorte (P1 … Pn):** berechnet Entnahme- und Verstärkerpumpen nach FwDV-Richtwerten (für Einfach-B und wahlweise Doppel-B).
 - **Hindernis-Prüfung:** meidet Autobahnen und Bahnübergänge und warnt sichtbar, wenn ein Hindernis nicht umgangen werden kann.
-- **Eigene Stützpunkte & 3D-Gelände (`/relay/`):** ziehbare Zwischenpunkte für bekannte Unterführungen/Brücken, Modus *Selbst zeichnen* und zuschaltbares 3D-Gelände.
+- **Leitung bearbeiten, freies Zeichnen & 3D-Gelände (`/relay/`):** ziehbare Stützpunkte, einzelne Querfeldein-Abschnitte, im Hydraulik-Korridor verschiebbare Verstärkerpumpen, Modus *Selbst zeichnen* (mit *Auf Wege einrasten*) und zuschaltbares 3D-Gelände.
 - **Teilen & Drucken:** erzeugt mit einem Klick ein DIN-A4-Datenblatt als PNG-Bild oder PDF.
 
 ## Direkt auf der Hauptkarte starten {#hauptkarte}
@@ -36,10 +36,6 @@ Du kannst den Rechner direkt aus jeder Wasserentnahmestelle auf der Hauptkarte s
 Sowohl **P1** als auch **Z** lassen sich anschließend direkt auf der Karte per Maus oder Finger verschieben; der Rechner berechnet Strecke, Höhenprofil und Pumpen automatisch neu. Ein Klick auf eine Pumpe in der Liste zentriert die Karte genau auf diesen Standort.
 
 Du kannst den Vollbild-Rechner außerdem direkt über das Menü **Export & Werkzeuge** (Desktop, Abschnitt **Werkzeuge**) bzw. das **Hauptmenü** (Mobil) unter **Schlauchleitung planen** öffnen.
-
-:::tip Tipp: Doppel-B-Leitung
-Braucht eine Einfach-B-Leitung mindestens zwei Pumpen und spart eine parallele zweite B-Leitung mindestens eine Verstärkerpumpe ein, zeigt das Panel automatisch einen Hinweis mit einem direkten Umschalt-Knopf an.
-:::
 
 ## Hindernisse und Warnungen {#hindernisse}
 
@@ -85,17 +81,23 @@ Eigenständige Vollbild-Ansicht unter /relay/ mit aktiviertem 3D-Gelände (3D & 
 
 Direkt unter den Kennzahlen im Panel stehen drei Wege zur Weitergabe bereit:
 
-- **Bild teilen / PNG:** erzeugt ein fertiges DIN-A4-Datenblatt als PNG-Bild mit aktiver Hintergrundkarte, Route, Pumpen- und Hindernis-Markern, Höhenprofil, Pumpen-Tabelle und Rechengrundlage. Die Karte wird dafür neu und scharf gezeichnet (300 dpi), auf der OpenFireMap-Karte mit kräftigen, umrandeten Gebäuden. Auf Smartphones öffnet sich direkt das Teilen-Menü (z. B. für WhatsApp oder Messenger), am Computer startet der Download.
-- **PDF (DIN A4):** speichert dasselbe Datenblatt als druckfertige PDF-Datei.
+- **Bild teilen / PNG:** erzeugt ein fertiges DIN-A4-Datenblatt als PNG-Bild mit aktiver Hintergrundkarte, Route, Pumpen- und Hindernis-Markern, Höhenprofil, Pumpen-Tabelle und Rechengrundlage. Auf Smartphones öffnet sich direkt das Teilen-Menü (z. B. für WhatsApp oder Messenger), am Computer startet der Download.
+- **PDF (DIN A4):** speichert bzw. druckt dasselbe Datenblatt als druckfertige PDF-Datei (auf `/relay/` zusätzlich mit klickbaren GPS-Links).
 - **Im Vollbild öffnen (`/relay/`):** öffnet die eigenständige Seite **[openfiremap.org/relay](/relay/)** für große Bildschirme oder die Vorplanung. Start, Ziel, Hydraulik-Parameter und aktive Hintergrundkarte werden dabei über das URL-Fragment (`#…`) lokal im Browser übergeben und nicht an den Server übertragen.
+
+:::note Hinweis zum Ausdruck (300 dpi & kräftigere Gebäude)
+Für PNG- und PDF-Ausdrucke wird die Karte mit **300 dpi** neu und scharf gezeichnet – in der 2D-Ansicht unabhängig vom Zoom am Bildschirm immer mit der gesamten Schlauchleitung. Auf der **OpenFireMap-Grundkarte** werden Gebäude im Ausdruck automatisch deckender und mit kräftiger, dunkler Umrandung dargestellt als am Bildschirm, damit sie auf Papier klar erkennbar bleiben.
+:::
 
 ## 3D-Gelände, Symbole und Stützpunkte auf /relay/ {#vollbild}
 
 Auf der eigenständigen Planungsseite **[openfiremap.org/relay](/relay/)** stehen zusätzliche Werkzeuge für die detaillierte Vorplanung bereit:
 
-- **Echte Wasserstellen-Symbole & Direktklick:** Ab Zoomstufe 13 (Punkte) bzw. 14,5 (Symbole) erscheinen Hydranten (`U`, `O`, Wandhydrant, Steigleitung) und Löschwasserstellen (Saugstelle, Behälter, Teich) mit den gewohnten OpenFireMap-Symbolen auf **allen** Hintergrundkarten (inkl. Satellit und BayernAtlas). Ein Hover zeigt Typ und Nennweite, ein Klick setzt die Stelle direkt als Start (**P1**).
-- **Ziehbare Stützpunkte (Umleitungen & Unterführungen):** Ein **Klick direkt auf die rote Schlauchlinie** – oder auf **+ Stützpunkt setzen** – fügt einen ziehbaren Zwischenpunkt (`1`, `2`, …) an der passenden Etappe ein. So kannst du eine Route gezielt über eine bekannte Bahn-Unterführung, Brücke oder einen bestimmten Weg zwingen. **Ziehen** verschiebt den Punkt, **Rechtsklick** (oder der Entfernen-Knopf im Popup) löscht ihn wieder.
-- **Modus „Selbst zeichnen (Stützpunkte)“:** Verbindet `P1 → 1 → 2 → … → Z` direkt Punkt-zu-Punkt – ideal für Strecken über Wiesen, Treppen, Fußgängerbrücken oder Durchlässe ohne kartierten OSM-Weg. Höhenprofil, Pumpenstandorte, Vektor-Hindernisprüfung und DIN-A4-Export aktualisieren sich automatisch.
+- **Echte Wasserstellen-Symbole & Direktklick:** Ab Zoomstufe 13 (Punkte; in der gekippten 3D-Ansicht ab 14, damit die Übersicht frei bleibt) bzw. 14,5 (Symbole) erscheinen Hydranten (`U`, `O`, Wandhydrant, Steigleitung) und Löschwasserstellen (Saugstelle, Behälter, Teich) mit den gewohnten OpenFireMap-Symbolen auf **allen** Hintergrundkarten (inkl. Satellit und BayernAtlas). Ein Hover zeigt Typ und Nennweite, ein Klick setzt die Stelle direkt als Start (**P1**).
+- **Modus „✎ Leitung bearbeiten“:** Schaltet die Bearbeitung der berechneten Leitung gezielt frei, damit Pumpen und Punkte beim Betrachten oder Zoomen nicht versehentlich verschoben werden. Im Bearbeitungsmodus lassen sich **P1**, **Z**, Stützpunkte und Verstärkerpumpen verschieben sowie Querfeldein-Abschnitte umschalten; über **✓ Bearbeiten beenden** verlässt du den Modus wieder.
+- **Ziehbare Stützpunkte & Querfeldein-Abschnitte:** Im Bearbeitungsmodus fügt ein **Klick direkt auf die rote Schlauchlinie** – oder auf **+ Stützpunkt setzen** – einen ziehbaren Zwischenpunkt (`1`, `2`, …) an der passenden Etappe ein (z. B. für eine bekannte Bahn-Unterführung oder Brücke). **Ziehen** verschiebt den Punkt, **Rechtsklick** (oder **Stützpunkt entfernen** im Popup) löscht ihn. Über **Ab hier querfeldein (Luftlinie)** im Stützpunkt-Popup schaltest du einzelne Teilstrecken gezielt auf eine gestrichelte Querfeldein-Linie um (und mit **✓ Querfeldein → zurück auf Wege** wieder zurück), während der Rest der Strecke weiter über Wege geroutet wird.
+- **Verschiebbare Verstärkerpumpen (`P2`, `P3`, …):** Im Bearbeitungsmodus zeigt eine **grüne Markierung** entlang der Leitung den hydraulisch zulässigen Spielraum jeder Verstärkerpumpe (z. B. um eine Pumpe auf eine Einfahrt, Kreuzung oder einen befestigten Platz zu ziehen). Nachfolgende Pumpen und Drücke werden automatisch neu berechnet.
+- **Modus „Selbst zeichnen (Stützpunkte)“ & „Auf Wege einrasten“:** Verbindet `P1 → 1 → 2 → … → Z` direkt Punkt-zu-Punkt – ideal für Strecken über Wiesen, Treppen, Fußgängerbrücken oder Durchlässe ohne kartierten OSM-Weg. Über **Auf Wege einrasten** kannst du eine frei gezeichnete Strecke anschließend über alle Stützpunkte wieder sauber auf Straßen und Wege einrasten lassen. Höhenprofil, Pumpenstandorte, Vektor-Hindernisprüfung und DIN-A4-Export aktualisieren sich automatisch.
 - **3D-Gelände & Überhöhungsfaktor (`1× / 1,5× / 2×`):** Über den **3D**-Button oben rechts schaltest du echtes 3D-Gelände (Terrarium-Höhendaten) ein; die Karte lässt sich per rechter Maustaste oder Zwei-Finger-Geste drehen und kippen. Direkt unter dem 3D-Button wechselt der Faktor-Schalter live zwischen **`1×`** (realistisch – ideal für die Alpen / Hochgebirge), **`1,5×`** (Standard – ideal für Mittelgebirge) und **`2×`** (Flachland / sanfte Kuppen).
 
 ## Rechengrundlage und Grenzen {#grenzen}
