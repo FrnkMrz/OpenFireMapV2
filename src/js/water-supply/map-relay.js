@@ -1015,6 +1015,10 @@ function renderComparison(comparison) {
     // Stimmen Förderstrom, Druck und Wegeprofil noch mit dem Vergleich überein, direkt anzeigen;
     // nach einer Parameter-Änderung frisch mit den aktuellen Einstellungen berechnen (ohne Vergleich zu verlieren).
     if (entry.plan && lastComparisonParamsKey === currentPlanParamsKey()) {
+      // Eventuell noch laufendes runPlan() invalidieren und Buttons freigeben
+      generation++;
+      ui.calcBtn.disabled = false;
+      ui.compareBtn.disabled = false;
       renderResult(entry.plan);
       setStatus(`${entry.plan.route.source} · ${entry.plan.elevation.source}`);
     } else {
