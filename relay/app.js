@@ -736,8 +736,9 @@ async function loadPrintWaterSources(bounds, zoom, signal) {
   try {
     return await loadWaterSources(bounds, zoom, signal);
   } catch (err) {
-    // Außerhalb der Abdeckung gibt es auch am Bildschirm keine. Sonst lieber das Bildschirmbild als ein Blatt mit Lücken.
-    if (lastWaterSourcesGeoJson.features.length) throw err;
+    // Außerhalb der Abdeckung gibt es auch am Bildschirm keine. Sonst (und immer bei Abbruch oder Zeitlimit) lieber das
+    // Bildschirmbild als ein Blatt mit Lücken.
+    if (signal.aborted || lastWaterSourcesGeoJson.features.length) throw err;
     return null;
   }
 }
@@ -1752,12 +1753,23 @@ window.addEventListener('beforeprint', () => {
   }
 });
 
+/** Sperrt beide Export-Knöpfe, solange einer arbeitet: sonst entstünden zwei Druckkarten (WebGL) zugleich. */
+function lockExportButtons(activeBtn, busyText) {
+  const origText = activeBtn.textContent;
+  exportPdfBtn.disabled = true;
+  exportPngBtn.disabled = true;
+  activeBtn.textContent = busyText;
+  return () => {
+    exportPdfBtn.disabled = false;
+    exportPngBtn.disabled = false;
+    activeBtn.textContent = origText;
+  };
+}
+
 exportPdfBtn.addEventListener('click', async () => {
   if (!lastPlan) return;
   const plan = lastPlan;
-  exportPdfBtn.disabled = true;
-  const origText = exportPdfBtn.textContent;
-  exportPdfBtn.textContent = 'Bereite Druckblatt vor …';
+  const unlock = lockExportButtons(exportPdfBtn, 'Bereite Druckblatt vor …');
   try {
     const mapDataUrl = await renderMapImageDataUrl(plan, {
       map, cartoLogo: cartoVectorActive, liveAttribution: shownAttributionText(), createView: (o) => createSheetView(plan, o)
@@ -1768,17 +1780,14 @@ exportPdfBtn.addEventListener('click', async () => {
   } catch (err) {
     setStatus(`Druckvorbereitung fehlgeschlagen: ${err.message || err}`, true);
   } finally {
-    exportPdfBtn.disabled = false;
-    exportPdfBtn.textContent = origText;
+    unlock();
   }
 });
 
 exportPngBtn.addEventListener('click', async () => {
   if (!lastPlan) return;
   const plan = lastPlan;
-  exportPngBtn.disabled = true;
-  const origText = exportPngBtn.textContent;
-  exportPngBtn.textContent = 'Erzeuge DIN-A4-Bild …';
+  const unlock = lockExportButtons(exportPngBtn, 'Erzeuge DIN-A4-Bild …');
   try {
     // createView zeichnet die Karte für den Druck neu; map dient als Rückfall (Bildschirmbild)
     const blob = await renderPlanToA4PngBlob(plan, {
@@ -1818,8 +1827,7 @@ exportPngBtn.addEventListener('click', async () => {
       setStatus(`Export fehlgeschlagen: ${err.message || err}`, true);
     }
   } finally {
-    exportPngBtn.disabled = false;
-    exportPngBtn.textContent = origText;
+    unlock();
   }
 });
 

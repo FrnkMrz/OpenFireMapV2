@@ -4,19 +4,27 @@
  */
 import * as maplibregl from 'maplibre-gl';
 import { applyPrintBuildings } from '../src/js/basemap-style.js';
-import { printScale, routeBox } from './print-camera.js';
+import { minBoxWidth, printScale, routeBox, TOUCH_CANVAS_AREA_PX } from './print-camera.js';
 
 /** Rand um die Leitung: Anteil der Breite, damit die Punkt-Marken (P1, Z) ganz auf dem Blatt bleiben. */
 const ROUTE_PAD = 0.045;
 
-function waitIdle(glMap, signal) {
+/** Wartet, bis die Karte fertig gezeichnet ist; bei Abbruch (auch schon vorher) Fehler, ohne Listener zurückzulassen. */
+export function waitIdle(glMap, signal) {
   return new Promise((resolve, reject) => {
-    const onAbort = () => reject(signal.reason);
-    signal.addEventListener('abort', onAbort, { once: true });
-    glMap.once('idle', () => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const done = (fn, v) => {
       signal.removeEventListener('abort', onAbort);
-      resolve();
-    });
+      glMap.off('idle', onIdle);
+      fn(v);
+    };
+    const onIdle = () => done(resolve);
+    const onAbort = () => done(reject, signal.reason);
+    signal.addEventListener('abort', onAbort, { once: true });
+    glMap.once('idle', onIdle);
     glMap.triggerRepaint();
   });
 }
@@ -32,19 +40,23 @@ function waitIdle(glMap, signal) {
  *   Wirft bei Zeitlimit oder fehlender Kachel; der Aufrufer nimmt dann das Bildschirmbild. remove() nicht vergessen.
  */
 export async function createPrintView({ map, points, ratio, targetPx, images, loadWater, timeoutMs = 20000 }) {
-  const signal = AbortSignal.timeout(timeoutMs);
+  const abort = new AbortController();
+  const { signal } = abort;
+  const timer = setTimeout(() => abort.abort(new DOMException('Druckkarte: Zeitlimit', 'TimeoutError')), timeoutMs);
   const live = map.getCanvas();
   const viewW = live.clientWidth;
   const viewH = live.clientHeight;
   const flat = !map.getTerrain() && map.getPitch() === 0;
-  const box = routeBox(points.map((p) => map.project([p.lon, p.lat])), ratio, ROUTE_PAD);
+  const box = routeBox(points.map((p) => map.project([p.lon, p.lat])), ratio, ROUTE_PAD, minBoxWidth(map.getZoom()));
   const s = printScale({
     boxW: flat ? box.w : Math.min(box.w, viewW),
     viewW: flat ? box.w : viewW,
     viewH: flat ? box.h : viewH,
     zoom: map.getZoom(),
     targetPx,
-    minScale: flat ? 0 : 1
+    minScale: flat ? 0 : 1,
+    // Maus/Trackpad als Hauptzeiger = Computer, wie beim Karten-Export (exportCanvasAreaLimit)
+    maxArea: globalThis.matchMedia?.('(pointer: fine)').matches ? undefined : TOUCH_CANVAS_AREA_PX
   });
   const center = flat ? map.unproject([box.x + box.w / 2, box.y + box.h / 2]) : map.getCenter();
 
@@ -75,6 +87,8 @@ export async function createPrintView({ map, points, ratio, targetPx, images, lo
     });
     let mapError = null;
     glMap.on('error', (e) => { mapError ??= e?.error || new Error('Ladefehler'); });
+    // Zu wenig Grafikspeicher: sofort zurück zum Bildschirmbild, 'idle' käme nicht oder mit leerem Bild
+    glMap.on('webglcontextlost', () => abort.abort(new Error('Druckkarte: WebGL-Kontext verloren')));
     glMap.setMissingStyleImageResolver((id) => {
       const icon = images.get(id);
       if (icon && !glMap.hasImage(id)) glMap.addImage(id, icon.data, { pixelRatio: icon.pixelRatio });
@@ -87,9 +101,12 @@ export async function createPrintView({ map, points, ratio, targetPx, images, lo
       await waitIdle(glMap, signal);
     }
     if (mapError) throw mapError;
+    signal.throwIfAborted();
     return { canvas: glMap.getCanvas(), project: (lngLat) => glMap.project(lngLat), full: flat, pad: 42 * s.scale, remove };
   } catch (err) {
     remove();
     throw err;
+  } finally {
+    clearTimeout(timer);
   }
 }
