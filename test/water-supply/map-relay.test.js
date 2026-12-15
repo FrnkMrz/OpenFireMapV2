@@ -585,9 +585,7 @@ describe('water-supply/map-relay.js', () => {
       expect(panel.querySelector('.ofm-relay-compare').hidden).toBe(false);
     });
     expect(panel.textContent).toContain('Luftlinie 340 m');
-    const directBtn = panel.querySelector('.ofm-relay-compare-direct');
-    expect(directBtn).not.toBeNull();
-    expect(directBtn.textContent).toContain('Querfeldein (340 m)');
+    expect(panel.querySelector('.ofm-relay-compare-direct')).toBeNull();
 
     // Ändern von Förderstrom/Druck/Route im Ziel-zuerst-Modus startet den Vergleich mit neuen Parametern neu
     const flowSel = panel.querySelector('#ofm-relay-flow');
@@ -598,14 +596,29 @@ describe('water-supply/map-relay.js', () => {
       expect(compareWaterSourcesMock).toHaveBeenLastCalledWith(expect.objectContaining({ flowLpm: 1200 }));
     });
 
-    // Klick auf „Querfeldein (340 m)“ schaltet auf Luftlinie um und berechnet direkt neu
-    planWaterSupplyMock.mockResolvedValue(mockPlan);
-    panel.querySelector('.ofm-relay-compare-direct').click();
-    await vi.waitFor(() => {
-      expect(planWaterSupplyMock).toHaveBeenCalledWith(expect.objectContaining({ routeMode: 'direct' }));
-    });
+    // Klick auf Vergleichszeile zeigt Route, lässt die Vergleichsliste für schnelles Zurückwechseln offen
+    panel.querySelector('.ofm-relay-compare-row').click();
     expect(panel.querySelector('#ofm-relay-from').value).toBe('Unterflurhydrant DN 100');
     expect(panel.querySelector('.ofm-relay-results').hidden).toBe(false);
+    expect(panel.querySelector('.ofm-relay-compare').hidden).toBe(false);
+
+    // Umschalten auf Luftlinie im Dropdown berechnet die gewählte Strecke neu, ohne die Vergleichsliste zu verlieren
+    planWaterSupplyMock.mockResolvedValue(mockPlan);
+    const routeSel = panel.querySelector('#ofm-relay-route');
+    routeSel.value = 'direct';
+    routeSel.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => {
+      expect(planWaterSupplyMock).toHaveBeenCalledTimes(1);
+      expect(planWaterSupplyMock).toHaveBeenLastCalledWith(expect.objectContaining({ routeMode: 'direct' }));
+    });
+    expect(panel.querySelector('.ofm-relay-compare').hidden).toBe(false);
+
+    // Ein erneuter Klick auf eine Vergleichszeile nach Parameterwechsel rechnet frisch mit den aktuellen Einstellungen (direct)
+    panel.querySelector('.ofm-relay-compare-row').click();
+    await vi.waitFor(() => {
+      expect(planWaterSupplyMock).toHaveBeenCalledTimes(2);
+      expect(planWaterSupplyMock).toHaveBeenLastCalledWith(expect.objectContaining({ routeMode: 'direct', flowLpm: 1200 }));
+    });
   });
 
   it('setzt bei offenem Ziel Z ohne P1 per Klick auf die freie Karte (z. B. Gewässer) den Start P1 und berechnet', async () => {
