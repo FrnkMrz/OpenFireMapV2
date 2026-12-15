@@ -390,6 +390,30 @@ function buildingLayers(C, buildings3d = false) {
   ];
 }
 
+/** Gebäude im Druck: dunkler als am Bildschirm, weil helles Beige auf Papier im Kartengrund verschwindet. */
+export const PRINT_BUILDING = { fill: "#c2b5a0", line: "#5a5044" };
+
+/**
+ * Druckfassung eines Stils: Gebäude satter, voll deckend und mit echter Umrandung (fill-outline-color ist immer nur einen
+ * Gerätepixel breit, im Export also haarfein). Nur die helle Grundkarte in 2D; Nachtkarte, 3D-Gebäude und fremde Stile
+ * bleiben unverändert. Verändert den übergebenen Stil nicht.
+ */
+export function applyPrintBuildings(style) {
+  const layers = style.layers.flatMap((l) => {
+    if (l.id !== "buildings" || l.type !== "fill" || l.paint?.["fill-color"] !== COLORS.building) return [l];
+    const { id: _id, type: _type, paint: _paint, ...base } = l;
+    return [
+      { ...l, paint: { "fill-color": PRINT_BUILDING.fill } },
+      {
+        ...base, id: "buildings-print-outline", type: "line",
+        layout: { "line-join": "miter" },
+        paint: { "line-color": PRINT_BUILDING.line, "line-width": size([[15, 0.5], [16, 0.8], [17, 1.1], [18, 1.5], [19, 2]]) },
+      },
+    ];
+  });
+  return { ...style, layers };
+}
+
 function boundaryLayers(C) {
   // Gemeindegrenzen zeichnet die App selbst (Pipeline); hier nur Staats- und Landesgrenzen
   return [
