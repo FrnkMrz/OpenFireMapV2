@@ -63,7 +63,9 @@ const pumpsList = document.getElementById('pumps-list');
 const elevationChart = document.getElementById('elevation-chart');
 const disclaimerText = document.getElementById('disclaimer-text');
 const exportPngBtn = document.getElementById('export-png-btn');
+const exportShareBtn = document.getElementById('export-share-btn');
 const exportPdfBtn = document.getElementById('export-pdf-btn');
+const backToMapLink = document.getElementById('back-to-map-link');
 const printSheet = document.getElementById('print-sheet');
 
 let selectedFrom = null;
@@ -1698,6 +1700,29 @@ function buildPrintableHtmlSheet(plan, mapDataUrl) {
   img.src = mapDataUrl;
   img.alt = 'OpenFireMap Kartenausschnitt der Schlauchleitung';
 
+  // Kompakte Karten-Legende
+  const legend = el('div', 'ps-legend');
+  const addLegendDot = (cls, badge, label) => {
+    const item = el('span', 'ps-legend-item');
+    item.append(el('span', `ps-legend-dot ${cls}`, badge), document.createTextNode(` ${label}`));
+    legend.append(item);
+  };
+  addLegendDot('is-source', 'P1', 'Entnahme');
+  addLegendDot('is-booster', 'P2', 'Verstärker');
+  addLegendDot('is-target', 'Z', 'Ziel');
+  const lineItem = el('span', 'ps-legend-item');
+  lineItem.append(el('span', 'ps-legend-line'), document.createTextNode(' Leitung (Querstrich = 100 m / 5 B)'));
+  legend.append(lineItem);
+  const hasDirect = (plan.route?.segments || []).some((seg) => seg.type === 'direct') || plan.route?.mode === 'direct';
+  if (hasDirect) {
+    const dirItem = el('span', 'ps-legend-item');
+    dirItem.append(el('span', 'ps-legend-line is-direct'), document.createTextNode(' Querfeldein'));
+    legend.append(dirItem);
+  }
+  if ((plan.obstacles || []).length) {
+    addLegendDot('is-obstacle', '!', 'Hindernis');
+  }
+
   // KPIs
   const kpisWrap = el('div', 'ps-kpis');
   for (const [l, v, sub] of [
@@ -1786,6 +1811,7 @@ function buildPrintableHtmlSheet(plan, mapDataUrl) {
   printSheet.replaceChildren(
     head,
     img,
+    legend,
     kpisWrap,
     el('div', 'ps-h2', 'Höhenprofil & Pumpenpunkte'),
     chartBox,
@@ -1809,21 +1835,36 @@ window.addEventListener('beforeprint', () => {
 
 let exportBusy = false;
 
-/** Sperrt beide Export-Knöpfe im Bearbeitungsmodus (grüne Hilfslinien) sowie während ein Export läuft. */
+// „Bild teilen“ nur anzeigen, wenn der Browser Web Share unterstützt
+if (exportShareBtn && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+  exportShareBtn.hidden = false;
+}
+
+// „← Zurück zur Hauptkarte“ übernimmt aktuelle Kartenposition und Ebene als Permalink-Fragment
+function updateBackToMapLink() {
+  if (!backToMapLink || !map || !mapReady) return;
+  const c = map.getCenter();
+  if (!c || !Number.isFinite(c.lat) || !Number.isFinite(c.lng)) return;
+  // MapLibre-Zoom + 1 = App-Zoom-Konvention der Hauptkarte
+  const appZoom = Math.max(4, Math.min(19, Math.round(map.getZoom() + 1)));
+  const layer = currentLayerKey || 'ofm';
+  backToMapLink.href = `/#${appZoom}/${c.lat.toFixed(5)}/${c.lng.toFixed(5)}/${encodeURIComponent(layer)}`;
+}
+backToMapLink?.addEventListener('pointerdown', updateBackToMapLink);
+backToMapLink?.addEventListener('focus', updateBackToMapLink);
+
+/** Sperrt alle Export-Knöpfe im Bearbeitungsmodus (grüne Hilfslinien) sowie während ein Export läuft. */
 function syncExportButtons() {
   const blocked = exportBusy || editMode;
-  const tip = editMode ? 'Zum Teilen/Drucken zuerst „Bearbeiten beenden“ klicken.' : '';
-  if (exportPdfBtn) {
-    exportPdfBtn.disabled = blocked;
-    exportPdfBtn.title = tip;
-  }
-  if (exportPngBtn) {
-    exportPngBtn.disabled = blocked;
-    exportPngBtn.title = tip;
+  const tip = editMode ? 'Zum Exportieren zuerst „Bearbeiten beenden“ klicken.' : '';
+  for (const btn of [exportPngBtn, exportShareBtn, exportPdfBtn]) {
+    if (!btn) continue;
+    btn.disabled = blocked;
+    btn.title = tip;
   }
 }
 
-/** Sperrt beide Export-Knöpfe, solange einer arbeitet: sonst entstünden zwei Druckkarten (WebGL) zugleich. */
+/** Sperrt alle Export-Knöpfe, solange einer arbeitet: sonst entstünden zwei Druckkarten (WebGL) zugleich. */
 function lockExportButtons(activeBtn, busyText) {
   const origText = activeBtn.textContent;
   exportBusy = true;
@@ -1836,10 +1877,30 @@ function lockExportButtons(activeBtn, busyText) {
   };
 }
 
+function buildPngFilename(plan) {
+  const slug = `${plan.from.label}-${plan.to.label}`
+    .toLowerCase()
+    .replace(/[^a-z0-9äöüß]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60);
+  return `schlauchleitung-${slug || 'plan'}.png`;
+}
+
+function triggerPngDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
 exportPdfBtn.addEventListener('click', async () => {
   if (!lastPlan || editMode) return;
   const plan = lastPlan;
-  const unlock = lockExportButtons(exportPdfBtn, 'Bereite Druckblatt vor …');
+  const unlock = lockExportButtons(exportPdfBtn, 'Drucke …');
   try {
     const mapDataUrl = await renderMapImageDataUrl(plan, {
       map, cartoLogo: cartoVectorActive, liveAttribution: shownAttributionText(), createView: (o) => createSheetView(plan, o)
@@ -1857,25 +1918,34 @@ exportPdfBtn.addEventListener('click', async () => {
 exportPngBtn.addEventListener('click', async () => {
   if (!lastPlan || editMode) return;
   const plan = lastPlan;
-  const unlock = lockExportButtons(exportPngBtn, 'Erzeuge DIN-A4-Bild …');
+  const unlock = lockExportButtons(exportPngBtn, 'Speichere …');
   try {
     // createView zeichnet die Karte für den Druck neu; map dient als Rückfall (Bildschirmbild)
     const blob = await renderPlanToA4PngBlob(plan, {
       map, cartoLogo: cartoVectorActive, liveAttribution: shownAttributionText(), createView: (o) => createSheetView(plan, o)
     });
-    const slug = `${plan.from.label}-${plan.to.label}`
-      .toLowerCase()
-      .replace(/[^a-z0-9äöüß]+/g, '-')
-      .replace(/^-|-$/g, '')
-      .slice(0, 60);
-    const filename = `schlauchleitung-${slug || 'plan'}.png`;
-    const file = new File([blob], filename, { type: 'image/png' });
+    const filename = buildPngFilename(plan);
+    triggerPngDownload(blob, filename);
+    setStatus(`DIN-A4-Bild gespeichert (${filename}).`);
+  } catch (err) {
+    setStatus(`Export fehlgeschlagen: ${err.message || err}`, true);
+  } finally {
+    unlock();
+  }
+});
 
-    // Auf Desktop/Mac immer direkt als PNG herunterladen (macOS canShare bietet sonst nur „Teilen“ ohne Speichern).
-    // Nur auf Touch-Geräten (pointer: coarse) das native Teilen-Menü nutzen, mit Fallback auf Download.
-    const preferNativeShare = Boolean(globalThis.matchMedia?.('(pointer: coarse)').matches);
+exportShareBtn?.addEventListener('click', async () => {
+  if (!lastPlan || editMode) return;
+  const plan = lastPlan;
+  const unlock = lockExportButtons(exportShareBtn, 'Teile …');
+  try {
+    const blob = await renderPlanToA4PngBlob(plan, {
+      map, cartoLogo: cartoVectorActive, liveAttribution: shownAttributionText(), createView: (o) => createSheetView(plan, o)
+    });
+    const filename = buildPngFilename(plan);
+    const file = new File([blob], filename, { type: 'image/png' });
     let shared = false;
-    if (preferNativeShare && navigator.canShare?.({ files: [file] })) {
+    if (navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ title: `Schlauchleitungsplan: ${plan.from.label} → ${plan.to.label}`, files: [file] });
         shared = true;
@@ -1884,20 +1954,11 @@ exportPngBtn.addEventListener('click', async () => {
         // Dauerte das Zeichnen länger als die Klick-Freigabe des Browsers (NotAllowedError): stattdessen herunterladen
       }
     }
-    if (!shared) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-    }
+    if (!shared) triggerPngDownload(blob, filename);
     setStatus(shared ? `DIN-A4-Bild geteilt (${filename}).` : `DIN-A4-Bild gespeichert (${filename}).`);
   } catch (err) {
     if (err?.name !== 'AbortError') {
-      setStatus(`Export fehlgeschlagen: ${err.message || err}`, true);
+      setStatus(`Teilen fehlgeschlagen: ${err.message || err}`, true);
     }
   } finally {
     unlock();
