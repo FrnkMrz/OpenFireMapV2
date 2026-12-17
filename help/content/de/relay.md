@@ -112,6 +112,7 @@ Auf der eigenständigen Planungsseite **[openfiremap.org/relay](/relay/)** stehe
 - **Geodätische Höhe:** 0,1 bar je Höhenmeter (1 bar je 10 m Steigung bzw. Gefälle), alle 20 m entlang der Strecke ausgewertet.
 - **Betriebsgrenzen:** Standardmäßig 8 bar Ausgangsdruck, mindestens 1,5 bar Pumpeneingangsdruck und mindestens 5 bar Übergabedruck am Ziel (Warnung bei Überschreitung von 10 bar, z. B. im starken Gefälle).
 - **Karten- und Routingdaten:** Wege und Hindernisse stammen aus OpenStreetMap (BRouter). Fehlt ein Weg, ein Bahnübergang oder ein Hydrant, kannst du ihn in OpenStreetMap ergänzen – siehe [Hydranten eintragen](../contribute/).
+- **Wenn der Routingdienst hängt:** Antwortet BRouter nicht innerhalb von 20 Sekunden, sucht der Rechner den Weg über einen Ersatzdienst (OSRM), notfalls rechnet er mit der Luftlinie. Dann sind Bahnübergänge und andere Hindernisse **nicht geprüft**; ein Hinweis im Ergebnis sagt dir das. Rechne in dem Fall später noch einmal.
 
 :::warn Richtwerte für Planung und Übung
 Alle Ergebnisse sind rechnerische Abschätzungen auf Basis von FwDV-Richtwerten und OpenStreetMap-Daten. Im Einsatz zählen immer der tatsächliche Manometerdruck, Schlauchzustand, Armaturen, die reale Ergiebigkeit der Wasserentnahmestelle und die Erkundung vor Ort.

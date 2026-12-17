@@ -1525,6 +1525,13 @@ function renderResult(plan, { fitBounds = true } = {}) {
   resultPanel.hidden = false;
 }
 
+/** Sagt, auf welchen Dienst gerade gewartet wird. */
+const PROGRESS_TEXTS = {
+  route: 'Suche Weg (BRouter) …',
+  route_fallback: 'BRouter antwortet nicht – suche Weg über OSRM …',
+  elevation: 'Lade Höhendaten …'
+};
+
 async function runPlan({ fitBounds = true } = {}) {
   const gen = ++planGeneration;
   pinnedBoosterIndices = {};
@@ -1554,7 +1561,10 @@ async function runPlan({ fitBounds = true } = {}) {
       flowLpm: Number(flowSelect.value),
       lines: relayLines,
       routeMode: modeSelect.value,
-      pumpOutBar: Number(pressureSelect.value)
+      pumpOutBar: Number(pressureSelect.value),
+      onProgress: (step) => {
+        if (gen === planGeneration && PROGRESS_TEXTS[step]) setStatus(PROGRESS_TEXTS[step]);
+      }
     });
     if (gen !== planGeneration) return;
 
