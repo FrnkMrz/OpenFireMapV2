@@ -3,7 +3,7 @@
   Datenschutzerklärung für openfiremap.org, Deutsch und Englisch auf einer Seite (Englisch unter #en).
   Statische Seite ohne Skript, lädt nichts von fremden Servern (CSP unten, Stil in src/legal.css).
 
-  Jede Aussage beschreibt den Code mit Stand 12.12.2026. Wer am Datenfluss etwas ändert (neuer Host im Browser, neue
+  Jede Aussage beschreibt den Code mit Stand 17.12.2026. Wer am Datenfluss etwas ändert (neuer Host im Browser, neue
   Kartenebene, neuer Speicherschlüssel, andere Speicherdauer, Standort, Upload), muss diese Seite im selben PR mitändern.
   Quellen im Code:
    - Hosting: .github/workflows/pages.yml (GitHub Pages, public/CNAME openfiremap.org). Der Kartenausschnitt steht im
@@ -11,7 +11,7 @@
      (src/js/ortsplan/wizard.js, blatt.js), die GitHub Pages beim Aufruf erhält.
    - Browser-Speicher: localStorage ofm_lang (i18n.js), ofm_status_lang (status/status.js, statistik/statistik.js), ofm_cache_hours (ui.js,
      cache.js), ofm_ep_health_v1 (api.js, Config.performance.endpointDemoteMs = 2 min), ofm_ortsplan_wizard (ortsplan/
-     wizard.js, ohne Ort und Texte), ofm_photos (photos/photos.js, Schalter Objektfotos), ofm_photo_gaps (photos/photo-gaps-mode.js, Schalter Fehlende Fotos), ofm_voice (assistant/voice-setting.js, Schalter Sprachbedienung in Info & Recht, '0' = aus); sessionStorage ofm_voice_consent_v1 (assistant/voice-ui.js, Einwilligung je Sitzung vor der ersten Übertragung), ofm_chunk_reload_at (app.js, Zeitstempel des letzten einmaligen Neuladens nach einem Deployment, 15-s-Schutz gegen Endlosschleifen); IndexedDB OFM_DB (cache.js, getCachePolicy: Dauern je Datenart); Service Worker
+     wizard.js, ohne Ort und Texte), ofm_photos (photos/photos.js, Schalter Objektfotos), ofm_photo_gaps (photos/photo-gaps-mode.js, Schalter Fehlende Fotos), ofm_voice (assistant/voice-setting.js, Schalter Sprachbedienung in Info & Recht, '0' = aus); sessionStorage ofm_voice_consent_v1 (assistant/voice-ui.js, Einwilligung je Sitzung vor der ersten Übertragung), ofm_chunk_reload_at (app.js, Zeitstempel des letzten einmaligen Neuladens nach einem Deployment, 15-s-Schutz gegen Endlosschleifen), ofm_relay_profiles (water-supply/routing.js, von BRouter vergebene Kennung des hochgeladenen Feuerwehr-Wegeprofils, nur je Tab); IndexedDB OFM_DB (cache.js, getCachePolicy: Dauern je Datenart); Service Worker
      public/sw.js (nur eigene Dateien). Keine Cookies im Code.
    - Standort: ui.js locateUser() (nur auf Knopfdruck, Punkt 25 s, Linie zum nächsten Hydranten, nichts gespeichert);
      photos.js startPositionWatch() (nur nach einer Ortung in derselben Sitzung, solange ein Objektfoto groß offen ist:
@@ -113,6 +113,7 @@
           <li>im localStorage, ob Sie „Fehlende Fotos zeigen“ eingeschaltet haben (<code>ofm_photo_gaps</code>), bis Sie es ändern oder löschen;</li>
           <li>im localStorage, ob Sie die Sprachbedienung unter „Info &amp; Recht“ aus- oder wieder eingeschaltet haben (<code>ofm_voice</code>), bis Sie es ändern oder löschen;</li>
           <li>im sessionStorage, ob Sie der optionalen Sprachbedienung für diese Sitzung zugestimmt haben (<code>ofm_voice_consent_v1</code>, erst nach Ihrer Zustimmung; wird beim Schließen des Tabs gelöscht);</li>
+          <li>im sessionStorage die Kennung, die der Routingdienst BRouter für unser Feuerwehr-Wegeprofil vergibt (<code>ofm_relay_profiles</code>, erst wenn Sie eine Schlauchleitung berechnen; wird bei weiteren Berechnungen im selben Tab an BRouter gesendet und beim Schließen des Tabs gelöscht);</li>
           <li>im sessionStorage den Zeitpunkt eines automatischen Neuladens nach einer Aktualisierung der Webseite (<code>ofm_chunk_reload_at</code>, nur als 15-Sekunden-Schutz gegen wiederholtes Neuladen; wird beim Schließen des Tabs gelöscht);</li>
           <li>in der IndexedDB (<code>OFM_DB</code>) bereits geladene Kartendaten aus OpenStreetMap für die Gegenden, die Sie angesehen haben, damit die Karte schneller lädt und öffentliche Server geschont werden. Wie lange sie verwendet werden, legt die Einstellung „Lokaler Cache“ fest (Aus, 1 Stunde bis 30 Tage). Ohne eigene Einstellung sind es je nach Datenart 2 bis 30 Tage, als Ersatz bei fehlender Verbindung länger (Gemeindegrenzen bis 120 Tage). Beim Speichern räumt die Webseite regelmäßig abgelaufene Einträge auf und begrenzt den Bestand auf die 500 jüngsten gültigen Einträge. Sie können den Bestand über die Browser-Einstellungen löschen. Mit „Aus“ wird nichts mehr gelesen oder geschrieben;</li>
           <li>über den Service Worker im Browser-Cache die Startseite und die Programmdateien dieser Webseite (Skripte, Stile, Schriften), damit sie schneller startet. Kartenbilder und Daten anderer Dienste legt er nicht ab.</li>
@@ -316,6 +317,7 @@
           <li>in localStorage whether you switched on "Show missing photos" (<code>ofm_photo_gaps</code>), until you change or delete it;</li>
           <li>in localStorage whether you switched voice control off or back on under "Info &amp; Legal" (<code>ofm_voice</code>), until you change or delete it;</li>
           <li>in sessionStorage whether you consented to the optional voice control for the current session (<code>ofm_voice_consent_v1</code>, only after you consent; cleared when the tab closes);</li>
+          <li>in sessionStorage the identifier that the routing service BRouter assigns to our fire service path profile (<code>ofm_relay_profiles</code>, only once you calculate a hose line; sent to BRouter with further calculations in the same tab and cleared when the tab closes);</li>
           <li>in sessionStorage the timestamp of an automatic reload after a website update (<code>ofm_chunk_reload_at</code>, solely as a 15-second guard against repeated reloads; cleared when the tab closes);</li>
           <li>in IndexedDB (<code>OFM_DB</code>) map data from OpenStreetMap already loaded for the areas you viewed, so the map loads faster and public servers are spared. How long it is used depends on the "Local cache" setting (off, 1 hour to 30 days). Without your own setting it is 2 to 30 days depending on the kind of data, and longer as a fallback without a connection (municipal boundaries up to 120 days). When saving data, the website periodically removes expired entries and keeps up to the 500 newest valid entries. You can clear them in your browser settings. With "off" nothing is read or written any more;</li>
           <li>via the service worker, the start page and the program files of this website (scripts, styles, fonts) in the browser cache, so it starts faster. It does not store map images or data from other services.</li>
@@ -465,7 +467,7 @@
           is the Bavarian Data Protection Authority (BayLDA), Promenade 18, 91522 Ansbach, Germany.
         </p>
       </section>
-      <p class="legal-meta">Stand / As of: 10.12.2026</p>
+      <p class="legal-meta">Stand / As of: 17.12.2026</p>
     </main>
   </body>
 </html>

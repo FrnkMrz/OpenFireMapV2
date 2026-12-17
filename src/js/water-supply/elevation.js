@@ -8,6 +8,7 @@
  * - Dekodierung direkt im Browser aus dem 256×256-PNG: h = (R * 256 + G + B / 256) - 32768.
  */
 
+import { SERVICE_TIMEOUTS_MS, withTimeout } from './fetch-timeout.js';
 import { latLonToTilePixel } from './geo.js';
 
 export const DEFAULT_TERRARIUM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
@@ -81,7 +82,8 @@ export async function decodePngBlobInBrowser(blob) {
 export function createTerrariumTileProvider({
   urlTemplate = DEFAULT_TERRARIUM_URL,
   fetchImpl = globalThis.fetch,
-  decodePng = decodePngBlobInBrowser
+  decodePng = decodePngBlobInBrowser,
+  timeoutMs = SERVICE_TIMEOUTS_MS.elevation
 } = {}) {
   const cache = new Map();
   return async function getTile(z, x, y) {
@@ -90,9 +92,11 @@ export function createTerrariumTileProvider({
 
     const url = urlTemplate.replace('{z}', String(z)).replace('{x}', String(x)).replace('{y}', String(y));
     const promise = (async () => {
-      const res = await fetchImpl(url);
-      if (!res.ok) throw new Error(`Höhenkachel ${key} konnte nicht geladen werden (HTTP ${res.status}).`);
-      const blob = await res.blob();
+      const blob = await withTimeout('Höhendaten (Amazon S3)', timeoutMs, async (signal) => {
+        const res = await fetchImpl(url, { signal });
+        if (!res.ok) throw new Error(`Höhenkachel ${key} konnte nicht geladen werden (HTTP ${res.status}).`);
+        return res.blob();
+      });
       return decodePng(blob);
     })();
 

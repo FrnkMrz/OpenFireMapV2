@@ -12,6 +12,7 @@
  * - Sanfte Fallback-Kette: BRouter Custom-Profil → BRouter Standardprofil → OSRM → Luftlinie.
  */
 
+import { isTimeoutError, SERVICE_TIMEOUTS_MS, withTimeout } from './fetch-timeout.js';
 import { haversineDistanceM } from './geo.js';
 
 export const DEFAULT_BROUTER_URL = 'https://brouter.de/brouter';
@@ -246,18 +247,61 @@ export function extractBrouterObstacles(messages, { mode = 'tracks', initialOffs
 
 const uploadedProfileIds = new Map();
 
-async function ensureBrouterProfileId(profileKey, profileText, brouterUrl, fetchImpl) {
-  const cacheKey = `${brouterUrl}::${profileKey}`;
-  if (uploadedProfileIds.has(cacheKey)) return uploadedProfileIds.get(cacheKey);
+/** Pause vor der einen Wiederholung, wenn BRouter wegen Überlast abgebrochen hat. */
+const OVERLOAD_RETRY_DELAY_MS = 500;
 
-  const res = await fetchImpl(`${brouterUrl}/profile`, {
-    method: 'POST',
-    body: profileText
+/**
+ * Profil-Kennungen von BRouter, gemerkt für den offenen Tab: spart den Upload (1–2 s) nach
+ * Neuladen oder beim Wechsel zwischen Karte und /relay/. Bewusst sessionStorage: Die Kennung
+ * ist je Upload eindeutig und soll keinen Browser über Sitzungen hinweg wiedererkennbar machen.
+ */
+const PROFILE_STORAGE_KEY = 'ofm_relay_profiles';
+
+function profileCacheKey(profileKey, profileText, brouterUrl) {
+  let hash = 5381;
+  for (let i = 0; i < profileText.length; i++) hash = ((hash * 33) ^ profileText.charCodeAt(i)) >>> 0;
+  // Prüfsumme im Schlüssel: Ein geändertes Profil wird nach einem Update neu hochgeladen
+  return `${brouterUrl}::${profileKey}::${hash.toString(36)}`;
+}
+
+function readStoredProfiles() {
+  try {
+    const data = JSON.parse(sessionStorage.getItem(PROFILE_STORAGE_KEY) || '{}');
+    return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+  } catch {
+    return {};
+  }
+}
+
+function rememberProfileId(cacheKey, id) {
+  const stored = readStoredProfiles();
+  if (id) {
+    uploadedProfileIds.set(cacheKey, id);
+    stored[cacheKey] = id;
+  } else {
+    uploadedProfileIds.delete(cacheKey);
+    delete stored[cacheKey];
+  }
+  try {
+    sessionStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(stored));
+  } catch {
+    // Speicher gesperrt oder nicht vorhanden: dann gilt die Kennung nur für diese Seite
+  }
+}
+
+function knownProfileId(cacheKey) {
+  const id = uploadedProfileIds.get(cacheKey) ?? readStoredProfiles()[cacheKey];
+  return typeof id === 'string' && id ? id : null;
+}
+
+async function uploadBrouterProfile(cacheKey, profileText, brouterUrl, fetchImpl, timeoutMs) {
+  const data = await withTimeout('BRouter-Profil', timeoutMs, async (signal) => {
+    const res = await fetchImpl(`${brouterUrl}/profile`, { method: 'POST', body: profileText, signal });
+    if (!res.ok) throw new Error(`BRouter-Profil-Upload HTTP ${res.status}`);
+    return res.json();
   });
-  if (!res.ok) throw new Error(`BRouter-Profil-Upload HTTP ${res.status}`);
-  const data = await res.json();
   if (!data?.profileid) throw new Error('BRouter lieferte keine profileid.');
-  uploadedProfileIds.set(cacheKey, data.profileid);
+  rememberProfileId(cacheKey, data.profileid);
   return data.profileid;
 }
 
@@ -300,21 +344,36 @@ function polylineLengthM(points) {
 async function routeSingleLegBlock(from, to, viaPoints, mode, options, distanceOffsetM = 0) {
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
 
+  const timeouts = { ...SERVICE_TIMEOUTS_MS, ...options.timeouts };
+  // Merkt sich Zeitüberschreitungen für diese Berechnung: weitere Abschnitte oder
+  // Vergleichsstrecken warten nicht erneut auf denselben hängenden Server.
+  const health = options.serviceHealth ?? {};
+
   // 1. Primär: BRouter mit maßgeschneidertem Feuerwehr-Profil
   try {
+    if (health.brouter) throw health.brouter;
     return await routeWithBrouter(from, to, mode, {
       viaPoints,
       brouterUrl: options.brouterUrl ?? DEFAULT_BROUTER_URL,
       fetchImpl,
-      distanceOffsetM
+      distanceOffsetM,
+      timeouts
     });
   } catch (brouterErr) {
+    if (isTimeoutError(brouterErr) && !health.brouter) {
+      // Gesamte Wartezeit nennen, nicht nur den Rest nach dem Profil-Upload
+      brouterErr.message = `keine Antwort nach ${Math.max(1, Math.round(timeouts.brouter / 1000))} s`;
+      health.brouter = brouterErr;
+    }
     // 2. Fallback: OSRM
     try {
+      if (health.osrm) throw health.osrm;
+      options.onProgress?.('route_fallback');
       const points = await routeWithOsrm(from, to, {
         viaPoints,
         osrmBaseUrl: options.osrmBaseUrl ?? DEFAULT_OSRM_BASE_URL,
-        fetchImpl
+        fetchImpl,
+        timeoutMs: timeouts.osrm
       });
       return {
         points,
@@ -322,9 +381,10 @@ async function routeSingleLegBlock(from, to, viaPoints, mode, options, distanceO
         obstaclesChecked: false,
         mode,
         source: 'OSRM (Fallback)',
-        fallbackNotice: `BRouter nicht verfügbar (${brouterErr.message}); Ausweich-Routing über OSRM genutzt.`
+        fallbackNotice: `BRouter nicht verfügbar (${brouterErr.message}); Ausweich-Routing über OSRM genutzt – ohne Feuerwehr-Profil, Bahnübergänge und andere Hindernisse sind nicht geprüft.`
       };
     } catch (osrmErr) {
+      if (isTimeoutError(osrmErr)) health.osrm = osrmErr;
       // 3. Letzter Fallback: Luftlinie
       return {
         points: [{ lat: from.lat, lon: from.lon }, ...viaPoints.map((p) => ({ lat: p.lat, lon: p.lon })), { lat: to.lat, lon: to.lon }],
@@ -440,26 +500,62 @@ export function findViaInsertIndex(pt, from, vias, to, routePoints = null) {
   return bestIdx;
 }
 
-async function routeWithBrouter(from, to, mode, { viaPoints = [], brouterUrl = DEFAULT_BROUTER_URL, fetchImpl = globalThis.fetch, distanceOffsetM = 0 } = {}) {
+async function routeWithBrouter(from, to, mode, { viaPoints = [], brouterUrl = DEFAULT_BROUTER_URL, fetchImpl = globalThis.fetch, distanceOffsetM = 0, timeouts = SERVICE_TIMEOUTS_MS } = {}) {
   const base = brouterUrl.replace(/\/$/, '');
   const profileText = mode === 'sw' ? BROUTER_PROFILE_SW : BROUTER_PROFILE_TRACKS;
   const fallbackProfile = mode === 'sw' ? 'car-eco' : 'hiking-beta';
 
-  let profileParam;
-  let usedCustom = false;
-  try {
-    profileParam = await ensureBrouterProfileId(mode, profileText, base, fetchImpl);
-    usedCustom = true;
-  } catch {
-    profileParam = fallbackProfile;
+  // Eine gemeinsame Frist für Upload, Route und eine mögliche Wiederholung
+  const deadline = Date.now() + timeouts.brouter;
+  const cacheKey = profileCacheKey(mode, profileText, base);
+  const upload = () => uploadBrouterProfile(
+    cacheKey, profileText, base, fetchImpl, Math.min(timeouts.brouterProfile, deadline - Date.now())
+  );
+
+  const knownId = knownProfileId(cacheKey);
+  let profileParam = knownId;
+  let usedCustom = true;
+  if (!profileParam) {
+    try {
+      profileParam = await upload();
+    } catch {
+      profileParam = fallbackProfile;
+      usedCustom = false;
+    }
   }
 
   const waypoints = [from, ...viaPoints, to];
   const lonlats = waypoints.map((p) => `${p.lon},${p.lat}`).join('|');
-  const url = `${base}?lonlats=${encodeURIComponent(lonlats)}&profile=${encodeURIComponent(profileParam)}&alternativeidx=0&format=geojson`;
-  const res = await fetchImpl(url);
-  if (!res.ok) throw new Error(`BRouter HTTP ${res.status}`);
-  const data = await res.json();
+  const requestRoute = (profile) => withTimeout('BRouter', deadline - Date.now(), async (signal) => {
+    const url = `${base}?lonlats=${encodeURIComponent(lonlats)}&profile=${encodeURIComponent(profile)}&alternativeidx=0&format=geojson`;
+    const res = await fetchImpl(url, { signal });
+    if (!res.ok) {
+      // Unter Last bricht BRouter Anfragen selbst ab: „operation killed by thread-priority-watchdog“ (HTTP 400)
+      const overloaded = /watchdog/i.test((await res.text?.().catch(() => '')) ?? '');
+      const err = new Error(overloaded ? 'BRouter überlastet' : `BRouter HTTP ${res.status}`);
+      err.httpStatus = res.status;
+      err.overloaded = overloaded;
+      throw err;
+    }
+    return res.json();
+  });
+
+  let data;
+  try {
+    data = await requestRoute(profileParam);
+  } catch (err) {
+    if (err.overloaded) {
+      // Überlast liegt nicht am Profil: kurz warten, dann einmal mit derselben Kennung wiederholen
+      await new Promise((resolve) => setTimeout(resolve, OVERLOAD_RETRY_DELAY_MS));
+    } else if (knownId && err.httpStatus === 500) {
+      // Gemerkte Kennung ist auf dem Server abgelaufen: einmal neu hochladen
+      rememberProfileId(cacheKey, null);
+      profileParam = await upload();
+    } else {
+      throw err;
+    }
+    data = await requestRoute(profileParam);
+  }
   const coords = data?.features?.[0]?.geometry?.coordinates;
   if (!Array.isArray(coords) || coords.length < 2) {
     throw new Error('Keine Route in BRouter-Antwort enthalten.');
@@ -490,14 +586,16 @@ async function routeWithBrouter(from, to, mode, { viaPoints = [], brouterUrl = D
   };
 }
 
-async function routeWithOsrm(from, to, { viaPoints = [], osrmBaseUrl = DEFAULT_OSRM_BASE_URL, fetchImpl = globalThis.fetch } = {}) {
+async function routeWithOsrm(from, to, { viaPoints = [], osrmBaseUrl = DEFAULT_OSRM_BASE_URL, fetchImpl = globalThis.fetch, timeoutMs = SERVICE_TIMEOUTS_MS.osrm } = {}) {
   const baseUrl = osrmBaseUrl.replace(/\/$/, '');
   const waypoints = [from, ...viaPoints, to];
   const coordList = waypoints.map((p) => `${p.lon},${p.lat}`).join(';');
   const url = `${baseUrl}/${coordList}?overview=full&geometries=geojson`;
-  const res = await fetchImpl(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
+  const data = await withTimeout('OSRM', timeoutMs, async (signal) => {
+    const res = await fetchImpl(url, { signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  });
   const coords = data?.routes?.[0]?.geometry?.coordinates;
   if (!Array.isArray(coords) || coords.length < 2) {
     throw new Error('Keine Route in OSRM-Antwort enthalten.');
@@ -526,6 +624,7 @@ export async function routeHoseLine(from, to, options = {}) {
   const rawMode = options.mode ?? 'tracks';
   const mode = rawMode === 'road' ? 'tracks' : rawMode;
   const viaPoints = normalizeViaPoints(options.viaPoints);
+  options = { ...options, serviceHealth: options.serviceHealth ?? {} };
 
   const hasCustomRoutedSegment = mode === 'custom' && viaPoints.some((p) => p.routedAfter);
   if (mode === 'custom' && !hasCustomRoutedSegment) {
@@ -713,9 +812,11 @@ export async function geocodePlace(query, options = {}) {
   }
 
   const base = options.photonUrl ?? DEFAULT_PHOTON_URL;
-  const res = await fetchImpl(`${base}?${params.toString()}`);
-  if (!res.ok) throw new Error(`Geocoding fehlgeschlagen (HTTP ${res.status}).`);
-  const data = await res.json();
+  const data = await withTimeout('Ortssuche (Photon)', options.timeoutMs ?? SERVICE_TIMEOUTS_MS.geocode, async (signal) => {
+    const res = await fetchImpl(`${base}?${params.toString()}`, { signal });
+    if (!res.ok) throw new Error(`Geocoding fehlgeschlagen (HTTP ${res.status}).`);
+    return res.json();
+  });
   const features = Array.isArray(data?.features) ? data.features : [];
 
   return features

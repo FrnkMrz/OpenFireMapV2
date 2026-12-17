@@ -15,6 +15,7 @@
 
 import { haversineDistanceM } from './geo.js';
 import { createTerrariumTileProvider } from './elevation.js';
+import { isTimeoutError } from './fetch-timeout.js';
 import { planWaterSupply } from './planner.js';
 
 export const DEFAULT_COMPARE_MAX_CANDIDATES = 5;
@@ -310,10 +311,14 @@ export async function compareWaterSources({
   // kein `elevationProvider` – `sampleElevationProfile()` bleibt das Standard-Profil-Sampling.
   const sharedTileProvider = tileProvider || (elevationProvider ? undefined : createTerrariumTileProvider({ fetchImpl }));
 
+  // Ein hängender Dienst kostet die Wartezeit nur einmal, nicht je Kandidat
+  const serviceHealth = {};
+  let elevationTimeout = null;
   const evaluated = [];
   for (let i = 0; i < candidates.length; i++) {
     const { source, airDistanceM } = candidates[i];
     try {
+      if (elevationTimeout) throw elevationTimeout;
       const plan = await planWaterSupply({
         from: { lat: source.lat, lon: source.lon, label: source.label },
         to: targetNormalized,
@@ -323,10 +328,13 @@ export async function compareWaterSources({
         pumpOutBar,
         fetchImpl,
         tileProvider: sharedTileProvider,
-        elevationProvider
+        elevationProvider,
+        serviceHealth
       });
       evaluated.push({ source, airDistanceM, plan, error: null });
     } catch (err) {
+      // Routing fängt Zeitüberschreitungen selbst ab; hier kommt nur die der Höhendaten an
+      if (isTimeoutError(err)) elevationTimeout = err;
       evaluated.push({ source, airDistanceM, plan: null, error: err?.message || String(err) });
     }
     if (typeof onProgress === 'function') {

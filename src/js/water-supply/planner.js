@@ -32,7 +32,10 @@ import { routeHoseLine } from './routing.js';
  *   routeProvider?: typeof routeHoseLine,
  *   elevationProvider?: typeof sampleElevationProfile,
  *   tileProvider?: Function,
- *   fetchImpl?: typeof fetch
+ *   fetchImpl?: typeof fetch,
+ *   timeouts?: Partial<typeof import('./fetch-timeout.js').SERVICE_TIMEOUTS_MS>,
+ *   serviceHealth?: object,
+ *   onProgress?: (step: 'route' | 'route_fallback' | 'elevation') => void
  * }} params
  */
 export async function planWaterSupply(params) {
@@ -56,16 +59,21 @@ export async function planWaterSupply(params) {
     : [];
 
   // 1. Strecke bestimmen
+  params.onProgress?.('route');
   const route = await routeFn(params.from, params.to, {
     mode: params.routeMode ?? 'tracks',
     viaPoints,
-    fetchImpl: params.fetchImpl
+    fetchImpl: params.fetchImpl,
+    timeouts: params.timeouts,
+    serviceHealth: params.serviceHealth,
+    onProgress: params.onProgress
   });
 
   // 2. Auf exakte Schlauchlängen-Schritte (Standard 20 m) resamplen
   const resampled = resamplePolyline(route.points, hoseLengthM);
 
   // 3. Höhenprofil entlang der Strecke laden
+  params.onProgress?.('elevation');
   const elevation = await elevationFn(resampled, {
     tileProvider: params.tileProvider,
     fetchImpl: params.fetchImpl
