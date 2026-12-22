@@ -49,6 +49,11 @@ const TEXTS = {
     reset: 'Zurücksetzen',
     pickHint: 'Ziel (Z) direkt auf der Karte anklicken oder Adresse eingeben. P1 & Z sind verschiebbar.',
     computing: 'Berechne Route, Höhenprofil und Hydraulik …',
+    progress: {
+      route: 'Suche Weg (BRouter) …',
+      route_fallback: 'BRouter antwortet nicht – suche Weg über OSRM …',
+      elevation: 'Lade Höhendaten …'
+    },
     resolving: 'Löse Ortsnamen auf …',
     kDist: 'Strecke',
     kElev: 'Höhendifferenz',
@@ -102,6 +107,11 @@ const TEXTS = {
     reset: 'Reset',
     pickHint: 'Click target (Z) on the map or enter an address. P1 & Z can be dragged.',
     computing: 'Calculating route, elevation profile and hydraulics …',
+    progress: {
+      route: 'Finding route (BRouter) …',
+      route_fallback: 'BRouter not responding – finding route via OSRM …',
+      elevation: 'Loading elevation data …'
+    },
     resolving: 'Resolving place name …',
     kDist: 'Distance',
     kElev: 'Elevation',
@@ -947,7 +957,11 @@ async function runPlan({ keepComparison = false } = {}) {
       flowLpm: Number(ui.flowSelect.value),
       lines: 1,
       routeMode: ui.routeSelect.value,
-      pumpOutBar: Number(ui.pressureSelect.value)
+      pumpOutBar: Number(ui.pressureSelect.value),
+      onProgress: (step) => {
+        const text = txt().progress[step];
+        if (gen === generation && ui && text) setStatus(text);
+      }
     });
     if (gen !== generation) return;
 

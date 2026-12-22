@@ -112,6 +112,7 @@ The standalone planner at **[openfiremap.org/relay](/relay/)** provides extra to
 - **Elevation head:** 0.1 bar per metre of elevation change (1 bar per 10 m climb or drop), evaluated every 20 m along the route.
 - **Operating limits:** default 8 bar pump outlet pressure, minimum 1.5 bar pump inlet pressure, and minimum 5 bar delivery pressure at the target (with a warning above 10 bar, e.g. on steep descents).
 - **Map and routing data:** paths and obstacles come from OpenStreetMap (BRouter). If a track, crossing, or hydrant is missing, you can add it to OpenStreetMap – see [Add hydrants](../contribute/).
+- **If the routing service hangs:** if BRouter does not answer within 20 seconds, the calculator finds the path via a fallback service (OSRM), or uses a straight line as a last resort. Railway crossings and other obstacles are then **not checked**; a note in the result tells you so. In that case, calculate again later.
 
 :::warn Reference values for planning and training
 All results are calculated estimates based on FwDV reference values and OpenStreetMap data. During an incident, actual gauge pressure, hose condition, fittings, real water source yield, and on-site reconnaissance always take precedence.
