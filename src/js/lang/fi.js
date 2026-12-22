@@ -257,6 +257,7 @@ export const strings = {
     photos_bearing: "Kuvaussuunta {deg}° (0° = pohjoinen)",
     photos_you: "sinä {m} m",
     photos_map_hint_position: "Kartan piste näyttää kuvauspaikan.",
+    photos_compass_to_object: "Kompassi näyttää suunnan kuvauspaikasta kohteeseen; kuvaussuuntaa ei ole tallennettu.",
     photos_keyboard_hint: "Kuvia lähellä: avaa ne painamalla F.",
     photos_beta_label: "Beta: kohdekuvia testataan vielä. Avaa ohje (uusi välilehti)",
     relay_from_here: "Letkulinja tästä",

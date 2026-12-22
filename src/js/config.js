@@ -192,6 +192,9 @@ export const Config = {
     // Roter Punkt „du“ im Foto-Kompass: Ring = compassRangeM, weiter weg sitzt der Punkt am Ring (nur Richtung).
     // Live per watchPosition, solange ein Foto groß offen ist, nur wenn die Person sich in der Sitzung geortet hat.
     compassRangeM: 50,
+    // Foto ohne Blickrichtung: Der Kompass zeigt ersatzweise die Richtung Aufnahmeort → Objekt, aber nur ab diesem
+    // Abstand (näher dran ist die GPS-Ungenauigkeit größer als der Abstand, die Richtung wäre Zufall).
+    compassMinObjectDistanceM: 10,
     compassWatchMaxAgeMs: 5000,
   },
 

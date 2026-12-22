@@ -257,6 +257,7 @@ export const strings = {
     photos_bearing: "Blikretning {deg}° (0° = nord)",
     photos_you: "du {m} m",
     photos_map_hint_position: "Punktet på kortet viser optagelsesstedet.",
+    photos_compass_to_object: "Kompasset viser retningen fra optagelsesstedet til objektet; blikretningen er ikke gemt.",
     photos_keyboard_hint: "Fotos i nærheden: tryk på F for at åbne dem.",
     photos_beta_label: "Beta: objektfotos testes stadig. Åbn hjælp (ny fane)",
     relay_from_here: "Slangeudlægning herfra",

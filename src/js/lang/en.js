@@ -328,6 +328,7 @@ export const strings = {
     photos_bearing: "Viewing direction {deg}° (0° = north)",
     photos_you: "you {m} m",
     photos_map_hint_position: "The dot on the map shows where the photo was taken.",
+    photos_compass_to_object: "The compass shows the direction from where the photo was taken to the object; the viewing direction is not stored.",
     photos_keyboard_hint: "Photos nearby available: press F to open them.",
     photos_beta_label: "Beta: object photos are still being tested. Open help (new tab)",
     relay_from_here: "Hose relay from here",

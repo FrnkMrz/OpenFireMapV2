@@ -257,6 +257,7 @@ export const strings = {
     photos_bearing: "Bléckrichtung {deg}° (0° = Norden)",
     photos_you: "du {m} m",
     photos_map_hint_position: "De Punkt op der Kaart weist d’Plaz vun der Opnam.",
+    photos_compass_to_object: "De Kompass weist d’Richtung vun der Plaz vun der Opnam zum Objet; d’Bléckrichtung ass net gespäichert.",
     photos_keyboard_hint: "Fotoen an der Géigend: Tast F mécht se op.",
     photos_beta_label: "Beta: Objetsfotoe ginn nach getest. Hëllef opmaachen (neien Tab)",
     relay_from_here: "Schlauchleitung vun hei",

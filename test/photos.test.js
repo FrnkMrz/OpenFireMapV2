@@ -14,6 +14,7 @@ import {
     normalizeBearing,
     bearingCompassSvg,
     relativePosition,
+    compassDirection,
     compassDot,
     _testing
 } from '../src/js/photos/photos.js';
@@ -97,6 +98,29 @@ describe('Formatierung', () => {
         const html = photoButtonHtml(3);
         expect(html).toContain('data-ofm-photos="1"');
         expect(html).toContain('(3)');
+    });
+});
+
+describe('compassDirection', () => {
+    const object = { lat: 49.5, lon: 11.3 };
+    const south = (m) => ({ lat: 49.5 - m / 111195, lon: 11.3, photoBearingDeg: null });
+
+    it('nimmt die gespeicherte Blickrichtung, auch 0° und nah am Objekt', () => {
+        expect(compassDirection({ ...south(2), photoBearingDeg: 0 }, object)).toEqual({ deg: 0, estimated: false });
+        expect(compassDirection({ ...south(20), photoBearingDeg: 249.4 }, object)).toEqual({ deg: 249, estimated: false });
+    });
+
+    it('zeigt ohne Blickrichtung die Richtung zum Objekt, aber erst ab dem Mindestabstand', () => {
+        expect(compassDirection(south(20), object)).toEqual({ deg: 0, estimated: true });
+        expect(compassDirection({ lat: 49.5, lon: 11.3003, photoBearingDeg: null }, object)).toEqual({ deg: 270, estimated: true });
+        expect(compassDirection(south(5), object)).toBeNull();
+        expect(compassDirection(south(20), null)).toBeNull();
+    });
+
+    it('zeichnet den Ersatz gestrichelt und ohne Blickkegel', () => {
+        expect(bearingCompassSvg(30, '#2563eb', null, 50, true)).toContain('stroke-dasharray');
+        expect(bearingCompassSvg(30, '#2563eb', null, 50, true)).not.toContain('fill-opacity');
+        expect(bearingCompassSvg(30)).not.toContain('stroke-dasharray');
     });
 });
 

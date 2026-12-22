@@ -255,6 +255,7 @@ export const strings = {
     photos_bearing: "फ़ोटो की दिशा {deg}° (0° = उत्तर)",
     photos_you: "आप {m} मी",
     photos_map_hint_position: "मानचित्र पर बिंदु फ़ोटो का स्थान दिखाता है।",
+    photos_compass_to_object: "कंपास फ़ोटो के स्थान से वस्तु की दिशा दिखाता है; फ़ोटो की दिशा सहेजी नहीं गई है।",
     photos_keyboard_hint: "आस-पास फ़ोटो उपलब्ध हैं: खोलने के लिए F दबाएँ।",
     photos_beta_label: "बीटा: वस्तु फ़ोटो का अभी परीक्षण हो रहा है। सहायता खोलें (नया टैब)",
     relay_from_here: "यहाँ से होज़ लाइन",

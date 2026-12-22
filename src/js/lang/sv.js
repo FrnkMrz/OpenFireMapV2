@@ -257,6 +257,7 @@ export const strings = {
     photos_bearing: "Blickriktning {deg}° (0° = norr)",
     photos_you: "du {m} m",
     photos_map_hint_position: "Punkten på kartan visar fotoplatsen.",
+    photos_compass_to_object: "Kompassen visar riktningen från fotoplatsen till objektet; blickriktningen är inte sparad.",
     photos_keyboard_hint: "Foton i närheten finns: tryck F för att öppna dem.",
     photos_beta_label: "Beta: objektfoton testas fortfarande. Öppna hjälpen (ny flik)",
     relay_from_here: "Slangutlägg härifrån",

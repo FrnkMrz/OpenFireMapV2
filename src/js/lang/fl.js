@@ -257,6 +257,7 @@ export const strings = {
     photos_bearing: "Kijkrichting {deg}° (0° = noorden)",
     photos_you: "jij {m} m",
     photos_map_hint_position: "De punt op de kaart toont de opnameplaats.",
+    photos_compass_to_object: "Het kompas toont de richting van de opnameplaats naar het object; de kijkrichting is niet opgeslagen.",
     photos_keyboard_hint: "Foto’s in de buurt beschikbaar: druk op F om ze te openen.",
     photos_beta_label: "Bèta: objectfoto’s worden nog getest. Help openen (nieuw tabblad)",
     relay_from_here: "Slangleiding vanaf hier",

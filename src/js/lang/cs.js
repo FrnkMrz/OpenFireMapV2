@@ -257,6 +257,7 @@ export const strings = {
     photos_bearing: "Směr pohledu {deg}° (0° = sever)",
     photos_you: "vy {m} m",
     photos_map_hint_position: "Bod na mapě ukazuje místo pořízení.",
+    photos_compass_to_object: "Kompas ukazuje směr od místa pořízení k objektu; směr pohledu není uložen.",
     photos_keyboard_hint: "Fotky v okolí jsou k dispozici: otevřete je klávesou F.",
     photos_beta_label: "Beta: fotografie objektů se teprve testují. Otevřít nápovědu (nová karta)",
     relay_from_here: "Hadicové vedení odsud",

@@ -255,6 +255,7 @@ export const strings = {
     photos_bearing: "تصویر کی سمت {deg}° (0° = شمال)",
     photos_you: "آپ {m} میٹر",
     photos_map_hint_position: "نقشے پر نقطہ تصویر کی جگہ دکھاتا ہے۔",
+    photos_compass_to_object: "قطب نما تصویر کی جگہ سے شے کی سمت دکھاتا ہے؛ تصویر کی سمت محفوظ نہیں ہے۔",
     photos_keyboard_hint: "قریبی تصاویر دستیاب ہیں: کھولنے کے لیے F دبائیں۔",
     photos_beta_label: "بیٹا: اشیاء کی تصاویر کی ابھی جانچ ہو رہی ہے۔ مدد کھولیں (نیا ٹیب)",
     relay_from_here: "یہاں سے ہوز لائن",

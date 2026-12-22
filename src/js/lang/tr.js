@@ -255,6 +255,7 @@ export const strings = {
     photos_bearing: "Çekim yönü {deg}° (0° = kuzey)",
     photos_you: "siz {m} m",
     photos_map_hint_position: "Haritadaki nokta çekim yerini gösterir.",
+    photos_compass_to_object: "Pusula, çekim yerinden nesneye olan yönü gösterir; çekim yönü kayıtlı değil.",
     photos_keyboard_hint: "Yakında fotoğraflar var: açmak için F tuşuna basın.",
     photos_beta_label: "Beta: nesne fotoğrafları hâlâ test ediliyor. Yardımı aç (yeni sekme)",
     relay_from_here: "Buradan hortum hattı",

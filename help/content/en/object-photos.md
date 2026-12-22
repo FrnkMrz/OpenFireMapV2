@@ -18,7 +18,7 @@ Tapping a photo shows it large. A blue arrow on the map then shows where the pho
 
 ## Compass in the photo {#kompass}
 
-If the photo has a viewing direction, a small compass with the angle, for example “249°”, sits at the bottom right of the large photo.
+If the photo has a viewing direction, a small compass with the angle, for example “249°”, sits at the bottom right of the large photo. If it is missing, the compass shows the direction from where the photo was taken to the object instead: with “≈” before the angle and a dashed line. This works only from a distance of 10 m; any closer, the direction would be too inaccurate, so there is no compass.
 
 - **The viewing direction is always at the top**, the way you see the photo. The compass rose with the N turns underneath. If the N is on the left, the photo looks east.
 - **Red dot “you”:** If you located yourself with the map's location button beforehand, the compass shows your position as a red dot, seen from the centre (where the photo was taken). The distance is shown below, for example “249° · you 20 m”. If the dot is at the top, you are standing in the photo's viewing direction.
