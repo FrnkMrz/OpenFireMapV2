@@ -257,6 +257,7 @@ export const strings = {
     photos_bearing: "촬영 방향 {deg}° (0° = 북쪽)",
     photos_you: "내 위치 {m} m",
     photos_map_hint_position: "지도의 점은 촬영 위치를 보여 줍니다.",
+    photos_compass_to_object: "나침반은 촬영 위치에서 대상물까지의 방향을 보여 줍니다. 촬영 방향은 저장되어 있지 않습니다.",
     photos_keyboard_hint: "주변 사진이 있습니다: F 키로 엽니다.",
     photos_beta_label: "베타: 시설 사진 기능은 아직 시험 중입니다. 도움말 열기(새 탭)",
     relay_from_here: "여기서 호스 연장",

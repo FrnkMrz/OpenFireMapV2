@@ -257,6 +257,7 @@ export const strings = {
     photos_bearing: "影相方向 {deg}°（0° = 北）",
     photos_you: "你 {m} 米",
     photos_map_hint_position: "地圖上嘅點顯示影相位置。",
+    photos_compass_to_object: "指南針顯示由影相位置去物件嘅方向；冇儲存影相方向。",
     photos_keyboard_hint: "附近有相片：撳 F 打開。",
     photos_beta_label: "測試版：設施相片仲喺測試緊。打開說明（新分頁）",
     relay_from_here: "由呢度鋪水帶",

@@ -255,6 +255,7 @@ export const strings = {
     photos_bearing: "اتجاه التصوير {deg}° (0° = الشمال)",
     photos_you: "أنت {m} م",
     photos_map_hint_position: "تُظهر النقطة على الخريطة مكان التصوير.",
+    photos_compass_to_object: "تُظهر البوصلة الاتجاه من مكان التصوير إلى الجسم؛ اتجاه التصوير غير محفوظ.",
     photos_keyboard_hint: "توجد صور قريبة: اضغط F لفتحها.",
     photos_beta_label: "تجريبي: صور المواقع لا تزال قيد الاختبار. فتح المساعدة (علامة تبويب جديدة)",
     relay_from_here: "خط خراطيم من هنا",

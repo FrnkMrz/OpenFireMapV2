@@ -257,6 +257,7 @@ export const strings = {
     photos_bearing: "撮影方向 {deg}°（0° = 北）",
     photos_you: "現在地 {m} m",
     photos_map_hint_position: "地図上の点は撮影地点を示します。",
+    photos_compass_to_object: "コンパスは撮影地点から対象物への方向を示します。撮影方向は保存されていません。",
     photos_keyboard_hint: "近くの写真があります：Fキーで開きます。",
     photos_beta_label: "ベータ版：対象物の写真はまだテスト中です。ヘルプを開く（新しいタブ）",
     relay_from_here: "ここからホース延長",

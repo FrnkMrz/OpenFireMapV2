@@ -257,6 +257,7 @@ export const strings = {
     photos_bearing: "Kierunek zdjęcia {deg}° (0° = północ)",
     photos_you: "ty {m} m",
     photos_map_hint_position: "Punkt na mapie pokazuje miejsce wykonania zdjęcia.",
+    photos_compass_to_object: "Kompas pokazuje kierunek od miejsca wykonania zdjęcia do obiektu; kierunek zdjęcia nie jest zapisany.",
     photos_keyboard_hint: "Dostępne zdjęcia w pobliżu: naciśnij F, aby je otworzyć.",
     photos_beta_label: "Beta: zdjęcia obiektów są jeszcze testowane. Otwórz pomoc (nowa karta)",
     relay_from_here: "Linia wężowa stąd",

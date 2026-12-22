@@ -257,6 +257,7 @@ export const strings = {
     photos_bearing: "Direction de prise de vue {deg}° (0° = nord)",
     photos_you: "vous {m} m",
     photos_map_hint_position: "Le point sur la carte indique le lieu de prise de vue.",
+    photos_compass_to_object: "La boussole indique la direction du lieu de prise de vue vers l’objet ; la direction de prise de vue n’est pas enregistrée.",
     photos_keyboard_hint: "Photos à proximité disponibles : appuyez sur F pour les ouvrir.",
     photos_beta_label: "Bêta : les photos d’objets sont encore en test. Ouvrir l’aide (nouvel onglet)",
     relay_from_here: "Établissement de tuyaux depuis ici",

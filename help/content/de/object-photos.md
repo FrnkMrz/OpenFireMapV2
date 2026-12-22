@@ -19,7 +19,7 @@ Ein Tipp auf ein Foto zeigt es groß. Dann zeigt ein blauer Pfeil auf der Karte,
 
 ## Kompass im Foto {#kompass}
 
-Hat das Foto eine Blickrichtung, steht unten rechts im großen Foto ein kleiner Kompass mit Gradzahl, zum Beispiel „249°“.
+Hat das Foto eine Blickrichtung, steht unten rechts im großen Foto ein kleiner Kompass mit Gradzahl, zum Beispiel „249°“. Fehlt sie, zeigt der Kompass ersatzweise die Richtung vom Aufnahmeort zum Objekt: mit „≈“ vor der Gradzahl und gestrichelter Linie. Das geht erst ab 10 m Abstand; näher dran wäre die Richtung zu ungenau, dann gibt es keinen Kompass.
 
 - **Oben ist immer die Blickrichtung**, also so, wie du das Foto siehst. Die Kompassrose mit dem N dreht sich darunter. Steht das N links, schaut das Foto nach Osten.
 - **Roter Punkt „du“:** Hast du dich vorher mit dem Standort-Knopf der Karte geortet, zeigt der Kompass deine Position als roten Punkt, von der Mitte (dem Aufnahmeort) aus gesehen. Darunter steht der Abstand, zum Beispiel „249° · du 20 m“. Steht der Punkt oben, gehst du in Blickrichtung des Fotos.

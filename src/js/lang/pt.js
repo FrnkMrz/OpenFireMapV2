@@ -257,6 +257,7 @@ export const strings = {
     photos_bearing: "Direção da foto {deg}° (0° = norte)",
     photos_you: "você {m} m",
     photos_map_hint_position: "O ponto no mapa mostra o local da foto.",
+    photos_compass_to_object: "A bússola mostra a direção do local da foto para o objeto; a direção da foto não está guardada.",
     photos_keyboard_hint: "Fotos próximas disponíveis: prima F para as abrir.",
     photos_beta_label: "Beta: as fotos de objetos ainda estão em teste. Abrir ajuda (novo separador)",
     relay_from_here: "Linha de mangueiras a partir daqui",

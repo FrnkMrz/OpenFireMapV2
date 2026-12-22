@@ -326,6 +326,7 @@ export const strings = {
     photos_bearing: "Blickrichtung {deg}° (0° = Norden)",
     photos_you: "du {m} m",
     photos_map_hint_position: "Der Punkt auf der Karte zeigt den Aufnahmeort.",
+    photos_compass_to_object: "Der Kompass zeigt die Richtung vom Aufnahmeort zum Objekt; die Blickrichtung ist nicht gespeichert.",
     photos_keyboard_hint: "Fotos in der Nähe verfügbar: Taste F öffnet sie.",
     photos_beta_label: "Beta: Objektfotos werden noch getestet. Hilfe öffnen (neuer Tab)",
     relay_from_here: "Schlauchleitung von hier",

@@ -255,6 +255,7 @@ export const strings = {
     photos_bearing: "Hướng chụp {deg}° (0° = hướng bắc)",
     photos_you: "bạn {m} m",
     photos_map_hint_position: "Điểm trên bản đồ cho biết nơi chụp.",
+    photos_compass_to_object: "La bàn cho biết hướng từ nơi chụp đến đối tượng; hướng chụp không được lưu.",
     photos_keyboard_hint: "Có ảnh gần đây: nhấn F để mở.",
     photos_beta_label: "Beta: ảnh đối tượng vẫn đang được thử nghiệm. Mở trợ giúp (thẻ mới)",
     relay_from_here: "Tuyến vòi từ đây",

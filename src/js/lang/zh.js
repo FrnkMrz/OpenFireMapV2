@@ -257,6 +257,7 @@ export const strings = {
     photos_bearing: "拍摄方向 {deg}°（0° = 北）",
     photos_you: "你 {m} 米",
     photos_map_hint_position: "地图上的点显示拍摄地点。",
+    photos_compass_to_object: "指南针显示从拍摄地点到对象的方向；未保存拍摄方向。",
     photos_keyboard_hint: "附近有照片：按 F 打开。",
     photos_beta_label: "测试版：设施照片仍在测试中。打开帮助（新标签页）",
     relay_from_here: "从这里铺设水带",

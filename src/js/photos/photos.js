@@ -331,12 +331,25 @@ export function normalizeBearing(deg) {
 }
 
 /**
+ * Richtung für den Kompass: { deg, estimated }. Ohne gespeicherte Blickrichtung ersatzweise die Richtung vom
+ * Aufnahmeort zum Objekt (estimated = true), wenn beide mindestens minDistanceM auseinanderliegen; sonst null.
+ */
+export function compassDirection(photo, object, minDistanceM = 10) {
+    const deg = normalizeBearing(photo?.photoBearingDeg);
+    if (deg !== null) return { deg, estimated: false };
+    const rel = relativePosition(photo, object);
+    if (!rel || rel.distanceM < minDistanceM) return null;
+    return { deg: normalizeBearing(rel.bearingDeg), estimated: true };
+}
+
+/**
  * Kleiner Kompass als SVG, Blickrichtung oben: Der Blickkegel zeigt immer nach oben (wie man das Foto sieht),
  * die Rose mit Strichen und N dreht sich darunter um −Blickrichtung (0° = Norden, im Uhrzeigersinn).
  * Das N bleibt aufrecht lesbar. Der rote Punkt „du“ dreht mit der Rose.
+ * estimated: Richtung zum Objekt statt gespeicherter Blickrichtung, darum Linie gestrichelt und ohne Blickkegel.
  * Nur Zahlen und eine geprüfte Farbe gehen ein (kein Nutzertext), gedreht per SVG-Attribut (kein style, CSP).
  */
-export function bearingCompassSvg(deg, color = '#2563eb', me = null, rangeM = 50) {
+export function bearingCompassSvg(deg, color = '#2563eb', me = null, rangeM = 50, estimated = false) {
     const d = normalizeBearing(deg) ?? 0;
     const c = /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#2563eb';
     const rose = d ? 360 - d : 0;
@@ -350,8 +363,10 @@ export function bearingCompassSvg(deg, color = '#2563eb', me = null, rangeM = 50
         + `<path d="M45 24h-4M24 45v-4M3 24h4" stroke="#fff" stroke-opacity="0.6" stroke-width="1.5"/>`
         + `<path d="M24 2.5l2.6 5h-5.2z" fill="#fff"/>`
         + `</g>`
-        + `<path d="M24 24 L16 6 A20 20 0 0 1 32 6 Z" fill="${c}" fill-opacity="0.55"/>`
-        + `<path d="M24 24 L24 5" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>`
+        + (estimated
+            ? `<path d="M24 24 L24 5" stroke="#60a5fa" stroke-width="2.5" stroke-dasharray="3 2.5"/>`
+            : `<path d="M24 24 L16 6 A20 20 0 0 1 32 6 Z" fill="${c}" fill-opacity="0.55"/>`
+                + `<path d="M24 24 L24 5" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/>`)
         + `<text x="${nx}" y="${ny}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">N</text>`
         + `<circle cx="24" cy="24" r="2.5" fill="#fff"/>`
         + (meRel ? meDotSvg(compassDot(meRel, rangeM)) : '')
@@ -479,12 +494,14 @@ function renderDetail(i) {
     img.decoding = 'async';
     img.referrerPolicy = 'no-referrer';
 
-    // Bild mit Kompass (Blickrichtung) unten rechts, wenn das Foto eine Richtung kennt
+    // Bild mit Kompass unten rechts: Blickrichtung des Fotos, ersatzweise die Richtung zum Objekt (mit „≈“ gekennzeichnet)
     const frame = el('div', 'relative');
     frame.append(img);
     stopPositionWatch();
-    const deg = normalizeBearing(p.photoBearingDeg);
-    if (deg !== null) {
+    const direction = compassDirection(p, dialogCtx, Config.photos.compassMinObjectDistanceM);
+    if (direction) {
+        const { deg, estimated } = direction;
+        const degText = estimated ? `≈ ${deg}°` : `${deg}°`;
         const compass = el('div', 'absolute bottom-2 right-2 flex flex-col items-center rounded-xl bg-slate-900/80 px-1.5 pt-1.5 pb-1 text-white pointer-events-none');
         compass.setAttribute('role', 'img');
         const dial = el('span', 'block');
@@ -493,10 +510,10 @@ function renderDetail(i) {
         frame.append(compass);
         const draw = (me) => {
             const rel = me ? relativePosition(p, me) : null;
-            dial.innerHTML = bearingCompassSvg(deg, Config.photos.positionColor, rel, Config.photos.compassRangeM);
+            dial.innerHTML = bearingCompassSvg(deg, Config.photos.positionColor, rel, Config.photos.compassRangeM, estimated);
             const you = rel ? fill(t('photos_you'), { m: Math.round(rel.distanceM) }) : '';
-            caption.textContent = you ? `${deg}° · ${you}` : `${deg}°`;
-            const label = fill(t('photos_bearing'), { deg }) + (you ? `, ${you}` : '');
+            caption.textContent = you ? `${degText} · ${you}` : degText;
+            const label = (estimated ? `${degText}, ${t('photos_compass_to_object')}` : fill(t('photos_bearing'), { deg })) + (you ? `, ${you}` : '');
             compass.setAttribute('aria-label', label);
             compass.title = label;
         };
@@ -522,6 +539,7 @@ function renderDetail(i) {
     }
 
     const hint = el('p', 'mt-2 text-xs text-slate-400', t(p.photoBearingDeg === null ? 'photos_map_hint_position' : 'photos_map_hint'));
+    if (direction?.estimated) hint.append(` ${t('photos_compass_to_object')}`);
     const meta = metaLines(p, lang);
     meta.classList.add('mt-2');
     body.append(back, frame, meta, links, hint);

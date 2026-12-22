@@ -131,6 +131,27 @@ test.describe('Objektfotos an einer Zisterne', () => {
     });
 });
 
+test.describe('Objektfotos an einer Feuerwache ohne Blickrichtung', () => {
+    test('Kompass zeigt ersatzweise die Richtung zur Wache und sagt das im Text', async ({ page }) => {
+        const station = { type: 'node', id: 103, lat: 40.7128, lon: -74.0060, tags: { amenity: 'fire_station', name: 'Testwache' } };
+        // rund 20 m südlich der Wache aufgenommen: Richtung zur Wache = Norden
+        const photo = { ...PHOTO, id: 'c3d4e5f607182930', kind: 'fire_station', lat: 40.71262, lon: -74.0060, bearing: undefined };
+        const label = 'Feuerwache: Testwache';
+        await openMap(page, { photosOn: true, element: station, photo, label });
+        await page.locator(`.ofm-marker[aria-label="${label}"]`).focus();
+        await page.keyboard.press('Enter');
+        await page.locator('.ofm-tooltip [data-ofm-photos]').click();
+        const modal = page.locator('#photo-modal');
+        await modal.locator('[data-photo-index="0"]').click();
+        const compass = modal.getByRole('img', { name: /Richtung vom Aufnahmeort zum Objekt/ });
+        await expect(compass).toBeVisible();
+        await expect(compass).toContainText('≈ 0°');
+        await expect(modal).toContainText('Der Punkt auf der Karte zeigt den Aufnahmeort. Der Kompass zeigt die Richtung vom Aufnahmeort zum Objekt');
+        const axe = await new AxeBuilder({ page }).include('#photo-modal').analyze();
+        expect(axe.violations.map((v) => v.id)).toEqual([]);
+    });
+});
+
 test.describe('Objektfotos mit Touch', () => {
     test.use({ hasTouch: true });
 

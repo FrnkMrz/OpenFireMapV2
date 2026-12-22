@@ -255,6 +255,7 @@ export const strings = {
     photos_bearing: "Arah pengambilan {deg}° (0° = utara)",
     photos_you: "Anda {m} m",
     photos_map_hint_position: "Titik di peta menunjukkan lokasi pengambilan foto.",
+    photos_compass_to_object: "Kompas menunjukkan arah dari lokasi pengambilan foto ke objek; arah pengambilan tidak tersimpan.",
     photos_keyboard_hint: "Ada foto terdekat: tekan F untuk membukanya.",
     photos_beta_label: "Beta: foto objek masih diuji. Buka bantuan (tab baru)",
     relay_from_here: "Jalur selang dari sini",

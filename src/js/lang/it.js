@@ -257,6 +257,7 @@ export const strings = {
     photos_bearing: "Direzione di scatto {deg}° (0° = nord)",
     photos_you: "tu {m} m",
     photos_map_hint_position: "Il punto sulla mappa mostra il luogo dello scatto.",
+    photos_compass_to_object: "La bussola mostra la direzione dal luogo dello scatto all’oggetto; la direzione di scatto non è salvata.",
     photos_keyboard_hint: "Foto nelle vicinanze disponibili: premi F per aprirle.",
     photos_beta_label: "Beta: le foto degli oggetti sono ancora in prova. Apri la guida (nuova scheda)",
     relay_from_here: "Linea di manichette da qui",
