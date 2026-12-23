@@ -11,7 +11,7 @@ import { Config } from "../config.js";
 import { APP_VERSION } from "../version.js";
 import { openBasemapArchive } from "../basemap-source.js";
 import { getSources, SHEET_PATH } from "./sources.js";
-import { fetchPlaceSuggestion, searchPlaces } from "./place.js";
+import { fetchPlaceSuggestion } from "./place.js";
 import { buildStyle } from "./style.js";
 import { PAPER_MM, ALL_SIDES, computeLayout, groundSizeM, metersPerPx, NICE_SCALES, parseFormat } from "./layout.js";
 import { parsePos, formatPos, clampPos, estimateSizes, estimateTitle, defaultPos, rectsOverlap, blockRect, blockDims, snapMap, clampGroupOffset, mapSizeMm, MAP_MARGIN, snapToFrameInset, EDGE_INSET, EDGE_SNAP, sourceSize } from "./freelayout.js";
@@ -532,7 +532,7 @@ function go(n) {
   $("next").hidden = step === 2;
   $("go").hidden = step !== 2;
   const arrange = step === 2; // Anordnen: die grosse Vorschau ersetzt die Karte und den Rahmen
-  $("stage").hidden = !arrange; $("frame").hidden = arrange; $("maphint").hidden = arrange; $("place-search").hidden = arrange;
+  $("stage").hidden = !arrange; $("frame").hidden = arrange; $("maphint").hidden = arrange;
   if (arrange) { drawPreview(); fitStage(); } else map.resize();
   if (step === 1) suggestPlace();
 }
@@ -596,124 +596,6 @@ $("frame").addEventListener("keydown", (e) => {
   } else return;
   e.preventDefault(); refresh();
 });
-
-// ---- Ortssuche über der Karte (Nominatim) ----
-{
-  const input = $("place-search-input");
-  const clearBtn = $("place-search-clear");
-  const list = $("place-results");
-  const status = $("place-search-status");
-  let timer = 0, ctrl = null, items = [], activeIdx = -1, resultsQuery = "";
-
-  const closeList = () => {
-    list.hidden = true;
-    list.replaceChildren();
-    items = [];
-    activeIdx = -1;
-    resultsQuery = "";
-    input.setAttribute("aria-expanded", "false");
-  };
-  const setStatus = (msg) => {
-    status.textContent = msg;
-    status.hidden = !msg;
-  };
-  const highlight = (idx) => {
-    activeIdx = idx;
-    [...list.querySelectorAll("button")].forEach((b, i) => b.setAttribute("aria-selected", String(i === activeIdx)));
-  };
-  const choose = (item) => {
-    fc = { lng: item.lon, lat: item.lat };
-    if (!T.placeEdited && item.name) {
-      T.place = item.name;
-      appliedKey = centerKey();
-      $("o-place").value = item.name;
-      $("place-hint").textContent = "Aus der Ortssuche übernommen, du kannst ihn ändern.";
-    }
-    input.value = item.name;
-    clearBtn.hidden = !input.value;
-    closeList();
-    setStatus("");
-    fit();
-    refresh();
-  };
-  const runSearch = async () => {
-    const qStr = input.value.trim();
-    if (qStr.length < 2) { closeList(); setStatus(""); return; }
-    ctrl?.abort();
-    ctrl = new AbortController();
-    setStatus("Suche Ort …");
-    try {
-      const res = await searchPlaces(qStr, { signal: ctrl.signal });
-      if (input.value.trim() !== qStr) return;
-      items = res;
-      if (!items.length) {
-        closeList();
-        setStatus("Kein passender Ort gefunden.");
-        return;
-      }
-      setStatus("");
-      list.replaceChildren(...items.map((item, i) => {
-        const li = document.createElement("li");
-        li.setAttribute("role", "option");
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.setAttribute("aria-selected", "false");
-        const title = document.createElement("span");
-        title.textContent = item.name;
-        btn.append(title);
-        if (item.sub) {
-          const sub = document.createElement("span");
-          sub.className = "res-sub";
-          sub.textContent = item.sub;
-          btn.append(sub);
-        }
-        btn.addEventListener("click", () => choose(item));
-        btn.addEventListener("pointerenter", () => highlight(i));
-        li.append(btn);
-        return li;
-      }));
-      list.hidden = false;
-      resultsQuery = qStr;
-      input.setAttribute("aria-expanded", "true");
-      highlight(0);
-    } catch (err) {
-      if (err?.name === "AbortError") return;
-      closeList();
-      setStatus("Ortssuche gerade nicht erreichbar.");
-    }
-  };
-
-  input.addEventListener("input", () => {
-    clearBtn.hidden = !input.value;
-    clearTimeout(timer);
-    ctrl?.abort();
-    closeList();
-    setStatus("");
-    if (input.value.trim().length < 2) return;
-    timer = setTimeout(runSearch, 350);
-  });
-  input.addEventListener("keydown", (e) => {
-    if (e.isComposing) return;
-    if (e.key === "Escape") { closeList(); setStatus(""); return; }
-    if (e.key === "ArrowDown" && !list.hidden && items.length) {
-      e.preventDefault(); highlight((activeIdx + 1) % items.length); return;
-    }
-    if (e.key === "ArrowUp" && !list.hidden && items.length) {
-      e.preventDefault(); highlight((activeIdx - 1 + items.length) % items.length); return;
-    }
-    if (e.key === "Enter") {
-      e.preventDefault();
-      if (!list.hidden && resultsQuery === input.value.trim() && items[activeIdx]) choose(items[activeIdx]);
-      else { clearTimeout(timer); runSearch(); }
-    }
-  });
-  clearBtn.addEventListener("click", () => {
-    input.value = ""; clearBtn.hidden = true; closeList(); setStatus(""); input.focus();
-  });
-  document.addEventListener("click", (e) => {
-    if (!$("place-search").contains(e.target)) { closeList(); setStatus(""); }
-  });
-}
 
 map.on("move", () => { drawFrame(); });
 map.once("load", () => { go(0); fit(); refresh(); window.__pickReady = true; });

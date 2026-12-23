@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/favicons/apple-icon-180x180.png">
-  <!-- SECURITY: Content Security Policy (CSP). Nur die Pipeline-Domain (Karte, Daten) und Nominatim (Ortssuche / Ortsname). MapLibre braucht Worker aus blob: bzw. der eigenen Datei. -->
+  <!-- SECURITY: Content Security Policy (CSP). Nur die Pipeline-Domain (Karte, Daten) und Nominatim (Ortsname als Titel-Vorschlag). MapLibre braucht Worker aus blob: bzw. der eigenen Datei. -->
   <meta http-equiv="Content-Security-Policy" content="
       default-src 'self';
       base-uri 'self';
@@ -41,16 +41,6 @@
   <div id="app" data-ortsplan-app>
     <main id="wrap">
       <div id="map"></div>
-
-      <div id="place-search" role="search" aria-label="Ort auf der Karte suchen">
-        <div class="op-search-box">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="place-search-input" type="search" placeholder="Ort oder Gemeinde suchen …" autocomplete="off" aria-label="Ort oder Gemeinde suchen" aria-controls="place-results" aria-expanded="false">
-          <button id="place-search-clear" class="op-search-clear" type="button" aria-label="Suche leeren" hidden>×</button>
-        </div>
-        <ul id="place-results" role="listbox" aria-label="Suchergebnisse" hidden></ul>
-        <p id="place-search-status" role="status" aria-live="polite" hidden></p>
-      </div>
 
       <div id="frame" tabindex="0" role="group" aria-label="Ausschnitt des Ortsplans. Pfeiltasten verschieben, Plus und Minus machen ihn größer oder kleiner.">
         <div id="grip"><span class="ic" aria-hidden="true">✥</span><span id="frame-label"></span></div>
