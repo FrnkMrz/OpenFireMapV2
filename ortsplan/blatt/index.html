@@ -4,66 +4,92 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ortsplan – OpenFireMap</title>
-    <meta name="description" content="Fertiger Ortsplan als PDF oder PNG.">
-    <meta name="robots" content="noindex, nofollow">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="/favicons/apple-icon-180x180.png">
-    <!-- SECURITY: Content Security Policy (CSP). Nur die Pipeline-Domain (Karte, Daten) und Nominatim (Ortsname als Titel-Vorschlag). MapLibre braucht Worker aus blob: bzw. der eigenen Datei. -->
-    <meta http-equiv="Content-Security-Policy" content="
-        default-src 'self';
-        base-uri 'self';
-        object-src 'none';
-        form-action 'self';
-        script-src 'self';
-        style-src 'self' 'unsafe-inline';
-        img-src 'self' data: blob:;
-        font-src 'self';
-        worker-src 'self' blob:;
-        connect-src 'self' https://pipeline.openfiremap.org https://nominatim.openstreetmap.org blob: http://localhost:* ws://localhost:*;
-    ">
-  <style>
-    #ortsplan-notice { max-width: 34rem; margin: 12vh auto; padding: 0 1.25rem; font: 16px/1.6 system-ui, sans-serif; color: #111; }
-    #ortsplan-notice a { color: #1d4ed8; }
-    [hidden] { display: none !important; }
-    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-    body { margin: 0; font: 14px system-ui, sans-serif; background: #ddd; }
-    #bar { position: sticky; top: 0; z-index: 5; background: #fff; padding: 8px 12px; border-bottom: 1px solid #bbb; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    #bar label { display: flex; gap: 4px; align-items: center; }
-    #bar input[type=number] { width: 7em; }
-    #map { margin: 12px; background: #fff; box-shadow: 0 0 8px rgba(0,0,0,.3); }
-  </style>
+  <meta name="description" content="Fertiger Ortsplan als PDF oder PNG.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/favicons/apple-icon-180x180.png">
+  <!-- SECURITY: Content Security Policy (CSP). Nur die Pipeline-Domain (Karte, Daten) und Nominatim (Ortsname als Titel-Vorschlag). MapLibre braucht Worker aus blob: bzw. der eigenen Datei. -->
+  <meta http-equiv="Content-Security-Policy" content="
+      default-src 'self';
+      base-uri 'self';
+      object-src 'none';
+      form-action 'self';
+      script-src 'self';
+      style-src 'self' 'unsafe-inline';
+      img-src 'self' data: blob:;
+      font-src 'self';
+      worker-src 'self' blob:;
+      connect-src 'self' https://pipeline.openfiremap.org https://nominatim.openstreetmap.org blob: http://localhost:* ws://localhost:*;
+  ">
+  <link rel="stylesheet" href="/src/ortsplan.css">
 </head>
-<body>
+<body class="op-sheet-page">
   <main id="ortsplan-notice" hidden></main>
-  <form id="ctl" method="get" data-ortsplan-app aria-label="Einstellungen des Blatts">
-    <div id="bar">
-      <label>Maßstab 1:<select name="scale"><option>2500</option><option>5000</option><option>10000</option></select></label>
-      <label>Papier<select name="paper"><option value="a4l">A4 quer</option><option value="a4p">A4 hoch</option><option value="a3l">A3 quer</option><option value="a3p">A3 hoch</option><option value="a2l">A2 quer</option><option value="a2p">A2 hoch</option><option value="a1l">A1 quer</option><option value="a1p">A1 hoch</option></select></label>
-      <label>dpi<select name="dpi"><option>96</option><option>150</option><option>200</option><option>300</option></select></label>
-      <label>Stil<select name="mode"><option value="plan">Ortsplan (überhöht)</option><option value="real">echte Breiten</option></select></label>
-      <label>Verzeichnis<select name="index"><option value="1">an</option><option value="0">aus</option></select></label>
-      <label>Lage<select name="side"><option value="none">auf der Karte</option><option value="right">rechts</option><option value="left">links</option><option value="top">oben</option><option value="bottom">unten</option></select></label>
-      <label>Kartenformat<select name="fmt"><option value="fill">Papier füllen</option><option value="1:1">Quadrat 1:1</option><option value="3:2">Quer 3:2</option><option value="4:3">Quer 4:3</option><option value="2:3">Hoch 2:3</option><option value="3:4">Hoch 3:4</option></select></label>
-      <a id="pick-link" href="/ortsplan/" title="Ausschnitt auf einer Übersichtskarte wählen">Ausschnitt wählen …</a>
-      <label>Verz.-Spalten<input name="icols" type="number" min="0" max="6" step="1" style="width:3.5em" title="0 = automatisch"></label>
-      <label>Verz.-Schrift<input name="isize" type="number" step="0.1" min="0.5" max="3" style="width:4.5em"></label>
-      <label>Ortsname<input name="place" type="text" style="width:11em" title="Zeile unter der Überschrift"></label>
-      <label>Überschrift<input name="title" type="text" style="width:13em"></label>
-      <label>Breite<input name="lat" type="number" step="any"></label>
-      <label>Länge<input name="lon" type="number" step="any"></label>
-      <button type="submit">Neu laden</button>
-      <button type="button" id="png">PNG speichern</button>
-      <button type="button" id="pdf" title="Blatt in Papiergröße als PDF (nur im Blatt-Modus)">PDF speichern</button>
-      <span id="info"></span>
-      <a href="/impressum/" target="_blank" rel="noopener">Impressum</a>
-      <a href="/datenschutz/" target="_blank" rel="noopener">Datenschutz</a>
+
+  <header class="op-top" data-ortsplan-app>
+    <a class="op-brand" href="/">
+      <img class="op-brand-mark" src="/favicons/android-icon-96x96.png" width="30" height="30" alt="">
+      <span>OpenFireMap</span> <small>Ortsplan</small>
+    </a>
+    <div class="op-top-actions">
+      <a class="op-btn subtle compact op-hide-sm" href="/help/" target="_blank" rel="noopener">Hilfe</a>
+      <a class="op-btn compact" href="/">← Zur Karte</a>
     </div>
-  </form>
-  <main data-ortsplan-app>
+  </header>
+
+  <section class="op-sheet-bar" data-ortsplan-app aria-label="Aktionen für das Planblatt">
+    <div class="op-sheet-bar-left">
+      <a id="pick-link" class="op-btn compact" href="/ortsplan/" title="Ausschnitt und Optionen im Assistenten ändern">← Ausschnitt &amp; Optionen ändern</a>
+      <span id="sheet-meta" class="op-sheet-meta"></span>
+    </div>
+    <div class="op-sheet-bar-right">
+      <span id="info" class="op-sheet-status" role="status" aria-live="polite"></span>
+      <button type="button" id="png" class="op-btn compact">PNG speichern</button>
+      <button type="button" id="pdf" class="op-btn primary compact" title="Blatt in Papiergröße als PDF speichern">PDF speichern</button>
+    </div>
+  </section>
+
+  <div class="op-tune-wrap" data-ortsplan-app>
+    <details class="op-tune-details">
+      <summary>Feinjustierung (Format, Maßstab, Koordinaten)</summary>
+      <form id="ctl" method="get" aria-label="Einstellungen des Blatts">
+        <div class="op-tune-grid">
+          <label>Maßstab 1:<select name="scale"><option>2500</option><option>5000</option><option>10000</option></select></label>
+          <label>Papier<select name="paper"><option value="a4l">A4 quer</option><option value="a4p">A4 hoch</option><option value="a3l">A3 quer</option><option value="a3p">A3 hoch</option><option value="a2l">A2 quer</option><option value="a2p">A2 hoch</option><option value="a1l">A1 quer</option><option value="a1p">A1 hoch</option></select></label>
+          <label>dpi<select name="dpi"><option>96</option><option>150</option><option>200</option><option>300</option></select></label>
+          <label>Stil<select name="mode"><option value="plan">Ortsplan (überhöht)</option><option value="real">echte Breiten</option></select></label>
+          <label>Verzeichnis<select name="index"><option value="1">an</option><option value="0">aus</option></select></label>
+          <label>QR-Code<select name="qr"><option value="1">an</option><option value="0">aus</option></select></label>
+          <label>Lage<select name="side"><option value="none">auf der Karte</option><option value="right">rechts</option><option value="left">links</option><option value="top">oben</option><option value="bottom">unten</option></select></label>
+          <label>Kartenformat<select name="fmt"><option value="fill">Papier füllen</option><option value="1:1">Quadrat 1:1</option><option value="3:2">Quer 3:2</option><option value="4:3">Quer 4:3</option><option value="2:3">Hoch 2:3</option><option value="3:4">Hoch 3:4</option></select></label>
+          <label>Verz.-Spalten<input name="icols" type="number" min="0" max="6" step="1" style="width:4.5em" title="0 = automatisch"></label>
+          <label>Verz.-Schrift<input name="isize" type="number" step="0.1" min="0.5" max="3" style="width:5em"></label>
+          <label>Ortsname<input name="place" type="text" style="width:11em" title="Zeile unter der Überschrift"></label>
+          <label>Überschrift<input name="title" type="text" style="width:13em"></label>
+          <label>Breite<input name="lat" type="number" step="any"></label>
+          <label>Länge<input name="lon" type="number" step="any"></label>
+          <button type="submit" class="op-btn compact">Neu laden</button>
+        </div>
+      </form>
+    </details>
+  </div>
+
+  <main class="op-sheet-main" data-ortsplan-app>
     <h1 class="sr-only">Ortsplan</h1>
-    <div id="map"></div>
+    <div id="sheet-loading" class="op-loading" role="status" aria-live="polite">
+      <span class="op-spinner" aria-hidden="true"></span>
+      <span>Ortsplan wird zusammengestellt …</span>
+    </div>
+    <div id="map" class="op-sheet-canvas"></div>
     <div id="out"></div>
   </main>
+
+  <footer class="op-sheet-foot" data-ortsplan-app>
+    <span>Kartendaten © OpenStreetMap-Mitwirkende (ODbL) · Grundkarte: Protomaps</span>
+    <span><a href="/impressum/" target="_blank" rel="noopener">Impressum</a> · <a href="/datenschutz/" target="_blank" rel="noopener">Datenschutz</a></span>
+  </footer>
+
   <script type="module" src="/src/js/ortsplan/start-blatt.js"></script>
 </body>
 </html>
