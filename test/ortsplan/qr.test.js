@@ -1,7 +1,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { openFireMapUrl, encodeQrMatrix, QR_BLOCK_W, QR_BLOCK_H } from "../../src/js/ortsplan/qr.js";
-import { parsePos, formatPos, defaultPos, estimateSizes, blockRect } from "../../src/js/ortsplan/freelayout.js";
+import { parsePos, formatPos, defaultPos, estimateSizes, blockRect, rectsOverlap } from "../../src/js/ortsplan/freelayout.js";
 import { planHorizontal } from "../../src/js/ortsplan/panelplan.js";
 import { PAPER_MM, computeLayout } from "../../src/js/ortsplan/layout.js";
 
@@ -47,6 +47,19 @@ test("freelayout: QR-Block r ist serialisierbar, verankerbar und abschaltbar", (
   const r = blockRect("qr", p, { ui, W, H, frame });
   assert.ok(r.x >= frame.x / W - 1e-9 && r.y >= frame.y / H - 1e-9);
   assert.ok(r.x + r.w <= (frame.x + frame.w) / W + 1e-9);
+});
+
+test("freelayout: QR-Block und Strassenverzeichnis ueberlappen sich bei keiner Seitenleiste (inkl. A4 quer)", () => {
+  for (const paper of Object.keys(PAPER_MM)) {
+    const [W, H] = PAPER_MM[paper];
+    for (const side of ["left", "right"]) {
+      const { ui, frame } = computeLayout({ wMm: W, hMm: H, side, fmt: "fill" });
+      const p = defaultPos({ paper, side, qr: true, lsym: true, lroad: true });
+      const qrRect = blockRect("qr", p, { ui, W, H, frame });
+      const idxRect = blockRect("index", p, { ui, W, H, frame });
+      assert.equal(rectsOverlap(qrRect, idxRect), false, `${paper} ${side}: QR und Verzeichnis ueberlappen`);
+    }
+  }
 });
 
 test("panelplan: reserviert Platz fuer den QR-Block in der waagerechten Leiste", () => {

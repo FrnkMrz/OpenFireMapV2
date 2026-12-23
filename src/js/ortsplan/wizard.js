@@ -603,13 +603,14 @@ $("frame").addEventListener("keydown", (e) => {
   const clearBtn = $("place-search-clear");
   const list = $("place-results");
   const status = $("place-search-status");
-  let timer = 0, ctrl = null, items = [], activeIdx = -1;
+  let timer = 0, ctrl = null, items = [], activeIdx = -1, resultsQuery = "";
 
   const closeList = () => {
     list.hidden = true;
     list.replaceChildren();
     items = [];
     activeIdx = -1;
+    resultsQuery = "";
     input.setAttribute("aria-expanded", "false");
   };
   const setStatus = (msg) => {
@@ -672,6 +673,7 @@ $("frame").addEventListener("keydown", (e) => {
         return li;
       }));
       list.hidden = false;
+      resultsQuery = qStr;
       input.setAttribute("aria-expanded", "true");
       highlight(0);
     } catch (err) {
@@ -684,7 +686,10 @@ $("frame").addEventListener("keydown", (e) => {
   input.addEventListener("input", () => {
     clearBtn.hidden = !input.value;
     clearTimeout(timer);
-    if (input.value.trim().length < 2) { closeList(); setStatus(""); return; }
+    ctrl?.abort();
+    closeList();
+    setStatus("");
+    if (input.value.trim().length < 2) return;
     timer = setTimeout(runSearch, 350);
   });
   input.addEventListener("keydown", (e) => {
@@ -698,7 +703,7 @@ $("frame").addEventListener("keydown", (e) => {
     }
     if (e.key === "Enter") {
       e.preventDefault();
-      if (!list.hidden && items[activeIdx]) choose(items[activeIdx]);
+      if (!list.hidden && resultsQuery === input.value.trim() && items[activeIdx]) choose(items[activeIdx]);
       else { clearTimeout(timer); runSearch(); }
     }
   });

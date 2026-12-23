@@ -191,24 +191,23 @@ export function defaultPos({ paper = "a3l", side = "right", fmt = "fill", lsym =
     const x = onMap ? frame.x + frame.w - 62 * ui - 4 * ui : panel.x;
     const y0 = onMap ? frame.y + 4 * ui : panel.y;
     const bottom = onMap ? frame.y + frame.h - 2 * ui : H - 14 * ui; // auf der Karte: der Stapel bleibt im Kartenfenster
-    // Platz fuer die volle Legende reservieren; passt der Stapel so nicht aufs Blatt (kleine Papiere), gilt der typische Umfang
-    const stack = (sizes) => { let yy = y0; const at = {}; for (const name of ["legend", "scale"]) { if (!sizes[name]) continue; at[name] = yy; yy += sizes[name].h * ui + gap; } return { at, end: yy }; };
+    // Platz fuer die volle Legende (und in der Seitenleiste auch QR + Verzeichnis-Mindesthoehe) reservieren;
+    // passt der Stapel so nicht aufs Blatt (kleine Papiere wie A4 quer), gilt der typische Umfang
+    const stackNames = onMap ? ["legend", "scale"] : ["legend", "scale", ...(sz.qr ? ["qr"] : [])];
+    const minIndexH = onMap ? 0 : 30 * ui;
+    const stack = (sizes) => { let yy = y0; const at = {}; for (const name of stackNames) { if (!sizes[name]) continue; at[name] = yy; yy += sizes[name].h * ui + gap; } return { at, end: yy }; };
     let st = stack(sz);
-    if (st.end - gap > bottom) st = stack(estimateSizes({ lsym, lroad, qr }));
+    if (st.end - (onMap ? gap : 0) + minIndexH > bottom) st = stack(estimateSizes({ lsym, lroad, qr }));
     for (const [name, yy] of Object.entries(st.at)) put(name, x, yy);
     northAt(x, st.at.scale);
-    let y = st.end;
-    if (sz.qr) {
-      if (onMap) {
-        put("qr", frame.x + 4 * ui, frame.y + frame.h - (sz.qr.h + 4) * ui);
-      } else {
-        put("qr", x, y);
-        y += sz.qr.h * ui + gap;
-      }
+    const y = st.end;
+    if (sz.qr && onMap) {
+      put("qr", frame.x + 4 * ui, frame.y + frame.h - (sz.qr.h + 4) * ui);
     }
+    const indexH = Math.max(MIN_INDEX * H, Math.min(Math.max(30 * ui, bottom - y), H - y));
     out.index = onMap
       ? { x: panel.x / W, y: panel.y / H, w: panel.w / W, h: panel.h / H }
-      : { x: x / W, y: y / H, w: panel.w / W, h: Math.max(30 * ui, bottom - y) / H };
+      : { x: x / W, y: Math.min(y, H - indexH) / H, w: panel.w / W, h: indexH / H };
   }
   // Quellenangabe: ein Streifen unter der Karte (im unteren Rand, unter den Planquadrat-Buchstaben), linksbuendig mit der Karte
   put("source", frame.x, frame.y + frame.h + 7 * ui);

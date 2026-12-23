@@ -254,7 +254,7 @@ body.op-wizard-page {
   overflow: hidden;
   background: var(--mist-2);
 }
-#map { position: absolute; inset: 0; }
+#wrap #map { position: absolute; inset: 0; }
 
 /* Ortssuche über der Karte */
 #place-search {
