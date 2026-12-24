@@ -1,9 +1,12 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { openFireMapUrl, encodeQrMatrix, QR_BLOCK_W, QR_BLOCK_H } from "../../src/js/ortsplan/qr.js";
-import { parsePos, formatPos, defaultPos, estimateSizes, blockRect, rectsOverlap } from "../../src/js/ortsplan/freelayout.js";
+import { parsePos, formatPos, defaultPos, estimateSizes, blockRect, rectsOverlap, qrSize } from "../../src/js/ortsplan/freelayout.js";
 import { planHorizontal } from "../../src/js/ortsplan/panelplan.js";
 import { PAPER_MM, computeLayout } from "../../src/js/ortsplan/layout.js";
+import { rasterSize } from "../../src/js/ortsplan/raster-size.js";
+import { buildPdf } from "../../src/js/ortsplan/pdfout.js";
+import { CSS_PX_PER_MM } from "../../src/js/ortsplan/style.js";
 
 test("openFireMapUrl: baut kurzen Permalink mit passendem Zoom", () => {
   const url = openFireMapUrl({ lat: 49.5234567, lon: 11.3189012, scale: 4000 });
@@ -60,6 +63,33 @@ test("freelayout: QR-Block und Strassenverzeichnis ueberlappen sich bei keiner S
       assert.equal(rectsOverlap(qrRect, idxRect), false, `${paper} ${side}: QR und Verzeichnis ueberlappen`);
     }
   }
+});
+
+test("freelayout: QR-Groesse k ist serialisierbar, proportional und geklemmt", () => {
+  const s = formatPos({ qr: { x: 0.1, y: 0.8 }, qrsize: { w: 0.08 } });
+  assert.equal(s, "r:0.1,0.8;k:0.08");
+  assert.deepEqual(parsePos(s), { qr: { x: 0.1, y: 0.8 }, qrsize: { w: 0.08 } });
+  const base = qrSize({ ui: 1, W: 420, H: 297 });
+  const big = qrSize({ qrsize: 0.12, ui: 1, W: 420, H: 297 });
+  assert.ok(big.scale > base.scale && big.scale <= 2.4);
+  assert.ok(Math.abs((big.w * 420) / (big.h * 297) - QR_BLOCK_W / QR_BLOCK_H) < 1e-6);
+});
+
+test("A0 quer und hoch: Geometrie, 150 dpi Raster und PDF-Ausgabe", async () => {
+  assert.deepEqual(PAPER_MM.a0l, [1189, 841]);
+  assert.deepEqual(PAPER_MM.a0p, [841, 1189]);
+  const r150 = rasterSize(1189, 841, 150);
+  const actualDpi = Math.round((r150.k / CSS_PX_PER_MM) * 96);
+  assert.equal(actualDpi, 150, `A0 soll echte 150 dpi erreichen, war ${actualDpi}`);
+  assert.ok(r150.width <= 8192 && r150.height <= 8192);
+
+  const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const blob = await buildPdf({ pages: [PNG], paperMm: PAPER_MM.a0l, title: "A0 Test" });
+  const text = Buffer.from(await blob.arrayBuffer()).toString("latin1");
+  const box = text.match(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/);
+  assert.ok(box);
+  // A0 quer = 1189 x 841 mm = 3370.39 x 2383.94 pt
+  assert.ok(Math.abs(+box[1] - 3370.39) < 1 && Math.abs(+box[2] - 2383.94) < 1, `A0 MediaBox war ${box[1]} x ${box[2]}`);
 });
 
 test("panelplan: reserviert Platz fuer den QR-Block in der waagerechten Leiste", () => {

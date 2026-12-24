@@ -68,11 +68,15 @@ const setField = (el, v) => {
   el.value = val;
 };
 for (const [k, v] of Object.entries({ scale, paper, dpi, mode, lat, lon, index: indexOn ? "1" : "0", qr: qrOn ? "1" : "0", isize: indexSize, side: q.get("side") || "none", icols: q.get("icols") || "0", fmt, place, title: sheetTitle })) setField(form.elements[k], v);
+const paperLabel = `${paper.slice(0, 2).toUpperCase()} ${paper.endsWith("p") ? "hoch" : "quer"}`;
+const sheetHeadingEl = document.getElementById("sheet-heading");
+if (sheetHeadingEl) sheetHeadingEl.textContent = place || sheetTitle;
 const sheetMetaEl = document.getElementById("sheet-meta");
-if (sheetMetaEl) {
-  const paperLabel = `${paper.slice(0, 2).toUpperCase()} ${paper.endsWith("p") ? "hoch" : "quer"}`;
-  sheetMetaEl.textContent = `${place ? `${place} · ` : ""}${paperLabel} · 1:${scale.toLocaleString("de-DE")} · ${dpi} dpi`;
-}
+if (sheetMetaEl) sheetMetaEl.textContent = `${paperLabel} · 1:${scale.toLocaleString("de-DE")}`;
+const factPaperEl = document.getElementById("fact-paper");
+if (factPaperEl) factPaperEl.textContent = `${paperLabel} (${wMm} × ${hMm} mm)`;
+const factScaleEl = document.getElementById("fact-scale");
+if (factScaleEl) factScaleEl.textContent = `1 : ${scale.toLocaleString("de-DE")}`;
 document.getElementById("pick-link").href = `${WIZARD_PATH}?${new URLSearchParams({ paper, side: q.get("side") || "none", fmt, scale: String(scale), lat: String(lat), lon: String(lon), index: indexOn ? "1" : "0", qr: qrOn ? "1" : "0", lsym: q.get("lsym") === "0" ? "0" : "1", lroad: q.get("lroad") === "0" ? "0" : "1", icols: String(q.get("icols") || 0), isize: String(indexSize), iauto: q.get("iauto") === "0" ? "0" : "1", dpi: String(dpi), ...(areaName ? { area: areaName } : {}), ...(q.get("place") ? { place: q.get("place") } : {}), ...(q.get("title") ? { title: q.get("title") } : {}), ...(q.get("pos") ? { pos: q.get("pos") } : {}), ...(q.get("mi") ? { mi: q.get("mi") } : {}), ...(q.get("onmap") ? { onmap: q.get("onmap") } : {}), ...(q.get("obg") ? { obg: q.get("obg") } : {}) })}`;
 // Blatt-Modus (Standard, sheet=0 schaltet ihn ab): der fertige Plan mit Titel, Planquadraten, Legende und Verzeichnis; "PNG/PDF speichern" speichert das Blatt.
 // Ohne Blatt (sheet=0) gibt es nur das Kartenfenster: fuer Stilvergleiche und Messungen (shot.mjs, stress.mjs).
@@ -91,7 +95,7 @@ const blocksFree = side === NO_SIDE || !!(posParam && ["legend", "scale", "sourc
 const sizeBase = blocksFree ? { w: wMm - 2 * MAP_MARGIN * baseLayout.ui, h: hMm - 2 * MAP_MARGIN * baseLayout.ui } : baseLayout.frame;
 const sizeMm = sheet && posParam?.msize ? mapSizeMm(posParam.msize, { W: wMm, H: hMm, base: sizeBase }) : null;
 const { ui, frame, panel } = sizeMm ? computeLayout({ wMm, hMm, side, fmt, size: sizeMm, sizeMax: sizeBase }) : baseLayout;
-const allPos = clampPos({ ...defaultPos({ paper, side, fmt, lsym: q.get("lsym") !== "0", lroad: q.get("lroad") !== "0", qr: qrOn }), ...(posParam || {}) }, blockDims({ lsym: q.get("lsym") !== "0", lroad: q.get("lroad") !== "0", qr: qrOn, ui: Math.max(1, Math.max(...PAPER_MM[paper] || PAPER_MM.a4l) / 420), W: PAPER_MM[paper]?.[0] ?? PAPER_MM.a4l[0], H: PAPER_MM[paper]?.[1] ?? PAPER_MM.a4l[1], frame, title: q.get("title") || "", place: q.get("place") || "", sourcew: posParam?.sourcew?.w || 0 })); // Titeltext und Breite der Quelle wie im Assistenten: gleiche Schaetzung, gleiche Klemmung
+const allPos = clampPos({ ...defaultPos({ paper, side, fmt, lsym: q.get("lsym") !== "0", lroad: q.get("lroad") !== "0", qr: qrOn }), ...(posParam || {}) }, blockDims({ lsym: q.get("lsym") !== "0", lroad: q.get("lroad") !== "0", qr: qrOn, ui: Math.max(1, Math.max(...PAPER_MM[paper] || PAPER_MM.a4l) / 420), W: PAPER_MM[paper]?.[0] ?? PAPER_MM.a4l[0], H: PAPER_MM[paper]?.[1] ?? PAPER_MM.a4l[1], frame, title: q.get("title") || "", place: q.get("place") || "", sourcew: posParam?.sourcew?.w || 0, qrsize: posParam?.qrsize?.w || 0 })); // Titeltext, Breite der Quelle und Groesse des QR-Codes wie im Assistenten: gleiche Schaetzung, gleiche Klemmung
 const freePos = blocksFree ? allPos : null;
 // Kartenfenster an seiner eigenen Lage (pos m:x,y): nur die Lage aendert sich, Groesse und Ausschnitt bleiben (der Rand haelt noch Platz fuer die Planquadrat-Buchstaben).
 // Bei fester Leiste folgt die Leiste der Karte (gemeinsame Verschiebung, beide im Papier).
@@ -126,6 +130,10 @@ const mapRatio = Math.min(output.k / CSS_PX_PER_MM,
   output.height / mapCssHeight);
 const mapDpi = Math.round(mapRatio * 96);
 const actualDpi = sheet ? outputDpi : mapDpi;
+const factDpiEl = document.getElementById("fact-dpi");
+if (factDpiEl) {
+  factDpiEl.textContent = actualDpi < dpi ? `${actualDpi} dpi (begrenzt von ${dpi} dpi)` : `${actualDpi} dpi`;
+}
 document.getElementById("info").textContent =
   `1:${scale} · ${paper.toUpperCase()} · ${actualDpi} dpi${actualDpi < dpi ? ` (gewählt: ${dpi} dpi)` : ""} · ${mode} · Bild ${output.width}×${output.height} px`;
 
@@ -330,17 +338,27 @@ async function buildSheet() {
     });
     window.__sheet = res.pages;
     window.__sheetInfo = { panelFit: res.panelFit, mapDpi, index: res.indexCount, indexPage: res.indexPage, cellM: res.cellM, cols: res.cols, rows: res.rows, pages: res.pages.length, qrUrl };
+    const factPagesEl = document.getElementById("fact-pages");
+    if (factPagesEl) factPagesEl.textContent = res.pages.length === 1 ? "1 Seite" : `${res.pages.length} Seiten`;
+    const noteEl = document.getElementById("index-note");
+    if (noteEl) {
+      noteEl.textContent = indexNote({ indexOn, indexPage: res.indexPage, indexCount: res.indexCount, pages: res.pages.length });
+      noteEl.hidden = false;
+    }
+    const qrCard = document.getElementById("qr-verify-card");
+    const qrLink = document.getElementById("qr-verify-link");
+    if (qrCard && qrLink && qrUrl) {
+      qrLink.href = qrUrl;
+      qrLink.textContent = `${qrUrl.replace(/^https?:\/\//, "")} ↗`;
+      qrCard.hidden = false;
+    }
     const out = document.getElementById("out");
-    // Hinweis ueber dem Blatt: wo das Strassenverzeichnis steht (bei oben/unten und kleinen Papieren erst auf Seite 2)
-    const note = document.createElement("div");
-    note.id = "index-note";
-    note.textContent = indexNote({ indexOn, indexPage: res.indexPage, indexCount: res.indexCount, pages: res.pages.length });
-    out.appendChild(note);
+    out.replaceChildren();
     res.pages.forEach((url, i) => {
       if (res.pages.length > 1) {
         const cap = document.createElement("div");
         cap.className = "op-page-cap";
-        cap.textContent = `Seite ${i + 1} von ${res.pages.length}`;
+        cap.textContent = i === 0 ? `Seite 1 von ${res.pages.length} · Ortsplan` : `Seite ${i + 1} von ${res.pages.length} · Straßenverzeichnis`;
         out.appendChild(cap);
       }
       const img = new Image();
@@ -349,8 +367,24 @@ async function buildSheet() {
       img.alt = res.pages.length > 1 ? `Ortsplan, Seite ${i + 1} von ${res.pages.length}` : "Ortsplan";
       out.appendChild(img);
     });
+    const zoomBar = document.getElementById("sheet-zoom-bar");
+    if (zoomBar) zoomBar.hidden = false;
     el.style.display = "none";
   }
+}
+
+// Ansichts-Zoom auf der Ergebnisseite: "An Fenster anpassen" vs. "100 % prüfen"
+{
+  const fitBtn = document.getElementById("zoom-fit");
+  const fullBtn = document.getElementById("zoom-100");
+  const out = document.getElementById("out");
+  const setZoom = (full) => {
+    out?.classList.toggle("is-full", full);
+    fitBtn?.setAttribute("aria-pressed", String(!full));
+    fullBtn?.setAttribute("aria-pressed", String(full));
+  };
+  fitBtn?.addEventListener("click", () => setZoom(false));
+  fullBtn?.addEventListener("click", () => setZoom(true));
 }
 
 document.getElementById("png").addEventListener("click", () => {

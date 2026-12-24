@@ -6,7 +6,7 @@ import { cellsOfSegment, colLabel, formatCells } from "./grid.js";
 import { makeFitter, planBlock, drawColumns } from "./indexblock.js";
 import { fitText } from "./fittext.js";
 import { planHorizontal } from "./panelplan.js";
-import { snapToFrameInset, EDGE_SNAP } from "./freelayout.js";
+import { snapToFrameInset, EDGE_SNAP, qrSize } from "./freelayout.js";
 import { ATTRIBUTION_LINES, OSM_NOTICE, SRC_SIZE, SRC_STEP, SRC_FOOT_SIZE, standLine, attributionStrip } from "./attribution.js";
 import { encodeQrMatrix, QR_CODE_MM, QR_BLOCK_W, QR_BLOCK_H, QR_CAPTION_TOP, QR_CAPTION_URL } from "./qr.js";
 
@@ -287,20 +287,28 @@ export async function composeSheet(opts) {
   };
   const scaleBlock = (x0, y0, w, fit = 1) => scaleParts(x0, y0, w, fit, true).h;
 
-  /** QR-Code zur digitalen OpenFireMap mit kurzer Beschriftung darunter. Rueckgabe: belegte Hoehe und Breite. */
-  const qrBlock = (x0, y0) => {
+  /** QR-Code zur digitalen OpenFireMap mit kurzer Beschriftung darunter (skalierbar ueber s). Rueckgabe: belegte Hoehe und Breite. */
+  const qrBlock = (x0, y0, s = 1) => {
     if (!qrMatrix) return { w: 0, h: 0 };
-    const padX = (QR_BLOCK_W - QR_CODE_MM) / 2;
+    const bw = QR_BLOCK_W * s;
+    const bh = QR_BLOCK_H * s;
+    const codeMm = QR_CODE_MM * s;
+    const padX = (bw - codeMm) / 2;
     const codeX = x0 + padX;
     const codeY = y0;
-    const mod = QR_CODE_MM / qrMatrix.size;
-    // Weisser Untergrund unter dem QR-Code garantiert Scannbarkeit auch bei durchsichtigem Block-Modus ueber der Karte
+    const mod = codeMm / qrMatrix.size;
+    // Saubere weisse Karte mit feiner Rahmenlinie garantiert Scannbarkeit auch bei durchsichtigem Modus ueber der Karte
     g.save();
     g.fillStyle = "#ffffff";
-    g.fillRect(codeX, codeY, QR_CODE_MM, QR_CODE_MM);
     g.strokeStyle = "#cbd5e1";
-    g.lineWidth = 0.2;
-    g.strokeRect(codeX, codeY, QR_CODE_MM, QR_CODE_MM);
+    g.lineWidth = 0.22 * s;
+    g.beginPath();
+    g.roundRect(x0 - 0.8 * s, y0 - 0.8 * s, bw + 1.6 * s, bh + 1.6 * s, 1.0 * s);
+    g.fill();
+    g.stroke();
+    // Dezenter Signalrot-Akzentstreifen oben an der QR-Karte (OpenFireMap-Erkennung)
+    g.fillStyle = "#c8102e";
+    g.fillRect(x0 + 2 * s, y0 - 0.8 * s, bw - 4 * s, 0.55 * s);
     g.fillStyle = "#0f1b2a";
     for (let r = 0; r < qrMatrix.size; r++) {
       const row = qrMatrix.data[r];
@@ -309,10 +317,10 @@ export async function composeSheet(opts) {
       }
     }
     g.restore();
-    const cx = x0 + QR_BLOCK_W / 2;
-    text(QR_CAPTION_TOP, cx, codeY + QR_CODE_MM + 2.8, 2.1, { bold: true, align: "center", color: "#0f1b2a" });
-    text(QR_CAPTION_URL, cx, codeY + QR_CODE_MM + 5.4, 1.85, { align: "center", color: "#4a5868" });
-    return { w: QR_BLOCK_W, h: QR_BLOCK_H };
+    const cx = x0 + bw / 2;
+    text(QR_CAPTION_TOP, cx, codeY + codeMm + 2.8 * s, 2.1 * s, { bold: true, align: "center", color: "#0f1b2a" });
+    text(QR_CAPTION_URL, cx, codeY + codeMm + 5.4 * s, 1.85 * s, { align: "center", color: "#4a5868" });
+    return { w: bw, h: bh };
   };
 
   // ---- Block 4: Strassenverzeichnis (indexblock.js: der Block plant Spalten, Breite und Folgeseiten selbst) ----
@@ -454,7 +462,10 @@ export async function composeSheet(opts) {
     });
     placeBlock("scale", (x, y) => { const r = scaleBar(x, y + 2.8, 1); return { w: r.w, h: 2.8 + r.h }; });
     placeBlock("north", (x, y) => { const r = northArrow(x, y); return { w: r.w, h: r.h }; });
-    if (qrMatrix) placeBlock("qr", (x, y) => qrBlock(x, y));
+    if (qrMatrix) {
+      const qs = qrSize({ qrsize: pos.qrsize?.w, ui: u, W, H }).scale;
+      placeBlock("qr", (x, y) => qrBlock(x, y, qs));
+    }
     // Quellenangabe frei gelegt: ein Streifen, eine Zeile so breit wie der Text (hoechstens so breit wie die Karte, sonst mehrzeilig)
     placeBlock("source", (x, y) => {
       const full = attributionStrip(meta?.osm_data_until, meta?.basemap_until);
@@ -543,24 +554,30 @@ export async function composeSheet(opts) {
     }
   }
   g.restore();
-  const savePage = (canvas) => {
-    const url = canvas.toDataURL("image/png");
+  const savePage = async (canvas) => {
+    let url = "";
+    if (typeof canvas.toBlob === "function" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (blob) url = URL.createObjectURL(blob);
+    }
+    if (!url) url = canvas.toDataURL("image/png");
     canvas.width = 0;
     canvas.height = 0;
-    if (url === "data:,") throw new Error("Planblatt konnte nicht als Bild gespeichert werden.");
+    if (!url || url === "data:,") throw new Error("Planblatt konnte nicht als Bild gespeichert werden.");
     pages.push(url);
   };
-  savePage(c1);
+  await savePage(c1);
 
   // Folgeseiten: so viele wie noetig, damit kein Eintrag verloren geht
-  (plan.rest?.pages || []).forEach((columns, p) => {
+  for (let p = 0; p < (plan.rest?.pages || []).length; p++) {
+    const columns = plan.rest.pages[p];
     const [c2, g2] = mk(u);
     const t2 = (s, x, yv, size, o = {}) => { g2.font = `${o.bold ? "bold " : ""}${size}px ${FONT}`; g2.textAlign = o.align || "left"; g2.fillStyle = o.color || "#111"; g2.fillText(s, x, yv); };
     t2(`${title} – Straßenverzeichnis (Fortsetzung, Seite ${p + 2})`, 12, 14, 5, { bold: true });
     drawColumns({ gc: g2, tf: t2, fitW: setup.fitW, columns, colW: plan.rest.colW, gap: plan.rest.gap, x0: 12, y0: nextTop, fsI: setup.fsI, isz: isz * setup.f, lineH: setup.lineH });
     t2(OSM_NOTICE, 12, Hv - 6, SRC_FOOT_SIZE, { color: "#333" }); // Strassennamen stammen aus OSM: Quellenangabe auch auf den Folgeseiten
-    savePage(c2);
-  });
+    await savePage(c2);
+  }
   // Seite, auf der das Strassenverzeichnis beginnt: 1 = auf dem Blatt, 2 = erst auf der Folgeseite, null = ausgeschaltet oder leer
   const indexPage = !showIndex || !indexCount ? null : plan.first ? 1 : 2;
   const indexLayout = plan.first ? { size: setup.f, cols: plan.first.columns.length, colW: plan.first.colW, width: plan.first.width, height: plan.first.height, onSheet: plan.placedFirst, regions: indexParts.length } : null;

@@ -620,7 +620,22 @@ details.op-details .opts {
 #pv-b-legend { background: #e7f0f9; border-color: #93b8dc; }
 #pv-b-scale { background: #fef3c7; border-color: #d6b65c; }
 #pv-b-north { background: #fdecef; border-color: #e29ca8; color: var(--signal-deep); }
-#pv-b-qr { background: #ffffff; border: 1.5px solid var(--ink); color: var(--ink); }
+#pv-b-qr {
+  background: #ffffff;
+  border: 1.5px solid var(--ink);
+  border-top: 3px solid var(--signal);
+  color: var(--ink);
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px;
+}
+#pv-b-qr .qr-ic {
+  width: min(52%, calc(22px * var(--k, 1)));
+  height: auto;
+  flex: none;
+  color: var(--ink);
+}
+#pv-b-qr span { font-size: calc(8px * var(--k, 1)); line-height: 1; }
 #pv-b-source { background: #eef2f6; border-color: #b8c4d0; }
 #pv-b-index { background: #e4f3ea; border-color: #96c7aa; }
 
@@ -701,77 +716,160 @@ details.op-details .opts {
 #foot .op-foot-right { display: flex; gap: 8px; margin-left: auto; }
 
 /* ==========================================================================
-   ERGEBNISSEITE (/ortsplan/blatt/)
+   ERGEBNISSEITE (/ortsplan/blatt/) – 2-Spalten-Layout wie der Assistent
    ========================================================================== */
 body.op-sheet-page {
-  min-height: 100dvh;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--mist);
+  overflow: hidden;
+  background: var(--mist-2);
 }
 
-.op-sheet-bar {
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
-  padding: 10px 18px;
+.op-sheet-workspace {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
+  flex: 1;
+  min-height: 0;
+  height: calc(100dvh - var(--header-h));
 }
-.op-sheet-bar-left,
-.op-sheet-bar-right {
+
+.op-sheet-stage {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 20px 24px 32px;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
+  gap: 16px;
+  background: var(--mist-2);
+}
+
+.op-zoom-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: inline-flex;
+  gap: 6px;
+  padding: 5px;
+  background: rgba(255, 255, 255, .94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow-sm);
+}
+.op-zoom-bar .chip {
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 13px;
+  border-radius: 999px;
+  border-color: transparent;
+}
+
+.op-sheet-panel {
+  width: 384px;
+  flex: none;
+  background: var(--paper);
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.op-sheet-panel-head {
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.op-sheet-panel-head h2 {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  margin: 0 0 4px;
+  color: var(--ink);
+}
+
+.op-sheet-panel-body {
+  flex: 1;
+  overflow: auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.op-export-stack {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
-.op-sheet-meta {
-  font-size: 13.5px;
-  color: var(--ink-2);
-  font-weight: 500;
-}
+.op-export-stack .op-btn { width: 100%; }
+
 .op-sheet-status {
+  margin: 0;
   font-size: 13px;
   font-weight: 600;
   color: var(--water);
 }
+.op-sheet-status:empty { display: none; }
 
-/* Eingeklappte Feinjustierung für Experten & URL-Workflows */
-.op-tune-wrap {
-  background: var(--paper);
+.op-facts {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+}
+.op-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 5px;
   border-bottom: 1px solid var(--line);
-  padding: 0 18px;
 }
-.op-tune-details {
-  padding: 0;
+.op-facts > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.op-facts dt { color: var(--ink-2); font-weight: 500; }
+.op-facts dd { margin: 0; color: var(--ink); font-weight: 600; text-align: right; }
+
+.op-info-pill {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  background: var(--water-tint);
+  border: 1px solid var(--water-line);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.4;
 }
-.op-tune-details summary {
-  cursor: pointer;
-  padding: 8px 0;
+
+.op-qr-link {
+  display: inline-block;
   font-size: 13px;
   font-weight: 600;
-  color: var(--ink-2);
-  list-style: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  color: var(--water);
+  word-break: break-all;
+  padding: 6px 10px;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  text-decoration: none;
 }
-.op-tune-details summary::-webkit-details-marker { display: none; }
-.op-tune-details summary::before { content: "▸"; font-size: 11px; transition: transform .15s; }
-.op-tune-details[open] summary::before { transform: rotate(90deg); }
-.op-tune-details summary:hover { color: var(--ink); }
+.op-qr-link:hover {
+  border-color: var(--water);
+  background: var(--water-tint);
+  color: var(--water-deep);
+}
 
-.op-tune-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  align-items: flex-end;
-  padding: 8px 0 14px;
+.op-tune-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 1px solid var(--line);
 }
-.op-tune-grid label {
+.op-tune-form label {
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -779,28 +877,21 @@ body.op-sheet-page {
   font-weight: 600;
   color: var(--ink-2);
 }
-.op-tune-grid input,
-.op-tune-grid select {
-  min-height: 32px;
+.op-tune-form .full { grid-column: 1 / -1; }
+.op-tune-form input,
+.op-tune-form select {
+  width: 100%;
+  min-height: 34px;
   padding: 4px 8px;
   font-size: 13px;
-}
-.op-tune-grid input[type="number"] { width: 7.2em; }
-
-.op-sheet-main {
-  flex: 1;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
 }
 
 .op-loading {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 20px;
+  padding: 16px 22px;
+  margin-top: 40px;
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -822,25 +913,13 @@ body.op-sheet-page {
 
 .op-alert {
   width: 100%;
-  max-width: 960px;
+  max-width: 920px;
   background: var(--signal-tint);
   color: var(--signal-deep);
   border: 1px solid #f3b4bf;
   border-radius: var(--r);
   padding: 10px 14px;
   font-size: 14px;
-  font-weight: 500;
-}
-
-#index-note {
-  width: 100%;
-  max-width: 960px;
-  padding: 10px 14px;
-  background: var(--warn-bg);
-  border: 1px solid var(--warn-line);
-  border-radius: var(--r);
-  color: var(--warn-ink);
-  font-size: 13.5px;
   font-weight: 500;
 }
 
@@ -860,35 +939,40 @@ body.op-sheet-page {
 .op-page-cap {
   font-family: var(--f-display);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.05rem;
   color: var(--ink-2);
-  margin: 4px 0 -8px;
+  margin: 6px 0 -8px;
 }
 .op-page-img {
   display: block;
   background: #fff;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: 4px;
   box-shadow: var(--shadow-sheet);
-  max-width: min(100%, calc(100vw - 36px));
+  max-width: 100%;
+  max-height: calc(100dvh - var(--header-h) - 110px);
+  width: auto;
   height: auto;
 }
-
-.op-sheet-foot {
-  padding: 12px 18px;
-  border-top: 1px solid var(--line);
-  background: var(--paper);
-  font-size: 12.5px;
-  color: var(--ink-2);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 16px;
+#out.is-full {
+  align-items: flex-start;
+}
+#out.is-full .op-page-img {
+  max-width: none;
+  max-height: none;
+  width: auto;
+  height: auto;
 }
 
 /* Responsive */
 @media (max-width: 960px) {
-  #panel { width: 336px; }
+  #panel,
+  .op-sheet-panel { width: 336px; }
+}
+@media (max-width: 720px) {
+  body.op-sheet-page { height: auto; overflow: auto; }
+  .op-sheet-workspace { flex-direction: column-reverse; height: auto; }
+  .op-sheet-panel { width: 100%; border-left: 0; border-bottom: 1px solid var(--line); }
 }
 @media (max-width: 640px) {
   .op-hide-sm { display: none; }

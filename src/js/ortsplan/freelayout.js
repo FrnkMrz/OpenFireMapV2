@@ -7,8 +7,8 @@ import { PAPER_MM, computeLayout, TOP_BAND } from "./layout.js";
 import { stripWidth, STRIP_TEXT_MM, SRC_STEP } from "./attribution.js";
 import { QR_BLOCK_W, QR_BLOCK_H } from "./qr.js";
 
-export const BLOCKS = ["legend", "scale", "source", "north", "qr", "title", "map", "msize", "sourcew", "index"];
-const SHORT = { l: "legend", s: "scale", q: "source", n: "north", r: "qr", t: "title", m: "map", z: "msize", u: "sourcew", i: "index" };
+export const BLOCKS = ["legend", "scale", "source", "north", "qr", "title", "map", "msize", "sourcew", "qrsize", "index"];
+const SHORT = { l: "legend", s: "scale", q: "source", n: "north", r: "qr", t: "title", m: "map", z: "msize", u: "sourcew", k: "qrsize", i: "index" };
 /** Mindestabstand des Kartenfensters zum Papierrand (Einheiten von ui): dort stehen noch die Planquadrat-Buchstaben. */
 export const MAP_MARGIN = 6;
 /** Normale Randabstaende des Kartenfensters (Einheiten von ui, wie in layout.js): hier rastet die Karte beim Ziehen ein. */
@@ -30,13 +30,13 @@ export function parsePos(str) {
     const name = SHORT[k.trim()];
     if (!name) continue;
     const parts = v.split(",").map((x) => x.trim());
-    const need = name === "index" ? 4 : name === "sourcew" ? 1 : 2;
+    const need = name === "index" ? 4 : (name === "sourcew" || name === "qrsize") ? 1 : 2;
     const anchorable = ANCHORABLE.includes(name);
-    // Legende, Massstab, Quelle und Nordpfeil duerfen einen dritten Teil tragen: r = rechts, b = unten am Kartenrand verankert (siehe snapToFrameInset)
+    // Legende, Massstab, Quelle, Nordpfeil und QR duerfen einen dritten Teil tragen: r = rechts, b = unten am Kartenrand verankert (siehe snapToFrameInset)
     if (parts.length !== need && !(anchorable && parts.length === need + 1 && /^[rb]{1,2}$/.test(parts[need]))) continue;
     const n = parts.slice(0, need).map((x) => (x === "" ? NaN : +x));
     if (n.some((x) => !Number.isFinite(x))) continue;
-    out[name] = name === "index" ? { x: n[0], y: n[1], w: n[2], h: n[3] } : name === "msize" ? { w: n[0], h: n[1] } : name === "sourcew" ? { w: n[0] } : { x: n[0], y: n[1], ...(parts[need]?.includes("r") ? { ar: true } : {}), ...(parts[need]?.includes("b") ? { ab: true } : {}) };
+    out[name] = name === "index" ? { x: n[0], y: n[1], w: n[2], h: n[3] } : name === "msize" ? { w: n[0], h: n[1] } : (name === "sourcew" || name === "qrsize") ? { w: n[0] } : { x: n[0], y: n[1], ...(parts[need]?.includes("r") ? { ar: true } : {}), ...(parts[need]?.includes("b") ? { ab: true } : {}) };
   }
   return Object.keys(out).length ? clampPos(out) : null;
 }
@@ -56,6 +56,8 @@ export function clampPos(pos, dims = null) {
       out.msize = { w: clamp(b.w, MIN_INDEX, 1), h: clamp(b.h, MIN_INDEX, 1) }; // Groesse, keine Lage
     } else if (name === "sourcew") {
       out.sourcew = { w: clamp(b.w, 0.08, 1) }; // Breite der Quellenangabe als Anteil des Papiers (Zeilenumbruch, "Kasten")
+    } else if (name === "qrsize") {
+      out.qrsize = { w: clamp(b.w, 0.025, 0.35) }; // eigene Breite des QR-Blocks als Anteil des Papiers (Hoehe folgt proportional)
     } else {
       const d = dims?.[name];
       // die Karte haelt zusaetzlich einen Mindestrand (Planquadrat-Buchstaben); sonst gilt: der ganze Block bleibt im Papier
@@ -74,7 +76,7 @@ export function clampPos(pos, dims = null) {
 const r4 = (v) => String(Math.round(v * 10000) / 10000);
 export function formatPos(pos) {
   const p = clampPos(pos || {});
-  return Object.entries(SHORT).filter(([, name]) => p[name]).map(([k, name]) => `${k}:${(name === "index" ? [p[name].x, p[name].y, p[name].w, p[name].h] : name === "msize" ? [p[name].w, p[name].h] : name === "sourcew" ? [p[name].w] : [p[name].x, p[name].y]).map(r4).join(",")}${p[name].ar || p[name].ab ? `,${p[name].ar ? "r" : ""}${p[name].ab ? "b" : ""}` : ""}`).join(";");
+  return Object.entries(SHORT).filter(([, name]) => p[name]).map(([k, name]) => `${k}:${(name === "index" ? [p[name].x, p[name].y, p[name].w, p[name].h] : name === "msize" ? [p[name].w, p[name].h] : (name === "sourcew" || name === "qrsize") ? [p[name].w] : [p[name].x, p[name].y]).map(r4).join(",")}${p[name].ar || p[name].ab ? `,${p[name].ar ? "r" : ""}${p[name].ab ? "b" : ""}` : ""}`).join(";");
 }
 
 /** Ueberlappen sich zwei Rechtecke {x,y,w,h}? (Beruehren zaehlt nicht.) */
@@ -88,6 +90,11 @@ export function blockRect(name, pos, { lsym = true, lroad = true, qr = true, ui 
   if (name === "map") return frame ? { x: p.x, y: p.y, w: frame.w / W, h: frame.h / H } : null; // Groesse des Kartenfensters in mm
   if (name === "title") { const t = estimateTitle({ title, place }); return { x: p.x, y: p.y, w: (t.w * ui) / W, h: (t.h * ui) / H }; }
   if (name === "source") { const s = sourceSize({ sourcew: pos?.sourcew?.w, frameW: frame?.w, ui, W, H }); return { x: p.x, y: p.y, w: s.w, h: s.h }; }
+  if (name === "qr") {
+    if (!qr) return null;
+    const qs = qrSize({ qrsize: pos?.qrsize?.w, ui, W, H });
+    return { x: p.x, y: p.y, w: qs.w, h: qs.h };
+  }
   const sz = estimateSizes({ lsym, lroad, qr, frameW: frame?.w, ui })[name];
   return sz ? { x: p.x, y: p.y, w: (sz.w * ui) / W, h: (sz.h * ui) / H } : null;
 }
@@ -100,11 +107,12 @@ export function estimateTitle({ title = "", place = "" } = {}) {
 }
 
 /** Groesse von Titel, Legende, Massstab, Nordpfeil, QR-Code und Quellen als Anteil des Papiers (geschaetzt), fuer clampPos; mit frame {w, h} (mm) auch die der Karte samt Mindestrand. */
-export function blockDims({ lsym = true, lroad = true, qr = true, ui = 1, W = 420, H = 297, frame = null, title = "", place = "", sourcew = 0 } = {}) {
+export function blockDims({ lsym = true, lroad = true, qr = true, ui = 1, W = 420, H = 297, frame = null, title = "", place = "", sourcew = 0, qrsize = 0 } = {}) {
   const sz = estimateSizes({ lsym, lroad, qr, frameW: frame?.w, ui });
   const out = {};
   for (const name of ["legend", "scale", "source", "north", "qr"]) if (sz[name]) out[name] = { w: (sz[name].w * ui) / W, h: (sz[name].h * ui) / H };
   { const s = sourceSize({ sourcew, frameW: frame?.w, ui, W, H }); out.source = { w: s.w, h: s.h }; }
+  if (qr) { const qs = qrSize({ qrsize, ui, W, H }); out.qr = { w: qs.w, h: qs.h }; }
   const t = estimateTitle({ title, place });
   out.title = { w: (t.w * ui) / W, h: (t.h * ui) / H };
   if (frame) out.map = { w: frame.w / W, h: frame.h / H, mx: (MAP_MARGIN * ui) / W, my: (MAP_MARGIN * ui) / H };
@@ -263,4 +271,18 @@ export function sourceSize({ sourcew = 0, frameW = 0, ui = 1, W = 420, H = 297 }
   const wv = sourcew > 0 ? Math.min((sourcew * W) / ui, STRIP_TEXT_MM) : stripWidth(frameW, ui); // virtuelle mm, nie breiter als die Zeile selbst
   const lines = Math.max(1, Math.ceil((STRIP_TEXT_MM - 0.01) / Math.max(20, wv)));
   return { w: (wv * ui) / W, h: ((2.2 + lines * SRC_STEP) * ui) / H, lines };
+}
+
+/**
+ * Groesse des QR-Blocks als Anteil des Papiers (proportional zu QR_BLOCK_W x QR_BLOCK_H).
+ * Ohne qrsize gilt Faktor 1 (Standardgroesse); mit qrsize skaliert der Block zwischen 0,7x und 2,4x.
+ */
+export function qrSize({ qrsize = 0, ui = 1, W = 420, H = 297 } = {}) {
+  const rawScale = qrsize > 0 ? (qrsize * W) / (QR_BLOCK_W * ui) : 1;
+  const scale = clamp(rawScale, 0.7, 2.4);
+  return {
+    w: (QR_BLOCK_W * scale * ui) / W,
+    h: (QR_BLOCK_H * scale * ui) / H,
+    scale,
+  };
 }

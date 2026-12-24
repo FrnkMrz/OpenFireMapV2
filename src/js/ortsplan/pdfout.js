@@ -14,7 +14,7 @@ export function pdfPageFormat([w, h]) {
 }
 
 /**
- * Baut das PDF. pages: PNG-Data-URLs (Blatt, danach Folgeseiten). paperMm: [Breite, Hoehe] des Papiers.
+ * Baut das PDF. pages: PNG-URLs (blob: oder data:) oder Uint8Array (Blatt, danach Folgeseiten). paperMm: [Breite, Hoehe] des Papiers.
  * Rueckgabe: Blob (application/pdf).
  */
 export async function buildPdf({ pages, paperMm, title, subject }) {
@@ -28,9 +28,14 @@ export async function buildPdf({ pages, paperMm, title, subject }) {
     subject: subject || "© OpenStreetMap contributors (ODbL; https://www.openstreetmap.org/copyright)",
     creator: "OpenFireMap.org",
   });
-  pages.forEach((url, i) => {
+  for (let i = 0; i < pages.length; i++) {
     if (i > 0) doc.addPage(format, orientation);
-    doc.addImage(url, "PNG", 0, 0, w, h, undefined, "FAST");
-  });
+    let imgData = pages[i];
+    if (typeof imgData === "string" && imgData.startsWith("blob:")) {
+      const resp = await fetch(imgData);
+      imgData = new Uint8Array(await resp.arrayBuffer());
+    }
+    doc.addImage(imgData, "PNG", 0, 0, w, h, undefined, "FAST");
+  }
   return doc.output("blob");
 }

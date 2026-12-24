@@ -4,6 +4,7 @@
 export const PAPER_MM = {
   a4l: [297, 210], a4p: [210, 297], a3l: [420, 297], a3p: [297, 420],
   a2l: [594, 420], a2p: [420, 594], a1l: [841, 594], a1p: [594, 841],
+  a0l: [1189, 841], a0p: [841, 1189],
 };
 
 /** Oberer Rand in Einheiten von ui: darin stehen untereinander Ueberschrift und Ortsname (linksbuendig) ueber den Planquadrat-Buchstaben. */

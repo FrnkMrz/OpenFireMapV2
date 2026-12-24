@@ -62,7 +62,7 @@
           <div class="blk" id="pv-b-legend" data-b="legend" tabindex="0" role="button" aria-label="Legende verschieben">Legende</div>
           <div class="blk" id="pv-b-scale" data-b="scale" tabindex="0" role="button" aria-label="Maßstab verschieben">Maßstab</div>
           <div class="blk" id="pv-b-north" data-b="north" tabindex="0" role="button" aria-label="Nordpfeil verschieben">N</div>
-          <div class="blk" id="pv-b-qr" data-b="qr" tabindex="0" role="button" aria-label="QR-Code verschieben">QR</div>
+          <div class="blk" id="pv-b-qr" data-b="qr" tabindex="0" role="button" aria-label="QR-Code verschieben oder mit Alt und Pfeiltasten skalieren"><svg class="qr-ic" aria-hidden="true" viewBox="0 0 20 20"><rect x="1" y="1" width="6" height="6" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="3" width="2" height="2" fill="currentColor"/><rect x="13" y="1" width="6" height="6" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="15" y="3" width="2" height="2" fill="currentColor"/><rect x="1" y="13" width="6" height="6" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="15" width="2" height="2" fill="currentColor"/><path d="M10 2h1v4h-1zm-1 7h3v2H9zm4 0h2v2h-2zm3 0h3v3h-2v-1h-1zm-6 3h2v3h-2zm3 1h3v2h-3zm4 2h2v3h-2zm-5 2h3v2h-3z" fill="currentColor"/></svg><span>QR-Code</span><span class="rz" data-rz="1" aria-hidden="true"></span></div>
           <div class="blk" id="pv-b-source" data-b="source" tabindex="0" role="button" aria-label="Quellenangabe verschieben">Quellen<span class="rz" data-rz="1" aria-hidden="true"></span></div>
           <div class="blk" id="pv-b-index" data-b="index" tabindex="0" role="button" aria-label="Straßenverzeichnis verschieben">Verzeichnis<span class="rz" data-rz="1" aria-hidden="true"></span></div>
           <div id="pv-map-rz" data-b="map" data-rz="1" title="Größe der Karte ändern" aria-hidden="true"></div>
@@ -127,6 +127,7 @@
           <div class="op-summary-card">
             <p class="hint" id="size-info"></p>
             <p class="op-summary-meta" id="area-info"></p>
+            <p class="op-summary-meta" id="dpi-hint" hidden></p>
             <div><button class="op-btn compact" id="fit" type="button">Rahmen auf Karte einpassen</button></div>
           </div>
         </section>
@@ -194,7 +195,7 @@
             </div>
           </div>
 
-          <p class="hint" id="pos-hint" hidden>Ziehe Blöcke, Titel oder Karte in der Vorschau (oder per Tab + Pfeiltasten). An der Ecke unten rechts änderst du die Größe von Karte, Verzeichnis oder Quellen.</p>
+          <p class="hint" id="pos-hint" hidden>Ziehe Blöcke (auch den QR-Code), Titel oder Karte in der Vorschau (oder per Tab + Pfeiltasten). An der Ecke unten rechts änderst du die Größe von Karte, QR-Code, Verzeichnis oder Quellen.</p>
           <p class="hint" id="mv-hint" hidden>Titel und Karte lassen sich in der Vorschau verschieben; die Leiste folgt der Karte. An der Ecke unten rechts der Karte änderst du ihre Größe bei gleichem Maßstab.</p>
         </section>
       </div>
