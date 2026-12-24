@@ -208,6 +208,8 @@ export const Config = {
     maxDpi: 300,
     maxScale: 100000,
     canvasMaxSidePx: 8192,
+    // Eigenes Desktop-Flächenlimit für den Ortsplan: erlaubt echte 150 dpi auch auf A0 (7022 × 4967 px ≈ 34,9 MP)
+    canvasMaxAreaPx: 7200 * 5200,
 
     // Notbremse: false -> beide Seiten zeigen nur den Hinweis "zurzeit nicht verfügbar"
     enabled: true,

@@ -40,7 +40,7 @@ test("estimateSizes: ohne Legendenpunkte keine Legende", () => {
 test("defaultPos: alle Lagen und Papiere liefern gueltige Anteile, Bloecke liegen im Blatt", () => {
   for (const paper of Object.keys(PAPER_MM)) for (const side of ["right", "left", "top", "bottom", "none"]) for (const fmt of ["fill", "2:3"]) {
     const p = defaultPos({ paper, side, fmt });
-    for (const name of BLOCKS.filter((n) => n !== "msize" && n !== "sourcew")) assert.ok(p[name], `${paper} ${side} ${fmt}: ${name}`); // msize (eigene Kartengroesse) fehlt in der Standardlage
+    for (const name of BLOCKS.filter((n) => n !== "msize" && n !== "sourcew" && n !== "qrsize")) assert.ok(p[name], `${paper} ${side} ${fmt}: ${name}`); // msize/sourcew/qrsize (eigene Groessen) fehlen in der Standardlage
     for (const b of Object.values(p)) assert.ok(b.x >= 0 && b.y >= 0 && b.x <= 1 && b.y <= 1);
     assert.ok(p.index.x + p.index.w <= 1 + 1e-9 && p.index.y + p.index.h <= 1 + 1e-9, `${paper} ${side}`);
   }

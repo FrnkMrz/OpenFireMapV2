@@ -8,17 +8,19 @@
  * @param {number} o.legendCols  benoetigte Spalten der Legende
  * @param {number} o.legColW     Breite einer Legendenspalte
  * @param {number} o.scaleW      Breite des Massstab-Blocks
+ * @param {number} [o.qrW=0]     Breite des QR-Code-Blocks (0 = aus)
  * @param {number} o.minIndexW   kleinste sinnvolle Breite des Verzeichnisses neben den anderen Bloecken
  * @param {number} o.gap         Abstand zwischen den Bloecken
  * @param {boolean} o.showIndex
  * @returns {{mode:"row"|"stacked", legendCols:number, legendW:number, indexW:number, indexOnContinuation:boolean}}
  */
-export function planHorizontal({ panelW, legendCols, legColW, scaleW, minIndexW, gap, showIndex }) {
+export function planHorizontal({ panelW, legendCols, legColW, scaleW, qrW = 0, minIndexW, gap, showIndex }) {
   const cols = Math.max(1, legendCols);
   const legendW = cols * legColW;
-  const needRow = legendW + gap + scaleW + gap + (showIndex ? minIndexW : 0);
+  const qrSlot = qrW > 0 ? qrW + gap : 0;
+  const needRow = legendW + gap + scaleW + qrSlot + gap + (showIndex ? minIndexW : 0);
   if (needRow <= panelW) {
-    const indexW = showIndex ? panelW - legendW - gap - scaleW - gap : 0;
+    const indexW = showIndex ? panelW - legendW - gap - scaleW - qrSlot - gap : 0;
     return { mode: "row", legendCols: cols, legendW, indexW, indexOnContinuation: false };
   }
   // Passt nicht nebeneinander: Legende und Massstab untereinander (Legende so breit wie moeglich, mindestens eine Spalte),

@@ -6,8 +6,9 @@ import { cellsOfSegment, colLabel, formatCells } from "./grid.js";
 import { makeFitter, planBlock, drawColumns } from "./indexblock.js";
 import { fitText } from "./fittext.js";
 import { planHorizontal } from "./panelplan.js";
-import { snapToFrameInset, EDGE_SNAP } from "./freelayout.js";
+import { snapToFrameInset, EDGE_SNAP, qrSize } from "./freelayout.js";
 import { ATTRIBUTION_LINES, OSM_NOTICE, SRC_SIZE, SRC_STEP, SRC_FOOT_SIZE, standLine, attributionStrip } from "./attribution.js";
+import { encodeQrMatrix, QR_CODE_MM, QR_BLOCK_W, QR_BLOCK_H, QR_CAPTION_TOP, QR_CAPTION_URL } from "./qr.js";
 
 import { rasterSize } from "./raster-size.js";
 
@@ -103,6 +104,8 @@ export async function composeSheet(opts) {
   const showIndex = opts.index !== false;
   const legendSymbols = opts.legendSymbols !== false; // Legende: Feuerwehr-Symbole und Einbahnpfeil
   const legendRoads = opts.legendRoads !== false; // Legende: Strassenarten und Gemeindegrenze
+  const qrUrl = typeof opts.qrUrl === "string" && opts.qrUrl.trim() ? opts.qrUrl.trim() : "";
+  const qrMatrix = qrUrl ? encodeQrMatrix(qrUrl) : null;
   const isz = opts.indexSize || 1;
   const indexAuto = opts.indexAuto !== false; // Schrift des Verzeichnisses wird groesser, solange alles auf das Blatt passt
   const cellM = opts.cellM || chooseCellM(scale);
@@ -284,6 +287,42 @@ export async function composeSheet(opts) {
   };
   const scaleBlock = (x0, y0, w, fit = 1) => scaleParts(x0, y0, w, fit, true).h;
 
+  /** QR-Code zur digitalen OpenFireMap mit kurzer Beschriftung darunter (skalierbar ueber s). Rueckgabe: belegte Hoehe und Breite. */
+  const qrBlock = (x0, y0, s = 1) => {
+    if (!qrMatrix) return { w: 0, h: 0 };
+    const bw = QR_BLOCK_W * s;
+    const bh = QR_BLOCK_H * s;
+    const codeMm = QR_CODE_MM * s;
+    const padX = (bw - codeMm) / 2;
+    const codeX = x0 + padX;
+    const codeY = y0;
+    const mod = codeMm / qrMatrix.size;
+    // Saubere weisse Karte mit feiner Rahmenlinie garantiert Scannbarkeit auch bei durchsichtigem Modus ueber der Karte
+    g.save();
+    g.fillStyle = "#ffffff";
+    g.strokeStyle = "#cbd5e1";
+    g.lineWidth = 0.22 * s;
+    g.beginPath();
+    g.roundRect(x0 - 0.8 * s, y0 - 0.8 * s, bw + 1.6 * s, bh + 1.6 * s, 1.0 * s);
+    g.fill();
+    g.stroke();
+    // Dezenter Signalrot-Akzentstreifen oben an der QR-Karte (OpenFireMap-Erkennung)
+    g.fillStyle = "#c8102e";
+    g.fillRect(x0 + 2 * s, y0 - 0.8 * s, bw - 4 * s, 0.55 * s);
+    g.fillStyle = "#0f1b2a";
+    for (let r = 0; r < qrMatrix.size; r++) {
+      const row = qrMatrix.data[r];
+      for (let c = 0; c < qrMatrix.size; c++) {
+        if (row[c]) g.fillRect(codeX + c * mod, codeY + r * mod, mod + 0.02, mod + 0.02);
+      }
+    }
+    g.restore();
+    const cx = x0 + bw / 2;
+    text(QR_CAPTION_TOP, cx, codeY + codeMm + 2.8 * s, 2.1 * s, { bold: true, align: "center", color: "#0f1b2a" });
+    text(QR_CAPTION_URL, cx, codeY + codeMm + 5.4 * s, 1.85 * s, { align: "center", color: "#4a5868" });
+    return { w: bw, h: bh };
+  };
+
   // ---- Block 4: Strassenverzeichnis (indexblock.js: der Block plant Spalten, Breite und Folgeseiten selbst) ----
   const pages = [];
   const idx = showIndex ? streetIndex(map, frame, cellMm) : { entries: [] };
@@ -380,27 +419,25 @@ export async function composeSheet(opts) {
   };
   const edgeInset = Number.isFinite(opts.edgeInset) ? opts.edgeInset : -1; // Abstand zum Kartenrand (virtuelle mm); < 0: kein Einrasten (aeltere Aufrufer)
   const placeBlock = (name, draw) => placeAt(pos?.[name], draw);
-  // Titel: Ueberschrift (6 mm) und Ortsname (9 mm), beide fett, linksbuendig; erst verkleinert, dann gekuerzt, damit sie bis zum Blattrand passen
-  // (fittext.js). Oberkante des Blocks y, Grundlinien 5 und 15,4 mm darunter (bisherige Hoehe bei y = 3,4).
+  // Titel: Ueberschrift (6 mm, gedämpft) und Ortsname (9 mm, kräftig) mit feinem OpenFireMap-Signalrot-Balken links.
+  // Erst verkleinert, dann gekuerzt, damit sie bis zum Blattrand passen (fittext.js).
   const titleBlock = (x, y) => {
-    const availW = Wv - x - 2;
+    const barW = 1.4, barGap = 2.6, tx = x + barW + barGap;
+    const availW = Math.max(20, Wv - tx - 2);
     const m = (str, size) => { g.font = `bold ${size}px ${FONT}`; return g.measureText(str).width; };
     const head = fitText({ text: title, size: 6, minSize: 3.4, maxW: availW, measure: m });
-    text(head.text, x, y + 5, head.size, { bold: true });
     const name = fitText({ text: placeText, size: 9, minSize: 4.5, maxW: availW, measure: m });
-    if (name.text) text(name.text, x, y + 15.4, name.size, { bold: true });
-    return { w: Math.max(m(head.text, head.size), name.text ? m(name.text, name.size) : 0), h: 18 };
+    g.save();
+    g.fillStyle = "#c8102e";
+    g.fillRect(x, y + 0.6, barW, name.text ? 15.6 : 5.6);
+    g.restore();
+    text(head.text, tx, y + 5, head.size, { bold: true, color: "#334155" });
+    if (name.text) text(name.text, tx, y + 15.4, name.size, { bold: true, color: "#0f1b2a" });
+    return { w: barW + barGap + Math.max(m(head.text, head.size), name.text ? m(name.text, name.size) : 0), h: 18 };
   };
   const titleAt = pos?.title || opts.titlePos || null; // eigene Lage (frei oder bei fester Leiste); ohne sie wie bisher ueber der Karte
   if (titleAt) placeAt(titleAt, titleBlock);
-  else {
-    const availW = Wv - F.x - 6;
-    const m = (str, size) => { g.font = `bold ${size}px ${FONT}`; return g.measureText(str).width; };
-    const head = fitText({ text: title, size: 6, minSize: 3.4, maxW: availW, measure: m });
-    text(head.text, F.x, 8.4, head.size, { bold: true });
-    const name = fitText({ text: placeText, size: 9, minSize: 4.5, maxW: availW, measure: m });
-    if (name.text) text(name.text, F.x, 18.8, name.size, { bold: true });
-  }
+  else titleBlock(F.x, 3.4);
 
   // ---- Anordnung ----
   let panelFit = 1; // 1 = Bereich voll genutzt ohne Verkleinerung; kleiner = gestapelter Bereich musste verkleinert werden
@@ -425,6 +462,10 @@ export async function composeSheet(opts) {
     });
     placeBlock("scale", (x, y) => { const r = scaleBar(x, y + 2.8, 1); return { w: r.w, h: 2.8 + r.h }; });
     placeBlock("north", (x, y) => { const r = northArrow(x, y); return { w: r.w, h: r.h }; });
+    if (qrMatrix) {
+      const qs = qrSize({ qrsize: pos.qrsize?.w, ui: u, W, H }).scale;
+      placeBlock("qr", (x, y) => qrBlock(x, y, qs));
+    }
     // Quellenangabe frei gelegt: ein Streifen, eine Zeile so breit wie der Text (hoechstens so breit wie die Karte, sonst mehrzeilig)
     placeBlock("source", (x, y) => {
       const full = attributionStrip(meta?.osm_data_until, meta?.basemap_until);
@@ -447,6 +488,10 @@ export async function composeSheet(opts) {
     const lg = legendBlock(P.x, y, Infinity);
     if (lg.h) y += lg.h + 9;
     y += scaleBlock(P.x, y, P.w);
+    if (qrMatrix) {
+      const qr = qrBlock(P.x, y + 1);
+      y += qr.h + 7;
+    }
     if (showIndex) {
       // Hat die Karte ein festes Seitenverhaeltnis, bleibt unter ihr Platz frei: dorthin laeuft das Verzeichnis weiter (ueber die ganze Breite)
       const F = { x: frame.x / u, y: frame.y / u, w: frame.w / u, h: frame.h / u };
@@ -460,27 +505,40 @@ export async function composeSheet(opts) {
   } else {
     // waagerecht: die Bloecke muessen zusammen in die Breite passen (siehe panelplan.js)
     const SCALE_W = 70, GAP = 6, MIN_INDEX_W = 55;
+    const qrW = qrMatrix ? QR_BLOCK_W : 0;
     // nur messen: gezeichnet wird der Titel erst im gewaehlten Zweig (sonst stuende er im gestapelten Fall doppelt im Bild)
     const headH = dry(() => headerBlock(P.x, P.y + 5, 70)) - (P.y + 5);
     const totalLegH = legendEntries.reduce((a, e) => a + e.h, 0);
     const wantCols = Math.max(1, Math.ceil(totalLegH / Math.max(ROW, P.h - headH - 4 - 2.2))); // mindestens eine Spalte: darin steht auch der Titel
-    const horizPlan = planHorizontal({ panelW: P.w, legendCols: wantCols, legColW: LEG_COL_W, scaleW: SCALE_W, minIndexW: MIN_INDEX_W, gap: GAP, showIndex });
+    const horizPlan = planHorizontal({ panelW: P.w, legendCols: wantCols, legColW: LEG_COL_W, scaleW: SCALE_W, qrW, minIndexW: MIN_INDEX_W, gap: GAP, showIndex });
     if (horizPlan.mode === "row") {
       headerBlock(P.x, P.y + 5, 70);
       legendBlock(P.x, P.y + 5 + headH, P.h - headH - 4, horizPlan.legendCols);
-      scaleBlock(P.x + horizPlan.legendW + GAP, P.y + 5, SCALE_W - GAP);
-      if (showIndex) indexBlock([[{ x: P.x + horizPlan.legendW + GAP + SCALE_W + GAP, y: P.y + 5, w: horizPlan.indexW, h: P.h - 5 }]]);
+      const scaleX = P.x + horizPlan.legendW + GAP;
+      scaleBlock(scaleX, P.y + 5, SCALE_W - GAP);
+      let nextX = scaleX + SCALE_W + GAP;
+      if (qrMatrix) {
+        qrBlock(nextX, P.y + 3);
+        nextX += QR_BLOCK_W + GAP;
+      }
+      if (showIndex) indexBlock([[{ x: nextX, y: P.y + 5, w: horizPlan.indexW, h: P.h - 5 }]]);
     } else {
       // zu schmal fuer nebeneinander: Titel und Massstab in einer Zeile, darunter die Legende ueber die ganze Breite;
       // das Verzeichnis steht auf den Folgeseiten. Vorher per Trockenlauf messen, ob alles in die Hoehe passt.
       const note = showIndex ? "Straßenverzeichnis: siehe Folgeseite" : "";
       const drawStacked = (fit = 1) => {
         const y0 = P.y + 5;
-        const sw = Math.max(SCALE_W, Math.min(150, P.w - 60));
+        const qrReserve = qrMatrix ? QR_BLOCK_W + GAP : 0;
+        const sw = Math.max(SCALE_W, Math.min(150, P.w - 60 - qrReserve));
         const sH = scaleBlock(P.x, y0, sw, fit);
         const nx = P.x + sw + 2 * GAP;
-        const hH = headerBlock(nx, y0, Math.max(40, P.x + P.w - nx), note) - y0;
-        const top = y0 + Math.max(hH, sH) + 4;
+        const hW = Math.max(36, P.x + P.w - nx - qrReserve);
+        const hH = headerBlock(nx, y0, hW, note) - y0;
+        let qH = 0;
+        if (qrMatrix) {
+          qH = qrBlock(P.x + P.w - QR_BLOCK_W, y0 - 2).h;
+        }
+        const top = y0 + Math.max(hH, sH, qH) + 4;
         const maxCols = Math.max(1, Math.floor(P.w / LEG_COL_W));
         const room = Math.max(ROW * 3, P.y + P.h - top - 2.2);
         const cols = Math.min(maxCols, Math.max(1, Math.ceil(totalLegH / room)));
@@ -496,24 +554,30 @@ export async function composeSheet(opts) {
     }
   }
   g.restore();
-  const savePage = (canvas) => {
-    const url = canvas.toDataURL("image/png");
+  const savePage = async (canvas) => {
+    let url = "";
+    if (typeof canvas.toBlob === "function" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (blob) url = URL.createObjectURL(blob);
+    }
+    if (!url) url = canvas.toDataURL("image/png");
     canvas.width = 0;
     canvas.height = 0;
-    if (url === "data:,") throw new Error("Planblatt konnte nicht als Bild gespeichert werden.");
+    if (!url || url === "data:,") throw new Error("Planblatt konnte nicht als Bild gespeichert werden.");
     pages.push(url);
   };
-  savePage(c1);
+  await savePage(c1);
 
   // Folgeseiten: so viele wie noetig, damit kein Eintrag verloren geht
-  (plan.rest?.pages || []).forEach((columns, p) => {
+  for (let p = 0; p < (plan.rest?.pages || []).length; p++) {
+    const columns = plan.rest.pages[p];
     const [c2, g2] = mk(u);
     const t2 = (s, x, yv, size, o = {}) => { g2.font = `${o.bold ? "bold " : ""}${size}px ${FONT}`; g2.textAlign = o.align || "left"; g2.fillStyle = o.color || "#111"; g2.fillText(s, x, yv); };
     t2(`${title} – Straßenverzeichnis (Fortsetzung, Seite ${p + 2})`, 12, 14, 5, { bold: true });
     drawColumns({ gc: g2, tf: t2, fitW: setup.fitW, columns, colW: plan.rest.colW, gap: plan.rest.gap, x0: 12, y0: nextTop, fsI: setup.fsI, isz: isz * setup.f, lineH: setup.lineH });
     t2(OSM_NOTICE, 12, Hv - 6, SRC_FOOT_SIZE, { color: "#333" }); // Strassennamen stammen aus OSM: Quellenangabe auch auf den Folgeseiten
-    savePage(c2);
-  });
+    await savePage(c2);
+  }
   // Seite, auf der das Strassenverzeichnis beginnt: 1 = auf dem Blatt, 2 = erst auf der Folgeseite, null = ausgeschaltet oder leer
   const indexPage = !showIndex || !indexCount ? null : plan.first ? 1 : 2;
   const indexLayout = plan.first ? { size: setup.f, cols: plan.first.columns.length, colW: plan.first.colW, width: plan.first.width, height: plan.first.height, onSheet: plan.placedFirst, regions: indexParts.length } : null;

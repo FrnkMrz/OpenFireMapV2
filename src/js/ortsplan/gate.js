@@ -50,11 +50,31 @@ export function showNotice(reason, doc = document) {
   const box = doc.getElementById("ortsplan-notice");
   if (!box) return;
   box.replaceChildren();
+  const brand = doc.createElement("div");
+  brand.className = "op-notice-brand";
+  const icon = doc.createElement("img");
+  icon.src = "/favicons/android-icon-96x96.png";
+  icon.alt = "";
+  icon.width = 26;
+  icon.height = 26;
+  const brandText = doc.createElement("span");
+  brandText.textContent = "OpenFireMap · Ortsplan";
+  brand.append(icon, brandText);
+
   const h = doc.createElement("h1"); h.textContent = title;
   const p = doc.createElement("p"); p.textContent = text;
-  const a = doc.createElement("a"); a.href = "/"; a.textContent = `← ${t.back}`;
-  const legal = doc.createElement("p"); const la = doc.createElement("a"); la.href = t.legalHref; la.textContent = t.legal; legal.append(la);
-  box.append(h, p, a, legal);
+  const actions = doc.createElement("div");
+  actions.className = "op-notice-actions";
+  const a = doc.createElement("a");
+  a.href = "/";
+  a.className = "op-btn primary";
+  a.textContent = `← ${t.back}`;
+  actions.append(a);
+
+  const legal = doc.createElement("p");
+  legal.className = "op-notice-legal";
+  const la = doc.createElement("a"); la.href = t.legalHref; la.textContent = t.legal; legal.append(la);
+  box.append(brand, h, p, actions, legal);
   box.hidden = false;
   for (const el of doc.querySelectorAll("[data-ortsplan-app]")) el.hidden = true;
 }

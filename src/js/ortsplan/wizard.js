@@ -12,9 +12,10 @@ import { APP_VERSION } from "../version.js";
 import { openBasemapArchive } from "../basemap-source.js";
 import { getSources, SHEET_PATH } from "./sources.js";
 import { fetchPlaceSuggestion } from "./place.js";
-import { buildStyle } from "./style.js";
+import { buildStyle, CSS_PX_PER_MM } from "./style.js";
 import { PAPER_MM, ALL_SIDES, computeLayout, groundSizeM, metersPerPx, NICE_SCALES, parseFormat } from "./layout.js";
-import { parsePos, formatPos, clampPos, estimateSizes, estimateTitle, defaultPos, rectsOverlap, blockRect, blockDims, snapMap, clampGroupOffset, mapSizeMm, MAP_MARGIN, snapToFrameInset, EDGE_INSET, EDGE_SNAP, sourceSize } from "./freelayout.js";
+import { parsePos, formatPos, clampPos, estimateSizes, estimateTitle, defaultPos, rectsOverlap, blockRect, blockDims, snapMap, clampGroupOffset, mapSizeMm, MAP_MARGIN, snapToFrameInset, EDGE_INSET, EDGE_SNAP, sourceSize, qrSize } from "./freelayout.js";
+import { rasterSize } from "./raster-size.js";
 import { resizeFromCorner, resizeFree, snapScale, clampCenterPx, ratioFmt, parseRatioFmt, roundUpScale, pickFreeScale, MIN_SCALE, RATIO_MIN, RATIO_MAX } from "./framegeo.js";
 
 const q = new URLSearchParams(location.search);
@@ -29,7 +30,7 @@ const startLon = +(q.get("lon") || areaInfo?.lon || Config.defaultCenter[1]);
 
 // ---- Einstellungen: Standard, zuletzt benutzt (localStorage, darf fehlen), Adresse gewinnt ----
 const KEY = "ofm_ortsplan_wizard";
-const DEFAULTS = { size: "a2", orient: "l", fmt: "fill", free: true, ratio: 0, round: false, side: "none", manual: false, pos: null, onmap: false, obg: "white", scale: 4000, lsym: true, lroad: true, index: true, icols: 0, isize: 1, iauto: true, dpi: 150, inset: EDGE_INSET };
+const DEFAULTS = { size: "a2", orient: "l", fmt: "fill", free: true, ratio: 0, round: false, side: "none", manual: false, pos: null, onmap: false, obg: "white", scale: 4000, lsym: true, lroad: true, index: true, qr: true, icols: 0, isize: 1, iauto: true, dpi: 150, inset: EDGE_INSET };
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { /* ohne Speicher */ }
 const S = { ...DEFAULTS };
@@ -48,7 +49,7 @@ function apply(src) {
   if (pp) {
     S.pos = pp; S.posKey = typeof src.posKey === "string" ? src.posKey : null; // posKey null: gehoert zum Layout, das die Adresse beschreibt (wird unten gesetzt)
     // Nur wenn Bloecke genannt sind, liegen sie frei; steht dort nur Titel und/oder Karte (t, m), bleibt die feste Leiste und folgt der Karte
-    S.manual = ["legend", "scale", "source", "north", "index"].some((k) => pp[k]);
+    S.manual = ["legend", "scale", "source", "north", "qr", "index"].some((k) => pp[k]);
   }
   if (src.manual !== undefined && src.manual !== null) S.manual = src.manual === true || src.manual === "1";
   if (src.onmap !== undefined && src.onmap !== null) S.onmap = src.onmap === true || src.onmap === "1";
@@ -56,7 +57,7 @@ function apply(src) {
   if (Number.isFinite(+src.scale) && +src.scale > 0) {
     S.scale = Math.min(Config.ortsplan.maxScale, Math.max(MIN_SCALE, Math.round(+src.scale)));
   }
-  for (const k of ["lsym", "lroad", "index", "round", "iauto"]) if (src[k] !== undefined && src[k] !== null) S[k] = src[k] === true || src[k] === "1";
+  for (const k of ["lsym", "lroad", "index", "qr", "round", "iauto"]) if (src[k] !== undefined && src[k] !== null) S[k] = src[k] === true || src[k] === "1";
   S.icols = Math.round(num(src.icols, 0, 6, S.icols));
   S.isize = num(src.isize, 0.5, 3, S.isize);
   S.inset = num(src.mi !== undefined ? src.mi : src.inset, 0, 20, S.inset); // Abstand der Bloecke zum Kartenrand (mm)
@@ -163,9 +164,9 @@ const layoutKey = () => `${paperKey()}|${S.side}|${layoutFmt()}`;
 if (S.pos && S.posKey === null) S.posKey = layoutKey();
 const ownPos = () => (S.pos && S.posKey === layoutKey() ? S.pos : null);
 /** Groesse der Bloecke als Anteil des Papiers (geschaetzt): damit bleibt ein Block ganz im Papier, nicht nur seine Ecke. */
-const dimsNow = () => { const [wMm, hMm] = PAPER_MM[paperKey()]; return blockDims({ lsym: S.lsym, lroad: S.lroad, ui: Math.max(1, Math.max(wMm, hMm) / 420), W: wMm, H: hMm, frame: layout().L.frame, title: T.title, place: T.place, sourcew: ownPos()?.sourcew?.w || 0 }); };
+const dimsNow = () => { const [wMm, hMm] = PAPER_MM[paperKey()]; return blockDims({ lsym: S.lsym, lroad: S.lroad, qr: S.qr, ui: Math.max(1, Math.max(wMm, hMm) / 420), W: wMm, H: hMm, frame: layout().L.frame, title: T.title, place: T.place, sourcew: ownPos()?.sourcew?.w || 0, qrsize: ownPos()?.qrsize?.w || 0 }); };
 const curPos = () => {
-  const pos = clampPos({ ...defaultPos({ paper: paperKey(), side: S.side, fmt: layoutFmt(), lsym: S.lsym, lroad: S.lroad }), ...(ownPos() || {}) }, dimsNow());
+  const pos = clampPos({ ...defaultPos({ paper: paperKey(), side: S.side, fmt: layoutFmt(), lsym: S.lsym, lroad: S.lroad, qr: S.qr }), ...(ownPos() || {}) }, dimsNow());
   if (!isManual() && pos.map) pos.map = groupClampMap(pos.map); // feste Leiste: Karte und Leiste bleiben zusammen im Papier
   resolveAnchors(pos); // am rechten/unteren Kartenrand verankerte Bloecke folgen dem Kartenfenster (wie auf dem Blatt)
   return pos;
@@ -173,10 +174,10 @@ const curPos = () => {
 /** Bloecke mit Anker r (rechts) oder b (unten) stehen im Abstand der Einstellung zur Kante des Kartenfensters: neu berechnet, wenn sich Karte oder Groesse aendern. */
 function resolveAnchors(pos) {
   const { L, wMm, hMm } = layout();
-  for (const name of ["legend", "scale", "north", "source"]) {
+  for (const name of ["legend", "scale", "north", "qr", "source"]) {
     const b = pos[name];
     if (!b || (!b.ar && !b.ab) || !(S.inset >= 0)) continue;
-    const r = blockRect(name, pos, { lsym: S.lsym, lroad: S.lroad, ui: L.ui, W: wMm, H: hMm, frame: L.frame });
+    const r = blockRect(name, pos, { lsym: S.lsym, lroad: S.lroad, qr: S.qr, ui: L.ui, W: wMm, H: hMm, frame: L.frame });
     if (!r) continue;
     const fr = { x: (pos.map ? pos.map.x : L.frame.x / wMm) * wMm, y: (pos.map ? pos.map.y : L.frame.y / hMm) * hMm, w: L.frame.w, h: L.frame.h };
     const bw = r.w * wMm + 4 * L.ui, bh = r.h * hMm + 3 * L.ui; // sichtbarer Untergrund wie auf dem Blatt
@@ -194,16 +195,17 @@ const onMapOk = () => S.side === "none" || S.onmap; // "Auf der Karte": Legende,
 /** Liegt ein Block (geschaetzt) ganz oder teilweise auf dem Kartenfenster? */
 function overlapsMap(pos, name) {
   const { L, wMm, hMm } = layout();
-  const r = blockRect(name, pos, { lsym: S.lsym, lroad: S.lroad, ui: L.ui, W: wMm, H: hMm, title: T.title, place: T.place });
+  const r = blockRect(name, pos, { lsym: S.lsym, lroad: S.lroad, qr: S.qr, ui: L.ui, W: wMm, H: hMm, title: T.title, place: T.place });
   const f = pos.map ? { x: pos.map.x, y: pos.map.y } : { x: L.frame.x / wMm, y: L.frame.y / hMm }; // das Kartenfenster kann verschoben sein
   return !!r && rectsOverlap(r, { ...f, w: L.frame.w / wMm, h: L.frame.h / hMm });
 }
-const anyOnMap = (pos) => ["title", "legend", "scale", "north", "source", "index"].some((n) => (n !== "index" || S.index) && overlapsMap(pos, n));
+const anyOnMap = (pos) => ["title", "legend", "scale", "north", "qr", "source", "index"].some((n) => (n !== "index" || S.index) && (n !== "qr" || S.qr) && overlapsMap(pos, n));
 
 function goLink() {
   const p = new URLSearchParams({
     sheet: "1", dpi: String(S.dpi), paper: paperKey(), side: S.side, fmt: layoutFmt(), scale: String(S.scale),
     lat: fc.lat.toFixed(5), lon: fc.lng.toFixed(5), index: S.index ? "1" : "0", lsym: S.lsym ? "1" : "0", lroad: S.lroad ? "1" : "0",
+    qr: S.qr ? "1" : "0",
     icols: String(S.icols), isize: String(S.isize), iauto: S.iauto ? "1" : "0", mi: String(S.inset),
   });
   if (isManual()) {
@@ -226,6 +228,20 @@ function updateText() {
   $("frame-label").textContent = `${km(ground.w)} × ${km(ground.h)} km · 1:${S.scale.toLocaleString("de-DE")}`;
   $("size-info").textContent = `Blatt ${wMm} × ${hMm} mm, Kartenfenster ${Math.round(L.frame.w)} × ${Math.round(L.frame.h)} mm (Verhältnis ${ratioText(L.frame.w / L.frame.h)}) · die Karte deckt ${km(ground.w)} × ${km(ground.h)} km ab${S.free ? ", mit dem Seitenverhältnis des Rahmens" : ""}`;
   $("area-info").textContent = `Mitte ${fc.lat.toFixed(5)} N, ${fc.lng.toFixed(5)} E`;
+  const outR = rasterSize(wMm, hMm, S.dpi);
+  const actualDpi = Math.round((outR.k / CSS_PX_PER_MM) * 96);
+  const dpiHint = $("dpi-hint");
+  if (dpiHint) {
+    if (actualDpi < S.dpi) {
+      dpiHint.textContent = `Druckauflösung bei ${S.size.toUpperCase()}: automatisch auf ${actualDpi} dpi begrenzt (${outR.width} × ${outR.height} px – optimal für Großformat-Plotter).`;
+      dpiHint.hidden = false;
+    } else if (S.size === "a0") {
+      dpiHint.textContent = `A0-Ausgabe: ${actualDpi} dpi (${outR.width} × ${outR.height} px).`;
+      dpiHint.hidden = false;
+    } else {
+      dpiHint.hidden = true;
+    }
+  }
   $("go").href = goLink();
   // Liegt der Rahmen nicht ganz in den geladenen Daten, bleibt das Blatt dort leer
   const dLat = ground.h / 2 / 110540, dLon = ground.w / 2 / (111320 * Math.cos((fc.lat * Math.PI) / 180));
@@ -251,13 +267,13 @@ function drawPreview() {
   const horizontal = S.side === "top" || S.side === "bottom";
   const pn = $("pv-panel");
   pn.style.flexDirection = horizontal ? "row" : "column";
-  const blocks = [...(S.lsym || S.lroad ? ["Legende"] : []), "Maßstab", ...(S.index ? ["Verzeichnis"] : [])];
+  const blocks = [...(S.lsym || S.lroad ? ["Legende"] : []), "Maßstab", ...(S.qr ? ["QR"] : []), ...(S.index ? ["Verzeichnis"] : [])];
   pn.replaceChildren(...blocks.map((t) => { const s = document.createElement("span"); s.textContent = t; if (t === "Verzeichnis") s.style.flex = "2"; return s; }));
 }
 
-/** Kaesten der vier Bloecke in der Vorschau (nur bei freier Anordnung): Lage aus S.pos, Groesse geschaetzt (das Blatt zeichnet die echten Masse). */
+/** Kaesten der Bloecke in der Vorschau (nur bei freier Anordnung): Lage aus S.pos, Groesse geschaetzt (das Blatt zeichnet die echten Masse). */
 function drawBlocks(manual, L, wMm, hMm) {
-  const pos = curPos(), sz = estimateSizes({ lsym: S.lsym, lroad: S.lroad, frameW: L.frame.w, ui: L.ui });
+  const pos = curPos(), sz = estimateSizes({ lsym: S.lsym, lroad: S.lroad, qr: S.qr, frameW: L.frame.w, ui: L.ui });
   // Titel und Karte: bei freier Anordnung an ihrer eigenen Lage (verschiebbar), sonst an der Lage, die die Seitenleiste vorgibt
   const place = (el, r) => { el.style.left = `${(r.x / wMm) * 100}%`; el.style.top = `${(r.y / hMm) * 100}%`; el.style.width = `${(r.w / wMm) * 100}%`; el.style.height = `${(r.h / hMm) * 100}%`; };
   const t = estimateTitle({ title: T.title, place: T.place });
@@ -270,13 +286,15 @@ function drawBlocks(manual, L, wMm, hMm) {
     el.classList.add("mv"); el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", label);
   }
   $("mv-hint").hidden = manual;
-  for (const name of ["legend", "scale", "north", "source", "index"]) {
+  for (const name of ["legend", "scale", "north", "qr", "source", "index"]) {
     const el = $(`pv-b-${name}`), p = pos[name];
-    const show = manual && p && (name !== "legend" || sz.legend) && (name !== "index" || S.index);
+    const show = manual && p && (name !== "legend" || sz.legend) && (name !== "qr" || S.qr) && (name !== "index" || S.index);
     el.hidden = !show;
     if (!show) continue;
     const ss = name === "source" ? sourceSize({ sourcew: pos.sourcew?.w, frameW: L.frame.w, ui: L.ui, W: wMm, H: hMm }) : null;
-    const w = name === "index" ? p.w : ss ? ss.w : (sz[name].w * L.ui) / wMm, h = name === "index" ? p.h : ss ? ss.h : (sz[name].h * L.ui) / hMm;
+    const qs = name === "qr" ? qrSize({ qrsize: pos.qrsize?.w, ui: L.ui, W: wMm, H: hMm }) : null;
+    const w = name === "index" ? p.w : ss ? ss.w : qs ? qs.w : (sz[name].w * L.ui) / wMm;
+    const h = name === "index" ? p.h : ss ? ss.h : qs ? qs.h : (sz[name].h * L.ui) / hMm;
     el.style.left = `${p.x * 100}%`; el.style.top = `${p.y * 100}%`; el.style.width = `${w * 100}%`; el.style.height = `${h * 100}%`;
   }
   $("pos-hint").hidden = !manual; $("pos-reset-wrap").hidden = !(manual || ownPos());
@@ -304,7 +322,7 @@ function refresh() {
   $("hint-frame").textContent = S.free
     ? "Ziehe den Rahmen an den Kanten und Ecken so auf, wie du den Ausschnitt brauchst. Papier und Rahmen bestimmen den Maßstab."
     : "Der Rahmen hat das Seitenverhältnis des gewählten Blatts (Papier, Ausrichtung und Kartenform darunter). An den Ecken ziehen macht ihn größer oder kleiner und ändert den Maßstab.";
-  $("c-sym").checked = S.lsym; $("c-road").checked = S.lroad; $("c-index").checked = S.index;
+  $("c-sym").checked = S.lsym; $("c-road").checked = S.lroad; $("c-index").checked = S.index; $("c-qr").checked = S.qr;
   $("o-place").value = T.place; $("o-title").value = T.title; $("o-dpi").value = String(S.dpi); $("o-iauto").checked = S.iauto; $("o-icols").value = String(S.icols); $("o-isize").value = String(S.isize); $("o-inset").value = String(S.inset);
   drawFrame(); updateText(); drawPreview();
 }
@@ -319,17 +337,30 @@ function fit() {
 // ---- Eingaben ----
 /** Hoch: eine Seitenleiste links oder rechts liesse nur ein schmales Kartenfenster (A3 hoch: Verhaeltnis 0,52 statt 0,71); darum steht die Legende dort standardmaessig unten. Zurueck auf Quer wieder links. */
 const sideForOrient = (orient, side) => (orient === "p" && (side === "left" || side === "right") ? "bottom" : orient === "l" && side === "bottom" ? "left" : side);
-const chips = (id, items, key, refit) => {
+const SIDE_ICONS = {
+  none: `<svg aria-hidden="true" viewBox="0 0 18 14"><rect x="1" y="1" width="16" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="10" y="3" width="5" height="6" rx="0.8" fill="currentColor" opacity=".75"/></svg>`,
+  top: `<svg aria-hidden="true" viewBox="0 0 18 14"><rect x="1" y="1" width="16" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="2.5" y="2.5" width="13" height="3.2" rx="0.6" fill="currentColor" opacity=".8"/></svg>`,
+  bottom: `<svg aria-hidden="true" viewBox="0 0 18 14"><rect x="1" y="1" width="16" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="2.5" y="8.3" width="13" height="3.2" rx="0.6" fill="currentColor" opacity=".8"/></svg>`,
+  left: `<svg aria-hidden="true" viewBox="0 0 18 14"><rect x="1" y="1" width="16" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="2.5" y="2.5" width="4.2" height="9" rx="0.6" fill="currentColor" opacity=".8"/></svg>`,
+  right: `<svg aria-hidden="true" viewBox="0 0 18 14"><rect x="1" y="1" width="16" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="11.3" y="2.5" width="4.2" height="9" rx="0.6" fill="currentColor" opacity=".8"/></svg>`,
+};
+const chips = (id, items, key, refit, icons = null) => {
   $(id).replaceChildren(...items.map(([v, t]) => {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "chip"; b.dataset.v = v; b.textContent = t;
+    b.type = "button"; b.className = "chip"; b.dataset.v = v;
+    if (icons?.[v]) {
+      b.innerHTML = `${icons[v]}<span></span>`;
+      b.querySelector("span").textContent = t;
+    } else {
+      b.textContent = t;
+    }
     b.addEventListener("click", () => { keepGround(() => { S[key] = v; if (key === "orient") S.side = sideForOrient(v, S.side); resetPos(); }); if (refit) fit(); refresh(); }); // andere Lage oder anderes Papier: Bloecke wieder in die Standardlage
     return b;
   }));
 };
-chips("g-size", [["a4", "A4"], ["a3", "A3"], ["a2", "A2"], ["a1", "A1"]], "size", true);
+chips("g-size", [["a4", "A4"], ["a3", "A3"], ["a2", "A2"], ["a1", "A1"], ["a0", "A0"]], "size", true);
 chips("g-orient", [["l", "Quer"], ["p", "Hoch"]], "orient", true);
-chips("g-side", [["none", "Auf der Karte"], ["top", "Oben"], ["bottom", "Unten"], ["left", "Links"], ["right", "Rechts"]], "side", true);
+chips("g-side", [["none", "Auf der Karte"], ["top", "Oben"], ["bottom", "Unten"], ["left", "Links"], ["right", "Rechts"]], "side", true, SIDE_ICONS);
 $("scale").addEventListener("change", () => { S.scale = +$("scale").value; fit(); refresh(); });
 $("fmt").addEventListener("change", () => { S.fmt = $("fmt").value; resetPos(); fit(); refresh(); });
 $("c-manual").addEventListener("change", () => { S.manual = $("c-manual").checked; if (S.manual) S.pos = null; refresh(); });
@@ -345,9 +376,9 @@ $("g-obg").replaceChildren(...[["white", "Weiß"], ["clear", "Durchsichtig"]].ma
 const withoutAnchors = ({ ar, ab, ...rest }) => rest; // alte Rechts-/Unten-Anker verwerfen, alles andere (auch w und h des Verzeichnisses) behalten
 /** Block auf der Karte nahe am Kartenrand: rastet auf den eingestellten Abstand ein (Groesse geschaetzt; das Blatt rastet mit dem echten Mass nach). */
 function snapBlock(cand, name) {
-  if (!["legend", "scale", "north", "source"].includes(name) || !(S.inset >= 0) || !cand[name]) return cand;
+  if (!["legend", "scale", "north", "qr", "source"].includes(name) || !(S.inset >= 0) || !cand[name]) return cand;
   const { L, wMm, hMm } = layout();
-  const r = blockRect(name, cand, { lsym: S.lsym, lroad: S.lroad, ui: L.ui, W: wMm, H: hMm, frame: L.frame });
+  const r = blockRect(name, cand, { lsym: S.lsym, lroad: S.lroad, qr: S.qr, ui: L.ui, W: wMm, H: hMm, frame: L.frame });
   if (!r) return cand;
   const mm = { x: r.x * wMm - 2 * L.ui, y: r.y * hMm - 1.5 * L.ui, w: r.w * wMm + 4 * L.ui, h: r.h * hMm + 3 * L.ui }; // sichtbarer Untergrund wie auf dem Blatt
   const fr = { x: (cand.map ? cand.map.x : L.frame.x / wMm) * wMm, y: (cand.map ? cand.map.y : L.frame.y / hMm) * hMm, w: L.frame.w, h: L.frame.h };
@@ -364,6 +395,16 @@ function movePos(name, dx, dy, resize, raw = null) {
     const { L, wMm, hMm } = layout();
     const cur = sourceSize({ sourcew: pos.sourcew?.w, frameW: L.frame.w, ui: L.ui, W: wMm, H: hMm }).w;
     S.pos = { ...(ownPos() || pos), sourcew: { w: Math.min(1, Math.max(0.08, cur + dx)) } }; S.posKey = layoutKey();
+    return;
+  }
+  if (name === "qr" && resize) {
+    // QR-Code proportional skalieren (0,7x bis 2,4x der Standardgroesse)
+    const { L, wMm, hMm } = layout();
+    const cur = qrSize({ qrsize: pos.qrsize?.w, ui: L.ui, W: wMm, H: hMm });
+    const delta = (dx + dy * (cur.w / Math.max(0.001, cur.h))) / 2;
+    const nextW = qrSize({ qrsize: cur.w + delta, ui: L.ui, W: wMm, H: hMm }).w;
+    S.pos = clampPos({ ...(ownPos() || pos), qrsize: { w: nextW } }, { ...dimsNow(), qr: qrSize({ qrsize: nextW, ui: L.ui, W: wMm, H: hMm }) });
+    S.posKey = layoutKey();
     return;
   }
   if (name === "map" && resize) {
@@ -446,7 +487,7 @@ for (const el of document.querySelectorAll("#prev [data-b]")) {
     const d = e.shiftKey ? 0.05 : 0.01;
     const v = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
     if (!v) return;
-    e.preventDefault(); movePos(name, v[0], v[1], (name === "index" || name === "map" || name === "source") && e.altKey); refresh(); el.focus();
+    e.preventDefault(); movePos(name, v[0], v[1], (name === "index" || name === "map" || name === "source" || name === "qr") && e.altKey); refresh(); el.focus();
   });
 }
 // Rahmenform: Frei oder wie das Blatt. Beim Umschalten bleibt der Rahmen, wie er ist (frei übernimmt das Seitenverhältnis des Blatts, fest rastet den Maßstab ein)
@@ -463,7 +504,7 @@ $("g-free").replaceChildren(...[["1", "Frei"], ["0", "Wie das Blatt"]].map(([v, 
 }));
 $("c-round").addEventListener("change", () => { S.round = $("c-round").checked; if (S.round && S.free) S.scale = roundUpScale(S.scale); fit(); refresh(); });
 $("fit").addEventListener("click", () => { fit(); refresh(); });
-for (const [id, key] of [["c-sym", "lsym"], ["c-road", "lroad"], ["c-index", "index"]]) $(id).addEventListener("change", () => { S[key] = $(id).checked; refresh(); });
+for (const [id, key] of [["c-sym", "lsym"], ["c-road", "lroad"], ["c-index", "index"], ["c-qr", "qr"]]) $(id).addEventListener("change", () => { S[key] = $(id).checked; refresh(); });
 $("o-place").addEventListener("input", () => { T.place = $("o-place").value.trim(); T.placeEdited = true; $("place-hint").textContent = ""; drawPreview(); updateText(); });
 $("o-title").addEventListener("input", () => { T.title = $("o-title").value.trim(); drawPreview(); updateText(); });
 let suggestTimer = 0, appliedKey = "";
