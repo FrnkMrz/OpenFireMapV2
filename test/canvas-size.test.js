@@ -9,10 +9,17 @@ describe("Canvas-Grenzen", () => {
     expect(fitsExportCanvas(4097, 4096)).toBe(false);
   });
 
-  it("verkleinert ein A1-Blatt bei 300 dpi proportional", () => {
-    const size = rasterSize(841, 594, 300);
-    expect(size.width * size.height).toBeLessThanOrEqual(Config.exportCanvasMaxAreaPx);
-    expect(size.width / size.height).toBeCloseTo(841 / 594);
+  it("verkleinert ein A1- oder A0-Blatt bei 300 dpi proportional auf das Ortsplan-Limit", () => {
+    const a1 = rasterSize(841, 594, 300);
+    expect(a1.width * a1.height).toBeLessThanOrEqual(Config.ortsplan.canvasMaxAreaPx);
+    expect(a1.width).toBeLessThanOrEqual(Config.ortsplan.canvasMaxSidePx);
+    expect(a1.width / a1.height).toBeCloseTo(841 / 594);
+
+    const a0 = rasterSize(1189, 841, 300);
+    expect(a0.width * a0.height).toBeLessThanOrEqual(Config.ortsplan.canvasMaxAreaPx);
+    expect(a0.width).toBeLessThanOrEqual(Config.ortsplan.canvasMaxSidePx);
+    expect(a0.width / a0.height).toBeCloseTo(1189 / 841);
+
     expect(rasterSize(210, 297, 96).width).toBe(793);
   });
 });
