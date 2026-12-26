@@ -1,5 +1,5 @@
 // Abruf der PMTiles-Dateien für den Ortsplan (Basiskarte und Feuerwehr-Daten).
-import { BasemapSource } from "../basemap-source.js";
+import { BasemapSource, wait } from "../basemap-source.js";
 
 /** Wartezeit vor dem zweiten Anlauf nach einem Netzfehler (ms). */
 export const NET_RETRY_MS = 1500;
@@ -13,8 +13,7 @@ export class SheetSource extends BasemapSource {
       return await super.getBytes(offset, length, signal, etag);
     } catch (err) {
       if (signal?.aborted || !(err instanceof TypeError)) throw err; // TypeError: „Failed to fetch“
-      await new Promise((r) => { setTimeout(r, NET_RETRY_MS); });
-      signal?.throwIfAborted();
+      await wait(NET_RETRY_MS, signal);
       return super.getBytes(offset, length, signal, etag);
     }
   }

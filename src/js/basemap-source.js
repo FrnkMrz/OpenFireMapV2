@@ -15,7 +15,8 @@ export const FULL_RESPONSE_RETRY_DELAYS_MS = Object.freeze([300, 1200]);
 /** Meldung von pmtiles bei „200 mit ganzer Datei“; eine eigene Fehlerklasse gibt es dort nicht (ein Test prüft sie). */
 const FULL_RESPONSE_RE = /^Server returned no content-length header or content-length exceeding request/;
 
-function wait(ms, signal) {
+/** Wartet ms Millisekunden; ein Abbruch über signal beendet das Warten sofort mit dessen Grund. */
+export function wait(ms, signal) {
   return new Promise((resolve, reject) => {
     const onAbort = () => {
       clearTimeout(timer);
