@@ -779,26 +779,44 @@ function nearestMarker(kind, lat, lon) {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Das Foto mit dieser Kennung, dessen Kamera an (lat, lon) stand, egal wie weit das Objekt weg ist; sonst null. */
+async function findPhotoAtCamera({ kind, id }, { lat, lon }) {
+    const d = 0.0003; // gut 20 m: Der Link rundet die Position, sie kann knapp in der Nachbarzelle liegen
+    const { photos } = await getReader().photosInBounds([lon - d, lat - d, lon + d, lat + d], { kinds: [kind] });
+    return photos.find((p) => p.id === id) ?? null;
+}
+
 /**
- * Öffnet das verlinkte Foto: Kartenmitte = Aufnahmeort (aus dem Hash). Wartet kurz auf die Marker, damit der
- * Dialog am echten Objekt hängt (Linie Aufnahmeort → Objekt); gibt es keinen, am Aufnahmeort selbst.
+ * Öffnet das verlinkte Foto: Kartenmitte = Aufnahmeort (aus dem Hash). Kennt das Foto sein Objekt, wird der Marker
+ * dort gesucht, sonst am Aufnahmeort. Wartet kurz auf die Marker, damit der Dialog am echten Objekt hängt (Linie
+ * Aufnahmeort → Objekt); gibt es keinen, hängt er an der Position des Objekts bzw. am Aufnahmeort selbst.
  */
 async function openLinkedPhoto({ kind, id }) {
     const c = State.map.getCenter();
-    let marker = null;
-    for (let i = 0; i < Config.photos.linkMarkerWaitSteps && !marker; i++) {
-        marker = nearestMarker(kind, c.lat, c.lng);
-        if (!marker) await wait(Config.photos.linkMarkerWaitMs);
-    }
-    const ctx = marker?.__ofmPhotoCtx ?? { lat: c.lat, lon: c.lng, kind, title: t('photos_title') };
-    let list = [];
+    const camera = { lat: c.lat, lon: c.lng };
+    let linked = null;
     try {
         const b = State.map.getBounds();
         await loadPhotoManifests([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], undefined, { force: true });
+        linked = await findPhotoAtCamera({ kind, id }, camera);
+    } catch (err) {
+        console.warn('[Objektfotos] Foto-Link:', err?.message ?? err);
+    }
+    const at = linked?.object ?? camera;
+    let marker = null;
+    for (let i = 0; i < Config.photos.linkMarkerWaitSteps && !marker; i++) {
+        marker = nearestMarker(kind, at.lat, at.lon);
+        if (!marker) await wait(Config.photos.linkMarkerWaitMs);
+    }
+    const ctx = marker?.__ofmPhotoCtx ?? { ...at, kind, title: t('photos_title') };
+    let list = [];
+    try {
         list = await findPhotos(ctx, undefined, { all: true });
     } catch (err) {
         console.warn('[Objektfotos] Foto-Link:', err?.message ?? err);
     }
+    // Der Marker kann etwas neben der Objektposition des Fotos liegen: Das verlinkte Foto gehört immer dazu
+    if (linked && !list.some((p) => p.id === id)) list = [linked, ...list];
     if (!list.length) {
         console.info('[Objektfotos] Foto-Link: kein veröffentlichtes Foto an dieser Stelle (noch nicht veröffentlicht oder gelöscht).');
         return;
