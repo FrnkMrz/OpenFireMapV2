@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ortsplan erstellen – OpenFireMap</title>
-  <meta name="description" content="Ortsplan als PDF oder PNG erstellen: Hydranten, Feuerwehr, Straßenverzeichnis und QR-Code auf einem druckfertigen Plan.">
+  <meta name="description" content="Ortsplan direkt auf dem Blatt gestalten und als PDF oder PNG speichern: Hydranten, Feuerwehr, Straßenverzeichnis und QR-Code.">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/favicons/apple-icon-180x180.png">
-  <!-- SECURITY: Content Security Policy (CSP). Nur die Pipeline-Domain (Karte, Daten) und Nominatim (Ortsname als Titel-Vorschlag). MapLibre braucht Worker aus blob: bzw. der eigenen Datei. -->
+  <!-- SECURITY: Content Security Policy (CSP). Nur die Pipeline-Domain (Karte, Daten) und Nominatim (Ortssuche, Ortsname als Vorschlag). MapLibre braucht Worker aus blob: bzw. der eigenen Datei. -->
   <meta http-equiv="Content-Security-Policy" content="
       default-src 'self';
       base-uri 'self';
@@ -24,198 +24,129 @@
   ">
   <link rel="stylesheet" href="/src/ortsplan.css">
 </head>
-<body class="op-wizard-page">
+<body class="op-editor">
   <main id="ortsplan-notice" hidden></main>
 
   <header class="op-top" data-ortsplan-app>
     <a class="op-brand" href="/">
-      <img class="op-brand-mark" src="/favicons/android-icon-96x96.png" width="30" height="30" alt="">
+      <img class="op-brand-mark" src="/favicons/android-icon-96x96.png" width="32" height="32" alt="">
       <span>OpenFireMap</span> <small>Ortsplan</small>
     </a>
-    <div class="op-top-actions">
-      <a class="op-btn subtle compact op-hide-sm" href="/help/" target="_blank" rel="noopener">Hilfe</a>
-      <a class="op-btn compact" href="/">← Zur Karte</a>
+    <div class="op-top-tools" role="group" aria-label="Bearbeiten">
+      <button class="op-icon-btn" id="undo" type="button" aria-label="Rückgängig" title="Rückgängig (Strg/⌘ + Z)" disabled><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4M3.5 8H12a5 5 0 0 1 0 10H8"/></svg></button>
+      <button class="op-icon-btn" id="redo" type="button" aria-label="Wiederholen" title="Wiederholen (Strg/⌘ + Umschalt + Z)" disabled><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m13 4 4 4-4 4M16.5 8H8a5 5 0 0 0 0 10h4"/></svg></button>
     </div>
+    <nav class="op-top-actions" aria-label="Seite">
+      <a class="op-link op-hide-sm" href="/">Zur Karte</a>
+      <a class="op-link op-hide-sm" href="/help/town-plan/" target="_blank" rel="noopener">Hilfe</a>
+      <button class="op-btn" id="png" type="button">PNG</button>
+      <button class="op-btn primary" id="pdf" type="button">PDF speichern <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v10m-4-4 4 4 4-4M4 17h12"/></svg></button>
+    </nav>
   </header>
 
   <div id="app" data-ortsplan-app>
-    <main id="wrap">
-      <div id="map"></div>
-
-      <div id="frame" tabindex="0" role="group" aria-label="Ausschnitt des Ortsplans. Pfeiltasten verschieben, Plus und Minus machen ihn größer oder kleiner.">
-        <div id="grip"><span class="ic" aria-hidden="true">✥</span><span id="frame-label"></span></div>
-        <div class="handle corner" data-c="nw" style="left:0;top:0"></div>
-        <div class="handle corner" data-c="ne" style="left:100%;top:0"></div>
-        <div class="handle corner" data-c="sw" style="left:0;top:100%"></div>
-        <div class="handle corner" data-c="se" style="left:100%;top:100%"></div>
-        <div class="handle edge" data-c="n" style="left:50%;top:0"></div>
-        <div class="handle edge" data-c="s" style="left:50%;top:100%"></div>
-        <div class="handle edge" data-c="w" style="left:0;top:50%"></div>
-        <div class="handle edge" data-c="e" style="left:100%;top:50%"></div>
-      </div>
-
-      <div id="stage" hidden>
-        <div id="prev" role="group" aria-label="Vorschau der Blattaufteilung">
-          <div id="pv-title" data-b="title"></div>
-          <div id="pv-map" data-b="map"><span id="pv-map-label"></span></div>
-          <div id="pv-panel"></div>
-          <div class="blk" id="pv-b-legend" data-b="legend" tabindex="0" role="button" aria-label="Legende verschieben">Legende</div>
-          <div class="blk" id="pv-b-scale" data-b="scale" tabindex="0" role="button" aria-label="Maßstab verschieben">Maßstab</div>
-          <div class="blk" id="pv-b-north" data-b="north" tabindex="0" role="button" aria-label="Nordpfeil verschieben">N</div>
-          <div class="blk" id="pv-b-qr" data-b="qr" tabindex="0" role="button" aria-label="QR-Code verschieben oder mit Alt und Pfeiltasten skalieren"><svg class="qr-ic" aria-hidden="true" viewBox="0 0 20 20"><rect x="1" y="1" width="6" height="6" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="3" width="2" height="2" fill="currentColor"/><rect x="13" y="1" width="6" height="6" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="15" y="3" width="2" height="2" fill="currentColor"/><rect x="1" y="13" width="6" height="6" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="15" width="2" height="2" fill="currentColor"/><path d="M10 2h1v4h-1zm-1 7h3v2H9zm4 0h2v2h-2zm3 0h3v3h-2v-1h-1zm-6 3h2v3h-2zm3 1h3v2h-3zm4 2h2v3h-2zm-5 2h3v2h-3z" fill="currentColor"/></svg><span>QR-Code</span><span class="rz" data-rz="1" aria-hidden="true"></span></div>
-          <div class="blk" id="pv-b-source" data-b="source" tabindex="0" role="button" aria-label="Quellenangabe verschieben">Quellen<span class="rz" data-rz="1" aria-hidden="true"></span></div>
-          <div class="blk" id="pv-b-index" data-b="index" tabindex="0" role="button" aria-label="Straßenverzeichnis verschieben">Verzeichnis<span class="rz" data-rz="1" aria-hidden="true"></span></div>
-          <div id="pv-map-rz" data-b="map" data-rz="1" title="Größe der Karte ändern" aria-hidden="true"></div>
+    <main id="stage" aria-label="Blatt">
+      <h1 class="sr-only">Ortsplan gestalten</h1>
+      <div id="scroller">
+        <div id="sheet">
+          <div id="map-window"><div id="map"></div></div>
+          <canvas id="overlay" aria-hidden="true"></canvas>
+          <div id="hits" role="group" aria-label="Objekte auf dem Blatt"></div>
+          <div id="guide-x" class="op-guide" hidden></div>
+          <div id="guide-y" class="op-guide" hidden></div>
+          <div id="selection" hidden></div>
+          <div id="toolbar" role="toolbar" hidden></div>
         </div>
+        <div id="pages"></div>
       </div>
-
-      <div id="maphint">Karte ziehen und zoomen. Rahmen am Griff oben verschieben, an Kanten und Ecken aufziehen.</div>
+      <p id="keys-hint" class="sr-only">Pfeiltasten verschieben, mit Umschalt in größeren Schritten. Plus und Minus ändern die Größe, Entf blendet aus.</p>
+      <div id="busy" class="op-pill" role="status" aria-live="polite" hidden><span class="op-spinner" aria-hidden="true"></span><span id="busy-text"></span></div>
+      <div id="viewbar" role="group" aria-label="Ansicht (ändert nur die Anzeige, nicht den Plan)">
+        <button class="op-icon-btn" id="view-out" type="button" aria-label="Ansicht verkleinern"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h10"/></svg></button>
+        <button class="op-view-label" id="view-fit" type="button" title="Ganzes Blatt zeigen">Ganzes Blatt</button>
+        <button class="op-icon-btn" id="view-in" type="button" aria-label="Ansicht vergrößern"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5v10M5 10h10"/></svg></button>
+      </div>
+      <div id="toast" class="op-toast" role="status" aria-live="polite" hidden></div>
     </main>
 
-    <aside id="panel" aria-label="Ortsplan erstellen">
-      <div class="op-panel-head">
-        <h1>Ortsplan erstellen</h1>
-      </div>
+    <aside id="panel" aria-label="Einstellungen">
+      <section class="op-sec" aria-labelledby="h-place">
+        <h2 id="h-place">Ort</h2>
+        <form class="op-search" id="search" role="search">
+          <label class="sr-only" for="search-input">Ort suchen</label>
+          <input id="search-input" type="search" placeholder="Ort oder Adresse suchen" autocomplete="off" enterkeyhint="search">
+          <button type="submit" aria-label="Suchen"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 4 4"/></svg></button>
+        </form>
+        <p class="op-msg" id="search-msg" role="status"></p>
+        <div class="op-field"><label for="place">Ortsname auf dem Blatt</label><input id="place" type="text" maxlength="60" autocomplete="off"></div>
+        <div class="op-field"><label for="title">Überschrift</label><input id="title" type="text" maxlength="60" placeholder="Orts- und Hydrantenplan" autocomplete="off"></div>
+      </section>
 
-      <nav id="steps" aria-label="Schritte">
-        <button class="st" type="button" data-s="0">1 Ausschnitt</button>
-        <button class="st" type="button" data-s="1">2 Inhalt</button>
-        <button class="st" type="button" data-s="2">3 Anordnen</button>
-      </nav>
-
-      <div id="body">
-        <section class="sec" data-s="0">
-          <div class="op-card">
-            <h2 class="op-card-title">Papier &amp; Rahmen</h2>
-            <div class="op-grid-2">
-              <div>
-                <p class="lab">Papierformat</p>
-                <div class="chips" id="g-size"></div>
-              </div>
-              <div>
-                <p class="lab">Ausrichtung</p>
-                <div class="chips" id="g-orient"></div>
-              </div>
-            </div>
-            <div>
-              <p class="lab">Form des Rahmens</p>
-              <div class="chips" id="g-free"></div>
-            </div>
-            <div id="fmt-wrap">
-              <label class="lab" id="lab-fmt" for="fmt">Kartenform</label>
-              <select id="fmt" style="width:100%">
-                <option value="fill">Papier füllen</option>
-                <option value="1:1">Quadrat 1:1</option>
-                <option value="3:2">Quer 3:2</option>
-                <option value="4:3">Quer 4:3</option>
-                <option value="2:3">Hoch 2:3</option>
-                <option value="3:4">Hoch 3:4</option>
-              </select>
-            </div>
-            <p class="hint" id="hint-frame"></p>
-          </div>
-
-          <div class="op-card">
-            <h2 class="op-card-title">Maßstab</h2>
-            <div>
-              <label class="lab" id="lab-scale" for="scale">Druckmaßstab 1 :</label>
-              <select id="scale" style="width:100%"></select>
-            </div>
-            <label class="row"><input type="checkbox" id="c-round"> Auf Standardmaßstab runden (z. B. 1:4.000)</label>
-          </div>
-
-          <div class="op-summary-card">
-            <p class="hint" id="size-info"></p>
-            <p class="op-summary-meta" id="area-info"></p>
-            <p class="op-summary-meta" id="dpi-hint" hidden></p>
-            <div><button class="op-btn compact" id="fit" type="button">Rahmen auf Karte einpassen</button></div>
-          </div>
-        </section>
-
-        <section class="sec" data-s="1">
-          <div class="op-card">
-            <h2 class="op-card-title">Titel auf dem Blatt</h2>
-            <div>
-              <label class="lab" for="o-place">Ortsname</label>
-              <input id="o-place" type="text" maxlength="60" placeholder="z. B. Neunkirchen am Sand" autocomplete="off" style="width:100%">
-              <p class="hint" id="place-hint" style="margin-top:4px"></p>
-            </div>
-            <div>
-              <label class="lab" for="o-title">Überschrift</label>
-              <input id="o-title" type="text" maxlength="60" placeholder="Orts- und Hydrantenplan" autocomplete="off" style="width:100%">
-            </div>
-          </div>
-
-          <div class="op-card">
-            <h2 class="op-card-title">Elemente auf dem Blatt</h2>
-            <label class="row"><input type="checkbox" id="c-sym"> Symbole (Feuerwehr, Hydranten, Einbahn)</label>
-            <label class="row"><input type="checkbox" id="c-road"> Straßenarten und Gemeindegrenze</label>
-            <label class="row"><input type="checkbox" id="c-index"> Straßenverzeichnis mit Planquadraten</label>
-            <label class="row"><input type="checkbox" id="c-qr"> QR-Code zur digitalen Karte (OpenFireMap)</label>
-          </div>
-
-          <details class="op-details">
-            <summary>Erweiterte Druckoptionen</summary>
-            <div class="opts">
-              <label for="o-dpi">Auflösung (dpi)</label>
-              <select id="o-dpi"><option>96</option><option>150</option><option>200</option><option>300</option></select>
-              <label for="o-icols">Verzeichnis: Spalten (0 = auto)</label>
-              <input id="o-icols" type="number" min="0" max="6" step="1" style="width:4.8em">
-              <label for="o-iauto">Verzeichnis: Schrift automatisch größer</label>
-              <input id="o-iauto" type="checkbox">
-              <label for="o-isize">Verzeichnis: Grundgröße der Schrift</label>
-              <input id="o-isize" type="number" min="0.5" max="3" step="0.1" style="width:4.8em">
-            </div>
-          </details>
-        </section>
-
-        <section class="sec" data-s="2">
-          <div class="op-card">
-            <h2 class="op-card-title">Lage von Legende &amp; Verzeichnis</h2>
-            <p class="hint">Wähle, wo Legende, Maßstab, QR-Code und Verzeichnis auf dem Blatt stehen.</p>
-            <div class="chips" id="g-side"></div>
-          </div>
-
-          <div class="op-card">
-            <h2 class="op-card-title">Feinanordnung</h2>
-            <label class="row"><input type="checkbox" id="c-manual"> Blöcke frei verschieben</label>
-            <div id="onmap-wrap" hidden>
-              <label class="row"><input type="checkbox" id="c-onmap"> Blöcke dürfen auf der Karte liegen</label>
-              <div id="obg-wrap" hidden style="margin-top:8px">
-                <p class="lab">Untergrund auf der Karte</p>
-                <div class="chips" id="g-obg"></div>
-              </div>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:center">
-              <label for="o-inset" style="font-size:13.5px" title="Blöcke auf der Karte rasten in diesem Abstand am Kartenrand ein">Abstand zum Kartenrand (mm)</label>
-              <input id="o-inset" type="number" min="0" max="20" step="0.5" style="width:4.8em">
-            </div>
-            <div id="pos-reset-wrap" hidden>
-              <button class="op-btn compact" id="pos-reset" type="button">Anordnung zurücksetzen</button>
-            </div>
-          </div>
-
-          <p class="hint" id="pos-hint" hidden>Ziehe Blöcke (auch den QR-Code), Titel oder Karte in der Vorschau (oder per Tab + Pfeiltasten). An der Ecke unten rechts änderst du die Größe von Karte, QR-Code, Verzeichnis oder Quellen.</p>
-          <p class="hint" id="mv-hint" hidden>Titel und Karte lassen sich in der Vorschau verschieben; die Leiste folgt der Karte. An der Ecke unten rechts der Karte änderst du ihre Größe bei gleichem Maßstab.</p>
-        </section>
-      </div>
-
-      <p id="msg" role="status"></p>
-      <div class="op-panel-meta">
-        <span id="rev"></span>
-        <span><a href="/impressum/" target="_blank" rel="noopener">Impressum</a> · <a href="/datenschutz/" target="_blank" rel="noopener">Datenschutz</a></span>
-      </div>
-
-      <div id="foot">
-        <button class="op-btn" id="back" type="button">Zurück</button>
-        <div class="op-foot-right">
-          <button class="op-btn primary" id="next" type="button">Weiter</button>
-          <a class="op-btn primary" id="go" href="/" hidden>Ortsplan erstellen</a>
+      <section class="op-sec" aria-labelledby="h-paper">
+        <h2 id="h-paper">Papier und Maßstab</h2>
+        <div class="op-line">
+          <div class="op-seg" id="paper-size" role="group" aria-label="Papiergröße"></div>
+          <div class="op-seg" id="paper-orient" role="group" aria-label="Ausrichtung"></div>
         </div>
-      </div>
+        <div class="op-line">
+          <div class="op-stepper" role="group" aria-label="Maßstab">
+            <button type="button" id="scale-in" aria-label="Näher heran"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h10"/></svg></button>
+            <select id="scale" aria-label="Maßstab"></select>
+            <button type="button" id="scale-out" aria-label="Mehr Gebiet zeigen"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5v10M5 10h10"/></svg></button>
+          </div>
+          <p class="op-note" id="ground"></p>
+        </div>
+        <p class="op-warn" id="warn" role="status" hidden></p>
+      </section>
+
+      <section class="op-sec" aria-labelledby="h-tpl">
+        <div class="op-sec-head"><h2 id="h-tpl">Vorlage</h2><button type="button" class="op-text-btn" id="tidy" hidden>Neu ausrichten</button></div>
+        <div id="templates" role="group" aria-label="Vorlage"></div>
+        <p class="op-note">Danach kannst du alles auf dem Blatt anfassen und verschieben.</p>
+      </section>
+
+      <section class="op-sec" aria-labelledby="h-parts">
+        <h2 id="h-parts">Auf dem Blatt</h2>
+        <div class="op-switches">
+          <label class="op-switch"><span>QR-Code<small>öffnet diesen Ausschnitt am Handy</small></span><input type="checkbox" role="switch" id="show-qr"></label>
+          <label class="op-switch"><span>Legende</span><input type="checkbox" role="switch" id="show-legend"></label>
+          <label class="op-switch"><span>Straßenverzeichnis<small><span id="index-note"></span></small></span><input type="checkbox" role="switch" id="show-index"></label>
+          <label class="op-switch"><span>Maßstab</span><input type="checkbox" role="switch" id="show-scale"></label>
+          <label class="op-switch"><span>Nordpfeil</span><input type="checkbox" role="switch" id="show-north"></label>
+          <label class="op-switch"><span>Titel</span><input type="checkbox" role="switch" id="show-title"></label>
+          <label class="op-switch"><span>Eigener Text</span><input type="checkbox" role="switch" id="show-note"></label>
+        </div>
+        <div class="op-field" id="note-field" hidden><label for="note">Text</label><textarea id="note" rows="3" maxlength="300" placeholder="z. B. Freiwillige Feuerwehr, Stand, Ansprechpartner"></textarea></div>
+      </section>
+
+      <details class="op-sec op-more">
+        <summary>Mehr Optionen</summary>
+        <div class="op-field"><label for="dpi">Druckqualität</label>
+          <select id="dpi"><option value="150">Schnell (150 dpi)</option><option value="200">Standard (200 dpi)</option><option value="300">Fein (300 dpi)</option></select></div>
+        <p class="op-note" id="dpi-note"></p>
+        <div class="op-switches">
+          <label class="op-switch"><span>Legende: Zeichen</span><input type="checkbox" role="switch" id="lsym"></label>
+          <label class="op-switch"><span>Legende: Straßenarten</span><input type="checkbox" role="switch" id="lroad"></label>
+        </div>
+      </details>
+
+      <footer class="op-meta"><span id="rev"></span><span><a href="/impressum/" target="_blank" rel="noopener">Impressum</a> · <a href="/datenschutz/" target="_blank" rel="noopener">Datenschutz</a></span></footer>
     </aside>
   </div>
 
-  <script type="module" src="/src/js/ortsplan/start-wizard.js"></script>
+  <dialog id="welcome" aria-labelledby="welcome-title">
+    <p class="op-eyebrow">Ortsplan</p>
+    <h2 id="welcome-title">Dein Ort. <em>Auf Papier.</em></h2>
+    <p>Hydranten, Feuerwehr und Straßen auf einem druckfertigen Blatt. Welchen Ort brauchst du?</p>
+    <form class="op-search big" id="welcome-search" role="search">
+      <label class="sr-only" for="welcome-input">Ort suchen</label>
+      <input id="welcome-input" type="search" placeholder="z. B. Schnaittach" autocomplete="off" enterkeyhint="search">
+      <button type="submit" class="op-btn primary">Los</button>
+    </form>
+    <p class="op-msg" id="welcome-msg" role="status"></p>
+    <button type="button" class="op-text-btn" id="welcome-skip">Ohne Suche starten und die Karte selbst verschieben</button>
+  </dialog>
+
+  <script type="module" src="/src/js/ortsplan/start.js"></script>
 </body>
 </html>

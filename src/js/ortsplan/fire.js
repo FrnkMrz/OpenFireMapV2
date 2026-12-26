@@ -117,20 +117,26 @@ export function buildFeatures(elements, { clusterPoi }) {
   return feats;
 }
 
-export async function addFireLayers(map, features, sizes, { beforeId, ignorePlacement }) {
-  const ids = [...new Set(features.map((f) => f.properties.icon))];
-  const images = await loadIcons(ids);
-  for (const [id, data] of images) if (!map.hasImage(id)) map.addImage(id, data, { pixelRatio: 1 });
-  map.addSource("fire", { type: "geojson", data: { type: "FeatureCollection", features } });
+/** Setzt die Feuerwehr-Symbole in die Karte (beim ersten Mal mit Ebene, danach nur neue Daten und Größen). */
+export async function setFireFeatures(map, features, sizes) {
+  const missing = [...new Set(features.map((f) => f.properties.icon))].filter((id) => !map.hasImage(id));
+  for (const [id, data] of await loadIcons(missing)) if (!map.hasImage(id)) map.addImage(id, data, { pixelRatio: 1 });
+  const data = { type: "FeatureCollection", features };
+  const size = ["match", ["get", "cls"], "station", sizes.station, sizes.poi];
+  if (map.getSource("fire")) {
+    map.getSource("fire").setData(data);
+    map.setLayoutProperty("fire-icons", "icon-size", size);
+    return;
+  }
+  map.addSource("fire", { type: "geojson", data });
   map.addLayer({
     id: "fire-icons", type: "symbol", source: "fire",
     layout: {
       "icon-image": ["get", "icon"],
-      "icon-size": ["match", ["get", "cls"], "station", sizes.station, sizes.poi],
+      "icon-size": size,
       "icon-allow-overlap": true,
-      "icon-ignore-placement": ignorePlacement,
+      "icon-ignore-placement": false, // Straßennamen weichen den Symbolen aus
       "symbol-sort-key": ["get", "sortKey"],
     },
-  }, beforeId);
-  return { stations: features.filter((f) => f.properties.cls === "station").length, total: features.length };
+  });
 }

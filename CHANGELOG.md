@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+- **Ortsplan neu: ein Blatt statt drei Schritte.** `/ortsplan/` zeigt sofort das Blatt, wie es gedruckt wird. Karte, Titel, Legende, Straßenverzeichnis, Maßstab, Nordpfeil und eigener Text lassen sich direkt darauf verschieben und in der Größe ändern (Maus oder Tastatur, mit Einrasten und Rückgängig). Fünf Vorlagen, Papier A4 bis A0, Ortssuche, Gestaltung wie die Hilfe.
+- **QR-Code auf dem Ortsplan:** Objekt auf dem Blatt; wer es mit dem Handy scannt, sieht genau diesen Ausschnitt in OpenFireMap.
+- **Ortsplan-Links:** Der ganze Plan steht jetzt hinter `#` und wird nicht an den Server gesendet. Alte Links (`/ortsplan/?…`, `/ortsplan/blatt/?…`) funktionieren weiter. Datenschutzerklärung angepasst.
+- **Ortsplan-Karte ohne Lücken:** Abgeschnittene Antworten aus dem Browser-Cache werden erkannt und neu geholt.
+- **Hilfe „Ortsplan erstellen“** in allen 30 Sprachen und die Bildschirmfotos auf den neuen Editor umgestellt.
+
 ## [v26.12.2] - 2026-12-15
 
 - **Karten-Kontextmenü auf der Hauptkarte (#409):** Rechtsklick (Desktop, ohne 3D-Drag) bzw. langes Drücken (Mobil) auf einen beliebigen Kartenpunkt öffnet ein Kontextmenü (`src/js/map-context-menu.js`): Direkt ab **Einsatzstelle (Z)** die nächsten Wasserentnahmestellen vergleichen (`openRelayFromTarget`) oder an jedem beliebigen Punkt – inkl. automatischer Gewässer-Erkennung (Fluss, Bach, Teich, See) auf der OpenFireMap-Vektorkarte – als freie Entnahmestelle (**P1**) starten.

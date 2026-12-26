@@ -1,8 +1,9 @@
 import { test, expect } from './helpers/fixtures.mjs';
 import AxeBuilder from '@axe-core/playwright';
+import { stubOrtsplan, STUB_CENTER } from './helpers/ortsplan-stub.mjs';
 
-// Ortsplan-Seiten (/ortsplan/, /ortsplan/blatt/): Zugang und Hinweise. Der Assistent selbst braucht die Basiskarte (nicht im CI),
-// geprüft werden daher Sperre für Smartphones, Hinweis ohne Basiskarte, noindex und Barrierefreiheit der Hinweisseite.
+// Ortsplan (/ortsplan/): Zugang, Hinweise und der Editor. Der Editor läuft mit einer winzigen Basiskarte aus tests/helpers/ortsplan-stub.mjs,
+// also ohne Netz. /ortsplan/blatt/ leitet nur noch weiter.
 
 const PAGES = ['/ortsplan/', '/ortsplan/blatt/'];
 const MANIFEST = '**/basemap/de.json';
@@ -10,7 +11,7 @@ const MANIFEST = '**/basemap/de.json';
 test.use({ locale: 'de-DE' });
 
 for (const path of PAGES) {
-    test(`${path}: Smartphone bekommt einen Hinweis statt des Assistenten`, async ({ browser }) => {
+    test(`${path}: Smartphone bekommt einen Hinweis statt des Editors`, async ({ browser }) => {
         const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'de-DE' });
         const page = await ctx.newPage();
         await page.goto(path);
@@ -49,16 +50,15 @@ test('/ortsplan/: Hinweise erscheinen auf Englisch, wenn der Browser nicht Deuts
     await ctx.close();
 });
 
-for (const path of PAGES) {
-    test(`${path}: nicht indexierbar, mit eigener Content-Security-Policy`, async ({ page }) => {
-        await page.goto(path);
-        await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
-        const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
-        expect(csp).toContain("default-src 'self'");
-        expect(csp).toContain('https://pipeline.openfiremap.org');
-        expect(csp).not.toMatch(/unsafe-eval|https:\/\/\*/);
-    });
-}
+test('/ortsplan/: nicht indexierbar, mit eigener Content-Security-Policy', async ({ page }) => {
+    await page.route(MANIFEST, (route) => route.fulfill({ status: 404, body: '' }));
+    await page.goto('/ortsplan/');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+    const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain('https://pipeline.openfiremap.org');
+    expect(csp).not.toMatch(/unsafe-eval|https:\/\/\*/);
+});
 
 test('Hinweisseite ist barrierefrei (axe)', async ({ page }) => {
     await page.route(MANIFEST, (route) => route.fulfill({ status: 404, body: '' }));
@@ -77,4 +77,144 @@ test('Impressum und Datenschutz sind von den Ortsplan-Seiten erreichbar und nenn
     await expect(page.locator('section[aria-labelledby="privacy-de"]')).toContainText('ofm_ortsplan_wizard');
     await expect(page.locator('section[aria-labelledby="privacy-de"]')).toContainText('Ortsplan');
     await expect(page.locator('a[href="/impressum/"]').first()).toBeVisible();
+});
+
+// ---- Editor ----
+
+const AT = `c=${STUB_CENTER.lat.toFixed(5)},${STUB_CENTER.lon.toFixed(5)}`;
+const axe = async (page) => {
+    const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    return res.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+};
+
+async function openEditor(page, hash = `${AT}&p=a4l&m=4000&ort=Testdorf`, options) {
+    await stubOrtsplan(page, options);
+    await page.goto(`/ortsplan/${hash ? `#${hash}` : ''}`);
+    await page.waitForFunction(() => window.__ortsplanReady === true, null, { timeout: 30_000 });
+}
+const rect = (page, name) => page.evaluate((n) => window.__ortsplan.rects()[n], name);
+const design = (page) => page.evaluate(() => window.__ortsplan.design());
+
+/** Mit der Maus von der Mitte eines Elements aus ziehen (ohne Einrasten: Alt gedrückt). */
+async function dragBy(page, locator, dx, dy) {
+    const b = await locator.boundingBox();
+    const x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.keyboard.down('Alt');
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 6 });
+    await page.mouse.up();
+    await page.keyboard.up('Alt');
+}
+
+test('Editor: Objekte lassen sich auf dem Blatt verschieben, vergrößern und zurücknehmen', async ({ page }) => {
+    await openEditor(page);
+    await expect(page.locator('#index-note')).toHaveText('1 Straße, auf dem Blatt');
+    const before = await rect(page, 'qr');
+
+    await dragBy(page, page.locator('[data-name="qr"]'), 120, -80);
+    const moved = await rect(page, 'qr');
+    expect(moved.x).toBeGreaterThan(before.x + 10);
+    expect(moved.y).toBeLessThan(before.y - 10);
+    await expect(page).toHaveURL(/[#&]o=/); // die Anordnung steht im Link, hinter „#“
+    expect(new URL(page.url()).search).toBe('');
+
+    await dragBy(page, page.locator('.op-h-ne'), 40, -40);
+    const bigger = await rect(page, 'qr');
+    expect(bigger.w).toBeGreaterThan(moved.w * 1.2);
+    expect(bigger.w / bigger.h).toBeCloseTo(moved.w / moved.h, 1);
+
+    await page.keyboard.press('ControlOrMeta+z');
+    await page.keyboard.press('ControlOrMeta+z');
+    expect((await rect(page, 'qr')).x).toBeCloseTo(before.x, 1);
+    await page.locator('#redo').click();
+    expect((await rect(page, 'qr')).x).toBeCloseTo(moved.x, 1);
+});
+
+test('Editor: Karte verschieben ändert Ausschnitt und Link des QR-Codes', async ({ page }) => {
+    await openEditor(page);
+    const from = await design(page), link = await page.evaluate(() => window.__ortsplan.qrUrl());
+    expect(link).toBe(`https://openfiremap.org/#16/${from.lat.toFixed(5)}/${from.lon.toFixed(5)}`);
+    const box = await page.locator('#map-window').boundingBox();
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 5; i++) { await page.mouse.move(x - i * 12, y); await page.waitForTimeout(30); }
+    await page.mouse.up();
+    await expect.poll(async () => (await design(page)).lon).toBeGreaterThan(from.lon + 0.0005);
+    expect(await page.evaluate(() => window.__ortsplan.qrUrl())).not.toBe(link);
+    expect((await design(page)).scale).toBe(4000);
+});
+
+test('Editor: Tastatur verschiebt, blendet aus und holt zurück', async ({ page }) => {
+    await openEditor(page);
+    const legend = page.locator('[data-name="legend"]');
+    const before = await rect(page, 'legend');
+    await legend.focus();
+    await page.keyboard.press('Shift+ArrowLeft');
+    expect((await rect(page, 'legend')).x).toBeCloseTo(before.x - 10, 1);
+    await page.keyboard.press('Delete');
+    await expect(legend).toBeHidden();
+    await expect(page.locator('#show-legend')).not.toBeChecked();
+    await page.getByRole('button', { name: 'Zurückholen' }).click();
+    await expect(legend).toBeVisible();
+    expect((await rect(page, 'legend')).x).toBeCloseTo(before.x - 10, 1);
+});
+
+test('Editor: Papier, Vorlage und eigene Texte', async ({ page }) => {
+    await openEditor(page);
+    await page.getByRole('button', { name: 'Hoch', exact: true }).click();
+    await page.getByRole('button', { name: 'A2', exact: true }).click();
+    await page.getByRole('button', { name: 'Leiste rechts' }).click();
+    await page.locator('#show-note').check();
+    await page.locator('#note').fill('Feuerwehr Testdorf');
+    const d = await design(page);
+    expect(d).toMatchObject({ paper: 'a2p', template: 'rechts', note: 'Feuerwehr Testdorf', custom: false });
+    await expect(page.locator('[data-name="note"]')).toBeVisible();
+    // Nach dem Neuladen ist alles noch da, auch ohne Link
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('ofm_ortsplan_wizard'))).toContain('Feuerwehr');
+    await page.goto('/symbols/');
+    await page.goto('/ortsplan/');
+    await page.waitForFunction(() => window.__ortsplanReady === true);
+    expect(await design(page)).toMatchObject({ paper: 'a2p', note: 'Feuerwehr Testdorf', place: 'Testdorf' });
+});
+
+test('Editor: erster Besuch fragt nach dem Ort', async ({ page }) => {
+    await openEditor(page, '', { search: [{ lat: String(STUB_CENTER.lat), lon: String(STUB_CENTER.lon), address: { town: 'Neustadt' } }] });
+    const dialog = page.getByRole('dialog', { name: /Dein Ort/ });
+    await expect(dialog).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+    await page.locator('#welcome-input').fill('Neustadt');
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('#place')).toHaveValue('Neustadt');
+    expect((await design(page)).lat).toBeCloseTo(STUB_CENTER.lat, 4);
+});
+
+test('Editor: PDF und PNG speichern', async ({ page }) => {
+    await openEditor(page);
+    const pdf = page.waitForEvent('download');
+    await page.locator('#pdf').click();
+    expect((await pdf).suggestedFilename()).toBe('ortsplan-testdorf-a4-1-4000.pdf');
+    await expect(page.locator('#toast')).toContainText('Tatsächliche Größe');
+    const png = page.waitForEvent('download');
+    await page.locator('#png').click();
+    expect((await png).suggestedFilename()).toBe('ortsplan-testdorf-a4-1-4000.png');
+});
+
+test('Editor ist barrierefrei (axe), auch mit ausgewähltem Objekt', async ({ page }) => {
+    await openEditor(page);
+    await page.locator('.op-more summary').click();
+    expect(await axe(page)).toEqual([]);
+    await page.locator('[data-name="legend"]').click();
+    await expect(page.locator('#toolbar')).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+});
+
+test('/ortsplan/blatt/: alte Links öffnen den Editor mit denselben Einstellungen', async ({ page }) => {
+    await stubOrtsplan(page);
+    await page.goto(`/ortsplan/blatt/?paper=a2p&scale=5000&lat=${STUB_CENTER.lat}&lon=${STUB_CENTER.lon}&place=Altdorf&side=bottom`);
+    await page.waitForFunction(() => window.__ortsplanReady === true);
+    await expect(page).toHaveURL(/\/ortsplan\/#/);
+    expect(await design(page)).toMatchObject({ paper: 'a2p', scale: 5000, place: 'Altdorf', template: 'unten' });
 });

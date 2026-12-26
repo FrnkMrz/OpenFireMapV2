@@ -12,54 +12,43 @@ order: 6
 
 ## Bắt đầu trình hướng dẫn {#voraussetzungen}
 
-Trên máy tính, mở **Town plan** từ menu. Kéo khung chọn khu vực trên bản đồ. Trình hướng dẫn kiểm tra kích thước, sau đó bạn chọn giấy và tỷ lệ.
+Bạn cần một máy tính. Bản đồ bao gồm Đức, Áo, Thụy Sĩ, Liechtenstein và Luxembourg. Mở [bản đồ địa phương](/ortsplan/), nhập tên địa điểm và nhấn <kbd>Enter</kbd>.
 
-:::warn Khu vực quá lớn?
-Bản đồ thành phố dành cho khu vực địa phương. Hãy thu nhỏ vùng chọn nếu trình hướng dẫn yêu cầu.
+:::note Giao diện tiếng Đức
+Công cụ chỉ có tiếng Đức. Nhãn tiếng Đức được in đậm, kèm bản dịch. Bản đồ của bạn được lưu trong trình duyệt.
 :::
 
-## Bước 1: khu vực và định dạng {#schritt-1}
-
-Chọn khung bao phủ khu vực cần thiết, sau đó chọn khổ giấy và tỷ lệ. Tỷ lệ lớn hiển thị vùng nhỏ hơn nhưng chi tiết hơn; tỷ lệ nhỏ bao phủ vùng rộng hơn. Chọn hướng giấy phù hợp.
+## Bước 1: địa điểm và khổ giấy {#schritt-1}
 
 :::figure plan-1 frame=browser
-Bước 1: khung trên bản đồ, giấy, hướng, bố cục và tỷ lệ.
+Tìm địa điểm, chọn khổ giấy và tỷ lệ.
 :::
 
-## Bước 2: đối tượng và chú giải {#schritt-2}
+Những gì bạn thấy chính là tờ in hoàn chỉnh. Kéo bản đồ để chọn khu vực; con lăn chuột thay đổi tỷ lệ. Ở bên phải, bạn chọn khổ giấy (A4 đến A0), hướng giấy, tỷ lệ và **Vorlage** (mẫu).
 
-Chọn đối tượng muốn hiển thị: trụ nước, điểm nước, trạm cứu hỏa, máy khử rung tim và ranh giới đô thị. Chú giải giải thích ký hiệu; mục lục giúp tìm tên đường.
+## Bước 2: bố cục tự do {#schritt-2}
 
 :::figure plan-2 frame=browser
-Bước 2: chữ trên trang và nội dung của sơ đồ.
+Di chuyển và đổi kích thước từng đối tượng ngay trên tờ giấy.
 :::
 
-## Bước 3: bố cục {#schritt-3}
+Nhấp vào một đối tượng trên tờ giấy: chú giải, tiêu đề, danh mục đường, tỷ lệ, mũi tên chỉ bắc, mã QR hoặc văn bản. Kéo để di chuyển, kéo góc để đổi kích thước. Các phím mũi tên cũng dùng được. Mũi tên hoàn tác ở trên cùng hủy từng bước, **Neu ausrichten** (căn lại) khôi phục mẫu.
 
-Sắp xếp các thành phần trên trang:
-
-- **Tiêu đề:** nhấp vào văn bản để sửa.
-- **Chú giải và thước tỷ lệ:** kéo đến vùng trống; bản đồ tự căn gần cạnh và luôn nằm trong trang.
-- **Kích thước bản đồ:** kéo góc dưới bên phải (bàn phím: <kbd>Alt</kbd> + phím mũi tên). Tỷ lệ giữ nguyên; vùng xem sẽ rộng hoặc hẹp hơn.
-- Bật **Blöcke dürfen auf der Karte liegen** để chú giải và tỷ lệ phủ lên vùng trống của bản đồ, với nền trắng hoặc trong suốt.
-- **Anordnung zurücksetzen** khôi phục bố cục được gợi ý.
-
-Cuối cùng nhấn **Ortsplan erstellen**.
+## Bước 3: nội dung và mã QR {#schritt-3}
 
 :::figure plan-3 frame=browser
-Bản xem trước có tiêu đề, bản đồ, chú giải, tỷ lệ, mũi tên Bắc, nguồn và mục lục.
+Hiện hoặc ẩn đối tượng rồi lưu thành PDF hoặc PNG.
 :::
+
+Trong **Auf dem Blatt** (trên tờ giấy), bạn hiện hoặc ẩn đối tượng và thêm văn bản riêng. Mã QR mở đúng khu vực này trong OpenFireMap trên điện thoại.
 
 ## Trang hoàn chỉnh {#blatt}
 
 :::figure plan-sheet frame=browser
-Trang hoàn chỉnh với ô lưới, chú giải, thước tỷ lệ, mũi tên Bắc và mục lục đường phố.
+Tờ in hoàn chỉnh với bản đồ, chú giải, danh mục đường và mã QR.
 :::
 
-Trang mở ở kích thước đầy đủ. Thanh phía trên cho phép đổi tỷ lệ, giấy, độ phân giải và văn bản rồi áp dụng bằng **Neu laden**. Nếu mục lục không vừa một trang, nó tiếp tục ở trang thứ hai và có thông báo phía trên.
-
-- **PDF speichern:** lưu trang đúng khổ giấy để in.
-- **PNG speichern:** lưu trang dưới dạng ảnh, chẳng hạn để thuyết trình.
+**PDF speichern** (lưu PDF) tạo tờ in đúng khổ giấy, **PNG** lưu thành hình ảnh. Nếu danh mục đường không vừa, phần còn lại nằm ở trang thứ hai.
 
 ## In đúng tỷ lệ {#drucken}
 

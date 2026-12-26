@@ -12,56 +12,43 @@ Peta kota adalah lembar siap cetak untuk penggunaan di pos pemadam, latihan, ata
 
 ## Mulai asisten {#voraussetzungen}
 
-Buka **Town plan** dari menu di komputer. Pilih area di peta dengan menarik persegi. Asisten akan memeriksa ukuran area, lalu Anda memilih kertas dan skala.
+Anda memerlukan komputer. Peta mencakup Jerman, Austria, Swiss, Liechtenstein, dan Luksemburg. Buka [peta kota](/ortsplan/), ketik nama tempat, lalu tekan <kbd>Enter</kbd>.
 
-:::warn Area terlalu besar?
-Peta kota dirancang untuk area setempat. Perkecil area jika asisten meminta Anda melakukannya.
+:::note Antarmuka berbahasa Jerman
+Alat ini hanya tersedia dalam bahasa Jerman. Teks Jerman dicetak tebal, diikuti terjemahannya. Peta Anda tetap tersimpan di browser.
 :::
 
-## Langkah 1: area dan format {#schritt-1}
+## Langkah 1: tempat dan kertas {#schritt-1}
 
 :::figure plan-1 frame=browser
-Langkah 1: persegi di peta, kertas, orientasi, tata letak, dan skala.
+Cari tempat, lalu pilih kertas dan skala.
 :::
 
+Yang Anda lihat sudah merupakan lembar jadi. Geser peta untuk memilih area; roda tetikus mengubah skala. Di kanan, pilih kertas (A4 sampai A0), orientasi, skala, dan **Vorlage** (templat).
 
-Pilih persegi yang mencakup area yang dibutuhkan, kemudian ukuran kertas dan skala. Skala lebih besar menampilkan area lebih kecil dengan detail lebih jelas. Skala lebih kecil mencakup wilayah lebih luas. Pilih orientasi kertas yang sesuai.
-
-## Langkah 2: objek dan legenda {#schritt-2}
+## Langkah 2: tata letak bebas {#schritt-2}
 
 :::figure plan-2 frame=browser
-Langkah 2: teks di lembar dan isi peta.
+Pindahkan dan ubah ukuran setiap objek langsung di lembar.
 :::
 
+Klik objek di lembar: legenda, judul, indeks jalan, skala, panah utara, kode QR, atau teks. Seret untuk memindahkan, tarik sudutnya untuk mengubah ukuran. Tombol panah juga berfungsi. Panah urungkan di atas membatalkan setiap langkah, **Neu ausrichten** (ratakan ulang) memulihkan templat.
 
-Tentukan objek yang akan ditampilkan: hidran, titik air, pos pemadam, defibrilator, serta batas wilayah. Legenda menjelaskan simbol pada peta. Indeks jalan membantu menemukan nama jalan. Periksa pilihan sebelum melanjutkan.
-
-## Langkah 3: tata letak {#schritt-3}
-
-Atur posisi elemen pada lembar:
-
-- **Judul:** klik teks untuk mengubahnya.
-- **Legenda dan skala:** pindahkan ke area kosong. Elemen akan menempel dekat tepi dan tetap berada di lembar.
-- **Ukuran peta:** tarik sudut kanan bawah peta (dengan keyboard: <kbd>Alt</kbd> + tombol panah). Skala tetap; area yang terlihat bertambah atau berkurang.
-- Aktifkan **Blöcke dürfen auf der Karte liegen** agar legenda dan skala dapat diletakkan di area peta yang kosong, dengan latar putih atau transparan.
-- **Anordnung zurücksetzen** mengembalikan saran tata letak.
-
-Terakhir, klik **Ortsplan erstellen**.
+## Langkah 3: isi dan kode QR {#schritt-3}
 
 :::figure plan-3 frame=browser
-Pratinjau langkah 3: judul, peta, legenda, skala, panah utara, sumber, dan indeks.
+Tampilkan atau sembunyikan objek, lalu simpan sebagai PDF atau PNG.
 :::
+
+Di **Auf dem Blatt** (di lembar), tampilkan atau sembunyikan objek dan tambahkan teks Anda sendiri. Kode QR membuka area ini tepat di OpenFireMap pada ponsel.
 
 ## Lembar selesai {#blatt}
 
 :::figure plan-sheet frame=browser
-Lembar selesai dengan kisi, legenda, skala, panah utara, dan indeks jalan.
+Lembar jadi dengan peta, legenda, indeks jalan, dan kode QR.
 :::
 
-Lembar terbuka dalam ukuran penuh. Bilah di atas memungkinkan Anda mengganti skala, kertas, resolusi, dan teks, lalu menerapkannya dengan **Neu laden**. Jika indeks jalan tidak muat, indeks dilanjutkan di halaman kedua dan ada pemberitahuan di atas lembar.
-
-- **PDF speichern:** lembar sesuai ukuran kertas, siap dicetak.
-- **PNG speichern:** lembar sebagai gambar, misalnya untuk presentasi.
+**PDF speichern** (simpan PDF) membuat lembar seukuran kertas untuk dicetak, **PNG** menyimpan gambar. Jika indeks jalan tidak muat, lanjutannya ada di halaman kedua.
 
 ## Mencetak dengan benar {#drucken}
 

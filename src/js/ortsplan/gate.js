@@ -1,5 +1,5 @@
-// Zugang zu den Ortsplan-Seiten: nur am Computer (nicht auf dem Smartphone) und nur, solange die Notbremse nicht gezogen ist.
-// Die Seiten laden MapLibre und den Rest erst nach dieser Prüfung (dynamischer Import in start-wizard.js / start-blatt.js).
+// Zugang zum Ortsplan: nur am Computer (nicht auf dem Smartphone) und nur, solange die Notbremse nicht gezogen ist.
+// Die Seiten laden MapLibre und den Rest erst nach dieser Prüfung (dynamischer Import in start.js).
 import { Config } from "../config.js";
 
 /**
@@ -41,7 +41,7 @@ const TEXTS = {
 /** Sprache der Hinweise: Deutsch, wenn der Browser Deutsch bevorzugt, sonst Englisch. */
 export const noticeLang = (nav = navigator) => (String(nav.language || "").toLowerCase().startsWith("de") ? "de" : "en");
 
-/** Zeigt statt des Assistenten einen ruhigen Hinweis (reason: "phone", "disabled", "nobasemap"). */
+/** Zeigt statt des Editors einen ruhigen Hinweis (reason: "phone", "disabled", "nobasemap"). */
 export function showNotice(reason, doc = document) {
   const t = TEXTS[noticeLang()];
   const [title, text] = t[reason] || t.disabled;

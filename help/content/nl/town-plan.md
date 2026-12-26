@@ -12,54 +12,50 @@ Een gedrukt plan werkt zonder netwerk of batterij. Handig in de kazerne, in voer
 
 ## Wat je nodig hebt {#voraussetzungen}
 
-Het plan is alleen beschikbaar op een computer en bestrijkt Duitsland, Oostenrijk, Zwitserland, Liechtenstein en Luxemburg. Open het hulpmiddel, verschuif en zoom de kaart naar je plaats en teken dan het kader.
+Je hebt een computer nodig. De plattegrond dekt Duitsland, Oostenrijk, Zwitserland, Liechtenstein en Luxemburg. Open [de plattegrond](/ortsplan/), typ de plaatsnaam en druk op <kbd>Enter</kbd>.
 
-:::note Interface in het Duits
-De assistent is momenteel alleen in het Duits. De Duitse labels worden hieronder toegelicht. Je browser onthoudt de instellingen.
+:::note Bediening in het Duits
+Het programma is alleen in het Duits. Duitse teksten staan vet, met de vertaling erachter. Je plan blijft in de browser bewaard.
 :::
 
-## Stap 1: gebied en formaat {#schritt-1}
+## Stap 1: plaats en papier {#schritt-1}
 
 :::figure plan-1 frame=browser
-Stap 1: kader op de kaart en papierinstellingen.
+Zoek de plaats en kies papier en schaal.
 :::
 
-Het lichte kader toont het af te drukken gebied. Versleep de middelste greep en wijzig de grootte via de randen. Kies papierformaat A4–A1, richting en indeling. De schaal volgt uit gebied en papier en kan worden vastgezet.
+Wat je ziet, is al het uiteindelijke blad. Versleep de kaart om het gebied te kiezen; met het muiswiel verander je de schaal. Rechts kies je papier (A4 tot A0), richting, schaal en een **Vorlage** (sjabloon).
 
-:::tip Welke schaal?
-Voor een druk stadscentrum is 1:2.000–1:4.000 leesbaar. Voor een heel dorp is 1:7.500–1:10.000 vaak voldoende. Kies groter papier als het te vol wordt.
-:::
-
-## Stap 2: inhoud {#schritt-2}
+## Stap 2: vrij indelen {#schritt-2}
 
 :::figure plan-2 frame=browser
-Stap 2: inhoud en teksten voor het blad.
+Versleep elk onderdeel en verander de grootte, direct op het blad.
 :::
 
-Vul plaatsnaam en titel in. Kies symbolen, wegtypen, gemeentegrenzen en straatregister. Stel eventueel resolutie, kolommen en tekengrootte in.
+Klik op een onderdeel van het blad: legenda, titel, straatnamenregister, schaal, noordpijl, QR-code of tekst. Sleep het naar een andere plek of trek aan een hoek om de grootte te veranderen. Met de pijltjestoetsen kan het ook. De pijl bovenaan maakt elke stap ongedaan, **Neu ausrichten** (opnieuw uitlijnen) herstelt het sjabloon.
 
-## Stap 3: indeling {#schritt-3}
+## Stap 3: inhoud en QR-code {#schritt-3}
 
 :::figure plan-3 frame=browser
-Stap 3: voorbeeld van blad met kaart, legenda en register.
+Toon of verberg onderdelen en bewaar als pdf of png.
 :::
 
-De assistent rangschikt de onderdelen automatisch. Versleep ze met de muis of gebruik <kbd>Tab</kbd> en de pijltjestoetsen. Met <kbd>Alt</kbd> plus pijlen wijzig je de kaartgrootte. Klik op **Ortsplan erstellen** om het plan te maken.
+Onder **Auf dem Blatt** (op het blad) toon of verberg je onderdelen en voeg je eigen tekst toe. De QR-code opent precies dit gebied in OpenFireMap op een telefoon.
 
 ## Het uiteindelijke blad {#blatt}
 
 :::figure plan-sheet frame=browser
-Eindplan met raster, legenda, schaal, noordpijl en straatregister.
+Het uiteindelijke blad met kaart, legenda, straatnamenregister en QR-code.
 :::
 
-Sla op als PDF om af te drukken of als PNG-afbeelding. Een lang register loopt door op een tweede pagina.
+**PDF speichern** (pdf bewaren) maakt het blad op papierformaat om af te drukken, **PNG** bewaart een afbeelding. Past het straatnamenregister niet, dan gaat het verder op een tweede pagina.
 
 ## Correct afdrukken {#drucken}
 
 :::steps
 1. Open de PDF en kies afdrukken.
 2. Kies **Actual size** of **100%**, niet “Fit to page”.
-3. Gebruik het papierformaat uit de assistent.
+3. Gebruik het papierformaat dat je hebt ingesteld.
 4. Controleer de schaal met een liniaal.
 :::
 

@@ -1,7 +1,7 @@
 // Nimmt die Bildschirmfotos für die Hilfe von der Live-Karte auf (Playwright, Chromium) und misst dabei die Lage der
 // erklärten Bedienelemente. Aufruf aus dem Repo-Wurzelordner:
 //   node help/screenshots.mjs
-// Schreibt je Sprache public/help/img/<sprache>-<bild>.jpg (Karte, Menüs, Export, Datenstand, Hydrant, Ortsplan-Assistent)
+// Schreibt je Sprache public/help/img/<sprache>-<bild>.jpg (Karte, Menüs, Export, Datenstand, Hydrant, Ortsplan)
 // sowie help/shots.json (Hotspot-Positionen in Prozent, Bildgrößen der Ausschnitte). Nach einer Änderung der Oberfläche neu aufnehmen; die Nummern im Bild folgen dann
 // von selbst, weil build-help.mjs die Positionen aus shots.json liest.
 
@@ -24,10 +24,11 @@ const LANGS = process.env.HELP_SHOTS_LANGS ? process.env.HELP_SHOTS_LANGS.split(
 
 // Modus „Fehlende Fotos“ (Seite Objektfotos, nur Deutsch und Englisch): Rollhofen, die einzige Feuerwehr mit Fotos.
 // HELP_SHOTS_ONLY=photo-gaps nimmt nur dieses Bild auf und ergänzt help/shots.json, statt alles neu aufzunehmen.
+// HELP_SHOTS_ONLY=plan nimmt nur die Bilder des Ortsplans auf (mit HELP_SHOTS_URL=http://localhost:5173/ auch vor dem Veröffentlichen).
 const PHOTO_GAPS_HASH = '#17/49.54220/11.33720/ofm';
 const PHOTO_GAPS_LANGS = ['de', 'en'];
 const ONLY = process.env.HELP_SHOTS_ONLY || '';
-if (ONLY && ONLY !== 'photo-gaps') throw new Error(`HELP_SHOTS_ONLY=${ONLY} unbekannt (nur photo-gaps)`);
+if (ONLY && !['photo-gaps', 'plan'].includes(ONLY)) throw new Error(`HELP_SHOTS_ONLY=${ONLY} unbekannt (nur photo-gaps oder plan)`);
 
 // Ankerpunkt eines Hotspots relativ zum Element: below = unter der Mitte, right = rechts innen, left = links oben
 function anchor(box, where) {
@@ -191,8 +192,46 @@ async function photoGapsShot(browser, lang) {
 
 const result = {};
 // Software-WebGL für die Vektor-Grundkarte im Headless-Browser
+/** Bilder des Ortsplans: fertiges Blatt, ausgewählte Legende, Schalter samt QR-Code, Vorlage „Leiste rechts“. */
+async function planShots(browser) {
+  const plan = await browser.newContext({ viewport: DESKTOP, locale: 'de', deviceScaleFactor: 1 });
+  const pp = await plan.newPage();
+  await pp.goto(`${BASE}ortsplan/#c=49.55880,11.33900&p=a3l&m=4000&ort=Schnaittach`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  const ready = async () => {
+    await pp.waitForTimeout(600);
+    await pp.waitForFunction(() => window.__ortsplanReady === true && document.getElementById('busy').hidden, null, { timeout: 60000 });
+    await pp.waitForTimeout(400);
+  };
+  const shot = (name) => pp.screenshot({ path: join(imgDir, `de-${name}.jpg`), type: 'jpeg', quality: 74 });
+  await ready();
+  await shot('plan-1');
+  await pp.click('[data-name="legend"]');
+  await pp.waitForTimeout(300);
+  await shot('plan-2');
+  await pp.keyboard.press('Escape');
+  await pp.locator('#h-parts').evaluate((el) => { const p = document.getElementById('panel'); p.scrollTop += el.getBoundingClientRect().top - p.getBoundingClientRect().top - 24; });
+  await pp.click('[data-name="qr"]');
+  await pp.waitForTimeout(300);
+  await shot('plan-3');
+  await pp.keyboard.press('Escape');
+  await pp.locator('#panel').evaluate((el) => { el.scrollTop = 0; });
+  await pp.getByRole('button', { name: 'Leiste rechts' }).click();
+  await ready();
+  await shot('plan-sheet');
+  await plan.close();
+  for (const lang of LANGS.filter((l) => l !== 'de')) {
+    for (const name of ['plan-1', 'plan-2', 'plan-3', 'plan-sheet']) copyFileSync(join(imgDir, `de-${name}.jpg`), join(imgDir, `${lang}-${name}.jpg`));
+  }
+}
+
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
+  if (ONLY === 'plan') {
+    await planShots(browser);
+    console.log('Ortsplan-Bilder geschrieben nach', imgDir);
+    await browser.close();
+    process.exit(0);
+  }
   for (const lang of ONLY ? [] : LANGS) {
     const url = `${BASE}?lang=${lang}${HASH}`;
     result[lang] = {};
@@ -282,33 +321,8 @@ try {
     process.exit(0);
   }
 
-  // Ortsplan-Assistent (Oberfläche nur Deutsch): einmal aufnehmen, für jede Sprache ablegen
-  const plan = await browser.newContext({ viewport: DESKTOP, locale: 'de', deviceScaleFactor: 1 });
-  const pp = await plan.newPage();
-  const ORT = `${BASE}ortsplan/?lat=49.45280&lon=11.07700`;
-  await pp.goto(ORT, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await pp.waitForTimeout(9000);
-  const planShots = [];
-  for (let step = 1; step <= 3; step++) {
-    const file = join(imgDir, `de-plan-${step}.jpg`);
-    await pp.screenshot({ path: file, type: 'jpeg', quality: 74 });
-    planShots.push(file);
-    if (step < 3) { await pp.click('#next'); await pp.waitForTimeout(2500); }
-  }
-  // „Ortsplan erstellen“ öffnet das Blatt (neuer Tab oder dieselbe Seite)
-  const [popup] = await Promise.all([
-    plan.waitForEvent('page', { timeout: 15000 }).catch(() => null),
-    pp.click('#go', { noWaitAfter: true })
-  ]);
-  const sheet = popup || pp;
-  await sheet.setViewportSize(DESKTOP);
-  await sheet.waitForLoadState('domcontentloaded');
-  await sheet.waitForTimeout(15000);
-  await sheet.screenshot({ path: join(imgDir, 'de-plan-sheet.jpg'), type: 'jpeg', quality: 74 });
-  await plan.close();
-  for (const lang of LANGS.filter((l) => l !== 'de')) {
-    for (const name of ['plan-1', 'plan-2', 'plan-3', 'plan-sheet']) copyFileSync(join(imgDir, `de-${name}.jpg`), join(imgDir, `${lang}-${name}.jpg`));
-  }
+  // Ortsplan (Oberfläche nur Deutsch): einmal aufnehmen, für jede Sprache ablegen.
+  await planShots(browser);
 } finally {
   await browser.close();
 }

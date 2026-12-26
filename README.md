@@ -26,7 +26,7 @@ OpenFireMapV2 ist aktuell **v26.12.2** (kalenderbasiertes Format `Jahr.Monat.Rel
 - **Schlauchleitungsrechner** (lange Wegstrecke): direkt auf der Hauptkarte (ab Hydrant/Wasserstelle oder per Rechtsklick/langes Drücken ab Einsatzstelle `Z` bzw. beliebigen Gewässern) und als eigene Vollbildansicht unter [openfiremap.org/relay](https://openfiremap.org/relay/) mit Bearbeiten-Modus, ziehbaren Stützpunkten, Querfeldein-Abschnitten, verschiebbaren Verstärkerpumpen, 3D-Gelände sowie 300-dpi-PNG-Teilen- und DIN-A4-PDF-Export (Rechenhilfe mit Annahmen, kein Einsatzleitsystem; Spezifikation in [docs/water-supply.md](docs/water-supply.md))
 - optionale **Objektfotos** aus offenen Feuerwehr-Verzeichnissen (GitHub Pages) samt Modus **„Fehlende Fotos“** zur gezielten Datenpflege
 - **Sprachbedienung** (Testfunktion, Mikrofon-Knopf standardmäßig an, abschaltbar unter „Info & Recht“, Notbremse `Config.voice.enabled`; das Modul lädt erst nach dem Kartenstart) über den schlanken Proxy `voice.openfiremap.org` ([tools/voice-worker/](tools/voice-worker/README.md)), inklusive deterministischem Positions-Kartenbild (PNG + Geo-Link)
-- eigenständiger [Ortsplan](https://openfiremap.org/ortsplan/) für druckfertige PDF- und PNG-Pläne in Deutschland
+- eigenständiger [Ortsplan](https://openfiremap.org/ortsplan/) für druckfertige PDF- und PNG-Pläne in Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg: frei gestaltbar direkt auf dem Blatt, mit QR-Code zum Ausschnitt auf der Karte
 - Raster-Overlay-Demo, transparente PNG-Kacheln als Ausschnitts-ZIP und DACHLiLu-PMTiles (Deutschland, Österreich, Schweiz, Luxemburg, Liechtenstein) unter [openfiremap.org/overlay](https://openfiremap.org/overlay/), mit Leaflet-/MapLibre-Beispielen
 - eine mehrsprachige [Übersicht der Kartenzeichen](https://openfiremap.org/symbols/) für Hydranten, Löschwasserstellen, Feuerwachen und Defibrillatoren
 - mehr als 30 Sprachen, IndexedDB-Cache sowie responsive Nutzung auf Desktop und Mobilgeräten
@@ -56,7 +56,7 @@ Der Browser lädt bei PMTiles nur die für den sichtbaren Kartenausschnitt benö
 - [Kartenzeichen](https://openfiremap.org/symbols/) – Symbole und ihre Bedeutung in allen unterstützten Sprachen
 - [Pipeline-Statusseite](https://openfiremap.org/status/) – Datenstand und Upload je Land (Deutsch und Englisch)
 - [Statistik](https://openfiremap.org/statistik/) – Feuerwehr-Objekte in OpenStreetMap im Zeitverlauf (Deutsch und Englisch)
-- [Ortsplan erstellen](https://openfiremap.org/ortsplan/) – druckfertige Pläne für unterstützte Gebiete in Deutschland (am Computer oder Tablet)
+- [Ortsplan erstellen](https://openfiremap.org/ortsplan/) – druckfertige Pläne in A4 bis A0 für DACHLiLu (am Computer oder Tablet)
 - [OpenFireMap-Overlay](https://openfiremap.org/overlay/) – Demo, DACHLiLu-Archiv, Ausschnitt-Download und Einbindungsbeispiele
 - [Geschichte von OpenFireMap](docs/GESCHICHTE.md) – belegbare Meilensteine seit 2010
 - [Projektvorstellung Deutsch](docs/PROJEKT_VORSTELLUNG_DE.md) / [English](docs/PROJECT_PRESENTATION_EN.md)

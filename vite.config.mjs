@@ -115,7 +115,7 @@ export default defineConfig({
         // Impressum und Datenschutz: statische Seiten ohne Skript (Stil src/legal.css)
         impressum: fileURLToPath(new URL('./impressum/index.html', import.meta.url)),
         datenschutz: fileURLToPath(new URL('./datenschutz/index.html', import.meta.url)),
-        // Ortsplan (nur per Link, nur am Computer): Assistent und Blatt
+        // Ortsplan (nur am Computer): Editor; /blatt/ leitet alte Links weiter
         ortsplan: fileURLToPath(new URL('./ortsplan/index.html', import.meta.url)),
         ortsplanBlatt: fileURLToPath(new URL('./ortsplan/blatt/index.html', import.meta.url)),
         // Relay (/relay/, nur per Link): Schlauchleitungsrechner (Wasserförderung über lange Wegstrecken)

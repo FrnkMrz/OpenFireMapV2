@@ -12,54 +12,50 @@ Uma planta impressa funciona sem rede nem bateria. É útil no quartel, em veíc
 
 ## O que precisa {#voraussetzungen}
 
-A planta só está disponível no computador e abrange a Alemanha, a Áustria, a Suíça, o Liechtenstein e o Luxemburgo. Abra a ferramenta, desloque e aproxime o mapa até à cidade e desenhe a moldura.
+Precisa de um computador. O mapa cobre a Alemanha, a Áustria, a Suíça, o Liechtenstein e o Luxemburgo. Abra [o mapa da localidade](/ortsplan/), escreva o nome do local e prima <kbd>Enter</kbd>.
 
 :::note Interface em alemão
-O assistente está atualmente apenas em alemão. As etiquetas alemãs são explicadas abaixo. O navegador guarda as definições.
+A ferramenta só está disponível em alemão. Os textos alemães estão a negrito, seguidos da tradução. O mapa fica guardado no navegador.
 :::
 
-## Passo 1: área e formato {#schritt-1}
+## Passo 1: local e papel {#schritt-1}
 
 :::figure plan-1 frame=browser
-Passo 1: moldura no mapa e definições do papel.
+Pesquise o local e escolha o papel e a escala.
 :::
 
-A moldura clara mostra a área da folha. Mova-a pela pega central e redimensione pelas margens. Escolha papel A4–A1, orientação e disposição. A escala depende da área e do papel e pode ser fixada.
+O que vê já é a folha final. Arraste o mapa para escolher a área; a roda do rato altera a escala. À direita escolhe o papel (A4 a A0), a orientação, a escala e uma **Vorlage** (modelo).
 
-:::tip Que escala escolher?
-Para um centro com muitos hidrantes, 1:2 000–1:4 000 é legível. Para uma aldeia inteira, 1:7 500–1:10 000 pode ser suficiente. Se estiver muito cheio, escolha papel maior.
-:::
-
-## Passo 2: conteúdo {#schritt-2}
+## Passo 2: disposição livre {#schritt-2}
 
 :::figure plan-2 frame=browser
-Passo 2: escolha do conteúdo e dos textos.
+Mova e redimensione cada elemento diretamente na folha.
 :::
 
-Introduza o nome do local e o título. Escolha símbolos, tipos de estrada, limites municipais e índice de ruas. Também pode definir resolução, colunas e tamanho do texto.
+Clique num elemento da folha: legenda, título, índice de ruas, escala, seta do norte, código QR ou texto. Arraste-o para o mover e puxe um canto para mudar o tamanho. As teclas de setas também funcionam. A seta de anular no topo desfaz cada passo e **Neu ausrichten** (realinhar) repõe o modelo.
 
-## Passo 3: disposição {#schritt-3}
+## Passo 3: conteúdo e código QR {#schritt-3}
 
 :::figure plan-3 frame=browser
-Passo 3: pré-visualização da folha com mapa, legenda e índice.
+Mostre ou oculte elementos e guarde como PDF ou PNG.
 :::
 
-O assistente dispõe os elementos automaticamente. Pode movê-los com o rato ou com <kbd>Tab</kbd> e as setas. <kbd>Alt</kbd> mais as setas altera o tamanho do mapa. Clique em **Ortsplan erstellen** para criar a planta.
+Em **Auf dem Blatt** (na folha) mostra ou oculta elementos e acrescenta o seu próprio texto. O código QR abre exatamente esta área no OpenFireMap no telemóvel.
 
 ## Folha final {#blatt}
 
 :::figure plan-sheet frame=browser
-Planta final com grelha, legenda, escala, seta norte e índice.
+A folha final com mapa, legenda, índice de ruas e código QR.
 :::
 
-Guarde como PDF para imprimir ou PNG como imagem. Se o índice for demasiado longo, continua numa segunda página.
+**PDF speichern** (guardar PDF) cria a folha no tamanho do papel para impressão; **PNG** guarda uma imagem. Se o índice de ruas não couber, continua numa segunda página.
 
 ## Imprimir corretamente {#drucken}
 
 :::steps
 1. Abra o PDF e escolha imprimir.
 2. Selecione **Actual size** ou **100%**, não “Fit to page”.
-3. Use o formato de papel escolhido no assistente.
+3. Use o formato de papel escolhido para o mapa.
 4. Verifique a escala com uma régua.
 :::
 

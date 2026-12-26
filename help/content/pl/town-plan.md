@@ -12,47 +12,43 @@ Wydrukowany plan działa bez sieci i baterii. Przydaje się w remizie, w pojeźd
 
 ## Wymagania {#voraussetzungen}
 
-Plan jest dostępny na komputerze i obejmuje Niemcy, Austrię, Szwajcarię, Liechtenstein i Luksemburg. Otwórz narzędzie, przesuń i przybliż mapę do miasta, a następnie narysuj ramkę.
+Potrzebujesz komputera. Plan obejmuje Niemcy, Austrię, Szwajcarię, Liechtenstein i Luksemburg. Otwórz [plan miejscowości](/ortsplan/), wpisz nazwę i naciśnij <kbd>Enter</kbd>.
 
 :::note Interfejs po niemiecku
-Asystent jest obecnie dostępny po niemiecku. Poniżej objaśniono niemieckie etykiety. Ustawienia przeglądarka zapamięta na później.
+Narzędzie jest dostępne tylko po niemiecku. Niemieckie etykiety są pogrubione, obok podano tłumaczenie. Plan pozostaje zapisany w przeglądarce.
 :::
 
-## Krok 1: obszar i format {#schritt-1}
+## Krok 1: miejscowość i papier {#schritt-1}
 
 :::figure plan-1 frame=browser
-Krok 1: ramka na mapie i ustawienia papieru.
+Wyszukaj miejscowość i wybierz papier oraz skalę.
 :::
 
-Jasna ramka pokazuje obszar arkusza. Przesuń ją uchwytem pośrodku, zmień rozmiar krawędziami, a potem wybierz format A4–A1, orientację i układ. Skala zależy od obszaru i papieru; można ją ustawić ręcznie.
+To, co widzisz, to już gotowy arkusz. Przeciągnij mapę, aby wybrać obszar; kółko myszy zmienia skalę. Po prawej wybierasz papier (A4 do A0), orientację, skalę i szablon (**Vorlage**).
 
-:::tip Wybór skali
-Dla centrum z wieloma hydrantami czytelna jest skala 1:2 000–1:4 000. Dla całej miejscowości często wystarcza 1:7 500–1:10 000. Gdy jest zbyt ciasno, wybierz większy papier.
-:::
-
-## Krok 2: zawartość {#schritt-2}
+## Krok 2: swobodny układ {#schritt-2}
 
 :::figure plan-2 frame=browser
-Krok 2: wybór treści i tekstów na arkuszu.
+Przesuwaj elementy i zmieniaj ich rozmiar bezpośrednio na arkuszu.
 :::
 
-Wpisz nazwę miejsca i tytuł. Wybierz symbole, typy dróg, granice gmin i indeks ulic. Opcje pozwalają też ustawić rozdzielczość, liczbę kolumn i rozmiar tekstu.
+Kliknij element arkusza: legendę, tytuł, spis ulic, skalę, strzałkę północy, kod QR lub tekst. Przeciągnij, aby go przesunąć, albo pociągnij za róg, aby zmienić rozmiar. Działają też klawisze strzałek. Strzałka cofania u góry cofa każdy krok, a **Neu ausrichten** (wyrównaj ponownie) przywraca szablon.
 
-## Krok 3: układ {#schritt-3}
+## Krok 3: zawartość i kod QR {#schritt-3}
 
 :::figure plan-3 frame=browser
-Krok 3: podgląd arkusza z mapą, legendą i indeksem.
+Pokaż lub ukryj elementy i zapisz jako PDF lub PNG.
 :::
 
-Asystent układa elementy automatycznie. Możesz je przesuwać myszą lub klawiszem <kbd>Tab</kbd> i strzałkami. <kbd>Alt</kbd> ze strzałkami zmienia rozmiar mapy. Kliknij **Ortsplan erstellen**, aby utworzyć plan.
+W części **Auf dem Blatt** (na arkuszu) pokazujesz lub ukrywasz elementy i dodajesz własny tekst. Kod QR otwiera w telefonie dokładnie ten obszar w OpenFireMap.
 
 ## Gotowy arkusz {#blatt}
 
 :::figure plan-sheet frame=browser
-Gotowy plan z siatką, legendą, skalą, strzałką północy i indeksem.
+Gotowy arkusz z mapą, legendą, spisem ulic i kodem QR.
 :::
 
-Zapisz jako PDF do druku albo PNG jako obraz. Jeśli indeks się nie mieści, zostanie przeniesiony na drugą stronę.
+**PDF speichern** (zapisz PDF) tworzy arkusz w rozmiarze papieru do druku, a **PNG** zapisuje obraz. Jeśli spis ulic się nie mieści, ciąg dalszy jest na drugiej stronie.
 
 ## Poprawny wydruk {#drucken}
 

@@ -12,54 +12,50 @@ Un plan imprimé fonctionne sans réseau ni batterie. Il peut être affiché à 
 
 ## Conditions nécessaires {#voraussetzungen}
 
-Le plan est disponible sur ordinateur et couvre l’Allemagne, l’Autriche, la Suisse, le Liechtenstein et le Luxembourg. Ouvrez l’outil, déplacez et zoomez la carte jusqu’à votre ville, puis dessinez le cadre.
+Il vous faut un ordinateur. Le plan couvre l’Allemagne, l’Autriche, la Suisse, le Liechtenstein et le Luxembourg. Ouvrez [le plan de ville](/ortsplan/), saisissez le nom du lieu et appuyez sur <kbd>Entrée</kbd>.
 
 :::note Interface en allemand
-L’assistant est actuellement en allemand. Les libellés allemands ci-dessous sont expliqués en français. Les réglages sont mémorisés par le navigateur.
+L’outil est uniquement en allemand. Les libellés allemands sont en gras, suivis de leur traduction. Votre plan reste enregistré dans le navigateur.
 :::
 
-## Étape 1 : zone et format {#schritt-1}
+## Étape 1 : lieu et papier {#schritt-1}
 
 :::figure plan-1 frame=browser
-Étape 1 : cadre sur la carte et réglages du papier.
+Recherchez le lieu, puis choisissez le papier et l’échelle.
 :::
 
-Le cadre clair indique la zone imprimée. Déplacez-le par sa poignée centrale, redimensionnez-le par les bords, puis choisissez le format A4 à A1, l’orientation et la mise en page. L’échelle dépend de la zone et du papier et peut être fixée dans la liste.
+Vous voyez déjà la feuille finale. Faites glisser la carte pour choisir la zone ; la molette modifie l’échelle. À droite, choisissez le format (A4 à A0), l’orientation, l’échelle et une **Vorlage** (modèle).
 
-:::tip Choisir l’échelle
-Pour un centre dense, 1:2 000 à 1:4 000 est lisible. Pour un village entier, 1:7 500 à 1:10 000 peut convenir. En cas de surcharge, choisissez un papier plus grand.
-:::
-
-## Étape 2 : contenu {#schritt-2}
+## Étape 2 : mise en page libre {#schritt-2}
 
 :::figure plan-2 frame=browser
-Étape 2 : choix du contenu et des textes.
+Déplacez et redimensionnez chaque élément directement sur la feuille.
 :::
 
-Renseignez le nom du lieu et le titre. Choisissez les symboles, les routes, les limites communales et l’index. Les options permettent aussi de régler la résolution, les colonnes et la taille du texte.
+Cliquez sur un élément de la feuille : légende, titre, index des rues, échelle, flèche nord, code QR ou texte. Faites-le glisser pour le déplacer, tirez un coin pour changer sa taille. Les touches fléchées fonctionnent aussi. La flèche d’annulation en haut revient en arrière, **Neu ausrichten** (réaligner) rétablit le modèle.
 
-## Étape 3 : mise en page {#schritt-3}
+## Étape 3 : contenu et code QR {#schritt-3}
 
 :::figure plan-3 frame=browser
-Étape 3 : aperçu de la feuille avec carte, légende et index.
+Affichez ou masquez les éléments, puis enregistrez en PDF ou PNG.
 :::
 
-L’assistant organise les éléments automatiquement. Vous pouvez les déplacer avec la souris ou <kbd>Tab</kbd> et les flèches. <kbd>Alt</kbd> avec les flèches modifie la taille de la carte. Cliquez sur **Ortsplan erstellen** pour créer le plan.
+Sous **Auf dem Blatt** (sur la feuille), affichez ou masquez les éléments et ajoutez votre propre texte. Le code QR ouvre exactement cette zone dans OpenFireMap sur un téléphone.
 
 ## Feuille terminée {#blatt}
 
 :::figure plan-sheet frame=browser
-Plan final avec grille, légende, échelle, flèche nord et index.
+La feuille finale avec carte, légende, index des rues et code QR.
 :::
 
-Enregistrez en PDF pour imprimer ou en PNG pour partager une image. Si l’index est trop long, il continue sur une deuxième page.
+**PDF speichern** (enregistrer en PDF) crée la feuille au format papier pour l’impression, **PNG** enregistre une image. Si l’index des rues ne tient pas, il continue sur une deuxième page.
 
 ## Imprimer correctement {#drucken}
 
 :::steps
 1. Ouvrez le PDF et choisissez **Print**.
 2. Sélectionnez **Actual size** ou **100%**, pas « Fit to page ».
-3. Choisissez le format sélectionné dans l’assistant.
+3. Choisissez le format défini pour le plan.
 4. Vérifiez l’échelle avec une règle.
 :::
 
