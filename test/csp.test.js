@@ -104,7 +104,7 @@ describe('Basis-URLs, Objekteinbettungen und Formulare', () => {
         const csp = readCsp(readFileSync(resolve(__dirname, '..', file), 'utf8'));
         expect(csp['base-uri']).toEqual(["'self'"]);
         expect(csp['object-src']).toEqual(["'none'"]);
-        expect(csp['form-action']).toEqual([file === 'ortsplan/blatt/index.html' ? "'self'" : "'none'"]);
+        expect(csp['form-action']).toEqual(["'none'"]);
     });
 });
 

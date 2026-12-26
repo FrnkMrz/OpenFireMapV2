@@ -1,16 +1,15 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { pdfFileName, pdfPageFormat, buildPdf } from "../../src/js/ortsplan/pdfout.js";
+import { planFileName, pdfPageFormat, buildPdf } from "../../src/js/ortsplan/pdfout.js";
 
 // 1x1-PNG (weiss)
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 test("Dateiname: Umlaute, Sonderzeichen und Leerzeichen werden zu Bindestrichen", () => {
-  assert.equal(pdfFileName({ place: "Neunkirchen am Sand", scale: 5000, paper: "a3l", dpi: 150 }), "ortsplan-neunkirchen-am-sand-5000-a3l-150dpi.pdf");
-  assert.equal(pdfFileName({ place: "Schnaittach / Ödenberg", scale: 10000, paper: "a2p", dpi: 200 }), "ortsplan-schnaittach-odenberg-10000-a2p-200dpi.pdf");
-  assert.equal(pdfFileName({ place: "Großweiher", scale: 5000, paper: "a3l", dpi: 150 }), "ortsplan-grossweiher-5000-a3l-150dpi.pdf");
-  assert.equal(pdfFileName({ place: "", scale: 5000, paper: "a3l", dpi: 150 }), "ortsplan-ortsplan-5000-a3l-150dpi.pdf");
-  assert.equal(pdfFileName({ place: "!!!", scale: 5000, paper: "a3l", dpi: 150 }), "ortsplan-ortsplan-5000-a3l-150dpi.pdf");
+  assert.equal(planFileName({ place: "Neunkirchen am Sand", scale: 5000, paper: "a3l" }), "ortsplan-neunkirchen-am-sand-a3-1-5000.pdf");
+  assert.equal(planFileName({ place: "Schnaittach / Ödenberg", scale: 10000, paper: "a2p", page: "seite2", ext: "png" }), "ortsplan-schnaittach-odenberg-a2-1-10000-seite2.png");
+  assert.equal(planFileName({ place: "Großweiher", scale: 5000, paper: "a3l" }), "ortsplan-grossweiher-a3-1-5000.pdf");
+  assert.equal(planFileName({ place: "!!!", scale: 5000, paper: "a3l" }), "ortsplan-a3-1-5000.pdf");
 });
 
 test("Seitenformat: Ausrichtung folgt dem Papier, die Masse bleiben in mm", () => {

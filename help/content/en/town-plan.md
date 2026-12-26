@@ -1,8 +1,8 @@
 ---
 title: Create a town plan
-description: Step by step to a print-ready town and hydrant plan with grid, legend, scale and street index, as PDF or PNG.
+description: A print-ready town and hydrant plan in a few minutes: search for your town, move everything directly on the sheet, save as PDF or PNG.
 eyebrow: Town plan
-lead: The town plan turns OpenFireMap into a print-ready sheet from A4 to A1, with grid squares, legend, north arrow, scale bar and street index.
+lead: The town plan turns OpenFireMap into a print-ready sheet from A4 to A0. You design it directly on the sheet: what you see is what gets printed.
 order: 6
 ---
 
@@ -19,84 +19,75 @@ Unlike the [export](../export/), the town plan has a fixed scale, a grid with sq
 
 ## What you need {#voraussetzungen}
 
-- **A computer** with a current browser. The town plan is blocked on smartphones because the frame and preview need a large screen.
-- **An area in Germany, Austria, Switzerland, Liechtenstein or Luxembourg.** The base map of the town plan covers these five countries plus a strip of the neighbouring countries. Outside it, the assistant reports that the frame is not within the data area.
+- **A computer** with a current browser. The town plan is blocked on smartphones because the sheet needs a large screen.
+- **An area in Germany, Austria, Switzerland, Liechtenstein or Luxembourg.** The base map of the town plan covers these five countries plus a strip of the neighbouring countries. A notice appears outside this area.
 
-Start the town plan at **[openfiremap.org/ortsplan](/ortsplan/)**. The assistant has no place search yet: pan and zoom the map to your town, then draw the frame.
+Open **[openfiremap.org/ortsplan](/ortsplan/)**, type your town and press <kbd>Enter</kbd>. A few seconds later the finished sheet is in front of you.
 
 :::note Interface in German
-The assistant is currently available in German only. The labels below are given in German with a translation. Your browser remembers your settings for next time.
+The town plan is currently available in German only. The labels below are given in German with a translation. Your plan stays saved in the browser so you can continue later. Use the address from the address bar to open it on another computer.
 :::
 
-## Step 1: Area and format {#schritt-1}
+## Step 1: Place and paper {#schritt-1}
 
 :::figure plan-1 frame=browser
-Step 1: the frame on the map; on the right paper, orientation, layout and scale.
+The sheet on the left, the settings on the right. After the search the plan is already ready to print.
 :::
 
-The light frame on the map shows what goes on the sheet.
-
-- **Moving the frame:** drag the handle at the top centre. Drag the edges and corners to resize it. Pan and zoom the map underneath as usual.
-- **Form des Rahmens (frame shape):** **Frei** (free) allows any shape, **Wie das Blatt** (like the sheet) keeps the paper's proportions.
-- **Papier (paper):** A4, A3, A2 or A1, plus **Quer** (landscape) or **Hoch** (portrait).
-- **Anordnung (layout):** where legend, scale and index go: **Auf der Karte** (on the map) or above, below, left or right of the map.
-- **Maßstab (scale):** follows from frame and paper and can be fixed in the list. **Maßstab auf Standardwert runden** rounds, for example, 1:3,870 to 1:4,000.
-- **Rahmen einpassen** (fit frame) sets the frame to match the chosen paper.
-
-Below the settings you see the sheet size, map window and the area covered in kilometres. The line below reports whether the frame lies entirely within the data area.
+- **Map area:** drag the map on the sheet into place. The mouse wheel changes the scale.
+- **Papier (paper):** A4, A3, A2, A1 or A0, plus **Quer** (landscape) or **Hoch** (portrait).
+- **Maßstab (scale):** use minus and plus or the list. Next to it you see how many kilometres fit on the sheet.
+- **Vorlage (template):** five ready-made layouts, from the classic arrangement to a map that fills the whole sheet.
 
 :::tip Which scale?
 For a town centre with many hydrants, 1:2,000 to 1:4,000 is easy to read. For a whole village with its surroundings, 1:7,500 to 1:10,000 is often enough. If it gets crowded, choose larger paper rather than a smaller scale.
 :::
 
-## Step 2: Content {#schritt-2}
+## Step 2: Design freely {#schritt-2}
 
 :::figure plan-2 frame=browser
-Step 2: texts on the sheet and what the plan contains.
+Clicking the legend shows the frame for moving and resizing, and the toolbar.
 :::
 
-- **Ortsname (place name):** printed large in the title. The assistant suggests the name of the place at the centre of the frame.
-- **Überschrift (heading):** printed above the place name, for example “Orts- und Hydrantenplan” (town and hydrant plan).
-- **Was steht darin? (contents):** symbols (fire service and hydrants), road types and municipal border, street index. Each can be switched off.
-- **Mehr Optionen (more options):** resolution (96 to 300 dpi), number of columns and font size of the index.
+You can grab everything on the sheet: title, legend, street index, scale, north arrow, QR code and your own text.
 
-:::tip Resolution
-150 dpi is enough for screens and normal prints. For large formats or a print shop, choose 300 dpi. The file gets considerably larger.
-:::
+- **Move:** drag the object with the mouse. Red lines show when it lines up with another object or the margin. Hold <kbd>Alt</kbd> to switch snapping off.
+- **Size:** drag a corner, or use minus and plus in the black toolbar.
+- **Map:** click the map once. Handles appear on its edges, and a blue button at the top moves the whole map field. **Sperren** (lock) protects the map area from accidental moves.
+- **Untergrund (background):** an object that sits on the map gets a white background. Switch it off in the toolbar.
+- **Keyboard:** select with <kbd>Tab</kbd>, move with the arrow keys (<kbd>Shift</kbd> for larger steps), hide with <kbd>Delete</kbd>.
 
-## Step 3: Arrange {#schritt-3}
+The arrow at the top left takes back every step. **Neu ausrichten** (realign) restores the template.
+
+## Step 3: Content and QR code {#schritt-3}
 
 :::figure plan-3 frame=browser
-Step 3: preview of the sheet with title, map, legend, scale, north arrow, sources and index.
+Under “Auf dem Blatt” (on the sheet) you switch objects on and off.
 :::
 
-The preview shows where everything sits on the sheet. By default the assistant arranges everything itself. With **Blöcke selbst anordnen** (arrange blocks yourself) you take over:
-
-- **Move:** drag boxes into free areas, or select one with <kbd>Tab</kbd> and move it with the arrow keys (with <kbd>Shift</kbd> in larger steps).
-- **Title and map** can be moved too. The map snaps near the edge and always stays fully on the sheet.
-- **Map size:** drag the bottom right corner of the map (keyboard: <kbd>Alt</kbd> + arrow keys). The scale stays the same; the map then shows more or less area.
-- **Blöcke dürfen auf der Karte liegen** (blocks may sit on the map): legend and scale may cover free map areas, with a white or transparent background.
-- **Anordnung zurücksetzen** (reset layout) restores the assistant's suggestion.
-
-Finally, click **Ortsplan erstellen** (create town plan).
+- **Auf dem Blatt (on the sheet):** every object can be switched on and off. The source credit always stays, it is mandatory.
+- **QR code:** anyone who scans it with a phone sees exactly this area in OpenFireMap, with the current hydrants. **Testen** (test) in the toolbar opens the link.
+- **Straßenverzeichnis (street index):** **Eigene Seite** (own page) in the toolbar puts it on a second sheet and gives the map more room.
+- **Eigener Text (your own text):** for example the name of the fire service, the date or a contact.
+- **Mehr Optionen (more options):** print quality (150, 200 or 300 dpi) and what the legend contains.
 
 ## The finished sheet {#blatt}
 
 :::figure plan-sheet frame=browser
-The finished sheet with grid squares, legend, scale bar, north arrow and street index.
+The template “Leiste rechts” (sidebar right) with legend, scale, street index and QR code next to the map.
 :::
 
-The sheet opens at full size. In the bar at the top you can still change scale, paper, resolution and texts and apply them with **Neu laden** (reload). If the street index does not fit on the sheet, it continues on a second page; a note above the sheet tells you.
-
 - **PDF speichern** (save PDF): the sheet at paper size, ready to print.
-- **PNG speichern** (save PNG): the sheet as an image, for example for a presentation.
+- **PNG:** the sheet as an image, for example for a presentation.
+
+If the street index does not fit on the sheet, it continues on a second page. You see it below the sheet.
 
 ## Printing correctly {#drucken}
 
 :::steps
 1. Open the PDF and choose **Print**.
 2. Set scaling to **Actual size** or **100%**, not “Fit to page”. Only then is the scale correct.
-3. Choose the paper size you set in the assistant (A2 and A1 usually at a print shop).
+3. Choose the paper size you set (A2 and larger usually at a print shop).
 4. After printing, check the scale bar with a ruler.
 :::
 

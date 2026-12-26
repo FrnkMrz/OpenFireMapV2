@@ -145,7 +145,7 @@ export function planBlock({ total, from = 0, fitW, box, cont, lineH, minColW, id
 }
 
 /** Zeichnet eine Spaltenliste ab (x0, y0). tf(text, x, y, size, opts) setzt Text; gc ist die Zeichenflaeche (fuer die Punktlinie). */
-export function drawColumns({ gc, tf, fitW, columns, colW, gap, x0, y0, fsI, isz, lineH }) {
+export function drawColumns({ gc, tf, fitW, columns, colW, gap, x0, y0, fsI, isz, lineH, font }) {
   columns.forEach(([from, to], ci) => {
     let y = y0;
     const cx = x0 + ci * (colW + gap);
@@ -154,7 +154,7 @@ export function drawColumns({ gc, tf, fitW, columns, colW, gap, x0, y0, fsI, isz
       f.lines.forEach((l, k) => tf(l, cx, y + k * lineH, fsI));
       f.refs.forEach((l, k) => tf(l, cx + colW, y + k * lineH, fsI, { align: "right", color: "#333" }));
       // Punktlinie (Leitlinie) zwischen Name und Planquadraten, damit das Auge nicht springen muss
-      gc.font = `${fsI}px 'Noto Sans', 'Liberation Sans', Arial, sans-serif`;
+      gc.font = `400 ${fsI}px ${font}`;
       const nameEnd = cx + gc.measureText(f.lines[0]).width + 1.2;
       const refStart = cx + colW - gc.measureText(f.refs[0]).width - 1.2;
       if (f.lines.length === 1 && refStart - nameEnd > 2.5) {

@@ -8,7 +8,7 @@ Für den Sprachcode `<code>`:
 
 1. `help/text/<code>.json` anlegen. Die Datei braucht dieselben Schlüssel wie `help/text/de.json` und `help/text/en.json`. HTML-Auszeichnung und Links in Werten müssen erhalten bleiben.
 2. Alle Markdown-Seiten aus `help/content/de/` nach `help/content/<code>/` übersetzen. Dateinamen, Reihenfolge, Frontmatter-Felder, Abschnitts-IDs (`{#...}`) und Bild-Blöcke beibehalten. Links und technische Angaben übersetzen bzw. auf ihre passenden Ziele prüfen.
-3. `npm run help:shots` ausführen. Der Screenshot-Lauf nimmt die Kartenoberfläche mit der neuen Kartensprache auf und misst die Hotspots neu. Ortsplan-Bilder werden weiterhin aus der deutschsprachigen Oberfläche übernommen, weil der Ortsplan-Assistent zurzeit nur Deutsch anbietet.
+3. `npm run help:shots` ausführen. Der Screenshot-Lauf nimmt die Kartenoberfläche mit der neuen Kartensprache auf und misst die Hotspots neu. Ortsplan-Bilder werden weiterhin aus der deutschsprachigen Oberfläche übernommen, weil der Ortsplan zurzeit nur Deutsch anbietet.
 4. Danach baut `npm run build` die Seiten unter `/help/<code>/`. Der Build bricht ab, wenn Texte, Abschnitte, Bilder oder Hotspots fehlen.
 
 Der Sprachumschalter, `hreflang`-Verweise, `lang`-Attribute und die Sprach-URL des Hilfe-Links auf der Karte werden aus den aktiven Übersetzungen erzeugt. Bis eine Übersetzung vollständig ist, führt der Hilfe-Link in der Karte auf Deutsch oder Englisch.

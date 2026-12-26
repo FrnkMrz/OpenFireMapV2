@@ -3,15 +3,15 @@
   Datenschutzerklärung für openfiremap.org, Deutsch und Englisch auf einer Seite (Englisch unter #en).
   Statische Seite ohne Skript, lädt nichts von fremden Servern (CSP unten, Stil in src/legal.css).
 
-  Jede Aussage beschreibt den Code mit Stand 17.12.2026. Wer am Datenfluss etwas ändert (neuer Host im Browser, neue
+  Jede Aussage beschreibt den Code mit Stand 26.12.2026. Wer am Datenfluss etwas ändert (neuer Host im Browser, neue
   Kartenebene, neuer Speicherschlüssel, andere Speicherdauer, Standort, Upload), muss diese Seite im selben PR mitändern.
   Quellen im Code:
    - Hosting: .github/workflows/pages.yml (GitHub Pages, public/CNAME openfiremap.org). Der Kartenausschnitt steht im
-     Adressteil nach "#" (map.js, Permalink) und geht nicht an den Server; der Ortsplan nutzt ?-Parameter
-     (src/js/ortsplan/wizard.js, blatt.js), die GitHub Pages beim Aufruf erhält.
+     Adressteil nach "#" (map.js, Permalink) und geht nicht an den Server; der Ortsplan ebenso
+     (src/js/ortsplan/editor.js persist()). Nur ältere Ortsplan-Links tragen ihre Angaben noch hinter "?".
    - Browser-Speicher: localStorage ofm_lang (i18n.js), ofm_status_lang (status/status.js, statistik/statistik.js), ofm_cache_hours (ui.js,
      cache.js), ofm_ep_health_v1 (api.js, Config.performance.endpointDemoteMs = 2 min), ofm_ortsplan_wizard (ortsplan/
-     wizard.js, ohne Ort und Texte), ofm_photos (photos/photos.js, Schalter Objektfotos), ofm_photo_gaps (photos/photo-gaps-mode.js, Schalter Fehlende Fotos), ofm_voice (assistant/voice-setting.js, Schalter Sprachbedienung in Info & Recht, '0' = aus); sessionStorage ofm_voice_consent_v1 (assistant/voice-ui.js, Einwilligung je Sitzung vor der ersten Übertragung), ofm_chunk_reload_at (app.js, Zeitstempel des letzten einmaligen Neuladens nach einem Deployment, 15-s-Schutz gegen Endlosschleifen), ofm_relay_profiles (water-supply/routing.js, von BRouter vergebene Kennung des hochgeladenen Feuerwehr-Wegeprofils, nur je Tab); IndexedDB OFM_DB (cache.js, getCachePolicy: Dauern je Datenart); Service Worker
+     editor.js, der ganze Plan samt Ausschnitt und Texten), ofm_photos (photos/photos.js, Schalter Objektfotos), ofm_photo_gaps (photos/photo-gaps-mode.js, Schalter Fehlende Fotos), ofm_voice (assistant/voice-setting.js, Schalter Sprachbedienung in Info & Recht, '0' = aus); sessionStorage ofm_voice_consent_v1 (assistant/voice-ui.js, Einwilligung je Sitzung vor der ersten Übertragung), ofm_chunk_reload_at (app.js, Zeitstempel des letzten einmaligen Neuladens nach einem Deployment, 15-s-Schutz gegen Endlosschleifen), ofm_relay_profiles (water-supply/routing.js, von BRouter vergebene Kennung des hochgeladenen Feuerwehr-Wegeprofils, nur je Tab); IndexedDB OFM_DB (cache.js, getCachePolicy: Dauern je Datenart); Service Worker
      public/sw.js (nur eigene Dateien). Keine Cookies im Code.
    - Standort: ui.js locateUser() (nur auf Knopfdruck, Punkt 25 s, Linie zum nächsten Hydranten, nichts gespeichert);
      photos.js startPositionWatch() (nur nach einer Ortung in derselben Sitzung, solange ein Objektfoto groß offen ist:
@@ -24,8 +24,8 @@
      Schlüssel), Kacheln, Schriften und Symbole von tiles.basemaps.cartocdn.com; CARTO-Rasterkacheln
      (*_raster, exportLayer) nur noch als Rückfall ohne WebGL oder Stil; Export, Overlay-Seite, Positions-Kartenbild und
      Schlauchleitungs-Export renderCartoToCanvas bzw. createCartoVectorLayer, Rückfall Rasterkacheln), Overpass Config.overpassEndpoints, Nominatim
-     api.js geocodeNominatim(), export.js fetchLocationTitle() (Aufruf ui.js beim Titel-Dialog), ortsplan/wizard.js
-     (reverse), Pipeline Config.pipeline.url, Raster Config.rasterExport.manifestUrl und overlay/index.html.
+     api.js geocodeNominatim(), export.js fetchLocationTitle() (Aufruf ui.js beim Titel-Dialog), ortsplan/place.js
+     (reverse für den Ortsnamen, search erst auf Enter oder Klick), Pipeline Config.pipeline.url, Raster Config.rasterExport.manifestUrl und overlay/index.html.
    - Objektfotos: photos/photos.js mit photos/vendor/reader (open-object-photos), nur wenn ofm_photos = '1', ab
      Config.photos.minZoom; Registry Config.photos.registryUrl, Verzeichnisse laut Registry, aber nur auf Config.photos.allowedHosts (= CSP img-src/connect-src; photos.js
      revalidatingFetch lehnt andere Hosts ab),
@@ -94,9 +94,9 @@
         </p>
         <p>
           Der Kartenausschnitt steht in der Adresse hinter dem Zeichen „#“ (zum Beispiel <code>#17/49.55/11.36/voyager</code>).
-          Diesen Teil sendet der Browser nicht an den Server. Beim Ortsplan stehen die gewählten Einstellungen, die
-          Kartenmitte und eingegebene Texte (Ortsname, Überschrift) dagegen in der Adresse hinter „?“; diesen Teil
-          erhält GitHub beim Aufruf. Geben Sie dort deshalb keine personenbezogenen Angaben ein.
+          Diesen Teil sendet der Browser nicht an den Server. Auch beim Ortsplan stehen Ausschnitt, Einstellungen und
+          eingegebene Texte (Ortsname, Überschrift, eigener Text) hinter „#“. Wer den Link weitergibt, gibt diese Angaben
+          mit weiter. Ältere Ortsplan-Links tragen sie noch hinter „?“; diesen Teil erhält GitHub beim Aufruf.
         </p>
         <p>
           Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer sicheren, funktionierenden
@@ -108,7 +108,7 @@
         <ul>
           <li>im localStorage die Sprache der Karte (<code>ofm_lang</code>) und der Status- und Statistikseite (<code>ofm_status_lang</code>) sowie die gewählte Cache-Dauer (<code>ofm_cache_hours</code>), bis Sie sie ändern oder löschen. Bei gesperrtem localStorage wird die Cache-Wahl nur für die geöffnete Seite im Arbeitsspeicher gehalten;</li>
           <li>im localStorage, welche Overpass-Server zuletzt nicht geantwortet haben (<code>ofm_ep_health_v1</code>, nur Serveradresse und Zeitpunkt), damit sie nach einem Neuladen nicht zuerst gefragt werden; die Angabe wird nach 2 Minuten nicht mehr beachtet;</li>
-          <li>im localStorage die zuletzt gewählten Ortsplan-Einstellungen (<code>ofm_ortsplan_wizard</code>: Papier, Maßstab, Anordnung u. a., ohne Ort und ohne Texte);</li>
+          <li>im localStorage Ihren zuletzt bearbeiteten Ortsplan (<code>ofm_ortsplan_wizard</code>: Ausschnitt, Papier, Maßstab, Anordnung und Ihre Texte), bis Sie ihn ändern oder löschen;</li>
           <li>im localStorage, ob Sie „Objektfotos“ eingeschaltet haben (<code>ofm_photos</code>), bis Sie es ändern oder löschen;</li>
           <li>im localStorage, ob Sie „Fehlende Fotos zeigen“ eingeschaltet haben (<code>ofm_photo_gaps</code>), bis Sie es ändern oder löschen;</li>
           <li>im localStorage, ob Sie die Sprachbedienung unter „Info &amp; Recht“ aus- oder wieder eingeschaltet haben (<code>ofm_voice</code>), bis Sie es ändern oder löschen;</li>
@@ -192,7 +192,7 @@
 
         <h2>6. Ortssuche und Ortsnamen</h2>
         <p>
-          Für die Ortssuche sendet Ihr Browser den eingegebenen Suchbegriff und die Spracheinstellung des Browsers an
+          Für die Ortssuche (auf der Karte und im Ortsplan) sendet Ihr Browser den eingegebenen Suchbegriff und die Spracheinstellung des Browsers an
           Nominatim (nominatim.openstreetmap.org, OpenStreetMap Foundation, Vereinigtes Königreich). Für den
           vorgeschlagenen Titel beim Export und den Ortsnamen im Ortsplan sendet er die Mitte des Ausschnitts dorthin.
           Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Für die Dienste der OpenStreetMap Foundation gilt zusätzlich
@@ -301,9 +301,9 @@
         </p>
         <p>
           The map area is part of the address after the "#" sign (for example <code>#17/49.55/11.36/voyager</code>).
-          Browsers do not send this part to the server. For the town plan, however, the chosen settings, the map centre
-          and any text you enter (place name, heading) are part of the address after "?"; GitHub receives this part
-          when the page is opened. Please do not enter personal data there.
+          Browsers do not send this part to the server. For the town plan, too, the map area, the settings and any text
+          you enter (place name, heading, your own text) come after "#". If you pass on the link, you pass on these details
+          with it. Older town plan links still carry them after "?"; GitHub receives this part when the page is opened.
         </p>
         <p>Legal basis: Art. 6(1)(f) GDPR (legitimate interest in a secure, working website).</p>
 
@@ -312,7 +312,7 @@
         <ul>
           <li>in localStorage the language of the map (<code>ofm_lang</code>) and of the status and statistics pages (<code>ofm_status_lang</code>) and the chosen cache duration (<code>ofm_cache_hours</code>), until you change or delete them. If localStorage is blocked, the cache choice is held in memory for the current page only;</li>
           <li>in localStorage which Overpass servers recently did not respond (<code>ofm_ep_health_v1</code>, only server address and time), so that they are not asked first after a reload; the entry is ignored after 2 minutes;</li>
-          <li>in localStorage the town plan settings you chose last (<code>ofm_ortsplan_wizard</code>: paper, scale, layout etc., without place and without texts);</li>
+          <li>in localStorage the town plan you edited last (<code>ofm_ortsplan_wizard</code>: map area, paper, scale, layout and your texts), until you change or delete it;</li>
           <li>in localStorage whether you switched on "Object photos" (<code>ofm_photos</code>), until you change or delete it;</li>
           <li>in localStorage whether you switched on "Show missing photos" (<code>ofm_photo_gaps</code>), until you change or delete it;</li>
           <li>in localStorage whether you switched voice control off or back on under "Info &amp; Legal" (<code>ofm_voice</code>), until you change or delete it;</li>
@@ -390,7 +390,7 @@
 
         <h2>6. Place search and place names</h2>
         <p>
-          For the place search your browser sends the search term you entered and its language setting to Nominatim
+          For the place search (on the map and in the town plan) your browser sends the search term you entered and its language setting to Nominatim
           (nominatim.openstreetmap.org, OpenStreetMap Foundation, United Kingdom). For the suggested export title and the
           place name in the town plan it sends the centre of the map area there. Legal basis: Art. 6(1)(f) GDPR. For the
           services of the OpenStreetMap Foundation its
@@ -467,7 +467,7 @@
           is the Bavarian Data Protection Authority (BayLDA), Promenade 18, 91522 Ansbach, Germany.
         </p>
       </section>
-      <p class="legal-meta">Stand / As of: 17.12.2026</p>
+      <p class="legal-meta">Stand / As of: 26.12.2026</p>
     </main>
   </body>
 </html>

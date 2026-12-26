@@ -1,11 +1,11 @@
-// PDF-Ausgabe des Planblatts: jede zusammengesetzte Seite (PNG) kommt in Papiergroesse auf eine PDF-Seite.
+// Ausgabe des Planblatts: jede zusammengesetzte Seite (PNG) kommt in Papiergroesse auf eine PDF-Seite.
 // Die Pixel bleiben unveraendert (kein Neuberechnen, kein JPEG): das PDF druckt genau, was das PNG zeigt, im gewaehlten Papierformat.
 // jsPDF wird erst beim Klick geladen, damit die Seite selbst nicht dafuer wartet.
 
-/** Dateiname ohne Sonderzeichen: Ortsname, Massstab, Papier. */
-export function pdfFileName({ place, scale, paper, dpi }) {
-  const slug = String(place || "ortsplan").normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() || "ortsplan";
-  return `ortsplan-${slug}-${scale}-${paper}-${dpi}dpi.pdf`;
+/** Dateiname ohne Sonderzeichen: Ortsname, Papier, Maßstab. */
+export function planFileName({ place, scale, paper, page = "", ext = "pdf" }) {
+  const slug = String(place || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase();
+  return ["ortsplan", slug, paper.slice(0, 2), `1-${scale}`, page].filter(Boolean).join("-") + `.${ext}`;
 }
 
 /** Seitenformat fuer jsPDF: Quer-/Hochformat aus den Massen, Einheit mm. */
@@ -14,7 +14,7 @@ export function pdfPageFormat([w, h]) {
 }
 
 /**
- * Baut das PDF. pages: PNG-URLs (blob: oder data:) oder Uint8Array (Blatt, danach Folgeseiten). paperMm: [Breite, Hoehe] des Papiers.
+ * Baut das PDF. pages: PNG als Uint8Array oder data-URL (Blatt, danach Folgeseiten). paperMm: [Breite, Hoehe] des Papiers.
  * Rueckgabe: Blob (application/pdf).
  */
 export async function buildPdf({ pages, paperMm, title, subject }) {
@@ -30,12 +30,7 @@ export async function buildPdf({ pages, paperMm, title, subject }) {
   });
   for (let i = 0; i < pages.length; i++) {
     if (i > 0) doc.addPage(format, orientation);
-    let imgData = pages[i];
-    if (typeof imgData === "string" && imgData.startsWith("blob:")) {
-      const resp = await fetch(imgData);
-      imgData = new Uint8Array(await resp.arrayBuffer());
-    }
-    doc.addImage(imgData, "PNG", 0, 0, w, h, undefined, "FAST");
+    doc.addImage(pages[i], "PNG", 0, 0, w, h, undefined, "FAST");
   }
   return doc.output("blob");
 }

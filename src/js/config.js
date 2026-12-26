@@ -199,25 +199,26 @@ export const Config = {
   },
 
   /**
-   * Ortsplan-Seiten (/ortsplan/ und /ortsplan/blatt/): nur per Link, nur am Computer, kein Menüeintrag.
+   * Ortsplan (/ortsplan/; /ortsplan/blatt/ leitet alte Links weiter): nur am Computer, Link in der Hilfe, kein Menüeintrag.
    * Alle Quellen liegen bei der Pipeline-Domain (pipeline.url): Basiskarte (DACHLiLu) laut Zeigerdatei, Feuerwehr-Ebenen
    * (pipeline.pmtilesFile) und metadata.json (Datenstand).
    */
   ortsplan: {
-    minDpi: 72,
-    maxDpi: 300,
+    // Größte Maßstabszahl (1:100.000): so weit lässt sich herauszoomen, um einen Ort zu finden
     maxScale: 100000,
     canvasMaxSidePx: 8192,
     // Eigenes Desktop-Flächenlimit für den Ortsplan: erlaubt echte 150 dpi auch auf A0 (7022 × 4967 px ≈ 34,9 MP)
     canvasMaxAreaPx: 7200 * 5200,
 
-    // Notbremse: false -> beide Seiten zeigen nur den Hinweis "zurzeit nicht verfügbar"
+    // Notbremse: false -> die Seite zeigt nur den Hinweis "zurzeit nicht verfügbar"
     enabled: true,
     // Zeigerdatei der Basiskarte, relativ zu pipeline.url: { file, built_at, osm_data_until, size_bytes }. "file" ist der Pfad der
     // PMTiles-Datei (mit Datum im Namen) relativ zu pipeline.url. Fehlt die Zeigerdatei, ist die Basiskarte noch nicht veröffentlicht.
     basemapManifest: "basemap/de.json",
     manifestTimeoutMs: 8000,
     placeLookupTimeoutMs: 8000,
+    // So lange darf die Karte in Druckauflösung laden, bevor der Export mit einer Meldung abbricht
+    printTimeoutMs: 120000,
     // Einbahn-Ebene der Pipeline (GeoJSON, relativ zu pipeline.url). null: noch nicht vorhanden, dann zeichnet der Plan keine Einbahnpfeile.
     onewayFile: null,
     // Smartphones sind ausgeschlossen: Touch-Bedienung (pointer: coarse) und kurze Seite des Fensters unter diesem Wert in Pixeln

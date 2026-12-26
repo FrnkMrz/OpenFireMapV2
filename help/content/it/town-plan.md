@@ -12,54 +12,50 @@ Un piano stampato funziona senza rete e batteria. È utile in caserma, sui veico
 
 ## Requisiti {#voraussetzungen}
 
-Il piano è disponibile su computer e copre Germania, Austria, Svizzera, Liechtenstein e Lussemburgo. Apri lo strumento, sposta e ingrandisci la mappa fino alla città, poi disegna il riquadro.
+Serve un computer. La mappa copre Germania, Austria, Svizzera, Liechtenstein e Lussemburgo. Apri [la mappa cittadina](/ortsplan/), scrivi il nome del luogo e premi <kbd>Invio</kbd>.
 
 :::note Interfaccia in tedesco
-L’assistente è attualmente in tedesco. Le etichette in tedesco sono spiegate qui sotto. Il browser ricorda le impostazioni.
+Lo strumento è solo in tedesco. I testi tedeschi sono in grassetto, seguiti dalla traduzione. La mappa resta salvata nel browser.
 :::
 
-## Passaggio 1: area e formato {#schritt-1}
+## Passaggio 1: luogo e carta {#schritt-1}
 
 :::figure plan-1 frame=browser
-Passaggio 1: riquadro sulla mappa e impostazioni della carta.
+Cerca il luogo, poi scegli carta e scala.
 :::
 
-Il riquadro chiaro mostra l’area del foglio. Spostalo con la maniglia centrale e ridimensionalo dai bordi. Scegli formato A4–A1, orientamento e layout. La scala dipende dall’area e dalla carta, ma si può impostare manualmente.
+Quello che vedi è già il foglio finito. Trascina la mappa per scegliere l’area; la rotellina del mouse cambia la scala. A destra scegli il formato (da A4 a A0), l’orientamento, la scala e una **Vorlage** (modello).
 
-:::tip Scegliere la scala
-Per un centro con molti idranti, 1:2.000–1:4.000 è leggibile. Per un intero paese, spesso basta 1:7.500–1:10.000. Se è affollato, scegli carta più grande.
-:::
-
-## Passaggio 2: contenuto {#schritt-2}
+## Passaggio 2: disposizione libera {#schritt-2}
 
 :::figure plan-2 frame=browser
-Passaggio 2: scelta del contenuto e dei testi.
+Sposta e ridimensiona ogni elemento direttamente sul foglio.
 :::
 
-Inserisci nome e titolo. Scegli simboli, tipi di strada, confini comunali e indice. Le opzioni permettono anche di impostare risoluzione, colonne e dimensione del testo.
+Fai clic su un elemento del foglio: legenda, titolo, indice delle strade, scala, freccia nord, codice QR o testo. Trascinalo per spostarlo, tira un angolo per cambiarne la dimensione. Funzionano anche i tasti freccia. La freccia di annullamento in alto annulla ogni passaggio, **Neu ausrichten** (riallinea) ripristina il modello.
 
-## Passaggio 3: disposizione {#schritt-3}
+## Passaggio 3: contenuto e codice QR {#schritt-3}
 
 :::figure plan-3 frame=browser
-Passaggio 3: anteprima del foglio con mappa, legenda e indice.
+Mostra o nascondi gli elementi e salva in PDF o PNG.
 :::
 
-L’assistente dispone gli elementi automaticamente. Puoi spostarli con mouse o <kbd>Tab</kbd> e frecce. <kbd>Alt</kbd> più frecce modifica la dimensione della mappa. Fai clic su **Ortsplan erstellen** per creare il piano.
+In **Auf dem Blatt** (sul foglio) mostri o nascondi gli elementi e aggiungi un tuo testo. Il codice QR apre esattamente quest’area in OpenFireMap sul telefono.
 
 ## Foglio finale {#blatt}
 
 :::figure plan-sheet frame=browser
-Piano finale con griglia, legenda, scala, freccia nord e indice.
+Il foglio finito con mappa, legenda, indice delle strade e codice QR.
 :::
 
-Salva in PDF per stampare o in PNG come immagine. Se l’indice è troppo lungo, continua su una seconda pagina.
+**PDF speichern** (salva PDF) crea il foglio in formato carta per la stampa, **PNG** salva un’immagine. Se l’indice delle strade non ci sta, continua su una seconda pagina.
 
 ## Stampare correttamente {#drucken}
 
 :::steps
 1. Apri il PDF e scegli **Print**.
 2. Imposta **Actual size** o **100%**, non “Fit to page”.
-3. Scegli il formato impostato nell’assistente.
+3. Scegli il formato impostato per la mappa.
 4. Controlla la scala con un righello.
 :::
 

@@ -2,45 +2,52 @@
 title: Uertsplang erstellen
 description: Dréckfäerdege Plang mat Gitter, Legend, Moossstaf a Stroossenindex erstellen.
 eyebrow: Uertsplang
-lead: E Plang vun A4 bis A1 mat Gitter, Legend, Nordpfeil, Moossstaf a Stroossenindex.
+lead: E Plang vun A4 bis A0 mat Gitter, Legend, Nordpfeil, Moossstaf a Stroossenindex.
 order: 6
 ---
 
 ## Fir wat den Uertsplang ass {#wofuer}
 E gedréckte Plang brauch kee Netz a keng Batterie. Fir Pompjeeshaus, Auto, Übungen a Virplanung. Am Géigesaz zum [Export](../export/) huet en feste Moossstaf, Gitter a Stroossenindex.
 ## Wat Dir braucht {#voraussetzungen}
-- E Computer mat aktuellem Browser; um Smartphone ass den Ecran ze kleng.
-- E Beräich an Däitschland, Éisträich, der Schwäiz, Liechtenstein oder Lëtzebuerg, wou d'Basiskaart disponibel ass.
-Den [Uertsplang-Assistent](/ortsplan/) opmaachen, Kaart op d'Uertschaft beweegen an de Kader zéien.
-:::note Interface op Däitsch
-Den Assistent ass aktuell nëmmen op Däitsch. Är Astellunge bleiwen am Browser gespäichert.
+
+Du brauchs e Computer. De Plang deckt Däitschland, Éisträich, d’Schwäiz, Liechtenstein a Lëtzebuerg of. Maach [den Uertsplang](/ortsplan/) op, gëff d’Uertschaft an an dréck <kbd>Enter</kbd>.
+
+:::note Bedéngung op Däitsch
+Den Tool gëtt et nëmmen op Däitsch. Däitsch Texter si fett, d’Iwwersetzung steet hannendrun. Däi Plang bleift am Browser gespäichert.
 :::
-## Schrëtt 1: Beräich a Format {#schritt-1}
+
+## Schrëtt 1: Uertschaft a Pabeier {#schritt-1}
+
 :::figure plan-1 frame=browser
-Kader, Pabeier, Ausriichtung, Layout a Moossstaf.
+Sich d’Uertschaft a wiel Pabeier a Moossstab.
 :::
-Kader zéien a Gréisst upassen. Fräi oder am Pabeierformat; A4 bis A1, quer oder héich. Legend an Index kënnen ëm oder op der Kaart stoen.
-:::tip Moossstaf
-Zentrum: 1:2.000 bis 1:4.000. Ganz Uertschaft: 1:7.500 bis 1:10.000. Bei vill Inhalt méi grousst Pabeier huelen.
-:::
-## Schrëtt 2: Inhalt {#schritt-2}
+
+Wat s du gesäis, ass schonn dat fäerdegt Blat. Zéi d’Kaart, fir den Ausschnëtt ze wielen; d’Mausrad ännert de Moossstab. Riets wiels du Pabeier (A4 bis A0), Ausriichtung, Moossstab an eng **Vorlage** (Virlag).
+
+## Schrëtt 2: Fräi gestalten {#schritt-2}
+
 :::figure plan-2 frame=browser
-Texter an Inhalt vum Plang.
+Réckel all Objet direkt um Blat a maach et méi grouss oder méi kleng.
 :::
-Uertschaftsnumm, Titel, Symboler, Stroossentypen, Gemengegrenz an Index auswielen. Opléisung, Indexkolonnen a Schrëftgréisst astellen.
-:::tip Opléisung
-150 dpi fir normal Dréck, 300 dpi fir grouss Formater; d'Datei gëtt méi grouss.
-:::
-## Schrëtt 3: Uerdnen {#schritt-3}
+
+Klick op en Objet um Blat: Legend, Titel, Stroosseverzeechnes, Moossstab, Nordpfeil, QR-Code oder Text. Zéi et, fir et ze réckelen, oder zéi un engem Eck, fir d’Gréisst z’änneren. Et geet och mat de Pfeiltasten. De Pfeil uewen hëlt all Schrëtt zeréck, **Neu ausrichten** (nei ausriichten) stellt d’Virlag erëm hier.
+
+## Schrëtt 3: Inhalt a QR-Code {#schritt-3}
+
 :::figure plan-3 frame=browser
-Virschau vu Kaart, Legend, Moossstaf, Nordpfeil, Quell an Index.
+Blend Objeten an oder aus a späicher als PDF oder PNG.
 :::
-Automatesch oder manuell uerdnen. Bléck zéien oder mat <kbd>Tab</kbd> a Feiltaste beweegen. D'Kaart kann méi grouss gemaach ginn; de Moossstaf bleift gläich. Duerno „Uertsplang erstellen“ auswielen.
+
+Ënner **Auf dem Blatt** (um Blat) blends du Objeten an oder aus a setz en eegenen Text derbäi. De QR-Code mécht genee dësen Ausschnëtt an OpenFireMap um Handy op.
+
 ## Fäerdegt Blat {#blatt}
+
 :::figure plan-sheet frame=browser
-Fäerdege Plang mat Gitter, Legend a Stroossenindex.
+Dat fäerdegt Blat mat Kaart, Legend, Stroosseverzeechnes a QR-Code.
 :::
-Pabeier, Moossstaf, Opléisung an Texter kënnen nach geännert ginn. E laangen Index geet op eng zweet Säit. Als PDF oder PNG späicheren.
+
+**PDF speichern** (PDF späicheren) mécht d’Blat a Pabeiergréisst fir ze drécken, **PNG** späichert e Bild. Passt d’Stroosseverzeechnes net drop, geet et op enger zweeter Säit weider.
+
 ## Richteg drécken {#drucken}
 :::steps
 1. PDF opmaachen an drécken.

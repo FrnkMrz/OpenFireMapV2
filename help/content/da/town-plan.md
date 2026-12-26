@@ -12,39 +12,43 @@ Et trykt bykort kan bruges uden netværk eller batteri. Det er nyttigt til opsla
 
 ## Forudsætninger {#voraussetzungen}
 
-Byplanen kræver en computer og dækker steder i Tyskland, Østrig, Schweiz, Liechtenstein og Luxembourg. Åbn værktøjet, flyt og zoom kortet til byen, og tegn derefter rammen.
+Du skal bruge en computer. Planen dækker Tyskland, Østrig, Schweiz, Liechtenstein og Luxembourg. Åbn [byplanen](/ortsplan/), skriv stednavnet, og tryk på <kbd>Enter</kbd>.
 
-## Trin 1: område og format {#schritt-1}
+:::note Brugerflade på tysk
+Værktøjet findes kun på tysk. Tyske tekster står med fed skrift efterfulgt af oversættelsen. Din plan bliver gemt i browseren.
+:::
+
+## Trin 1: sted og papir {#schritt-1}
 
 :::figure plan-1 frame=browser
-Trin 1: rammen på kortet og papirindstillingerne.
+Søg efter stedet, og vælg papir og målestok.
 :::
 
-Åbn byplanværktøjet, tegn området på kortet, og vælg papirformat og målestok. Et mindre område giver flere detaljer.
+Det, du ser, er allerede det færdige ark. Træk i kortet for at vælge området; musehjulet ændrer målestokken. Til højre vælger du papir (A4 til A0), retning, målestok og en **Vorlage** (skabelon).
 
-## Trin 2: indhold {#schritt-2}
+## Trin 2: fri opstilling {#schritt-2}
 
 :::figure plan-2 frame=browser
-Trin 2: valg af indhold på arket.
+Flyt og skaler hvert element direkte på arket.
 :::
 
-Vælg objekter, signaturforklaring og gadeindeks. Kontrollér, at kortet viser de ønskede brandhaner og stationer.
+Klik på et element på arket: signaturforklaring, titel, vejfortegnelse, målestok, nordpil, QR-kode eller tekst. Træk for at flytte det, eller træk i et hjørne for at ændre størrelsen. Piletasterne virker også. Fortryd-pilen øverst tager hvert trin tilbage, og **Neu ausrichten** (juster igen) gendanner skabelonen.
 
-## Trin 3: layout {#schritt-3}
+## Trin 3: indhold og QR-kode {#schritt-3}
 
 :::figure plan-3 frame=browser
-Layoutet med kort, signaturforklaring og indeks.
+Vis eller skjul elementer, og gem som PDF eller PNG.
 :::
 
-Flyt elementer med musen eller tastatur. Brug piletasterne til at flytte valgte elementer og <kbd>Alt</kbd> plus piletaster til at ændre kortets størrelse. Nulstil layoutet for at gendanne forslagene.
+Under **Auf dem Blatt** (på arket) viser eller skjuler du elementer og tilføjer din egen tekst. QR-koden åbner præcis dette område i OpenFireMap på en telefon.
 
 ## Det færdige ark {#blatt}
 
 :::figure plan-sheet frame=browser
-Byplan med gitter, signaturforklaring, målestok, nordpil og gadeindeks.
+Det færdige ark med kort, signaturforklaring, vejfortegnelse og QR-kode.
 :::
 
-Gem som PDF til udskrift eller PNG som billede. Hvis indekset er for langt, fortsætter det på en ekstra side.
+**PDF speichern** (gem PDF) laver arket i papirstørrelse til udskrift, **PNG** gemmer et billede. Er der ikke plads til vejfortegnelsen, fortsætter den på side to.
 
 ## Udskriv korrekt {#drucken}
 

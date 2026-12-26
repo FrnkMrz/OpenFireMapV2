@@ -2,7 +2,7 @@
 title: Lag et bykart
 description: Trinnvis veiledning til et utskriftsklart by- og hydrantkart med rutenett, tegnforklaring, målestokk og gateindeks, som PDF eller PNG.
 eyebrow: Bykart
-lead: Bykartet gjør OpenFireMap om til et utskriftsklart ark fra A4 til A1, med ruter, tegnforklaring, nordpil, målestokklinjal og gateindeks.
+lead: Bykartet gjør OpenFireMap om til et utskriftsklart ark fra A4 til A0, med ruter, tegnforklaring, nordpil, målestokklinjal og gateindeks.
 order: 6
 ---
 
@@ -19,84 +19,50 @@ I motsetning til [eksporten](../export/) har bykartet fast målestokk, rutenett 
 
 ## Dette trenger du {#voraussetzungen}
 
-- **En datamaskin** med oppdatert nettleser. Bykartet er sperret på smarttelefon fordi ramme og forhåndsvisning trenger stor skjerm.
-- **Et område i Tyskland, Østerrike, Sveits, Liechtenstein eller Luxembourg.** Grunnkartet for bykartet dekker disse fem landene. Utenfor dette området sier veiviseren fra at rammen ligger utenfor datadekningen.
+Du trenger en datamaskin. Kartet dekker Tyskland, Østerrike, Sveits, Liechtenstein og Luxembourg. Åpne [bykartet](/ortsplan/), skriv stedsnavnet og trykk på <kbd>Enter</kbd>.
 
-Start bykartet på **[openfiremap.org/ortsplan](/ortsplan/)**. Veiviseren har ikke stedsøk ennå: flytt og zoom kartet til byen din, og tegn deretter rammen.
-
-:::note Grensesnittet er på tysk
-Veiviseren er foreløpig bare tilgjengelig på tysk. Etikettene nedenfor står på tysk med oversettelse. Nettleseren husker innstillingene til neste gang.
+:::note Brukergrensesnitt på tysk
+Verktøyet finnes bare på tysk. Tyske tekster står med fet skrift, fulgt av oversettelsen. Kartet ditt blir lagret i nettleseren.
 :::
 
-## Trinn 1: Område og format {#schritt-1}
+## Trinn 1: Sted og papir {#schritt-1}
 
 :::figure plan-1 frame=browser
-Trinn 1: rammen på kartet; papir, retning, layout og målestokk til høyre.
+Søk etter stedet, og velg papir og målestokk.
 :::
 
-Den lyse rammen på kartet viser hva som kommer med på arket.
+Det du ser, er allerede det ferdige arket. Dra i kartet for å velge område; musehjulet endrer målestokken. Til høyre velger du papir (A4 til A0), retning, målestokk og en **Vorlage** (mal).
 
-- **Flytt rammen:** dra håndtaket øverst i midten. Dra i kantene og hjørnene for å endre størrelse. Flytt og zoom kartet under som vanlig.
-- **Form des Rahmens (rammeform):** **Frei** tillater vilkårlig form, **Wie das Blatt** beholder papirets proporsjoner.
-- **Papier (papir):** A4, A3, A2 eller A1, samt **Quer** (liggende) eller **Hoch** (stående).
-- **Anordnung (layout):** plassering av tegnforklaring, målestokk og indeks: **Auf der Karte** (på kartet) eller over, under, til venstre eller til høyre for kartet.
-- **Maßstab (målestokk):** beregnes fra ramme og papir og kan låses i listen. **Maßstab auf Standardwert runden** runder for eksempel 1:3 870 til 1:4 000.
-- **Rahmen einpassen** tilpasser rammen til valgt papir.
-
-Under innstillingene vises arkstørrelse, kartvindu og området i kilometer. Linjen under sier om hele rammen er innenfor datadekningen.
-
-:::tip Hvilken målestokk?
-For et sentrum med mange hydranter er 1:2 000 til 1:4 000 lett å lese. For en hel landsby med omgivelser passer ofte 1:7 500 til 1:10 000. Hvis det blir trangt, velg større papir i stedet for mindre målestokk.
-:::
-
-## Trinn 2: Innhold {#schritt-2}
+## Trinn 2: Fri utforming {#schritt-2}
 
 :::figure plan-2 frame=browser
-Trinn 2: tekster på arket og hva planen inneholder.
+Flytt og endre størrelsen på hvert element rett på arket.
 :::
 
-- **Ortsname (stedsnavn):** trykkes stort i tittelen. Veiviseren foreslår stedet midt i rammen.
-- **Überschrift (overskrift):** trykkes over stedsnavnet, for eksempel «Orts- und Hydrantenplan» (by- og hydrantkart).
-- **Was steht darin? (innhold):** symboler (brannvesen og hydranter), veityper, kommunegrense og gateindeks. Hver del kan slås av.
-- **Mehr Optionen (flere valg):** oppløsning (96–300 dpi), antall kolonner og skriftstørrelse i indeksen.
+Klikk på et element på arket: tegnforklaring, tittel, gateregister, målestokk, nordpil, QR-kode eller tekst. Dra for å flytte det, eller dra i et hjørne for å endre størrelsen. Piltastene virker også. Angre-pilen øverst tar tilbake hvert steg, og **Neu ausrichten** (juster på nytt) gjenoppretter malen.
 
-:::tip Oppløsning
-150 dpi holder for skjerm og vanlig utskrift. For store formater eller trykkeri velger du 300 dpi. Filen blir betydelig større.
-:::
-
-## Trinn 3: Plasser elementene {#schritt-3}
+## Trinn 3: Innhold og QR-kode {#schritt-3}
 
 :::figure plan-3 frame=browser
-Trinn 3: forhåndsvisning med tittel, kart, tegnforklaring, målestokk, nordpil, kilder og indeks.
+Vis eller skjul elementer, og lagre som PDF eller PNG.
 :::
 
-Forhåndsvisningen viser hvor alt ligger. Som standard ordner veiviseren alt automatisk. Med **Blöcke selbst anordnen** tar du over:
-
-- **Flytt:** dra bokser til ledige områder, eller velg med <kbd>Tab</kbd> og flytt med piltastene (<kbd>Shift</kbd> gir større steg).
-- **Tittel og kart** kan også flyttes. Kartet festes nær kanten og holder seg på arket.
-- **Kartstørrelse:** dra i kartets nedre høyre hjørne (tastatur: <kbd>Alt</kbd> + piltast). Målestokken står fast; kartet viser mer eller mindre område.
-- **Blöcke dürfen auf der Karte liegen:** tegnforklaring og målestokk kan ligge over tomme kartområder, med hvit eller gjennomsiktig bakgrunn.
-- **Anordnung zurücksetzen** gjenoppretter veiviserens forslag.
-
-Klikk til slutt **Ortsplan erstellen** (opprett bykart).
+Under **Auf dem Blatt** (på arket) viser eller skjuler du elementer og legger til egen tekst. QR-koden åpner akkurat dette området i OpenFireMap på en telefon.
 
 ## Det ferdige arket {#blatt}
 
 :::figure plan-sheet frame=browser
-Ferdig ark med ruter, tegnforklaring, målestokklinjal, nordpil og gateindeks.
+Det ferdige arket med kart, tegnforklaring, gateregister og QR-kode.
 :::
 
-Arket åpnes i full størrelse. I linjen øverst kan du fortsatt endre målestokk, papir, oppløsning og tekster og bruke dem med **Neu laden** (last inn på nytt). Hvis gateindeksen ikke får plass, fortsetter den på side to; en merknad vises over arket.
-
-- **PDF speichern:** lagre arket i papirformat, klart til utskrift.
-- **PNG speichern:** lagre arket som bilde, for eksempel til en presentasjon.
+**PDF speichern** (lagre PDF) lager arket i papirstørrelse for utskrift, **PNG** lagrer et bilde. Får ikke gateregisteret plass, fortsetter det på side to.
 
 ## Skriv ut riktig {#drucken}
 
 :::steps
 1. Åpne PDF-en og velg **Skriv ut**.
 2. Sett skaleringen til **Faktisk størrelse** eller **100 %**, ikke «Tilpass til side». Da blir målestokken riktig.
-3. Velg papirformatet du satte i veiviseren (A2 og A1 skrives vanligvis ut på trykkeri).
+3. Velg papirformatet du har valgt (A2 og større skrives vanligvis ut på trykkeri).
 4. Kontroller målestokklinjal med en linjal etter utskrift.
 :::
 

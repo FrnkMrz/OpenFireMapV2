@@ -6,10 +6,6 @@ import { Config } from "../config.js";
 const AREA_RE = /[^a-z0-9-]/gi;
 const BASEMAP_PATH_RE = /^(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.pmtiles$/i;
 
-/** Seitenadressen (absolut: die Seite liegt unter der Wurzel der Domain). */
-export const WIZARD_PATH = "/ortsplan/";
-export const SHEET_PATH = "/ortsplan/blatt/";
-
 const getJson = (url, timeoutMs = 8000) => fetch(url, { signal: AbortSignal.timeout(timeoutMs) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
 let memo = null;
@@ -29,7 +25,7 @@ async function build(q) {
     const root = `${location.origin}/ortsplan-data`;
     const info = await getJson(`${root}/${area}.json`);
     const fireMeta = (await getJson(`${root}/${area}.meta.json`)) || (await getJson(`${root}/meta.json`));
-    const baseOverride = q.get("base"); // nur Entwicklung: andere Basiskarte (z. B. R2-Messung, tools/ortsplan-spike/r2bench.mjs)
+    const baseOverride = q.get("base"); // nur Entwicklung: andere Basiskarte
     return { dev: true, area, info, basemapUrl: baseOverride && /^https?:\/\//.test(baseOverride) ? baseOverride : `${root}/${area}.pmtiles`, basemapMeta: null, fireUrl: `${root}/${area}-ofm.pmtiles`, onewayUrl: `${root}/${area}-oneway.geojson`, fireMeta };
   }
   const root = Config.pipeline.url;
