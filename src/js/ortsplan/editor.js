@@ -127,7 +127,7 @@ async function refreshData() {
 }
 
 let viewTimer = 0;
-map.on("movestart", () => { if (!ownMove) { clearTimeout(viewTimer); select(null); } });
+map.on("movestart", () => { if (!ownMove) { clearTimeout(viewTimer); viewTimer = 0; select(null); } });
 map.on("move", () => { if (!ownMove) showScale(sheetMap.shownScale()); });
 map.on("moveend", () => {
   if (ownMove) return;
@@ -136,11 +136,19 @@ map.on("moveend", () => {
 });
 map.on("click", () => select("map"));
 function takeView() {
+  viewTimer = 0;
   const c = map.getCenter(), shown = sheetMap.shownScale();
   D.lat = c.lat; D.lon = c.lng;
   if (Math.abs(shown / D.scale - 1) > 0.004) D.scale = prettyScale(shown);
   viewChanged();
   commit();
+}
+/** Eine noch nicht übernommene Kartenbewegung (Wartezeit oder Nachschwung) sofort übernehmen, damit nichts mit dem alten Ausschnitt weiterrechnet. */
+function flushView() {
+  if (!viewTimer && !map.isMoving()) return;
+  map.stop();
+  clearTimeout(viewTimer);
+  takeView();
 }
 /** Mitte, Maßstab oder Kartenfeld sind neu: Karte nachführen und alles davon Abhängige auffrischen. */
 function viewChanged() {
@@ -229,7 +237,7 @@ const hits = Object.fromEntries(OBJECTS.filter((n) => n !== "map").map((name) =>
   h.dataset.name = name;
   h.setAttribute("role", "button");
   h.setAttribute("aria-label", NAMES[name]);
-  h.setAttribute("aria-describedby", "keys-hint");
+  h.setAttribute("aria-describedby", name === "source" ? "keys-hint-source" : "keys-hint");
   h.addEventListener("pointerdown", (e) => startMove(e, name));
   h.addEventListener("focus", () => { if (!gesture && h.matches(":focus-visible")) select(name); });
   h.addEventListener("dblclick", () => editText(name));
@@ -375,10 +383,10 @@ function drag(e, onMove, onEnd) {
     $("sheet").classList.remove("dragging");
     showGuides(null);
     if (!g.moved) return;
-    if (ev.type === "pointercancel") { D = JSON.parse(before); resetMeasure(); syncMap(); }
-    onEnd?.();
+    const cancelled = ev.type === "pointercancel";
+    if (cancelled) { D = JSON.parse(before); resetMeasure(); syncMap(); } else onEnd?.();
     render(); buildToolbar();
-    if (ev.type !== "pointercancel") commit();
+    if (!cancelled) commit();
   };
   for (const [t, f] of [["pointermove", move], ["pointerup", end], ["pointercancel", end]]) target.addEventListener(t, f);
 }
@@ -412,7 +420,8 @@ function startResize(e, name, handle) {
     } else scaleObject(D, name, start, handle, dx, dy, s0);
     showGuides(guides);
   }, () => {
-    if (!isBox(name)) moveObject(D, name, rectOf(D, name, measure)); // Ecke wieder nach der Lage auf dem Blatt wählen
+    const r = isBox(name) ? null : rectOf(D, name, measure);
+    if (r) moveObject(D, name, r); // Ecke wieder nach der Lage auf dem Blatt wählen
     if (name === "map") { refreshSoon(); suggestSoon(); }
   });
 }
@@ -437,6 +446,12 @@ function objectKeys(e, name) {
   else if ((e.key === "+" || e.key === "-") && name !== "map" && name !== "source") {
     const o = D.o[name];
     o.s = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Math.round(((o.s || 1) + (e.key === "+" ? 0.1 : -0.1)) * 10) / 10));
+    D.custom = true;
+  } else if ((e.key === "+" || e.key === "-") && name === "source") {
+    // Quellenangabe: feste Schriftgröße, änderbar ist die Breite. Der Text bricht um und ist oft schmaler als erlaubt: vom jeweils passenden Wert aus rechnen
+    const [W] = paperOf(D), shown = rects.source.w, allowed = D.o.source.w ? D.o.source.w * W : shown;
+    const w = e.key === "+" ? Math.max(shown, allowed) + 10 : Math.min(shown, allowed) - 10;
+    D.o.source = { ...D.o.source, w: Math.min(W, Math.max(30, w)) / W };
     D.custom = true;
   } else if ((e.key === "Delete" || e.key === "Backspace") && OPTIONAL.includes(name)) { e.preventDefault(); hide(name); return; }
   else if (e.key === "Enter" && (name === "title" || name === "note")) { e.preventDefault(); editText(name); return; }
@@ -668,7 +683,13 @@ async function suggestPlace() {
 }
 
 // ---- Meldungen ----
-function setBusy(text) { $("busy").hidden = !text; if (text) $("busy-text").textContent = text; }
+const busy = { map: null, save: null }; // Karte laden und Speichern laufen auch gleichzeitig; keins blendet die Anzeige des anderen aus
+function setBusy(text, why = "map") {
+  busy[why] = text;
+  const shown = busy.save || busy.map;
+  $("busy").hidden = !shown;
+  if (shown) $("busy-text").textContent = shown;
+}
 let toastTimer = 0;
 function toast(text, kind = "info", action = null) {
   const t = $("toast");
@@ -690,9 +711,10 @@ function download(blob, name) {
 export async function exportPlan(kind) {
   const buttons = [$("pdf"), $("png")];
   if (buttons[0].disabled) return null;
+  flushView();
   for (const b of buttons) b.disabled = true;
   $("app").classList.add("exporting");
-  setBusy("Dein Plan wird in Druckqualität gezeichnet …");
+  setBusy("Dein Plan wird in Druckqualität gezeichnet …", "save");
   try {
     const design = JSON.parse(JSON.stringify(D)), [W, H] = paperOf(design), frame = { ...frameMm() }, meta = META;
     const pages = await withPrintMap({ src: SRC, lat: design.lat, lon: design.lon, scale: design.scale, frame, pixelsPerMm: rasterSize(W, H, design.dpi).k, timeoutMs: Config.ortsplan.printTimeoutMs }, async (canvas, printMap) => {
@@ -716,7 +738,7 @@ export async function exportPlan(kind) {
   } finally {
     for (const b of buttons) b.disabled = false;
     $("app").classList.remove("exporting");
-    setBusy(null);
+    setBusy(null, "save");
   }
 }
 $("pdf").addEventListener("click", () => exportPlan("pdf"));
