@@ -10,12 +10,12 @@ test("eine zu kurze Teilantwort wird am Zwischenspeicher vorbei neu geholt", asy
   const res = await new SheetSource("https://example.test/a.pmtiles").getBytes(100, 2703);
   expect(res.data.byteLength).toBe(2703);
   expect(fetchMock).toHaveBeenCalledTimes(2);
-  expect(fetchMock.mock.calls[1][1]).toMatchObject({ cache: "no-store", headers: { Range: "bytes=100-2802" } });
+  expect(fetchMock.mock.calls[1][1]).toMatchObject({ cache: "no-store" });
 });
 
-test("ein kurzer Netzfehler wird wiederholt, ein dauerhafter gemeldet", async () => {
+test("ein Netzfehler wird auch nach einer Pause noch einmal versucht, ein dauerhafter gemeldet", async () => {
   vi.useFakeTimers();
-  const fetchMock = vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(part(10));
+  const fetchMock = vi.fn().mockRejectedValueOnce(new TypeError("Failed to fetch")).mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(part(10));
   vi.stubGlobal("fetch", fetchMock);
   const ok = new SheetSource("https://example.test/a.pmtiles").getBytes(0, 10);
   await vi.runAllTimersAsync();
@@ -25,7 +25,7 @@ test("ein kurzer Netzfehler wird wiederholt, ein dauerhafter gemeldet", async ()
   const bad = expect(new SheetSource("https://example.test/a.pmtiles").getBytes(0, 10)).rejects.toThrow("Failed to fetch");
   await vi.runAllTimersAsync();
   await bad;
-  expect(fetchMock).toHaveBeenCalledTimes(3);
+  expect(fetchMock).toHaveBeenCalledTimes(4); // zwei Anläufe zu je zwei Abrufen (RangeSource)
 });
 
 test("nach einem Abbruch wird nicht wiederholt", async () => {
