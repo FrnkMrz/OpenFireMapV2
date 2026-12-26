@@ -146,6 +146,69 @@ test('Editor: Karte verschieben ändert Ausschnitt und Link des QR-Codes', async
     expect((await design(page)).scale).toBe(4000);
 });
 
+test('Editor: Speichern direkt nach dem Verschieben nimmt den neuen Ausschnitt', async ({ page }) => {
+    await openEditor(page);
+    const from = await design(page);
+    // Ohne Pause zwischen Bewegung und Klick: takeView() wartet sonst 160 ms auf Ruhe
+    const at = await page.evaluate(async () => {
+        const o = window.__ortsplan;
+        o.map.panBy([80, 0], { animate: false });
+        const pages = o.exportPlan('png'), taken = o.design();
+        return { center: o.map.getCenter(), taken, pages: await pages };
+    });
+    expect(at.taken.lon).toBeGreaterThan(from.lon + 0.0005);
+    expect(at.taken.lon).toBeCloseTo(at.center.lng, 5);
+    expect(at.pages).toBe(1);
+
+    // Auch mitten in einer laufenden Bewegung
+    const moving = await page.evaluate(() => {
+        const o = window.__ortsplan;
+        o.map.panBy([-300, 0], { duration: 4000 });
+        return new Promise((resolve) => { setTimeout(async () => {
+            const pages = o.exportPlan('png'), taken = o.design();
+            resolve({ lon: taken.lon, center: o.map.getCenter().lng, moving: o.map.isMoving(), pages: await pages });
+        }, 700); });
+    });
+    expect(moving.moving).toBe(false);
+    expect(moving.lon).toBeLessThan(at.taken.lon);
+    expect(moving.lon).toBeCloseTo(moving.center, 5);
+    expect(moving.pages).toBe(1);
+});
+
+test('Editor: abgebrochenes Ziehen stellt alles wieder her', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await openEditor(page);
+    const before = { design: await design(page), qr: await rect(page, 'qr') };
+    await page.locator('[data-name="qr"]').click();
+    const h = await page.locator('.op-h-ne').boundingBox();
+    await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(h.x + 50, h.y - 50, { steps: 5 });
+    await expect.poll(async () => (await rect(page, 'qr')).w).toBeGreaterThan(before.qr.w * 1.1);
+    await page.locator('.op-h-ne').evaluate((n) => n.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerId: 1 })));
+    await page.mouse.up();
+    expect(await design(page)).toEqual(before.design); // auch custom bleibt false
+    expect(await rect(page, 'qr')).toEqual(before.qr);
+    await expect(page.locator('#undo')).toBeDisabled();
+    expect(errors).toEqual([]);
+});
+
+test('Editor: Plus und Minus ändern bei der Quellenangabe die Breite, wie angesagt', async ({ page }) => {
+    await openEditor(page);
+    const source = page.locator('[data-name="source"]');
+    await expect(source).toHaveAccessibleDescription(/ändern die Breite/);
+    await expect(page.locator('[data-name="legend"]')).toHaveAccessibleDescription(/ändern die Größe/);
+    const before = await rect(page, 'source');
+    await source.focus();
+    for (let i = 0; i < 6; i++) await page.keyboard.press('-');
+    const narrow = await rect(page, 'source');
+    expect(narrow.w).toBeLessThan(before.w - 40);
+    expect(narrow.h).toBeGreaterThan(before.h);
+    for (let i = 0; i < 12; i++) await page.keyboard.press('+');
+    expect((await rect(page, 'source')).w).toBeGreaterThan(narrow.w + 40);
+});
+
 test('Editor: Tastatur verschiebt, blendet aus und holt zurück', async ({ page }) => {
     await openEditor(page);
     const legend = page.locator('[data-name="legend"]');

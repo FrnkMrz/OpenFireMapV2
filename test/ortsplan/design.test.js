@@ -34,6 +34,22 @@ describe("Vorlagen", () => {
   });
 });
 
+describe("Legende in der Seitenleiste", () => {
+  // Leiste rechts auf A3 quer; die Legende ist überall zu hoch, es zählt also nur noch die Breite
+  const legendIn = (sizeOf) => {
+    const d = createDesign({ paper: "a3l", template: "rechts" }), m = measureFor(d);
+    applyTemplate(d, (name, o = {}) => (name === "legend" ? sizeOf(o.s || 1, o.c || 1) : m(name, o)));
+    return d.o.legend;
+  };
+  it("nimmt lieber eine schmale, höhere Legende als eine zu breite", () => {
+    // Verkleinert bricht der Text anders um: schmal genug, aber höher als die zu breite in voller Größe
+    expect(legendIn((s, c) => (c === 1 && s === 0.7 ? { w: 60, h: 320 } : { w: 400, h: 300 }))).toMatchObject({ s: 0.7, c: 1 });
+  });
+  it("passt gar keine in die Breite, gewinnt die schmalste", () => {
+    expect(legendIn((s, c) => ({ w: 500 * s * c, h: 300 / c }))).toMatchObject({ s: 0.7, c: 1 });
+  });
+});
+
 describe("Objekte bewegen und vergrößern", () => {
   it("bleibt nach dem Verschieben an der nächsten Ecke verankert und auf dem Papier", () => {
     const d = laid(), m = measureFor(d);

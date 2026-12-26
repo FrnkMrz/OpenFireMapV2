@@ -35,3 +35,20 @@ test("nach einem Abbruch wird nicht wiederholt", async () => {
   await expect(new SheetSource("https://example.test/a.pmtiles").getBytes(0, 10, ctrl.signal)).rejects.toThrow();
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
+
+test("ein Abbruch während der Pause beendet das Warten sofort", async () => {
+  vi.useFakeTimers();
+  const ctrl = new AbortController();
+  const fetchMock = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
+  vi.stubGlobal("fetch", fetchMock);
+  let error = null;
+  new SheetSource("https://example.test/a.pmtiles").getBytes(0, 10, ctrl.signal).catch((e) => { error = e; });
+  await vi.advanceTimersByTimeAsync(100);
+  expect(error).toBeNull();
+  expect(vi.getTimerCount()).toBe(1); // die Pause läuft
+  ctrl.abort();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(error?.name).toBe("AbortError");
+  expect(vi.getTimerCount()).toBe(0);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});

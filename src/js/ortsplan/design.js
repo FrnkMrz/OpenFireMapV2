@@ -170,18 +170,19 @@ export function applyTemplate(design, measure) {
   else place("title", tpl === "links" ? 7 * u : map.x, 5 * u);
   place("source", map.x - 2 * u, low + 4.6 * u);
 
-  /** Legende, die in w × h passt: erst eine Spalte, dann kleiner, dann mehr Spalten. */
+  /** Legende, die in w × h passt: erst eine Spalte, dann kleiner, dann mehr Spalten. Sonst die niedrigste, die in die Breite passt, notfalls die schmalste. */
   const legendFor = (maxW, maxH) => {
-    let best = null;
+    let best = null, narrowest = null;
     for (const c of [1, 2, 3, 4]) {
       for (const s of [1, 0.9, 0.8, 0.7]) {
         const m = measure("legend", { s, c });
         if (!m) return null;
         if (m.w <= maxW && m.h <= maxH) return { s, c, ...m };
-        if (!best || m.h < best.h && m.w <= maxW) best = { s, c, ...m };
+        if (m.w <= maxW && (!best || m.h < best.h)) best = { s, c, ...m };
+        if (!narrowest || m.w < narrowest.w) narrowest = { s, c, ...m };
       }
     }
-    return best;
+    return best || narrowest;
   };
 
   if (tpl === "klassisch" || tpl === "voll") {
