@@ -1,10 +1,9 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { Config } from '../src/js/config.js';
 import {
     combineGapStates,
     computePhotoGaps,
     countPhotoGaps,
-    loadManifestsForBounds,
     markerGapState,
     maxRadius,
     photoCoverage,
@@ -174,19 +173,26 @@ describe('Checkliste und Tooltip sagen dasselbe', () => {
             h: 10,
             ...at(rnd() * 600 - 300, rnd() * 600 - 300)
         }));
+        // Jedes vierte Foto trägt zusätzlich die Position des fotografierten Objekts: Dann zählt diese, nicht die Kamera
+        photos.forEach((p, i) => {
+            if (i % 4 === 0) p.object = { lat: objects[i].lat, lon: objects[i].lon };
+        });
 
         const base = 'https://wehr.example.org/fotos/';
         const cells = {};
+        const objectCells = {};
         const indexes = {};
         for (const p of photos) {
             const key = cellKey(cellOf(p.lat, p.lon));
             (cells[key] ??= {})[p.kind] = (cells[key][p.kind] ?? 0) + 1;
             (indexes[`${base}z18/${key}/index.json`] ??= { cell: key, photos: [] }).photos.push(p);
+            const from = p.object && ((objectCells[cellKey(cellOf(p.object.lat, p.object.lon))] ??= {})[key] ??= {});
+            if (from) from[p.kind] = (from[p.kind] ?? 0) + 1;
         }
         const files = {
             [`${base}manifest.json`]: {
                 format: 'open-object-photos/1', publisher: 'FF Test', contact: 'x@example.org', license: 'CC0-1.0',
-                zoom: 18, bbox: [O.lon - 0.01, O.lat - 0.01, O.lon + 0.01, O.lat + 0.01], cells
+                zoom: 18, bbox: [O.lon - 0.01, O.lat - 0.01, O.lon + 0.01, O.lat + 0.01], cells, objectCells
             },
             ...indexes
         };
@@ -205,6 +211,8 @@ describe('Checkliste und Tooltip sagen dasselbe', () => {
             expect(states.get(o.key), `${o.key} ${o.kind}`).toBe(expected);
             if (near.length) present++;
         }
+        // Auch Objekte, die nur über die Objektposition ein Foto haben, sind „vorhanden“
+        for (let i = 0; i < 40; i += 4) expect(states.get(objects[i].key)).toBe(GAP_PRESENT);
         // Die Stichprobe muss beide Fälle enthalten, sonst sagt der Vergleich nichts
         expect(present).toBeGreaterThan(3);
         expect(objects.length - present).toBeGreaterThan(3);
@@ -245,79 +253,6 @@ describe('markerGapState', () => {
         expect(markerGapState('node:1', cluster(1, 3), states)).toBe(GAP_PRESENT);
         expect(markerGapState('node:1', cluster(1, 4), states)).toBe(GAP_UNKNOWN);
         expect(markerGapState('node:7', cluster(7, 8), states)).toBe(null);
-    });
-});
-
-describe('loadManifestsForBounds', () => {
-    const base = 'https://ff-test.github.io/fotos/';
-    const manifest = {
-        format: 'open-object-photos/1', publisher: 'FF Test', contact: 'x@example.org', license: 'CC0-1.0',
-        zoom: 18, bbox: VIEW, cells: {}
-    };
-    // Manifest-Abruf, der erst auf release() antwortet und bei Abbruch mit AbortError endet
-    function slowFetch() {
-        const calls = [];
-        const fetch = (url, { signal } = {}) => new Promise((resolve, reject) => {
-            const call = { url, release: () => resolve({ ok: true, status: 200, json: async () => manifest }) };
-            calls.push(call);
-            signal?.addEventListener('abort', () => reject(new DOMException('abgebrochen', 'AbortError')), { once: true });
-        });
-        return { fetch, calls };
-    }
-
-    it('lädt neu, wenn ein übernommenes Laden einer abgebrochenen Abfrage verworfen wurde (Codex #332)', async () => {
-        const { fetch, calls } = slowFetch();
-        const reader = new PhotoReader({ publishers: [{ name: 'FF Test', url: base }], fetch });
-        const first = new AbortController();
-        const firstRun = reader.loadManifestsFor(BOUNDS, first.signal);
-        await Promise.resolve();
-        expect(calls).toHaveLength(1);
-
-        // Zweite Prüfung startet, bricht die erste ab und übernimmt deren laufendes Laden
-        const second = new AbortController();
-        first.abort();
-        const run = loadManifestsForBounds(reader, BOUNDS, second.signal);
-        await firstRun;
-        await vi.waitFor(() => expect(calls).toHaveLength(2));
-        calls[1].release();
-        await run;
-        expect(reader.manifests.get(base)?.status).toBe('ok');
-
-        // Ohne Wiederholung bliebe das Verzeichnis ohne Eintrag (so meldete es photosInBounds als ausgefallen)
-        const { fetch: fetch2 } = slowFetch();
-        const plain = new PhotoReader({ publishers: [{ name: 'FF Test', url: base }], fetch: fetch2 });
-        const a = new AbortController();
-        const aRun = plain.loadManifestsFor(BOUNDS, a.signal);
-        await Promise.resolve();
-        a.abort();
-        await plain.loadManifestsFor(BOUNDS, new AbortController().signal);
-        await aRun;
-        expect(plain.manifests.has(base)).toBe(false);
-    });
-
-    it('ruft nur einmal auf, wenn alle Manifeste da sind, und übergeht Testverzeichnisse und fremde Gebiete', async () => {
-        const fetch = async () => ({ ok: true, status: 200, json: async () => manifest });
-        const reader = new PhotoReader({
-            publishers: [
-                { name: 'FF Test', url: base },
-                { name: 'Test', url: 'https://t.github.io/x/', test: true },
-                { name: 'Fern', url: 'https://f.github.io/x/', bbox: [0, 0, 1, 1] }
-            ],
-            fetch
-        });
-        const spy = vi.spyOn(reader, 'loadManifestsFor');
-        await loadManifestsForBounds(reader, BOUNDS);
-        expect(spy).toHaveBeenCalledTimes(1);
-    });
-
-    it('gibt nach drei Versuchen auf und bricht mit dem Signal ab', async () => {
-        const reader = { publishers: [{ url: base, bbox: null }], manifests: new Map(), loadManifestsFor: vi.fn(async () => {}) };
-        await loadManifestsForBounds(reader, BOUNDS);
-        expect(reader.loadManifestsFor).toHaveBeenCalledTimes(3);
-        const ctrl = new AbortController();
-        reader.loadManifestsFor = vi.fn(async () => ctrl.abort());
-        await expect(loadManifestsForBounds(reader, BOUNDS, ctrl.signal)).rejects.toThrow();
-        expect(reader.loadManifestsFor).toHaveBeenCalledTimes(1);
     });
 });
 

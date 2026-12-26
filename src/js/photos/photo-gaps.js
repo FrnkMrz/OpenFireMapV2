@@ -61,7 +61,8 @@ function circleInside(bounds, lat, lon, r) {
  * Zustand je Objekt.
  * @param {object} input
  * @param {{key:string, kind:string|null, lat:number, lon:number}[]} input.objects  Objekte (kind wie photoKindFor, null = übergehen)
- * @param {{kind:string, lat:number, lon:number}[]} input.photos  Fotos aus photosInBounds() (Aufnahmeort)
+ * @param {{kind:string, lat:number, lon:number, object?:{lat:number, lon:number}|null}[]} input.photos  Fotos aus photosInBounds() (lat/lon: Kamera;
+ *   object: fotografiertes Objekt, falls bekannt, dann zählt dieses wie in photosNear())
  * @param {[number, number, number, number]} input.bounds  das an photosInBounds() übergebene Rechteck
  * @param {string[]} [input.failedCells]  Zellen ohne geladenen Index ("x/y")
  * @param {{bbox:[number, number, number, number]|null}[]} [input.failedPublishers]  Verzeichnisse ohne Manifest
@@ -72,10 +73,11 @@ export function computePhotoGaps({ objects, photos, bounds, failedCells = [], fa
     // Fotos nach Zelle (wie die Verzeichnisse), damit je Objekt nur die Zellen im Umkreis durchsucht werden
     const byCell = new Map();
     for (const p of photos ?? []) {
-        if (!p || !isValidLatLon(p.lat, p.lon)) continue;
-        const key = cellKey(cellOf(p.lat, p.lon));
+        const at = p?.object ?? p;
+        if (!at || !isValidLatLon(at.lat, at.lon)) continue;
+        const key = cellKey(cellOf(at.lat, at.lon));
         if (!byCell.has(key)) byCell.set(key, []);
-        byCell.get(key).push(p);
+        byCell.get(key).push({ kind: p.kind, lat: at.lat, lon: at.lon });
     }
     const failed = new Set(failedCells);
 
@@ -172,24 +174,4 @@ export function markerGapState(id, entry, states) {
     if (list.includes(GAP_MISSING)) return GAP_MISSING;
     if (list.every((s) => s === GAP_PRESENT)) return GAP_PRESENT;
     return list.some(Boolean) ? GAP_UNKNOWN : null;
-}
-
-/**
- * Lädt die Manifeste für ein Rechteck (PhotoReader.loadManifestsFor) und wiederholt den Aufruf, solange ein
- * betroffenes Verzeichnis danach keinen Eintrag hat. Das passiert, wenn der Aufruf ein noch laufendes Laden einer
- * anderen, inzwischen abgebrochenen Abfrage übernommen hat: Der Leser verwirft den Eintrag dann, ohne neu zu laden.
- * Ohne Wiederholung gälte das Verzeichnis als ausgefallen und seine Objekte als „nicht prüfbar“.
- * @param {{loadManifestsFor:Function, publishers:object[]|null, manifests:Map, includeTest?:boolean}} reader
- * @param {[number, number, number, number]} bounds
- * @param {AbortSignal} [signal]
- */
-export async function loadManifestsForBounds(reader, bounds, signal, attempts = 3) {
-    for (let i = 0; i < attempts; i++) {
-        await reader.loadManifestsFor(bounds, signal);
-        signal?.throwIfAborted();
-        const open = (reader.publishers ?? []).some((p) =>
-            (reader.includeTest || !p.test) && (!p.bbox || bboxIntersects(p.bbox, bounds)) && !reader.manifests.has(p.url)
-        );
-        if (!open) return;
-    }
 }

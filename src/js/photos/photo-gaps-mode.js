@@ -20,13 +20,12 @@ import { readLocalPreference, writeLocalPreference } from '../local-preferences.
 import { announceStatus } from '../ui.js';
 import { getElementLatLon } from '../geometry.js';
 import { TooManyCellsError } from './vendor/reader/index.js';
-import { isPhotosOn, photoKindFor, getPhotoReader } from './photos.js';
+import { isPhotosOn, photoKindFor, loadPhotoManifests } from './photos.js';
 import {
     GAP_MISSING,
     GAP_PRESENT,
     computePhotoGaps,
     countPhotoGaps,
-    loadManifestsForBounds,
     markerGapState,
     maxRadius,
     photoCoverage,
@@ -203,8 +202,7 @@ export async function refresh() {
         renderCounter();
     }
     try {
-        const reader = getPhotoReader();
-        await loadManifestsForBounds(reader, bounds, ctrl.signal);
+        const reader = await loadPhotoManifests(bounds, ctrl.signal);
         if (!photoCoverage(reader.publishers, reader.manifests, bounds)) {
             setStatus('none');
             return;
@@ -250,13 +248,13 @@ export function photoGapsExportAvailable() {
  */
 export async function photoStatesForExport(elements, box, signal) {
     const bounds = photoFetchBounds(box, maxRadius(Config.photos.radiusM) + 1);
-    const reader = getPhotoReader();
+    let reader;
     const fail = (key, err) => {
         if (err?.name === 'AbortError') throw err;
         throw new Error(t(key), { cause: err });
     };
     try {
-        await loadManifestsForBounds(reader, bounds, signal);
+        reader = await loadPhotoManifests(bounds, signal, { force: true });
     } catch (err) {
         fail('photo_gaps_error', err);
     }
