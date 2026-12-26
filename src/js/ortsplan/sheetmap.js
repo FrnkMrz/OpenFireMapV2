@@ -43,10 +43,10 @@ const EMPTY = { type: "FeatureCollection", features: [] };
 
 export class SheetMap {
   /**
-   * @param {{container:HTMLElement, src:object, lat:number, lon:number, scale:number, pixelRatio:number, interactive?:boolean, bounds?:number[][]|null}} o
+   * @param {{container:HTMLElement, src:object, lat:number, lon:number, scale:number, pixelRatio:number, interactive?:boolean}} o
    *   src: Quellen aus sources.js; das Element muss schon seine Papiergröße in CSS-Pixeln haben
    */
-  constructor({ container, src, lat, lon, scale, pixelRatio, interactive = false, bounds = null }) {
+  constructor({ container, src, lat, lon, scale, pixelRatio, interactive = false }) {
     this.src = src;
     this.scale = scale;
     this.run = 0;
@@ -66,7 +66,6 @@ export class SheetMap {
       trackResize: false, // die Größe setzt der Editor selbst (resize()), sonst käme ein zweites, verspätetes moveend
       // Das Blatt ist nach Norden ausgerichtet: nie drehen oder kippen
       dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0,
-      ...(bounds ? { maxBounds: bounds } : {}),
     });
     this.failed = 0; // Kacheln oder Quellen, die auch nach den Wiederholungen fehlen
     this.map.on("error", (e) => { if (DATA_SOURCES.includes(e.sourceId)) this.failed++; console.warn("Ortsplan-Karte:", e.error?.message || e); });

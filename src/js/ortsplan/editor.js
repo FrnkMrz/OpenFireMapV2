@@ -77,8 +77,7 @@ const frameCss = (f) => [Math.round(f.w * CSS_PX_PER_MM), Math.round(f.h * CSS_P
 }
 const sheetMap = new SheetMap({
   container: $("map"), src: SRC, lat: D.lat, lon: D.lon, scale: D.scale, pixelRatio: 1, interactive: true,
-  bounds: header ? [[header.minLon, header.minLat], [header.maxLon, header.maxLat]] : null,
-});
+}); // ohne Randsperre (maxBounds): sie würde nur die Vorschau verschieben, Druck und QR-Code blieben beim Entwurf. Außerhalb warnt fillPanel()
 const map = sheetMap.map;
 let ownMove = false; // Bewegungen, die der Editor selbst auslöst, sind keine Eingaben
 const quietly = (fn) => { ownMove = true; try { fn(); } finally { ownMove = false; } };
@@ -628,6 +627,10 @@ async function searchPlace(input, msg) {
     const hit = await findPlace(text);
     if (run !== searchRun) return false;
     if (!hit) { $(msg).textContent = "Nichts gefunden. Versuch es mit der Gemeinde oder Postleitzahl."; return false; }
+    if (header && (hit.lon < header.minLon || hit.lon > header.maxLon || hit.lat < header.minLat || hit.lat > header.maxLat)) {
+      $(msg).textContent = `${hit.name || "Der Ort"} liegt außerhalb der Karte. Der Ortsplan deckt Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg ab.`;
+      return false;
+    }
     $(msg).textContent = "";
     D.lat = hit.lat; D.lon = hit.lon; D.place = hit.name; D.placeAuto = false;
     suggestedAt = centreKey();

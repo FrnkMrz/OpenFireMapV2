@@ -191,6 +191,24 @@ test('Editor: erster Besuch fragt nach dem Ort', async ({ page }) => {
     expect((await design(page)).lat).toBeCloseTo(STUB_CENTER.lat, 4);
 });
 
+test('Editor: Ort außerhalb der Karte wird abgelehnt, der Plan bleibt stehen', async ({ page }) => {
+    await openEditor(page, undefined, { search: [{ lat: '40.41', lon: '-3.70', address: { city: 'Madrid' } }] });
+    const before = await design(page);
+    await page.locator('#search-input').fill('Madrid');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#search-msg')).toContainText('Madrid liegt außerhalb der Karte');
+    expect(await design(page)).toEqual(before);
+});
+
+test('Editor: Link außerhalb der Karte: Vorschau, Entwurf und QR-Code zeigen dieselbe Stelle, mit Warnung', async ({ page }) => {
+    await openEditor(page, 'c=40.41000,-3.70000&p=a4l&m=4000&ort=Madrid');
+    const shown = await page.evaluate(() => ({ ...window.__ortsplan.map.getCenter(), qr: window.__ortsplan.qrUrl() }));
+    expect(shown.lat).toBeCloseTo(40.41, 4);
+    expect(shown.lng).toBeCloseTo(-3.7, 4);
+    expect(shown.qr).toContain('/40.41000/-3.70000');
+    await expect(page.locator('#warn')).toContainText('keine Kartendaten');
+});
+
 test('Editor: PDF und PNG speichern', async ({ page }) => {
     await openEditor(page);
     const pdf = page.waitForEvent('download');
