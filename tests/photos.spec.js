@@ -13,7 +13,8 @@ const CELL = cellKey(cellOf(PHOTO.lat, PHOTO.lon, 18));
 // 1×1-PNG für Vorschau und Bild
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
-async function openMap(page, { photosOn, element = HYDRANT, photo = PHOTO, label = 'Hydrant: Testhydrant' }) {
+async function openMap(page, { photosOn, element = HYDRANT, photo = PHOTO, label = 'Hydrant: Testhydrant', path = '/?lang=de#18/40.7129/-74.0058/voyager' }) {
+    const objectCell = photo.object && cellKey(cellOf(photo.object.lat, photo.object.lon, 18));
     const cell = cellKey(cellOf(photo.lat, photo.lon, 18));
     const requests = [];
     await page.route('**/api/interpreter', (route) => route.fulfill({
@@ -31,7 +32,8 @@ async function openMap(page, { photosOn, element = HYDRANT, photo = PHOTO, label
             return json({
                 format: 'open-object-photos/1', publisher: 'FF Test', contact: 'test@example.org', license: 'CC0-1.0',
                 licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/', zoom: 18,
-                bbox: [photo.lon, photo.lat, photo.lon, photo.lat], updated: '2026-12-07T00:00:00Z', cells: { [cell]: { [photo.kind]: 1 } }
+                bbox: [photo.lon, photo.lat, photo.lon, photo.lat], updated: '2026-12-07T00:00:00Z', cells: { [cell]: { [photo.kind]: 1 } },
+                ...(objectCell && objectCell !== cell ? { objectCells: { [objectCell]: { [cell]: { [photo.kind]: 1 } } } } : {})
             });
         }
         if (url === `${BASE}z18/${cell}/index.json`) return json({ cell, photos: [photo] });
@@ -39,7 +41,7 @@ async function openMap(page, { photosOn, element = HYDRANT, photo = PHOTO, label
         return route.fulfill({ status: 404, body: '' });
     });
     if (photosOn) await page.addInitScript(() => localStorage.setItem('ofm_photos', '1'));
-    await page.goto('/?lang=de#18/40.7129/-74.0058/voyager');
+    await page.goto(path);
     await page.waitForFunction(() => window.State && window.State.map);
     await expect(page.locator(`.ofm-marker[aria-label="${label}"]`)).toHaveCount(1, { timeout: 7000 });
     return requests;
@@ -150,6 +152,26 @@ test.describe('Objektfotos an einer Feuerwache ohne Blickrichtung', () => {
         const axe = await new AxeBuilder({ page }).include('#photo-modal').analyze();
         expect(axe.violations.map((v) => v.id)).toEqual([]);
     });
+});
+
+test.describe('Foto-Link', () => {
+    const north = (m) => 40.7128 + m / 111195;
+    const linkTo = (p) => `/?lang=de&photo=${p.kind}.${p.id}#18/${p.lat.toFixed(5)}/${p.lon.toFixed(5)}/voyager`;
+    const cases = [
+        ['ohne Objektposition: Marker am Aufnahmeort', { ...PHOTO }, 'Testhydrant', 6],
+        ['Kamera 50 m entfernt, Objektposition am Hydranten (Codex #425)', { ...PHOTO, lat: north(50), lon: HYDRANT.lon, object: { lat: HYDRANT.lat, lon: HYDRANT.lon } }, 'Testhydrant', 50],
+        ['Objekt ohne Marker auf der Karte', { ...PHOTO, lat: north(90), lon: HYDRANT.lon, object: { lat: north(60), lon: HYDRANT.lon } }, 'Fotos in der Nähe', 30]
+    ];
+    for (const [name, photo, title, meters] of cases) {
+        test(name, async ({ page }) => {
+            test.setTimeout(45000);
+            await openMap(page, { photosOn: false, photo, path: linkTo(photo) });
+            const modal = page.locator('#photo-modal');
+            await expect(modal).toBeVisible({ timeout: 20000 });
+            await expect(modal.getByRole('img', { name: new RegExp(`${title}.*aufgenommen ${meters} m vom Objekt`) })).toBeVisible();
+            await expect(page).not.toHaveURL(/photo=/);
+        });
+    }
 });
 
 test.describe('Objektfotos mit Touch', () => {

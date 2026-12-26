@@ -16,6 +16,29 @@ export const CELL_ZOOM = 18;
  */
 export const KINDS = Object.freeze(['fire_hydrant', 'suction_point', 'water_tank', 'defibrillator', 'fire_station']);
 
+/** Allgemeine Art „einfach ein Foto an dieser Stelle“: überall erlaubt, ohne Eintrag in publisher.json. */
+export const GENERAL_KIND = 'photo';
+
+/**
+ * Name einer Art: Kleinbuchstaben, Ziffern, Unterstrich, höchstens 40 Zeichen (Ordnername, JSON-Schlüssel, CSS-Klasse).
+ * Neben KINDS und GENERAL_KIND legt jeder Herausgeber eigene Arten in publisher.json fest ("kinds").
+ * Reserviert: "all" (Filter „Alle“) und "constructor" (JavaScript-Objektschlüssel).
+ */
+export const KIND_RE = /^(?!(?:all|constructor)$)[a-z][a-z0-9_]{0,39}$/;
+
+/** Gültiger Name einer Art? (sagt nichts darüber, ob ein Herausgeber sie festgelegt hat) */
+export const isKind = (k) => typeof k === 'string' && KIND_RE.test(k);
+
+/** Höchstzahl eigener Arten je Herausgeber und Länge ihres Anzeigenamens. */
+export const MAX_CUSTOM_KINDS = 50;
+export const MAX_KIND_LABEL_LENGTH = 60;
+
+/**
+ * Größter Abstand zwischen Kamera und fotografiertem Objekt (Meter), wenn ein Foto beide Positionen trägt.
+ * Weiter weg ist sicher ein Versehen (vertauschte Koordinaten, falscher Punkt auf der Karte).
+ */
+export const MAX_OBJECT_DISTANCE_M = 5000;
+
 /** Standard-Suchradius für Treffer (Meter). */
 export const DEFAULT_MATCH_RADIUS_M = 30;
 
@@ -49,3 +72,16 @@ export const THUMB_LONG_EDGE_PX = 480;
 export const MAX_PHOTOS_SHOWN = 6;
 
 export const MAX_PHOTOS_PER_OBJECT = Object.freeze({ fire_hydrant: 3, suction_point: 3, water_tank: 3, defibrillator: 3, fire_station: 5 });
+
+/** Eigene Arten eines Herausgebers; ungültige Einträge werden übergangen, eingebaute nie umbenannt. */
+export function parseCustomKinds(json) {
+  const out = Object.create(null);
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return out;
+  for (const [k, def] of Object.entries(json)) {
+    if (!isKind(k) || KINDS.includes(k) || k === GENERAL_KIND) continue;
+    if (typeof def?.label !== 'string' || !def.label.trim() || def.label.length > MAX_KIND_LABEL_LENGTH) continue;
+    const radiusOk = Number.isFinite(def.radiusM) && def.radiusM >= 1 && def.radiusM <= MAX_FETCH_RADIUS_M;
+    out[k] = { label: def.label.trim(), radiusM: radiusOk ? def.radiusM : null };
+  }
+  return out;
+}

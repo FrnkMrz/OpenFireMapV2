@@ -27,6 +27,7 @@ import { showNotification, announceStatus, registerDialog } from '../ui.js';
 let reader = null;
 let readerCreatedAt = 0;
 let registryFailedAt = 0;
+let manifestRetryAt = 0;
 let manifestAbort = null;
 let photoLayer = null;
 let dialogPhotos = [];
@@ -87,9 +88,21 @@ function getReader() {
     return reader;
 }
 
-/** Leser für andere Module (Modus „Fehlende Fotos“): derselbe Zwischenspeicher wie Tooltip und Dialog. */
-export function getPhotoReader() {
-    return getReader();
+/**
+ * Manifeste für ein Rechteck laden; liefert den Leser (derselbe Zwischenspeicher für Tooltip, Dialog und den Modus
+ * „Fehlende Fotos“). Ein fehlgeschlagenes Verzeichnis merkt sich der Leser; erneut versucht wird es höchstens alle
+ * registryRetryMs, damit ein totes Verzeichnis nicht bei jeder Kartenbewegung angefragt wird. force: sofort
+ * (Export und Foto-Link, die Person wartet auf genau dieses Ergebnis). Wirft AbortError nach einem Abbruch.
+ * @param {[number, number, number, number]} bounds
+ * @param {AbortSignal} [signal]
+ */
+export async function loadPhotoManifests(bounds, signal, { force = false } = {}) {
+    const r = getReader();
+    const retryFailed = force || Date.now() - manifestRetryAt >= Config.photos.registryRetryMs;
+    if (retryFailed) manifestRetryAt = Date.now();
+    await r.loadManifestsFor(bounds, signal, { retryFailed });
+    signal?.throwIfAborted();
+    return r;
 }
 
 /** Verzeichnisstand verwerfen (z. B. Bild nicht mehr vorhanden: neu veröffentlicht) und für den Ausschnitt neu laden. */
@@ -160,7 +173,7 @@ export async function loadPhotosForView() {
     manifestAbort = ctrl;
     const b = State.map.getBounds();
     try {
-        await getReader().loadManifestsFor([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], ctrl.signal);
+        await loadPhotoManifests([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], ctrl.signal);
         registryFailedAt = 0;
     } catch (err) {
         if (err?.name === 'AbortError') return;
@@ -420,9 +433,17 @@ function el(tag, className, text) {
     return n;
 }
 
+/**
+ * Abstand der Kamera vom Marker in ganzen Metern. Nicht p.distanceM: Das misst bis zum fotografierten Objekt, sobald
+ * dessen Position bekannt ist, und wäre dann meist 0.
+ */
+export function cameraDistanceM(ctx, p) {
+    return Math.round(relativePosition(ctx, p)?.distanceM ?? p.distanceM);
+}
+
 function metaLines(p, lang) {
     const box = el('div', 'text-xs text-slate-300 space-y-0.5');
-    const parts = [fill(t('photos_distance'), { m: Math.round(p.distanceM) })];
+    const parts = [fill(t('photos_distance'), { m: cameraDistanceM(dialogCtx, p) })];
     const date = formatPhotoDate(p.date, lang);
     if (date) parts.push(fill(t('photos_date'), { date }));
     box.append(el('div', '', parts.join(' · ')));
@@ -455,7 +476,7 @@ function renderList() {
         const btn = el('button', 'block w-full aspect-4/3 overflow-hidden rounded-xl bg-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500');
         btn.type = 'button';
         btn.dataset.photoIndex = String(i);
-        btn.setAttribute('aria-label', fill(t('photos_show_photo'), { n: i + 1, total: dialogPhotos.length, m: Math.round(p.distanceM) }));
+        btn.setAttribute('aria-label', fill(t('photos_show_photo'), { n: i + 1, total: dialogPhotos.length, m: cameraDistanceM(dialogCtx, p) }));
         const img = el('img', 'w-full h-full object-cover');
         img.src = p.thumbUrl;
         img.addEventListener('error', dropReader, { once: true }); // Datei weg: Verzeichnis wurde neu veröffentlicht
@@ -488,7 +509,7 @@ function renderDetail(i) {
     const img = el('img', 'w-full h-auto rounded-xl bg-slate-800');
     img.src = p.imageUrl;
     img.addEventListener('error', dropReader, { once: true });
-    img.alt = fill(t('photos_photo_alt'), { title: dialogCtx?.title ?? '', m: Math.round(p.distanceM) });
+    img.alt = fill(t('photos_photo_alt'), { title: dialogCtx?.title ?? '', m: cameraDistanceM(dialogCtx, p) });
     img.width = p.width;
     img.height = p.height;
     img.decoding = 'async';
@@ -758,26 +779,44 @@ function nearestMarker(kind, lat, lon) {
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Das Foto mit dieser Kennung, dessen Kamera an (lat, lon) stand, egal wie weit das Objekt weg ist; sonst null. */
+async function findPhotoAtCamera({ kind, id }, { lat, lon }) {
+    const d = 0.0003; // gut 20 m: Der Link rundet die Position, sie kann knapp in der Nachbarzelle liegen
+    const { photos } = await getReader().photosInBounds([lon - d, lat - d, lon + d, lat + d], { kinds: [kind] });
+    return photos.find((p) => p.id === id) ?? null;
+}
+
 /**
- * Öffnet das verlinkte Foto: Kartenmitte = Aufnahmeort (aus dem Hash). Wartet kurz auf die Marker, damit der
- * Dialog am echten Objekt hängt (Linie Aufnahmeort → Objekt); gibt es keinen, am Aufnahmeort selbst.
+ * Öffnet das verlinkte Foto: Kartenmitte = Aufnahmeort (aus dem Hash). Kennt das Foto sein Objekt, wird der Marker
+ * dort gesucht, sonst am Aufnahmeort. Wartet kurz auf die Marker, damit der Dialog am echten Objekt hängt (Linie
+ * Aufnahmeort → Objekt); gibt es keinen, hängt er an der Position des Objekts bzw. am Aufnahmeort selbst.
  */
 async function openLinkedPhoto({ kind, id }) {
     const c = State.map.getCenter();
-    let marker = null;
-    for (let i = 0; i < Config.photos.linkMarkerWaitSteps && !marker; i++) {
-        marker = nearestMarker(kind, c.lat, c.lng);
-        if (!marker) await wait(Config.photos.linkMarkerWaitMs);
-    }
-    const ctx = marker?.__ofmPhotoCtx ?? { lat: c.lat, lon: c.lng, kind, title: t('photos_title') };
-    let list = [];
+    const camera = { lat: c.lat, lon: c.lng };
+    let linked = null;
     try {
         const b = State.map.getBounds();
-        await getReader().loadManifestsFor([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
+        await loadPhotoManifests([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], undefined, { force: true });
+        linked = await findPhotoAtCamera({ kind, id }, camera);
+    } catch (err) {
+        console.warn('[Objektfotos] Foto-Link:', err?.message ?? err);
+    }
+    const at = linked?.object ?? camera;
+    let marker = null;
+    for (let i = 0; i < Config.photos.linkMarkerWaitSteps && !marker; i++) {
+        marker = nearestMarker(kind, at.lat, at.lon);
+        if (!marker) await wait(Config.photos.linkMarkerWaitMs);
+    }
+    const ctx = marker?.__ofmPhotoCtx ?? { ...at, kind, title: t('photos_title') };
+    let list = [];
+    try {
         list = await findPhotos(ctx, undefined, { all: true });
     } catch (err) {
         console.warn('[Objektfotos] Foto-Link:', err?.message ?? err);
     }
+    // Der Marker kann etwas neben der Objektposition des Fotos liegen: Das verlinkte Foto gehört immer dazu
+    if (linked && !list.some((p) => p.id === id)) list = [linked, ...list];
     if (!list.length) {
         console.info('[Objektfotos] Foto-Link: kein veröffentlichtes Foto an dieser Stelle (noch nicht veröffentlicht oder gelöscht).');
         return;
@@ -796,6 +835,7 @@ export const _testing = {
         reader = null;
         readerCreatedAt = 0;
         registryFailedAt = 0;
+        manifestRetryAt = 0;
         manifestAbort = null;
         dialogPhotos = [];
         dialogCtx = null;

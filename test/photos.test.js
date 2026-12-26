@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
 import { Config } from '../src/js/config.js';
 import { State } from '../src/js/state.js';
 import {
@@ -16,7 +16,9 @@ import {
     relativePosition,
     compassDirection,
     compassDot,
-    _testing
+    _testing,
+    cameraDistanceM,
+    loadPhotoManifests
 } from '../src/js/photos/photos.js';
 import { PhotoReader } from '../src/js/photos/vendor/reader/index.js';
 
@@ -234,6 +236,72 @@ describe('Frischer Verzeichnisstand', () => {
         const fresh = _testing.getReader();
         _testing.dropReader(); // gerade erst geladen: kein zweites Neuladen
         expect(_testing.getReader()).toBe(fresh);
+    });
+});
+
+describe('loadPhotoManifests', () => {
+    const BASE = 'https://ff-rollhofen.github.io/fotos/';
+    const BOX = [11.33, 49.54, 11.35, 49.56];
+    const manifest = {
+        format: 'open-object-photos/1', publisher: 'FF Rollhofen', contact: 'x@example.org', license: 'CC0-1.0',
+        zoom: 18, bbox: BOX, cells: {}
+    };
+    const use = (fetch) => {
+        const reader = new PhotoReader({ publishers: [{ name: 'FF Rollhofen', url: BASE }], fetch });
+        _testing.setReader(reader);
+        return reader;
+    };
+    const good = async () => ({ ok: true, status: 200, json: async () => manifest });
+    afterEach(() => vi.useRealTimers());
+
+    it('lädt neu, wenn eine abgebrochene Abfrage den gemeinsamen Abruf mitgenommen hat (Codex #332)', async () => {
+        const fetch = vi.fn((url, { signal }) => new Promise((resolve, reject) => {
+            signal.addEventListener('abort', () => reject(new DOMException('abgebrochen', 'AbortError')), { once: true });
+            if (fetch.mock.calls.length > 1) good().then(resolve); // der erste Abruf hängt bis zum Abbruch
+        }));
+        const reader = use(fetch);
+        const first = new AbortController();
+        const a = loadPhotoManifests(BOX, first.signal);
+        const b = loadPhotoManifests(BOX, new AbortController().signal);
+        await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+        first.abort();
+        await expect(a).rejects.toMatchObject({ name: 'AbortError' });
+        expect(await b).toBe(reader);
+        expect(reader.manifests.get(BASE).status).toBe('ok');
+        expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('versucht ein ausgefallenes Verzeichnis erst nach registryRetryMs erneut, mit force sofort', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        let online = false;
+        const fetch = vi.fn(async () => {
+            if (!online) throw new TypeError('offline');
+            return good();
+        });
+        const reader = use(fetch);
+        await loadPhotoManifests(BOX);
+        await loadPhotoManifests(BOX);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        await loadPhotoManifests(BOX, undefined, { force: true });
+        expect(fetch).toHaveBeenCalledTimes(2);
+
+        online = true;
+        vi.setSystemTime(Date.now() + Config.photos.registryRetryMs - 1);
+        await loadPhotoManifests(BOX);
+        expect(reader.manifests.get(BASE).status).toBe('error');
+        vi.setSystemTime(Date.now() + 1);
+        await loadPhotoManifests(BOX);
+        expect(reader.manifests.get(BASE).status).toBe('ok');
+        expect(fetch).toHaveBeenCalledTimes(3);
+    });
+});
+
+describe('cameraDistanceM', () => {
+    it('nennt den Abstand der Kamera, auch wenn der Leser bis zum Objekt misst', () => {
+        const ctx = { lat: 49.5, lon: 11.3 };
+        const camera = { lat: 49.5 + 50 / 111195, lon: 11.3 };
+        expect(cameraDistanceM(ctx, { ...camera, object: ctx, distanceM: 0 })).toBe(50);
+        expect(cameraDistanceM(null, { ...camera, distanceM: 7.6 })).toBe(8);
     });
 });
 
