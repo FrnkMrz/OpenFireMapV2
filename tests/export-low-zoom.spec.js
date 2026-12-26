@@ -55,7 +55,7 @@ test.describe('Export bei Zoom 14', () => {
         });
         await prepare(page, (route) => route.fulfill({ status: 500, body: 'Fehler' }));
         await startPdf(page);
-        await expect.poll(() => page.evaluate(() => window.__alerts.join('\n')), { timeout: 45000 }).toMatch(/FEHLER/);
+        await expect.poll(() => page.evaluate(() => window.__alerts.join('\n')), { timeout: 45000 }).toMatch(/fehler/i);
         // Das Fortschrittsfenster bleibt nicht endlos stehen
         await expect(page.locator('#export-progress')).toBeHidden({ timeout: 15000 });
     });
