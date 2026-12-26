@@ -6,7 +6,8 @@
  *        Genutzt von Hauptkarte und Export (basemap-ofm.js), /relay/ und /ortsplan/.
  * ==========================================================================================
  */
-import { FetchSource, PMTiles } from 'pmtiles';
+import { PMTiles } from 'pmtiles';
+import { RangeSource } from './range-source.js';
 
 /** Wartezeiten vor den Wiederholungen (ms); danach gilt der Abruf als gescheitert. */
 export const FULL_RESPONSE_RETRY_DELAYS_MS = Object.freeze([300, 1200]);
@@ -29,10 +30,10 @@ function wait(ms, signal) {
 }
 
 /**
- * FetchSource mit Wiederholung. Sie muss hier in getBytes passieren: PMTiles merkt sich auch gescheiterte Abrufe von
+ * RangeSource (zu kurze Antworten, Netzfehler) mit Wiederholung bei „200 mit ganzer Datei“. Sie muss hier in getBytes passieren: PMTiles merkt sich auch gescheiterte Abrufe von
  * Kopf und Verzeichnissen, ein neuer Versuch von außen bekäme nur denselben Fehler.
  */
-export class BasemapSource extends FetchSource {
+export class BasemapSource extends RangeSource {
   async getBytes(offset, length, signal, etag) {
     for (let attempt = 0; ; attempt++) {
       try {

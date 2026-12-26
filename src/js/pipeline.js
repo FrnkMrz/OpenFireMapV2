@@ -10,6 +10,7 @@
 import { PMTiles } from 'pmtiles';
 import { VectorTile } from '@mapbox/vector-tile';
 import { PbfReader } from 'pbf';
+import { RangeSource } from './range-source.js';
 import { Config } from './config.js';
 import { State } from './state.js';
 import { raceAbort } from './net.js';
@@ -403,7 +404,7 @@ function visibleTileGrid(bounds, zoom, sources) {
 export function getPMTilesInstance(url) {
   if (!_pmtilesInstance || _pmtilesUrl !== url) {
     _pmtilesUrl = url;
-    _pmtilesInstance = new PMTiles(url);
+    _pmtilesInstance = new PMTiles(new RangeSource(url));
     _pmtilesHeader = null;
   }
   return _pmtilesInstance;
@@ -768,7 +769,7 @@ function getEuropeHandle(url) {
     if (_europeHandles.size >= MAX_EUROPE_HANDLES) {
       _europeHandles.delete(_europeHandles.keys().next().value); // älteste (veraltete) Version zuerst
     }
-    handle = { pmtiles: new PMTiles(url), header: null };
+    handle = { pmtiles: new PMTiles(new RangeSource(url)), header: null };
     _europeHandles.set(url, handle);
   }
   return handle;
