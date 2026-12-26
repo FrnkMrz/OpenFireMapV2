@@ -3,6 +3,10 @@
  * Language: tr
  */
 export const strings = {
+  aerial: "Hava fotoğrafı",
+  aerial_colors: "Renkler değiştirildi",
+  aerial_error: "Hava fotoğrafı kullanılamıyor. Normal harita görünür kalır.",
+  aerial_export: "PNG ve PDF dosyalarında harita hava fotoğrafı olmadan gösterilir.",
   search_placeholder: "Konum ara...",
   skip_to_map: "Haritaya geç",
   pipeline_status_link: "Boru hattı durumu",

@@ -3,6 +3,10 @@
  * Language: vi
  */
 export const strings = {
+  aerial: "Ảnh hàng không",
+  aerial_colors: "Đã điều chỉnh màu",
+  aerial_error: "Không có ảnh hàng không. Bản đồ thông thường vẫn hiển thị.",
+  aerial_export: "Bản đồ PNG và PDF không có ảnh hàng không.",
   search_placeholder: "Tìm địa điểm...",
   skip_to_map: "Chuyển đến bản đồ",
   pipeline_status_link: "Trạng thái pipeline",

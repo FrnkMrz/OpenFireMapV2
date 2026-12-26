@@ -3,6 +3,10 @@
  * Language: fl
  */
 export const strings = {
+        aerial: "Luchtfoto",
+        aerial_colors: "Kleuren aangepast",
+        aerial_error: "Geen luchtfoto beschikbaar. De gewone kaart blijft zichtbaar.",
+        aerial_export: "PNG en PDF tonen de kaart zonder luchtfoto.",
         search_placeholder: "Zoek locatie...",
         skip_to_map: "Naar de kaart springen",
         pipeline_status_link: "Katayuan ng pipeline",

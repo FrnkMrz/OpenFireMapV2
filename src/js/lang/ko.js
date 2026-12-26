@@ -3,6 +3,10 @@
  * Language: ko
  */
 export const strings = {
+        aerial: "항공 사진",
+        aerial_colors: "색상 조정됨",
+        aerial_error: "항공 사진을 사용할 수 없어 일반 지도가 계속 표시됩니다.",
+        aerial_export: "PNG와 PDF에는 항공 사진 없이 지도가 표시됩니다.",
         search_placeholder: "장소 검색...",
         skip_to_map: "지도로 건너뛰기",
         pipeline_status_link: "파이프라인 상태",

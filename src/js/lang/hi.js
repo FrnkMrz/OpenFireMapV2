@@ -3,6 +3,10 @@
  * Language: hi
  */
 export const strings = {
+  aerial: "हवाई चित्र",
+  aerial_colors: "रंग बदले गए हैं",
+  aerial_error: "हवाई चित्र उपलब्ध नहीं है। सामान्य नक्शा दिखाई देता रहेगा।",
+  aerial_export: "PNG और PDF में नक्शा बिना हवाई चित्र के दिखेगा।",
   search_placeholder: "स्थान खोजें...",
   skip_to_map: "मानचित्र पर जाएँ",
   pipeline_status_link: "पाइपलाइन स्थिति",

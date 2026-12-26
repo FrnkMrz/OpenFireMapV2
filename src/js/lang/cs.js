@@ -3,6 +3,10 @@
  * Language: cs
  */
 export const strings = {
+        aerial: "Letecký snímek",
+        aerial_colors: "Upravené barvy",
+        aerial_error: "Letecký snímek není dostupný. Zůstává běžná mapa.",
+        aerial_export: "V PNG a PDF je mapa bez leteckého snímku.",
         search_placeholder: "Hledat místo...",
         skip_to_map: "Přeskočit na mapu",
         pipeline_status_link: "Stav datové pipeline",

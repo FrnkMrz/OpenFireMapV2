@@ -3,6 +3,10 @@
  * Language: sv
  */
 export const strings = {
+        aerial: "Flygfoto",
+        aerial_colors: "Färger justerade",
+        aerial_error: "Flygfoto saknas. Den vanliga kartan visas fortfarande.",
+        aerial_export: "PNG och PDF visar kartan utan flygfoto.",
         search_placeholder: "Sök plats...",
         skip_to_map: "Hoppa till kartan",
         pipeline_status_link: "Pipeline-status",

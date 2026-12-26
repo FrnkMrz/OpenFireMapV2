@@ -3,6 +3,10 @@
  * Language: tw
  */
 export const strings = {
+        aerial: "航空影像",
+        aerial_colors: "已調整色彩",
+        aerial_error: "無法載入航空影像，繼續顯示一般地圖。",
+        aerial_export: "PNG 和 PDF 地圖不含航空影像。",
         search_placeholder: "搜尋地點...",
         skip_to_map: "跳至地圖",
         pipeline_status_link: "資料管線狀態",

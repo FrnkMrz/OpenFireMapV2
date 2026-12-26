@@ -3,6 +3,10 @@
  * Language: it
  */
 export const strings = {
+        aerial: "Foto aerea",
+        aerial_colors: "Colori modificati",
+        aerial_error: "Foto aerea non disponibile. Resta visibile la mappa normale.",
+        aerial_export: "PNG e PDF mostrano la mappa senza foto aerea.",
         search_placeholder: "Cerca luogo...",
         skip_to_map: "Vai alla mappa",
         pipeline_status_link: "Stato della pipeline",

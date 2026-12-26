@@ -3,6 +3,10 @@
  * Language: yue
  */
 export const strings = {
+        aerial: "航空影像",
+        aerial_colors: "已調整顏色",
+        aerial_error: "載入唔到航空影像，繼續顯示一般地圖。",
+        aerial_export: "PNG 同 PDF 地圖唔會包含航空影像。",
         search_placeholder: "搜尋地點...",
         skip_to_map: "跳去地圖",
         pipeline_status_link: "資料管線狀態",

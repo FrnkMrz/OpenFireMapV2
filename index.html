@@ -22,9 +22,9 @@
         form-action 'none';
         script-src 'self';
         style-src 'self' 'unsafe-inline';
-        img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de https://frnkmrz.github.io https://ff-rollhofen.github.io https://s3.amazonaws.com/elevation-tiles-prod/;
+        img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://ibasemaps-api.arcgis.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de https://frnkmrz.github.io https://ff-rollhofen.github.io https://s3.amazonaws.com/elevation-tiles-prod/;
         worker-src 'self';
-        connect-src 'self' https://pipeline.openfiremap.org https://raster-pilot.openfiremap.org https://basemaps.cartocdn.com https://tiles.basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de https://voice.openfiremap.org http://localhost:* ws://localhost:* https://*.overpass-api.de https://overpass-api.de https://overpass.kumi.systems https://nominatim.openstreetmap.org https://frnkmrz.github.io https://ff-rollhofen.github.io https://brouter.de https://router.project-osrm.org https://photon.komoot.io https://s3.amazonaws.com/elevation-tiles-prod/;
+        connect-src 'self' https://pipeline.openfiremap.org https://raster-pilot.openfiremap.org https://basemaps.cartocdn.com https://tiles.basemaps.cartocdn.com https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://ibasemaps-api.arcgis.com https://*.tile.opentopomap.org https://tile.openstreetmap.org https://tile.openstreetmap.de https://*.bayernwolke.de https://voice.openfiremap.org http://localhost:* ws://localhost:* https://*.overpass-api.de https://overpass-api.de https://overpass.kumi.systems https://nominatim.openstreetmap.org https://frnkmrz.github.io https://ff-rollhofen.github.io https://brouter.de https://router.project-osrm.org https://photon.komoot.io https://s3.amazonaws.com/elevation-tiles-prod/;
     ">
 
     <!-- Preconnect für Cloudflare R2 Pipeline (DNS- & TLS-Handshake vorziehen) -->
@@ -233,7 +233,7 @@
             </div>
         </div>
 
-        <div class="absolute bottom-8 left-5 z-1000">
+        <div id="legal-trigger-dock" class="absolute left-5 z-1000">
             <button id="btn-legal-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="legal-modal"
                 class="glass-panel p-1.5 rounded-xl text-slate-400 hover:text-white shadow-xl transition-all border border-white/10 active:scale-95 flex items-center gap-1.5 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
                 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
@@ -384,6 +384,22 @@
                     <span>OpenFireMap · <span data-i18n="layer_night_short">Nacht</span></span>
                 </button>
 
+                <div id="aerial-controls" hidden class="mx-1 rounded-xl bg-white/5 px-3 text-sm">
+                    <label class="flex min-h-11 cursor-pointer items-center justify-between gap-2">
+                        <span><span id="aerial-label" data-i18n="aerial">Luftbild</span>
+                            <small id="aerial-provider" class="block text-slate-300"></small></span>
+                        <input id="aerial-toggle" type="checkbox" role="switch" aria-controls="aerial-settings"
+                            class="size-5 shrink-0 accent-blue-500 focus-visible:ring-2 focus-visible:ring-blue-400">
+                    </label>
+                    <div id="aerial-settings" hidden>
+                        <label class="flex items-center gap-2 min-h-11">
+                            <input type="range" min="50" max="100" value="50" id="aerial-level" aria-labelledby="aerial-label"
+                                class="h-10 min-w-0 flex-1 accent-blue-400 focus-visible:ring-2 focus-visible:ring-blue-400">
+                            <output for="aerial-level" aria-hidden="true" class="tabular-nums">50 %</output>
+                        </label>
+                    </div>
+                </div>
+
                 <button id="btn-voyager" type="button" aria-pressed="false"
                     class="layer-btn w-full text-left px-3 py-2 rounded-xl text-sm transition-all hover:bg-white/5 flex items-center gap-2 border-t border-white/5 mt-1 pt-2">
                     <div class="w-3 h-3 rounded-full bg-blue-500" aria-hidden="true"></div>
@@ -494,6 +510,7 @@
             <!-- Aufbau: Ausschnitt → Exportieren → Werkzeuge. Zoom, Grundkarte und Gestaltung gelten nur für PNG/PDF
                  und stehen darum im Dialog „Plan erstellen“ (#export-title-modal, ui.js openTitleConfirmation). -->
             <div id="export-setup" class="space-y-4">
+                <p hidden data-i18n="aerial_export" class="text-sm text-amber-200">PNG und PDF zeigen die Karte ohne Luftbild.</p>
                 <div class="flex justify-between items-center">
                     <h3 id="export-title" class="font-bold text-lg" data-i18n="export_header">Export &amp; Werkzeuge</h3>
                     <button id="export-close-btn"
@@ -631,6 +648,7 @@
 
             <!-- Nur PNG/PDF: Einstellungen für den Plan (Klicks verdrahtet ui.js, Zustand export.js setExport*) -->
             <div id="export-plan-options" hidden class="mb-6 space-y-4">
+                <p hidden data-i18n="aerial_export" class="text-sm text-amber-200">PNG und PDF zeigen die Karte ohne Luftbild.</p>
                 <div>
                     <span class="text-xs uppercase font-bold text-slate-400 tracking-wider"
                         data-i18n="zoom_label">Zoom</span>

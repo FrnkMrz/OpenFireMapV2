@@ -255,6 +255,21 @@ export const Config = {
     height: 22,
   },
 
+  // Nur im Browser auf der eigenen Grundkarte. Öffentlicher, auf Referrer und Grundkarten beschränkter Schlüssel.
+  aerial: {
+    timeoutMs: 15000,
+    pathBorderPx: 1.2,
+    day: { 'raster-saturation': -0.38, 'raster-brightness-min': 0.18 },
+    night: { 'raster-saturation': -0.48, 'raster-brightness-min': 0.06, 'raster-brightness-max': 0.55 },
+    bayernAttr: '<a href="https://geodaten.bayern.de/opengeodata/" target="_blank" rel="noopener noreferrer">© Datenquellen: Bayerische Vermessungsverwaltung</a>, Europäische Union, enthält Copernicus Sentinel-2 Daten 2018, verarbeitet durch das Bundesamt für Kartographie und Geodäsie (BKG), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>',
+    esri: {
+      key: import.meta.env.VITE_ESRI_API_KEY?.trim(),
+      url: 'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      maxZoom: 19,
+      attr: 'Powered by <a href="https://www.esri.com/" target="_blank" rel="noopener noreferrer">Esri</a> | Source: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, and the GIS User Community',
+    },
+  },
+
   /**
    * Karten-Hintergründe (Basemaps).
    * - url: Tile-URL-Template

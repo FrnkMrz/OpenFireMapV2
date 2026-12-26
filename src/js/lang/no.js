@@ -3,6 +3,10 @@
  * Language: no
  */
 export const strings = {
+        aerial: "Flyfoto",
+        aerial_colors: "Farger justert",
+        aerial_error: "Flyfoto er ikke tilgjengelig. Det vanlige kartet vises fortsatt.",
+        aerial_export: "PNG og PDF viser kartet uten flyfoto.",
         search_placeholder: "Søk etter sted...",
         skip_to_map: "Hopp til kartet",
         pipeline_status_link: "Pipeline-status",

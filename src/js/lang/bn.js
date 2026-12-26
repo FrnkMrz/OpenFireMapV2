@@ -3,6 +3,10 @@
  * Language: bn
  */
 export const strings = {
+  aerial: "আকাশচিত্র",
+  aerial_colors: "রং পরিবর্তিত",
+  aerial_error: "আকাশচিত্র পাওয়া যাচ্ছে না। সাধারণ মানচিত্র দেখা যাবে।",
+  aerial_export: "PNG ও PDF মানচিত্রে আকাশচিত্র থাকবে না।",
   search_placeholder: "অবস্থান খুঁজুন...",
   skip_to_map: "মানচিত্রে যান",
   pipeline_status_link: "পাইপলাইন স্ট্যাটাস",

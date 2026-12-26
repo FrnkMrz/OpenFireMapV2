@@ -3,6 +3,10 @@
  * Language: fi
  */
 export const strings = {
+        aerial: "Ilmakuva",
+        aerial_colors: "Värejä muokattu",
+        aerial_error: "Ilmakuvaa ei ole saatavilla. Tavallinen kartta jää näkyviin.",
+        aerial_export: "PNG- ja PDF-kartoissa ei ole ilmakuvaa.",
         search_placeholder: "Etsi sijainti...",
         skip_to_map: "Siirry karttaan",
         pipeline_status_link: "Putkiston tila",

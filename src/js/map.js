@@ -8,6 +8,7 @@
 import { State } from './state.js';
 import { readLocalPreference } from './local-preferences.js';
 import { Config } from './config.js';
+import { createAerialControl } from './basemap-aerial.js';
 import { defaultLayerFor, resolveLayer } from './default-layer.js';
 import { getElementLatLon } from './geometry.js';
 import { createGeoBounds } from './geo-bounds.js';
@@ -34,6 +35,7 @@ import {
 } from './basemap-ofm.js';
 
 // Ebene "OpenFireMap" & CARTO-Vektor: Underlay-Umschalter, Logo, Sprachwechsel und Request-Token
+let aerialControl = null;
 let activeOfmIcons = null;
 let activeOfmBounds = null;
 let underlayMoveHandler = null;
@@ -430,6 +432,8 @@ export function initMapLogic() {
             night: layerConf.night === true,
         });
     });
+    aerialControl = createAerialControl(State.map, () => State.activeLayerKey, showNotification);
+    State.map.registerStyleRestorer('ofm-aerial', () => aerialControl?.sync());
     State.map.registerStyleRestorer('ofm-boundaries', ensureBoundariesLayer);
     State.map.registerStyleRestorer('ofm-range-circle', ensureRangeCircleLayer);
     State.map.registerStyleRestorer('ofm-distance-line', ensureDistanceLineLayer);
@@ -785,6 +789,8 @@ export function initMapLogic() {
     function onViewChange() {
         // Permalink-Hash aktualisieren
         updatePermalink();
+
+        aerialControl?.sync();
 
         // 0) BayernAtlas: Buttons ein-/ausblenden anhand der Bounding Box
         const center = State.map.getCenter();
@@ -1270,6 +1276,7 @@ export function setBaseLayer(requestedKey) {
     if (!State.map) return;
     const c = State.map.getCenter();
     const key = resolveLayer(requestedKey, c.lat, c.lng);
+    aerialControl?.detach();
     State.activeLayerKey = key;
     hideBasemapUnavailableAlert();
     stopActiveBaseTileMonitor?.();
@@ -1366,6 +1373,7 @@ export function setTerrain3D(exaggeration) {
         night: layerConf.night === true,
     });
 
+    aerialControl?.syncTerrain();
     if (next > 0 && prev === 0 && (State.map.getPitch?.() || 0) < 10) {
         State.map.setCamera?.({ pitch: 50, animate: true });
     } else if (next === 0 && !State.buildings3d) {
@@ -1384,9 +1392,7 @@ export function setBuildings3D(enabled) {
 
     const conf = Config.layers[State.activeLayerKey];
     if (conf?.vector === true) {
-        setVectorBaseLayer(State.activeLayerKey, conf).catch((err) => {
-            console.warn('[basemap] Fehler beim Umschalten der 3D-Gebäude:', err);
-        });
+        setBaseLayer(State.activeLayerKey);
         if (next && (State.map.getPitch?.() || 0) < 10) {
             State.map.setCamera?.({ pitch: 45, animate: true });
         } else if (!next && (Number(State.terrainExaggeration) || 0) === 0) {
