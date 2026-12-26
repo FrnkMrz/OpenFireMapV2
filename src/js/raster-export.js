@@ -1,6 +1,7 @@
-import { FetchSource, PMTiles, TileType } from 'pmtiles';
+import { PMTiles, TileType } from 'pmtiles';
 import { strToU8, zipSync } from 'fflate';
 import { Config } from './config.js';
+import { RangeSource } from './range-source.js';
 
 export class RasterExportError extends Error {}
 
@@ -67,7 +68,8 @@ async function openRasterArchive(manifestUrl, signal) {
     throw new RasterExportError('raster_zip_unavailable');
   }
 
-  const source = new FetchSource(new URL(manifest.file, url).href);
+  // PNG-Kacheln liegen unkomprimiert im Archiv: eine gekürzte Antwort landete sonst ohne Fehler im ZIP.
+  const source = new RangeSource(new URL(manifest.file, url).href);
   // Der Abbruch gilt auch für Header und Verzeichnis, die PMTiles ohne Signal lädt.
   const archive = new PMTiles({
     getKey: () => source.getKey(),

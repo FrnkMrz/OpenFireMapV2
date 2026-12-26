@@ -25,20 +25,22 @@ function varint(value) {
   return [...bytes, value];
 }
 
-function serveTestArchive(tile, file = archiveKey) {
+const TILE_AT = 20000; // hinter dem ersten Abruf (16384 Byte: Kopf und Wurzelverzeichnis), wie im echten Archiv
+
+/** `cut(anfrage)` kürzt die Antwort auf so viele Bytes (undefined = vollständig). */
+function serveTestArchive(tile, file = archiveKey, cut = () => undefined) {
   const directory = Uint8Array.from([1, ...varint(zxyToTileId(tile.z, tile.x, tile.y)), 1, png.length, 1]);
-  const tileOffset = 127 + directory.length;
-  const data = new Uint8Array(tileOffset + png.length);
+  const data = new Uint8Array(TILE_AT + png.length);
   data.set([80, 77, 84, 105, 108, 101, 115, 3]);
   const view = new DataView(data.buffer);
-  for (const [offset, value] of [[8, 127], [16, directory.length], [56, tileOffset],
+  for (const [offset, value] of [[8, 127], [16, directory.length], [56, TILE_AT],
     [64, png.length], [72, 1], [80, 1], [88, 1]]) {
     view.setBigUint64(offset, BigInt(value), true);
   }
   data.set([1, 1, 1, 2, 12, 18], 96);
   [5, 47, 16, 56].forEach((coordinate, index) => view.setInt32(102 + 4 * index, coordinate * 1e7, true));
   data.set(directory, 127);
-  data.set(png, tileOffset);
+  data.set(png, TILE_AT);
   return vi.fn((url, request) => {
     if (String(url).endsWith('/manifest.json')) {
       return Promise.resolve(Response.json({
@@ -50,7 +52,8 @@ function serveTestArchive(tile, file = archiveKey) {
     const [, from, to] = /^bytes=(\d+)-(\d+)$/.exec(range);
     const start = Number(from);
     const end = Math.min(Number(to), data.length - 1);
-    return Promise.resolve(new Response(data.slice(start, end + 1), {
+    const body = data.slice(start, end + 1);
+    return Promise.resolve(new Response(body.slice(0, cut({ start, cache: request.cache })), {
       status: 206,
       headers: { 'Content-Range': `bytes ${start}-${end}/${data.length}`, ETag: '"fixture"' },
     }));
@@ -75,6 +78,41 @@ describe('Rasterexport', () => {
     expect(strFromU8(files['ATTRIBUTION.txt'])).toContain('© OpenStreetMap contributors');
     expect(progress).toHaveBeenLastCalledWith(selected.length, selected.length);
     expect(fetch.mock.calls).toHaveLength(3);
+  });
+
+  describe('gekürzte Antwort aus dem Zwischenspeicher des Browsers', () => {
+    const tile = planRasterTiles(area, 12, 15, 2000).find(({ z }) => z === 15);
+    const archiveCaches = (fetch) => fetch.mock.calls.slice(1).map(([, init]) => init.cache);
+    const build = (cut, controller = new AbortController()) => {
+      vi.stubGlobal('location', new URL('https://openfiremap.org'));
+      const fetch = serveTestArchive(tile, archiveKey, cut);
+      vi.stubGlobal('fetch', fetch);
+      return { fetch, zip: buildRasterZip(area, 15, controller, vi.fn()) };
+    };
+
+    it('schreibt die vollständige Kachel ins ZIP (PNG ist unkomprimiert, der Fehler fiele sonst nicht auf)', async () => {
+      const { fetch, zip } = build(({ start, cache }) => (start === TILE_AT && !cache ? 20 : undefined));
+      const files = unzipSync(new Uint8Array(await (await zip).arrayBuffer()));
+      expect(files[`${tile.z}/${tile.x}/${tile.y}.png`]).toEqual(png);
+      expect(archiveCaches(fetch)).toEqual([undefined, undefined, 'no-store']);
+    });
+
+    it('braucht bei vollständigen Antworten keinen zusätzlichen Abruf', async () => {
+      const { fetch, zip } = build();
+      await zip;
+      expect(archiveCaches(fetch)).toEqual([undefined, undefined]);
+    });
+
+    it('holt nach einem Abbruch durch den Nutzer nichts neu', async () => {
+      const controller = new AbortController();
+      const { fetch, zip } = build(({ start }) => {
+        if (start !== TILE_AT) return undefined;
+        controller.abort();
+        return 20;
+      }, controller);
+      await expect(zip).rejects.toMatchObject({ name: 'AbortError' });
+      expect(archiveCaches(fetch)).toEqual([undefined, undefined]);
+    });
   });
 
   it.each([

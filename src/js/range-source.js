@@ -4,7 +4,8 @@
  * ZWECK: Liest Bereiche einer PMTiles-Datei und fängt unvollständige Antworten ab. Chromes Zwischenspeicher
  *        liefert für einen Bereich manchmal nur dessen Anfang (gemessen 26.12.2026: 1644 statt 2703 Byte,
  *        der Server selbst antwortet vollständig). Die Kachel lässt sich dann nicht entpacken und fehlt.
- *        Genutzt von den Feuerwehr-Daten (pipeline.js) und der Grundkarte (basemap-source.js).
+ *        Genutzt von den Feuerwehr-Daten (pipeline.js), der Grundkarte (basemap-source.js), der Overlay-Seite
+ *        (overlay-page.js) und dem Raster-ZIP (raster-export.js).
  * ==========================================================================================
  */
 import { FetchSource } from 'pmtiles';
