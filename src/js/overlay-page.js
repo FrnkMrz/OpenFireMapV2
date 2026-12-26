@@ -3,6 +3,7 @@ import { Config } from './config.js';
 import { fetchPipelineData, fetchPipelineBoundaries } from './pipeline.js';
 import { getMarkerSvg, getHydrantMarkerType, getWaterMarkerKind } from './marker-symbols.js';
 import { initI18n, updatePageLanguage, setLang, getLang, t } from './i18n.js';
+import { RangeSource } from './range-source.js';
 import { isRectWithinKm } from './geometry.js';
 import { buildRasterZip, formatArchiveSize, RASTER_ARCHIVE_NAME } from './raster-export.js';
 import { createCartoLogoControl } from './carto-logo.js';
@@ -101,7 +102,7 @@ async function loadRasterManifest() {
       throw new Error('Invalid raster manifest');
     }
     currentArchiveUrl = new URL(manifest.file, response.url || manifestUrl).href;
-    const archive = new PMTiles(currentArchiveUrl);
+    const archive = new PMTiles(new RangeSource(currentArchiveUrl));
     rasterLayer = leafletRasterLayer(archive, {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     });
