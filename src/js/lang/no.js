@@ -3,6 +3,7 @@
  * Language: no
  */
 export const strings = {
+        map_credits: "Kartkilder og lisenser",
         aerial: "Flyfoto",
         aerial_colors: "Farger justert",
         aerial_error: "Flyfoto er ikke tilgjengelig. Det vanlige kartet vises fortsatt.",

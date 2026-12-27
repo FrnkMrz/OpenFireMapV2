@@ -3,6 +3,7 @@
  * Language: ko
  */
 export const strings = {
+        map_credits: "지도 출처 및 라이선스",
         aerial: "항공 사진",
         aerial_colors: "색상 조정됨",
         aerial_error: "항공 사진을 사용할 수 없어 일반 지도가 계속 표시됩니다.",

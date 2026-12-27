@@ -3,6 +3,7 @@
  * Language: da
  */
 export const strings = {
+        map_credits: "Kortkilder og licenser",
         aerial: "Luftfoto",
         aerial_colors: "Farver justeret",
         aerial_error: "Luftfoto er ikke tilgængeligt. Det almindelige kort vises fortsat.",

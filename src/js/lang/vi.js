@@ -3,6 +3,7 @@
  * Language: vi
  */
 export const strings = {
+  map_credits: "Nguồn và giấy phép bản đồ",
   aerial: "Ảnh hàng không",
   aerial_colors: "Đã điều chỉnh màu",
   aerial_error: "Không có ảnh hàng không. Bản đồ thông thường vẫn hiển thị.",

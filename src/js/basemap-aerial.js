@@ -51,11 +51,7 @@ export function createAerialControl(map, getLayerKey, notify) {
         sync();
     }).catch(() => display(null));
 
-    // Die mehrzeilige Quellenangabe darf auch auf kleinen Displays nicht unter den Knöpfen liegen.
-    const attribution = document.querySelector('#map .maplibregl-ctrl-attrib');
-    const spacing = new ResizeObserver(() => {
-        if (current) document.documentElement.style.setProperty('--aerial-credit-height', attribution.offsetHeight + 'px');
-    });
+    const credits = document.querySelector('#map .maplibregl-ctrl-attrib summary');
 
     function display(provider) {
         panel.hidden = !provider;
@@ -87,8 +83,7 @@ export function createAerialControl(map, getLayerKey, notify) {
         const old = current;
         current = null;
         if (!old) return;
-        spacing.disconnect();
-        document.documentElement.style.removeProperty('--aerial-credit-height');
+        if (credits) delete credits.dataset.source;
         clearTimeout(old.timeout);
         gl.off('error', old.error);
         gl.off('sourcedata', old.data);
@@ -130,7 +125,8 @@ export function createAerialControl(map, getLayerKey, notify) {
     function attach(provider, night) {
         const session = { provider, ready: false, fills: [], borders: [] };
         current = session;
-        if (attribution) spacing.observe(attribution);
+        // Bayerische Vermessungsverwaltung auch bei eingeklapptem Nachweis nennen.
+        if (credits && provider === 'BY') credits.dataset.source = '© Bayerische Vermessungsverwaltung';
         function fail() {
             if (current !== session) return;
             toggle.checked = false;

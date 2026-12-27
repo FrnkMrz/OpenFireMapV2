@@ -3,6 +3,7 @@
  * Language: zh
  */
 export const strings = {
+        map_credits: "地图来源与许可",
         aerial: "航空影像",
         aerial_colors: "已调整色彩",
         aerial_error: "无法加载航空影像，继续显示普通地图。",

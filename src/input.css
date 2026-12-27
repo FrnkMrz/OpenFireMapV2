@@ -287,7 +287,7 @@
 }
 
 #legal-trigger-dock {
-    bottom: max(2rem, var(--aerial-credit-height, 0px) + 8px);
+    bottom: max(2rem, var(--map-credit-height, 0px) + 8px);
 }
 
 body:has(#aerial-controls:not([hidden]) #aerial-toggle:checked) .maplibregl-ctrl-attrib {
@@ -304,6 +304,49 @@ body:has(#aerial-controls:not([hidden]) #aerial-toggle:checked) .maplibregl-ctrl
 .maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib a,
 .leaflet-container .leaflet-control-attribution a {
     color: #00557f;
+}
+
+/* Auf dem Telefon bleibt ein kleiner Info-Knopf mit großzügiger Trefferfläche. */
+#map .ofm-phone-credits {
+    margin: 0 6px env(safe-area-inset-bottom, 0px);
+    padding: 0;
+    border-radius: 16px;
+    max-width: calc(100vw - 12px);
+    line-height: 1.25;
+}
+#map .ofm-phone-credits summary {
+    display: block;
+    position: relative;
+    width: 32px;
+    height: 32px;
+    background-position: right 4px center;
+    background-repeat: no-repeat;
+    background-size: 24px;
+    border-radius: 16px;
+}
+#map .ofm-phone-credits summary:focus-visible {
+    outline: 3px solid #00557f;
+    outline-offset: -2px;
+}
+#map .ofm-phone-credits:not([open]) summary[data-source] {
+    width: auto;
+    padding: 0 32px 0 9px;
+    font: 11px/32px system-ui, sans-serif;
+}
+#map .ofm-phone-credits:not([open]) summary[data-source]::before {
+    content: attr(data-source);
+}
+#map .ofm-phone-credits[open] summary {
+    position: absolute;
+    top: 0;
+    right: 0;
+}
+#map .ofm-phone-credits[open] .maplibregl-ctrl-attrib-inner {
+    min-height: 32px;
+    padding: 6px 36px 6px 10px;
+    max-height: 35dvh;
+    overflow: auto;
+    overflow-wrap: anywhere;
 }
 
 /* CARTO-Logo über der Quellenangabe (nur bei CARTO-Vektorkarten, map.js setCartoLogo). Kontrast wie die Quellenangabe;
@@ -559,7 +602,7 @@ body:has(#aerial-controls:not([hidden]) #aerial-toggle:checked) .maplibregl-ctrl
 @media (min-width: 769px) {
     #desktop-status-dock {
         position: absolute;
-        bottom: max(2.5rem, var(--aerial-credit-height, 0px) + 8px);
+        bottom: max(2.5rem, var(--map-credit-height, 0px) + 8px);
         right: 2.5rem;  /* 40px */
         z-index: 1000;
         display: flex;
@@ -1274,7 +1317,7 @@ html.ofm-mobile-ui #data-info-popover {
 #ofm-voice-root {
     position: fixed;
     right: 16px;
-    bottom: max(34px, var(--aerial-credit-height, 0px) + 8px);
+    bottom: max(34px, var(--map-credit-height, 0px) + 8px);
     /* Über der Karte und den Leaflet-Bedienelementen (1000, DOM-Reihenfolge), aber unter allen Menüs und Dialogen
        (Ebenen-/Export-Menü ab 1001): der Knopf ist jetzt standardmäßig da und darf geöffnete Menüs nicht verdecken. */
     z-index: 1000;
@@ -1294,7 +1337,7 @@ html.ofm-mobile-ui #data-info-popover {
     html:not(.ofm-mobile-ui) #ofm-voice-root {
         left: 50%;
         right: auto;
-        bottom: max(28px, var(--aerial-credit-height, 0px) + 8px);
+        bottom: max(28px, var(--map-credit-height, 0px) + 8px);
         transform: translateX(-50%);
         align-items: center;
     }

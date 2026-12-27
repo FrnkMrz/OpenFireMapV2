@@ -3,6 +3,7 @@
  * Language: fi
  */
 export const strings = {
+        map_credits: "Karttalähteet ja lisenssit",
         aerial: "Ilmakuva",
         aerial_colors: "Värejä muokattu",
         aerial_error: "Ilmakuvaa ei ole saatavilla. Tavallinen kartta jää näkyviin.",

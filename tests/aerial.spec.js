@@ -164,3 +164,31 @@ test('Ebenenwechsel merkt sich den Regler und ein späterer Kachelfehler setzt a
     expect(await property(page, 'ofm-aerial-paths', 'line-width')).toBeNull();
     await expect(page.locator('#export-plan-options [data-i18n=aerial_export]')).toHaveAttribute('hidden', '');
 });
+
+test('iPhone: Quellen klappen ein und lassen sich dauerhaft wieder öffnen', async ({ page }) => {
+    await page.setViewportSize({ width: 402, height: 874 });
+    await setup(page);
+    const info = page.locator('#map .ofm-phone-credits summary');
+    const text = page.locator('#map .maplibregl-ctrl-attrib-inner');
+    await expect(info).toHaveAccessibleName('Kartenquellen und Lizenzen');
+    await expect(text).toBeVisible();
+    await expect(text).toBeHidden({ timeout: 9000 });
+    await page.locator('#aerial-toggle').evaluate(el => el.click());
+    await expect(text).toContainText('Bayerische Vermessungsverwaltung');
+    await expect(text).toBeVisible();
+    await expect(text).toBeHidden({ timeout: 9000 });
+    await expect(info).toHaveAttribute('data-source', /Bayerische/);
+    await page.setViewportSize({ width: 402, height: 800 });
+    await expect(text).toBeHidden();
+    await info.click();
+    await expect(text).toBeVisible();
+    // Länger als die automatische Einblenddauer warten, auch ohne Fokus auf dem Knopf.
+    await info.evaluate(el => el.blur());
+    await page.waitForTimeout(5500);
+    await expect(text).toBeVisible();
+    await info.press('Enter');
+    await expect(text).toBeHidden();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(text).toBeVisible();
+    await expect(info).toBeHidden();
+});

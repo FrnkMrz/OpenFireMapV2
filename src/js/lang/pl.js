@@ -3,6 +3,7 @@
  * Language: pl
  */
 export const strings = {
+        map_credits: "Źródła mapy i licencje",
         aerial: "Zdjęcie lotnicze",
         aerial_colors: "Zmieniono kolory",
         aerial_error: "Zdjęcie lotnicze niedostępne. Nadal widać zwykłą mapę.",

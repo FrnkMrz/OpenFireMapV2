@@ -3,6 +3,7 @@
  * Language: nl
  */
 export const strings = {
+        map_credits: "Kaartbronnen en licenties",
         aerial: "Luchtfoto",
         aerial_colors: "Kleuren aangepast",
         aerial_error: "Luchtfoto niet beschikbaar. De gewone kaart blijft zichtbaar.",

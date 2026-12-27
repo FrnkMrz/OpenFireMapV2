@@ -3,6 +3,7 @@
  * Language: en
  */
 export const strings = {
+    map_credits: "Map sources and licenses",
     aerial: "Aerial imagery",
     aerial_colors: "Colors adjusted",
     aerial_error: "Imagery unavailable. The standard map remains visible.",

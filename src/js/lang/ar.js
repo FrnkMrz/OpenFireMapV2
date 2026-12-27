@@ -3,6 +3,7 @@
  * Language: ar
  */
 export const strings = {
+  map_credits: "مصادر الخريطة والتراخيص",
   aerial: "صورة جوية",
   aerial_colors: "تم تعديل الألوان",
   aerial_error: "الصورة الجوية غير متاحة. تظل الخريطة العادية ظاهرة.",

@@ -8,6 +8,7 @@
 import { State } from './state.js';
 import { readLocalPreference } from './local-preferences.js';
 import { Config } from './config.js';
+import { initMapCredits } from './map-credits.js';
 import { createAerialControl } from './basemap-aerial.js';
 import { defaultLayerFor, resolveLayer } from './default-layer.js';
 import { getElementLatLon } from './geometry.js';
@@ -432,6 +433,7 @@ export function initMapLogic() {
             night: layerConf.night === true,
         });
     });
+    initMapCredits(State.map.getNativeMap());
     aerialControl = createAerialControl(State.map, () => State.activeLayerKey, showNotification);
     State.map.registerStyleRestorer('ofm-aerial', () => aerialControl?.sync());
     State.map.registerStyleRestorer('ofm-boundaries', ensureBoundariesLayer);

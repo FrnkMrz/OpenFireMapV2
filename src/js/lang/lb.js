@@ -3,6 +3,7 @@
  * Language: lb
  */
 export const strings = {
+        map_credits: "Kaartequellen a Lizenzen",
         aerial: "Loftbild",
         aerial_colors: "Faarwe geännert",
         aerial_error: "Loftbild net disponibel. Déi normal Kaart bleift siichtbar.",

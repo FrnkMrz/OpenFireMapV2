@@ -3,6 +3,7 @@
  * Language: bn
  */
 export const strings = {
+  map_credits: "মানচিত্রের উৎস ও লাইসেন্স",
   aerial: "আকাশচিত্র",
   aerial_colors: "রং পরিবর্তিত",
   aerial_error: "আকাশচিত্র পাওয়া যাচ্ছে না। সাধারণ মানচিত্র দেখা যাবে।",

@@ -3,6 +3,7 @@
  * Language: tr
  */
 export const strings = {
+  map_credits: "Harita kaynakları ve lisanslar",
   aerial: "Hava fotoğrafı",
   aerial_colors: "Renkler değiştirildi",
   aerial_error: "Hava fotoğrafı kullanılamıyor. Normal harita görünür kalır.",

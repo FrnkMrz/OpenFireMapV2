@@ -3,6 +3,7 @@
  * Language: fr
  */
 export const strings = {
+        map_credits: "Sources et licences de la carte",
         aerial: "Vue aérienne",
         aerial_colors: "Couleurs modifiées",
         aerial_error: "Vue aérienne indisponible. La carte habituelle reste visible.",

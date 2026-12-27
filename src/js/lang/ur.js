@@ -3,6 +3,7 @@
  * Language: ur
  */
 export const strings = {
+  map_credits: "نقشے کے ذرائع اور لائسنس",
   aerial: "فضائی تصویر",
   aerial_colors: "رنگ تبدیل کیے گئے ہیں",
   aerial_error: "فضائی تصویر دستیاب نہیں۔ عام نقشہ نظر آتا رہے گا۔",

@@ -3,6 +3,7 @@
  * Language: fl
  */
 export const strings = {
+        map_credits: "Mga pinagmulan at lisensya ng mapa",
         aerial: "Luchtfoto",
         aerial_colors: "Kleuren aangepast",
         aerial_error: "Geen luchtfoto beschikbaar. De gewone kaart blijft zichtbaar.",
