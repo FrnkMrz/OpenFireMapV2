@@ -194,7 +194,10 @@ body.op-editor { height: 100dvh; display: flex; flex-direction: column; overflow
 #map-window .maplibregl-canvas-container.maplibregl-interactive:active { cursor: grabbing; }
 #map-window.locked .maplibregl-canvas-container.maplibregl-interactive { cursor: default; }
 #overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.op-print-map { position: fixed; left: -100000px; top: 0; visibility: hidden; }
+/* Wichtig: maplibre-gl.css setzt .maplibregl-map { position: relative } nach dieser Datei; ohne !important würde holder
+   zum Flex-Kind von body.op-editor (100dvh) und bei Hochformat (z. B. A1/A0) vertikal zusammengestaucht! */
+.op-print-map,
+.op-print-map.maplibregl-map { position: fixed !important; left: -100000px; top: 0; visibility: hidden; flex: none; }
 
 .op-hit { position: absolute; cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 3px; }
 .op-hit:hover { box-shadow: 0 0 0 1.5px var(--water); background: rgba(11, 95, 165, .05); }

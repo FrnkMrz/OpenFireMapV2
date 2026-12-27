@@ -47,6 +47,16 @@ test("OpenFireMap-Feuerwehr-Stil ist Standard im Ortsplan und enthält Feuerwehr
     for (const id of ["bg", "poi-hospital", "poi-school", "level-crossings", "tracks", "roads-restricted", "water-pool", "oneway-arrows", "buildings-print-outline", "boundaries"]) {
       assert.ok(ids.has(id), `Ebene ${id} fehlt im Feuerwehr-Stil`);
     }
+    const minorLabels = ofm.layers.find((l) => l.id === "road-labels-minor");
+    const majorLabels = ofm.layers.find((l) => l.id === "road-labels-major");
+    const houseNumbers = ofm.layers.find((l) => l.id === "housenumbers");
+    const onewayArrows = ofm.layers.find((l) => l.id === "oneway-arrows");
+    assert.equal(minorLabels.minzoom, 0);
+    assert.equal(majorLabels.minzoom, 0);
+    assert.equal(typeof minorLabels.layout["text-letter-spacing"], "number");
+    assert.equal(typeof minorLabels.layout["text-size"], "number");
+    assert.equal(houseNumbers.minzoom, 0, "Hausnummern auch bei 1:4.000 sichtbar");
+    assert.equal(onewayArrows.minzoom, 0, "Einbahnpfeile auch bei 1:4.000 sichtbar");
     const plain = buildStyle({ scale: 4000, mapStyle: "plan", pmtilesUrl: "https://pipeline.openfiremap.org/basemap/de.pmtiles" });
     assert.ok(plain.layers.some((l) => l.id === "road-labels"), "Schlichter Stil bleibt weiter verfügbar");
   } finally {

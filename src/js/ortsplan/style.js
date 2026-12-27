@@ -24,7 +24,7 @@ const NOT_BRIDGE = ["!=", ["get", "is_bridge"], true];
 
 export function buildStyle({ scale, mode = "plan", mapStyle = "ofm", pmtilesUrl, ofmUrl = null, labelSpacingMm = null, onewayData = null }) {
   if (mapStyle === "ofm") {
-    return buildFirePrintStyle({ pmtilesUrl, ofmUrl, onewayData });
+    return buildFirePrintStyle({ scale, pmtilesUrl, ofmUrl, labelSpacingMm, onewayData });
   }
   const plan = mode === "plan";
   const realMm = (m) => (m / scale) * 1000;
@@ -219,7 +219,7 @@ export function buildStyle({ scale, mode = "plan", mapStyle = "ofm", pmtilesUrl,
  * Tunnel/Brücken, gestaffelte Gewässer, Einbahnpfeile und kräftige Druck-Gebäudekonturen.
  * Quelle wird auf "p" umbenannt, damit streetIndex(), sheetmap.js und Legende nahtlos passen.
  */
-function buildFirePrintStyle({ pmtilesUrl, ofmUrl = null, onewayData = null }) {
+function buildFirePrintStyle({ scale, pmtilesUrl, ofmUrl = null, labelSpacingMm = null, onewayData = null }) {
   const base = applyPrintBuildings(buildFireStyle({
     pmtilesUrl,
     glyphsUrl: `${location.origin}/ortsplan-fonts/{fontstack}/{range}.pbf`,
@@ -232,9 +232,48 @@ function buildFirePrintStyle({ pmtilesUrl, ofmUrl = null, onewayData = null }) {
   if (onewayData) sources.oneway = { type: "geojson", data: onewayData };
   if (ofmUrl) sources.ofm = { type: "vector", url: `pmtiles://${ofmUrl}`, attribution: "OpenFireMap" };
 
+  // Für den Ortsplan-Druck (typisch 1:2.500 bis 1:7.500, MapLibre-Zoom 14,5–16,2) sind die Bildschirm-minzooms
+  // der Hauptkarte (z. B. Z(17) = 16 für Hausnummern & Einbahnpfeile) und symbol-spacing (260 px) zu streng:
+  // Straßennamen in lesbaren Druck-mm mit engerem Abstand, Hausnummern & Einbahnpfeile auch bei 1:3.000–1:5.000 sichtbar.
+  const spacingPx = px(labelSpacingMm ?? 45);
+  const adapted = base.layers.map((orig) => {
+    const l = orig.source === "protomaps" ? { ...orig, source: "p" } : { ...orig };
+    if (l.id === "road-labels-minor") {
+      return {
+        ...l,
+        minzoom: 0,
+        layout: { ...l.layout, "text-size": px(1.9), "text-letter-spacing": 0.03, "text-padding": 1, "text-max-angle": 40, "symbol-spacing": spacingPx },
+        paint: { ...l.paint, "text-halo-width": px(0.42) },
+      };
+    }
+    if (l.id === "road-labels-major") {
+      return {
+        ...l,
+        minzoom: 0,
+        layout: { ...l.layout, "text-size": px(2.25), "text-letter-spacing": 0.03, "text-padding": 1, "text-max-angle": 40, "symbol-spacing": spacingPx },
+        paint: { ...l.paint, "text-halo-width": px(0.45) },
+      };
+    }
+    if (l.id === "housenumbers") {
+      return {
+        ...l,
+        minzoom: scale <= 7500 ? 0 : 15,
+        layout: { ...l.layout, "text-size": px(1.65), "text-padding": 1 },
+        paint: { ...l.paint, "text-halo-width": px(0.28) },
+      };
+    }
+    if (l.id === "oneway-arrows") {
+      return { ...l, minzoom: scale <= 7500 ? 0 : 15 };
+    }
+    if (l.id === "buildings" || l.id === "buildings-print-outline") {
+      return { ...l, minzoom: 13 };
+    }
+    return l;
+  });
+
   const layers = [
     { id: "bg", type: "background", paint: { "background-color": COLORS.earth } },
-    ...base.layers.map((l) => (l.source === "protomaps" ? { ...l, source: "p" } : l)),
+    ...adapted,
   ];
   if (ofmUrl) {
     for (const sl of ["fire_stations", "hydrants", "water_points", "defibrillators"]) {
