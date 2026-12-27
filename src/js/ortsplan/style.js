@@ -3,6 +3,7 @@
 // Die Werte sind vorlaeufige Platzhalter, in Phase 1 an echten Ortsplaenen zu messen.
 
 import { ICON_PX } from "./icons.js";
+import { buildFireStyle, applyPrintBuildings, COLORS } from "../basemap-style.js";
 
 export const CSS_PX_PER_MM = 96 / 25.4;
 const px = (mm) => +(mm * CSS_PX_PER_MM).toFixed(2);
@@ -21,7 +22,10 @@ const NOT_TUNNEL = ["!=", ["get", "is_tunnel"], true];
 const IS_BRIDGE = ["==", ["get", "is_bridge"], true];
 const NOT_BRIDGE = ["!=", ["get", "is_bridge"], true];
 
-export function buildStyle({ scale, mode = "plan", pmtilesUrl, ofmUrl = null, labelSpacingMm = null, onewayData = null }) {
+export function buildStyle({ scale, mode = "plan", mapStyle = "ofm", pmtilesUrl, ofmUrl = null, labelSpacingMm = null, onewayData = null }) {
+  if (mapStyle === "ofm") {
+    return buildFirePrintStyle({ pmtilesUrl, ofmUrl, onewayData });
+  }
   const plan = mode === "plan";
   const realMm = (m) => (m / scale) * 1000;
   const fillMm = (c) => (plan ? Math.max(realMm(c.realM), c.minMm) : Math.max(realMm(c.realM), 0.1));
@@ -207,6 +211,42 @@ export function buildStyle({ scale, mode = "plan", pmtilesUrl, ofmUrl = null, la
     sources,
     layers,
   };
+}
+
+/**
+ * OpenFireMap-Feuerwehr-Grundkarte (basemap-style.js) für den Ortsplan-Druck:
+ * übernimmt einsatzwichtige Gebäude & POI-Schilder, Bahnübergänge, Wirtschaftswege,
+ * Tunnel/Brücken, gestaffelte Gewässer, Einbahnpfeile und kräftige Druck-Gebäudekonturen.
+ * Quelle wird auf "p" umbenannt, damit streetIndex(), sheetmap.js und Legende nahtlos passen.
+ */
+function buildFirePrintStyle({ pmtilesUrl, ofmUrl = null, onewayData = null }) {
+  const base = applyPrintBuildings(buildFireStyle({
+    pmtilesUrl,
+    glyphsUrl: `${location.origin}/ortsplan-fonts/{fontstack}/{range}.pbf`,
+    night: false,
+    hillshade: false,
+  }));
+  const sources = {
+    p: { ...base.sources.protomaps, attribution: "© OpenStreetMap contributors, Protomaps" },
+  };
+  if (onewayData) sources.oneway = { type: "geojson", data: onewayData };
+  if (ofmUrl) sources.ofm = { type: "vector", url: `pmtiles://${ofmUrl}`, attribution: "OpenFireMap" };
+
+  const layers = [
+    { id: "bg", type: "background", paint: { "background-color": COLORS.earth } },
+    ...base.layers.map((l) => (l.source === "protomaps" ? { ...l, source: "p" } : l)),
+  ];
+  if (ofmUrl) {
+    for (const sl of ["fire_stations", "hydrants", "water_points", "defibrillators"]) {
+      layers.push({ id: `ofm-keep-${sl}`, type: "circle", source: "ofm", "source-layer": sl, paint: { "circle-radius": 0, "circle-opacity": 0 } });
+    }
+    layers.push({
+      id: "boundaries", type: "line", source: "ofm", "source-layer": "boundaries",
+      layout: { "line-cap": "butt", "line-join": "round" },
+      paint: { "line-color": "#333333", "line-opacity": 0.7, "line-width": px(0.35), "line-dasharray": [7.5, 7.5] },
+    });
+  }
+  return { ...base, sources, layers };
 }
 
 // Zoomstufe, bei der 1 CSS-Pixel genau (scale/1000 / CSS_PX_PER_MM) Meter entspricht.

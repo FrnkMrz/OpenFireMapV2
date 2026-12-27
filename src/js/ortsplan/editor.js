@@ -76,7 +76,7 @@ const frameCss = (f) => [Math.round(f.w * CSS_PX_PER_MM), Math.round(f.h * CSS_P
   $("map").style.width = `${w}px`; $("map").style.height = `${h}px`;
 }
 const sheetMap = new SheetMap({
-  container: $("map"), src: SRC, lat: D.lat, lon: D.lon, scale: D.scale, pixelRatio: 1, interactive: true,
+  container: $("map"), src: SRC, lat: D.lat, lon: D.lon, scale: D.scale, mapStyle: D.mapStyle, pixelRatio: 1, interactive: true,
 }); // ohne Randsperre (maxBounds): sie würde nur die Vorschau verschieben, Druck und QR-Code blieben beim Entwurf. Außerhalb warnt fillPanel()
 const map = sheetMap.map;
 let ownMove = false; // Bewegungen, die der Editor selbst auslöst, sind keine Eingaben
@@ -504,13 +504,15 @@ function adopt(next) {
   const before = frameMm(), old = D;
   D = next;
   const moved = old.lat !== D.lat || old.lon !== D.lon || old.scale !== D.scale;
+  const styleChanged = old.mapStyle !== D.mapStyle;
   data = { ...data, scale: D.scale, cellM: emptyData(D.scale).cellM };
   resetMeasure();
   if (old.paper !== D.paper) fitView();
   render(); buildToolbar();
   const now = frameMm();
+  if (styleChanged) sheetMap.setStyleMode(D.mapStyle);
   if (moved) syncMap();
-  if (moved || before.w !== now.w || before.h !== now.h || old.lsym !== D.lsym || old.lroad !== D.lroad) refreshSoon();
+  if (moved || styleChanged || before.w !== now.w || before.h !== now.h || old.lsym !== D.lsym || old.lroad !== D.lroad) refreshSoon();
 }
 window.addEventListener("hashchange", () => {
   const p = new URLSearchParams(location.hash.slice(1));
@@ -586,6 +588,7 @@ for (const name of OPTIONAL) $(`show-${name}`).addEventListener("change", (e) =>
   if (name === "note" && e.target.checked) $("note").focus();
 });
 for (const key of ["lsym", "lroad"]) $(key).addEventListener("change", (e) => { D[key] = e.target.checked; refreshSoon(0); commit(); });
+$("map-style").addEventListener("change", (e) => { D.mapStyle = e.target.value; sheetMap.setStyleMode(D.mapStyle); refreshSoon(0); commit(); });
 $("dpi").addEventListener("change", (e) => { D.dpi = Number(e.target.value); fillPanel(); commit(); });
 $("scale").addEventListener("change", (e) => setScale(Number(e.target.value)));
 $("scale-in").addEventListener("click", () => stepScale(-1));
@@ -615,7 +618,7 @@ function fillPanel() {
   }
   setIfIdle("place", D.place); setIfIdle("title", D.title); setIfIdle("note", D.note);
   for (const n of OPTIONAL) $(`show-${n}`).checked = D.show[n];
-  $("lsym").checked = D.lsym; $("lroad").checked = D.lroad; $("dpi").value = String(D.dpi);
+  $("lsym").checked = D.lsym; $("lroad").checked = D.lroad; $("dpi").value = String(D.dpi); $("map-style").value = D.mapStyle;
   $("note-field").hidden = !D.show.note;
   const g = groundSizeM(rects.map, D.scale);
   $("ground").textContent = `${de(g.w / 1000, 1)} × ${de(g.h / 1000, 1)} km`;
@@ -717,7 +720,7 @@ export async function exportPlan(kind) {
   setBusy("Dein Plan wird in Druckqualität gezeichnet …", "save");
   try {
     const design = JSON.parse(JSON.stringify(D)), [W, H] = paperOf(design), frame = { ...frameMm() }, meta = META;
-    const pages = await withPrintMap({ src: SRC, lat: design.lat, lon: design.lon, scale: design.scale, frame, pixelsPerMm: rasterSize(W, H, design.dpi).k, timeoutMs: Config.ortsplan.printTimeoutMs }, async (canvas, printMap) => {
+    const pages = await withPrintMap({ src: SRC, lat: design.lat, lon: design.lon, scale: design.scale, mapStyle: design.mapStyle, frame, pixelsPerMm: rasterSize(W, H, design.dpi).k, timeoutMs: Config.ortsplan.printTimeoutMs }, async (canvas, printMap) => {
       const printData = await collectSheetData(printMap, { scale: design.scale, frame, lsym: design.lsym, lroad: design.lroad, meta });
       return composePages({ design, data: printData, mapImage: canvas, dpi: design.dpi });
     });

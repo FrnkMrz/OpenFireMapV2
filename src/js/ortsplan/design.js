@@ -12,6 +12,7 @@ export const OBJECTS = ["map", "index", "source", "legend", "scale", "north", "q
 /** Objekte, die sich ausblenden lassen. Karte und Quellenangabe (Lizenzpflicht) gehören immer dazu. */
 export const OPTIONAL = ["title", "legend", "index", "scale", "north", "qr", "note"];
 export const TEMPLATES = ["klassisch", "rechts", "links", "unten", "voll"];
+export const MAP_STYLES = ["ofm", "plan"];
 export const DPI = [150, 200, 300];
 export const isBox = (name) => name === "map" || name === "index";
 
@@ -29,7 +30,7 @@ export function createDesign(over = {}) {
   return {
     paper: "a3l", scale: 4000, lat: 49.45, lon: 11.08,
     title: "", place: "", note: "",
-    template: "klassisch", custom: false,
+    template: "klassisch", mapStyle: "ofm", custom: false,
     lsym: true, lroad: true, dpi: 200,
     show: { title: true, legend: true, index: true, scale: true, north: true, qr: true, note: false },
     o: {},
@@ -312,6 +313,7 @@ export function formatDesign(d) {
   const off = OPTIONAL.filter((n) => !d.show[n]);
   p.set("aus", [...off, ...(d.lsym ? [] : ["zeichen"]), ...(d.lroad ? [] : ["strassen"])].join(","));
   if (d.dpi !== 200) p.set("dpi", String(d.dpi));
+  if (d.mapStyle && d.mapStyle !== "ofm") p.set("st", d.mapStyle);
   if (d.custom) p.set("o", formatObjects(d.o));
   else if (d.o.index?.page2User || d.o.index?.c || (d.o.index?.s ?? 1) !== 1) p.set("o", formatObjects({ index: d.o.index }));
   return p.toString();
@@ -347,6 +349,8 @@ export function readDesign(params, base = createDesign()) {
   for (const k of ["lsym", "lroad"]) if (params.has(k)) d[k] = params.get(k) !== "0";
   const dpi = Number(params.get("dpi"));
   if (dpi) d.dpi = DPI.includes(dpi) ? dpi : dpi < 150 ? 150 : 200;
+  const st = params.get("st");
+  if (MAP_STYLES.includes(st)) d.mapStyle = st;
   if (params.has("o")) {
     const o = parseObjects(params.get("o"));
     if (o.map) { d.o = o; d.custom = true; } else if (o.index) d.o = { index: o.index };
