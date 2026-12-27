@@ -1,6 +1,7 @@
 import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkEsriForBuild } from './scripts/esri-referrers.mjs';
 import { defineConfig } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import { stripDevOnlyCspSources } from './scripts/strip-dev-csp.mjs';
@@ -89,7 +90,7 @@ function ortsplanDevData() {
 
 export default defineConfig({
   // Tailwind CSS v4 als Vite-Plugin (ersetzt PostCSS-Konfiguration mit tailwindcss und autoprefixer)
-  plugins: [tailwindcss(), preserveRepositoryDocumentation(), stripDevOnlyCsp(), ortsplanDevData(), helpPagesPlugin()],
+  plugins: [checkEsriForBuild(), tailwindcss(), preserveRepositoryDocumentation(), stripDevOnlyCsp(), ortsplanDevData(), helpPagesPlugin()],
   // Required for GitHub Pages if the repo is not at root domain,
   // but usually './' works best for relative paths.
   base: './',
