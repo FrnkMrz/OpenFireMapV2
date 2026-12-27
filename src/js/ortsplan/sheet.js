@@ -156,14 +156,13 @@ function pen(g, halo = false) {
 
 const PAINT = {
   title(p, { design, vw }) {
-    const bar = 1.4, tx = bar + 2.8, maxW = Math.max(40, vw - tx - 10);
+    const maxW = Math.max(40, vw - 10);
     const fit = (t, size, minSize, weight) => fitText({ text: t, size, minSize, maxW, measure: (s, z) => p.width(s, z, { weight, display: true }) });
     const head = fit(design.title || DEFAULT_TITLE, 6.4, 3.4, 600), name = fit(design.place, 11, 4.5, 700);
     const h = name.text ? 17.6 : 7;
-    p.g.fillStyle = SIGNAL; p.g.fillRect(0, 0, bar, h);
-    p.text(head.text, tx, 5.2, head.size, { weight: 600, display: true, color: INK_2 });
-    if (name.text) p.text(name.text, tx, 16.2, name.size, { weight: 700, display: true });
-    return { w: tx + Math.max(p.width(head.text, head.size, { weight: 600, display: true }), name.text ? p.width(name.text, name.size, { weight: 700, display: true }) : 0), h };
+    p.text(head.text, 0, 5.2, head.size, { weight: 600, display: true, color: INK_2 });
+    if (name.text) p.text(name.text, 0, 16.2, name.size, { weight: 700, display: true });
+    return { w: Math.max(p.width(head.text, head.size, { weight: 600, display: true }), name.text ? p.width(name.text, name.size, { weight: 700, display: true }) : 0), h };
   },
 
   legend(p, { data, o }) {
@@ -386,10 +385,9 @@ export function paintIndexPage(g, { design }, plan, page) {
   g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
   g.save(); g.scale(u, u);
   const p = pen(g);
-  g.fillStyle = SIGNAL; g.fillRect(12, 9, 1.4, 9.4);
   const name = [design.place || design.title || DEFAULT_TITLE, "Straßenverzeichnis"].join(" · ");
   const head = fitText({ text: name, size: 9, minSize: 5, maxW: W / u - 60, measure: (s, z) => p.width(s, z, { weight: 700, display: true }) });
-  p.text(head.text, 16.2, 16.8, head.size, { weight: 700, display: true });
+  p.text(head.text, 12, 16.8, head.size, { weight: 700, display: true });
   p.text(`Seite ${page + 2} von ${rest.pages.length + 1}`, W / u - 12, 16.8, 3, { align: "right", color: INK_2 });
   paintColumns(p, plan, rest, rest.pages[page], 12, NEXT_TOP);
   p.text(OSM_NOTICE, 12, H / u - 6, SRC_FOOT_SIZE, { color: INK_2 }); // die Straßennamen stammen aus OSM: Quellenangabe auch hier

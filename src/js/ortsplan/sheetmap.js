@@ -10,6 +10,7 @@ import { Config } from "../config.js";
 import { SheetSource } from "./sheet-source.js";
 import { buildStyle, zoomForScale, CSS_PX_PER_MM } from "./style.js";
 import { ICON_PX, loadIcons } from "./icons.js";
+import { rasterizeIcons } from "../basemap-icons.js";
 import { collectElements, buildFeatures, setFireFeatures } from "./fire.js";
 import { arrowsAlong, onlyLocalStreets } from "./oneway.js";
 import { streetLabelPoints, clipLineToBox } from "./labelpoints.js";
@@ -40,15 +41,19 @@ const ROAD_KINDS = ["highway", "major_road", "minor_road"];
 const DATA_SOURCES = ["p", "ofm"];
 const EXTRA_SOURCES = ["fire", "road-labels-fb-a", "road-labels-fb-b"];
 const EMPTY = { type: "FeatureCollection", features: [] };
+let basemapIconsPromise = null;
+const getBasemapIcons = () => (basemapIconsPromise ||= rasterizeIcons(false));
 
 export class SheetMap {
   /**
-   * @param {{container:HTMLElement, src:object, lat:number, lon:number, scale:number, pixelRatio:number, interactive?:boolean}} o
+   * @param {{container:HTMLElement, src:object, lat:number, lon:number, scale:number, pixelRatio:number, mapStyle?:string, interactive?:boolean}} o
    *   src: Quellen aus sources.js; das Element muss schon seine Papiergröße in CSS-Pixeln haben
    */
-  constructor({ container, src, lat, lon, scale, pixelRatio, interactive = false }) {
+  constructor({ container, src, lat, lon, scale, pixelRatio, mapStyle = "ofm", interactive = false }) {
     this.src = src;
     this.scale = scale;
+    this.mapStyle = mapStyle;
+    this.destroyed = false;
     this.run = 0;
     this.oneway = null;
     this.map = new maplibregl.Map({
@@ -69,6 +74,8 @@ export class SheetMap {
     });
     this.failed = 0; // Kacheln oder Quellen, die auch nach den Wiederholungen fehlen
     this.map.on("error", (e) => { if (DATA_SOURCES.includes(e.sourceId)) this.failed++; console.warn("Ortsplan-Karte:", e.error?.message || e); });
+    this.map.on("styleimagemissing", () => { this.ensureBasemapIcons(); });
+    this.map.on("styledata", () => { this.ensureBasemapIcons(); });
     if (interactive) {
       this.map.touchZoomRotate.disableRotation();
       this.map.keyboard.disableRotation();
@@ -76,7 +83,24 @@ export class SheetMap {
   }
 
   style(scale) {
-    return buildStyle({ scale, pmtilesUrl: this.src.basemapUrl, ofmUrl: this.src.fireUrl, onewayData: this.oneway ? arrowsAlong(this.oneway, scale) : null, labelSpacingMm: 10 });
+    return buildStyle({ scale, mapStyle: this.mapStyle, pmtilesUrl: this.src.basemapUrl, ofmUrl: this.src.fireUrl, onewayData: this.oneway ? arrowsAlong(this.oneway, scale) : null, labelSpacingMm: 10 });
+  }
+
+  /** Registriert die Symbole der OpenFireMap-Feuerwehr-Grundkarte (POI-Schilder, Bahnübergänge, Einbahnpfeil). */
+  async ensureBasemapIcons() {
+    if (this.destroyed || this.mapStyle !== "ofm") return;
+    const icons = await getBasemapIcons();
+    if (this.destroyed || this.mapStyle !== "ofm") return;
+    for (const [id, img] of icons) {
+      if (!this.map.hasImage(id)) this.map.addImage(id, img.data, { pixelRatio: img.pixelRatio });
+    }
+  }
+
+  setStyleMode(mapStyle) {
+    if (mapStyle === this.mapStyle) return;
+    this.mapStyle = mapStyle;
+    this.applyStyle();
+    this.ensureBasemapIcons();
   }
 
   /** Einbahn-Pfeile (nur wenn es die Datei gibt): die Richtung kommt aus OSM, siehe oneway.js. */
@@ -127,6 +151,8 @@ export class SheetMap {
    */
   async settle() {
     const run = ++this.run, stale = () => run !== this.run;
+    await this.ensureBasemapIcons();
+    if (stale()) return false;
     await this.idle();
     if (stale()) return false;
     const { map, scale } = this, poi = poiSizeMm(scale);
@@ -151,7 +177,7 @@ export class SheetMap {
   /** Straßen im Ausschnitt, deren Name nirgends steht: Punkt in der Mitte des längsten Stücks (labelpoints.js). */
   unlabelledStreets(obstacles, poi) {
     const { map, scale } = this;
-    const layers = ["road-labels", "road-labels-fb-a", "road-labels-fb-b"].filter((l) => map.getLayer(l));
+    const layers = ["road-labels", "road-labels-minor", "road-labels-major", "road-labels-fb-a", "road-labels-fb-b"].filter((l) => map.getLayer(l));
     const placed = new Set(map.queryRenderedFeatures({ layers }).map((f) => f.properties.name));
     const b = map.getBounds(), m = ((3 * scale) / 1000) / 111320; // 3 mm Rand: Namen sollen nicht am Kartenrand abgeschnitten werden
     const box = [b.getWest() + m, b.getSouth() + m, b.getEast() - m, b.getNorth() - m];
@@ -172,7 +198,8 @@ export class SheetMap {
     const data = pts.length ? { type: "FeatureCollection", features: pts.map((p) => ({ type: "Feature", geometry: { type: "Point", coordinates: p.coord }, properties: { name: p.name, kind: p.kind, rot: p.rot, len: p.lengthM } })) } : EMPTY;
     if (map.getSource(id)) { map.getSource(id).setData(data); return; }
     if (!pts.length) return;
-    const lay = (n) => map.getLayoutProperty("road-labels", n), paint = (n) => map.getPaintProperty("road-labels", n);
+    const refLayer = map.getLayer("road-labels") ? "road-labels" : "road-labels-minor";
+    const lay = (n) => map.getLayoutProperty(refLayer, n), paint = (n) => map.getPaintProperty(refLayer, n);
     map.addSource(id, { type: "geojson", data });
     map.addLayer({
       id, type: "symbol", source: id,
@@ -192,18 +219,18 @@ export class SheetMap {
     for (const id of DATA_SOURCES) if (this.map.getSource(id)) this.map.refreshTiles(id);
   }
 
-  destroy() { this.run++; this.map.remove(); }
+  destroy() { this.destroyed = true; this.run++; this.map.remove(); }
 }
 
 /** Karte unsichtbar in Druckauflösung zeichnen. use(canvas, map) arbeitet mit dem fertigen Bild, danach wird alles freigegeben. */
-export async function withPrintMap({ src, lat, lon, scale, frame, pixelsPerMm, timeoutMs }, use) {
+export async function withPrintMap({ src, lat, lon, scale, frame, pixelsPerMm, mapStyle = "ofm", timeoutMs }, use) {
   const holder = document.createElement("div");
   holder.className = "op-print-map";
   holder.setAttribute("aria-hidden", "true");
   holder.style.width = `${Math.round(frame.w * CSS_PX_PER_MM)}px`;
   holder.style.height = `${Math.round(frame.h * CSS_PX_PER_MM)}px`;
   document.body.append(holder);
-  const sheetMap = new SheetMap({ container: holder, src, lat, lon, scale, pixelRatio: pixelsPerMm / CSS_PX_PER_MM });
+  const sheetMap = new SheetMap({ container: holder, src, lat, lon, scale, mapStyle, pixelRatio: pixelsPerMm / CSS_PX_PER_MM });
   let timer = 0;
   try {
     await Promise.race([

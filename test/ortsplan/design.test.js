@@ -107,8 +107,11 @@ describe("Adresse und Speicher", () => {
     moveObject(d, "qr", { x: 100, y: 200, w: 27, h: 31 });
     d.o.legend.clear = true; d.o.index.c = 3; d.o.source.w = 0.4;
     const back = reviveDesign(formatDesign(d));
-    for (const k of ["paper", "scale", "lat", "lon", "place", "title", "note", "dpi", "lsym", "lroad", "show", "custom", "template"]) expect(back[k], k).toEqual(d[k]);
+    for (const k of ["paper", "scale", "lat", "lon", "place", "title", "note", "dpi", "lsym", "lroad", "show", "custom", "template", "mapStyle"]) expect(back[k], k).toEqual(d[k]);
     expect(formatObjects(back.o)).toBe(formatObjects(d.o));
+    expect(reviveDesign(formatDesign(createDesign({ mapStyle: "plan" }))).mapStyle).toBe("plan");
+    expect(readDesign(new URLSearchParams(formatDesign(createDesign({ mapStyle: "ofm" }))), createDesign({ mapStyle: "plan" })).mapStyle).toBe("ofm");
+    expect(readDesign(new URLSearchParams("st=unknown")).mapStyle).toBe("ofm");
   });
 
   it("unbrauchbare Angaben werden übergangen", () => {

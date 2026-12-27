@@ -4,7 +4,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { streetIndex } from "../../src/js/ortsplan/sheet.js";
-import { CSS_PX_PER_MM } from "../../src/js/ortsplan/style.js";
+import { buildStyle, CSS_PX_PER_MM } from "../../src/js/ortsplan/style.js";
 
 // Fake-Karte: Koordinaten sind direkt mm, project() rechnet sie in CSS-Pixel um.
 function fakeMap(features) {
@@ -35,4 +35,21 @@ test("streetIndex ordnet benannte Strassen ihren Planquadraten zu", () => {
 test("Lint-Skript quotet das Muster, damit auch Unterordner wie src/js/ortsplan geprüft werden", () => {
   const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
   assert.match(pkg.scripts.lint, /eslint\s+(["'])src\/\*\*\/\*\.js\1/);
+});
+
+test("OpenFireMap-Feuerwehr-Stil ist Standard im Ortsplan und enthält Feuerwehr-Features für den Druck", () => {
+  const orig = globalThis.location;
+  globalThis.location = { origin: "https://openfiremap.org" };
+  try {
+    const ofm = buildStyle({ scale: 4000, pmtilesUrl: "https://pipeline.openfiremap.org/basemap/de.pmtiles", ofmUrl: "https://pipeline.openfiremap.org/data.pmtiles" });
+    const ids = new Set(ofm.layers.map((l) => l.id));
+    assert.ok(ofm.sources.p && ofm.sources.ofm, "Quellen p und ofm vorhanden");
+    for (const id of ["bg", "poi-hospital", "poi-school", "level-crossings", "tracks", "roads-restricted", "water-pool", "oneway-arrows", "buildings-print-outline", "boundaries"]) {
+      assert.ok(ids.has(id), `Ebene ${id} fehlt im Feuerwehr-Stil`);
+    }
+    const plain = buildStyle({ scale: 4000, mapStyle: "plan", pmtilesUrl: "https://pipeline.openfiremap.org/basemap/de.pmtiles" });
+    assert.ok(plain.layers.some((l) => l.id === "road-labels"), "Schlichter Stil bleibt weiter verfügbar");
+  } finally {
+    globalThis.location = orig;
+  }
 });
