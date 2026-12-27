@@ -2,7 +2,7 @@ import { test, expect } from './helpers/fixtures.mjs';
 import { stubOrtsplan } from './helpers/ortsplan-stub.mjs';
 
 const dop = '**/wmts/by_dop/**';
-const esri = 'https://ibasemaps-api.arcgis.com/**';
+const bw = '**/owsproxy/ows/**';
 const tile = route => route.fulfill({ path: 'public/favicons/favicon-16x16.png', contentType: 'image/png' });
 
 async function setup(page) {
@@ -21,7 +21,9 @@ async function setup(page) {
     }));
     await page.route('**/api/interpreter', route => route.fulfill({ json: { elements: [] } }));
     await page.route(dop, tile);
-    await page.route(esri, tile);
+    await page.route(bw, tile);
+    await page.route('https://maps.wien.gv.at/**', tile);
+    await page.route('https://wmts.geo.admin.ch/**', tile);
     await page.goto('/?lang=de#17/49.555/11.345/ofm');
     await expect(page.locator('#aerial-controls')).not.toHaveAttribute('hidden', '');
 }
@@ -90,16 +92,19 @@ test('Gebietswechsel und Ausfall stellen die normale Karte wieder her', async ({
     await openMenu(page);
     await page.locator('#aerial-toggle').check();
     await expect.poll(() => property(page, 'earth', 'fill-opacity')).toBe(0.25);
-    // Wie im Pages-Build mit Schlüssel, aber ohne echte Anfragen oder echte Zugangsdaten.
-    await page.evaluate(async () => {
-        const { Config } = await import('/src/js/config.js');
-        Config.aerial.esri.key = 'test';
-    });
+    const request = page.waitForRequest(bw);
     await move(page, [9.18, 48.78]);
-    await expect(page.locator('#aerial-provider')).toHaveText('Esri');
-    await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('Powered by Esri');
-    await expect.poll(() => property(page, 'earth', 'fill-opacity')).toBe(0.25);
-    await move(page, [-0.1, 51.5]);
+    const bbox = new URL((await request).url()).searchParams.get('BBOX').split(',');
+    expect(bbox).toHaveLength(4);
+    expect(bbox.every(v => Number.isFinite(Number(v)))).toBe(true);
+    await expect(page.locator('#aerial-provider')).toHaveText('LGL-BW');
+    for (const [center, name] of [[[16.37, 48.208], 'basemap.at'], [[7.44, 46.95], 'swisstopo']]) {
+        await move(page, center);
+        await expect(page.locator('#aerial-provider')).toHaveText(name);
+        await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText(name);
+        await expect.poll(() => property(page, 'earth', 'fill-opacity')).toBe(0.25);
+    }
+    await move(page, [8.68, 50.11]);
     await expect(page.locator('#aerial-controls')).toBeHidden();
     expect(await property(page, 'earth', 'fill-opacity')).toBe(1);
     await page.route(dop, route => route.fulfill({ status: 503, body: '' }));

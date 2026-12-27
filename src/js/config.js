@@ -13,7 +13,6 @@
  * ==========================================================================================
  */
 
-import { ESRI_IMAGERY_URL } from './esri-imagery.js';
 import { DACHLILU_COVERAGE } from './coverage/dachlilu.js';
 
 const OSM_ATTRIBUTION =
@@ -46,6 +45,15 @@ export const ELEVATION_ATTRIBUTION =
   '| Relief: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener noreferrer">Mapzen Terrain Tiles</a> ' +
   '(Copernicus EU-DEM, &copy; offene Daten Österreichs DGM, USGS SRTM)';
 export const ELEVATION_TEXT_ATTRIBUTION = "Relief: Mapzen Terrain Tiles (Copernicus EU-DEM, © offene Daten Österreichs DGM, USGS SRTM)";
+
+// Die Quellen nennen das Jahr des Abrufs. Die Befliegung kann länger zurückliegen.
+const year = new Date().getFullYear();
+const sourceLink = (href, label) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+const dlBy = sourceLink('https://www.govdata.de/dl-de/by-2-0', 'dl-de/by-2-0');
+const dlZero = sourceLink('https://www.govdata.de/dl-de/zero-2-0', 'dl-de/zero-2-0');
+const ccBy = sourceLink('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0');
+// MapLibre setzt für jede Kachel die projizierten Grenzen in Metern ein.
+const aerialWms = (url, layer) => `${url}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=${layer}&STYLES=&SRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg`;
 
 export const Config = {
   // ----------------------------------------------------------------------------------------
@@ -256,18 +264,63 @@ export const Config = {
     height: 22,
   },
 
-  // Nur im Browser auf der eigenen Grundkarte. Öffentlicher, auf Referrer und Grundkarten beschränkter Schlüssel.
+  // Nur auf der interaktiven Grundkarte. Die eigenständigen Rasterkarten bleiben unabhängig.
   aerial: {
     timeoutMs: 15000,
     pathBorderPx: 1.2,
     day: { 'raster-saturation': -0.38, 'raster-brightness-min': 0.18 },
     night: { 'raster-saturation': -0.48, 'raster-brightness-min': 0.06, 'raster-brightness-max': 0.55 },
-    bayernAttr: '<a href="https://geodaten.bayern.de/opengeodata/" target="_blank" rel="noopener noreferrer">© Datenquellen: Bayerische Vermessungsverwaltung</a>, Europäische Union, enthält Copernicus Sentinel-2 Daten 2018, verarbeitet durch das Bundesamt für Kartographie und Geodäsie (BKG), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>',
-    esri: {
-      key: import.meta.env.VITE_ESRI_API_KEY?.trim(),
-      url: ESRI_IMAGERY_URL,
-      maxZoom: 19,
-      attr: 'Powered by <a href="https://www.esri.com/" target="_blank" rel="noopener noreferrer">Esri</a> | Source: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, and the GIS User Community',
+    maxZoom: 19,
+    providers: {
+      BY: {
+        name: 'Bayern DOP',
+        attr: '<a href="https://geodaten.bayern.de/opengeodata/" target="_blank" rel="noopener noreferrer">© Datenquellen: Bayerische Vermessungsverwaltung</a>, Europäische Union, enthält Copernicus Sentinel-2 Daten 2018, verarbeitet durch das Bundesamt für Kartographie und Geodäsie (BKG), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>',
+      },
+      BW: {
+        name: 'LGL-BW',
+        url: aerialWms('https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C', 'IMAGES_DOP_20_RGB'),
+        attr: `${sourceLink('https://www.lgl-bw.de/', 'LGL-BW')} (${year}), ${dlBy}`,
+      },
+      BB: {
+        name: 'Berlin / Brandenburg',
+        url: aerialWms('https://isk.geobasis-bb.de/mapproxy/dop20c/service/wms', 'bebb_dop20c'),
+        attr: `© GeoBasis-DE/LGB, ${dlBy} · © Geoportal Berlin, ${dlZero}`,
+      },
+      MV: {
+        name: 'GeoBasis-DE/M-V',
+        url: aerialWms('https://www.geodaten-mv.de/dienste/adv_dop', 'mv_dop'),
+        attr: `© GeoBasis-DE/M-V ${year}, ${ccBy}`,
+      },
+      NW: {
+        name: 'Geobasis NRW',
+        url: aerialWms('https://www.wms.nrw.de/geobasis/wms_nw_dop', 'nw_dop_rgb'),
+        attr: `© Geobasis NRW, ${dlZero}`,
+      },
+      RP: {
+        name: 'LVermGeoRP',
+        url: aerialWms('https://geo4.service24.rlp.de/wms/rp_dop20.fcgi', 'rp_dop20'),
+        attr: `© GeoBasis-DE / ${sourceLink('https://lvermgeo.rlp.de/', 'LVermGeoRP')} (${year}), ${dlBy}`,
+      },
+      SN: {
+        name: 'GeoSN',
+        url: aerialWms('https://geodienste.sachsen.de/wms_geosn_dop-rgb/guest', 'sn_dop_020'),
+        attr: `© GeoSN, ${dlBy}`,
+      },
+      TH: {
+        name: 'GDI-Th',
+        url: aerialWms('https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP', 'th_dop'),
+        attr: `© GDI-Th, ${ccBy}`,
+      },
+      AUT: {
+        name: 'basemap.at',
+        url: 'https://maps.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg',
+        attr: `Datenquelle: ${sourceLink('https://basemap.at/', 'basemap.at')}, ${ccBy}`,
+      },
+      CHE: {
+        name: 'swisstopo',
+        url: 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg',
+        attr: sourceLink('https://www.swisstopo.admin.ch/', '© swisstopo (SWISSIMAGE)'),
+      },
     },
   },
 
