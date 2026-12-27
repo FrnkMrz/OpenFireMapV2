@@ -1324,9 +1324,25 @@ html.ofm-mobile-ui #data-info-popover {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
+    justify-content: flex-end;
     gap: 10px;
     font-family: system-ui, -apple-system, sans-serif;
     pointer-events: none;
+}
+
+#ofm-voice-root:has(#ofm-voice-card:not([hidden])) {
+    top: 8px;
+    z-index: 1200;
+}
+
+#ofm-voice-card {
+    min-height: 0;
+    flex: 0 1 auto;
+    max-height: calc(100% - 62px) !important;
+}
+
+#ofm-voice-btn {
+    flex: 0 0 auto;
 }
 
 #ofm-voice-root > * {
