@@ -204,12 +204,20 @@ export class SheetMap {
     map.addLayer({
       id, type: "symbol", source: id,
       layout: {
-        "text-field": ["get", "name"], "text-font": lay("text-font"), "text-size": lay("text-size"), "text-letter-spacing": lay("text-letter-spacing"),
-        "text-rotate": ["get", "rot"], "text-rotation-alignment": "map", "text-pitch-alignment": "map", "text-padding": lay("text-padding"),
+        "text-field": ["get", "name"],
+        "text-font": lay("text-font") ?? ["Noto Sans Regular"],
+        "text-size": lay("text-size") ?? 8,
+        "text-letter-spacing": lay("text-letter-spacing") ?? 0.03,
+        "text-rotate": ["get", "rot"], "text-rotation-alignment": "map", "text-pitch-alignment": "map",
+        "text-padding": lay("text-padding") ?? 1,
         "text-allow-overlap": overlap,
         "symbol-sort-key": ["*", ["get", "len"], -1], // längere Straßen zuerst
       },
-      paint: { "text-color": paint("text-color"), "text-halo-color": paint("text-halo-color"), "text-halo-width": paint("text-halo-width") },
+      paint: {
+        "text-color": paint("text-color") ?? "#1c1c1c",
+        "text-halo-color": paint("text-halo-color") ?? "#ffffff",
+        "text-halo-width": paint("text-halo-width") ?? 1.5,
+      },
     }, map.getLayer("fire-icons") ? "fire-icons" : undefined); // unter den Symbolen: Namen dürfen Hydranten nie verdecken
   }
 
@@ -227,6 +235,7 @@ export async function withPrintMap({ src, lat, lon, scale, frame, pixelsPerMm, m
   const holder = document.createElement("div");
   holder.className = "op-print-map";
   holder.setAttribute("aria-hidden", "true");
+  holder.style.position = "fixed";
   holder.style.width = `${Math.round(frame.w * CSS_PX_PER_MM)}px`;
   holder.style.height = `${Math.round(frame.h * CSS_PX_PER_MM)}px`;
   document.body.append(holder);
