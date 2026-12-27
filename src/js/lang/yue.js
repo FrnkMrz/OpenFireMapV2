@@ -3,6 +3,7 @@
  * Language: yue
  */
 export const strings = {
+        map_credits: "地圖來源同授權",
         aerial: "航空影像",
         aerial_colors: "已調整顏色",
         aerial_error: "載入唔到航空影像，繼續顯示一般地圖。",

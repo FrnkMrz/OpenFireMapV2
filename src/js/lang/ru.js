@@ -3,6 +3,7 @@
  * Language: ru
  */
 export const strings = {
+  map_credits: "Источники карты и лицензии",
   aerial: "Аэроснимок",
   aerial_colors: "Цвета изменены",
   aerial_error: "Аэроснимок недоступен. Обычная карта остаётся видимой.",

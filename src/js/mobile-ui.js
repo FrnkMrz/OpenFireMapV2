@@ -149,7 +149,7 @@
       dock.id = 'mobile-locate-dock';
       dock.style.position = 'fixed';
       dock.style.left = '50%';
-      dock.style.bottom = 'max(32px, var(--aerial-credit-height, 0px) + 8px)';
+      dock.style.bottom = 'max(32px, var(--map-credit-height, 0px) + 8px)';
       dock.style.transform = 'translateX(-50%)';
       // Unter den Menüs und Dialogen (Ebenen 1001, Info & Recht 2000, Menü 2500), sonst verdeckt der Button bei
       // kleiner Fensterhöhe (400 % Zoom) deren untere Einträge.

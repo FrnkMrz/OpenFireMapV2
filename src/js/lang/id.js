@@ -3,6 +3,7 @@
  * Language: id
  */
 export const strings = {
+  map_credits: "Sumber dan lisensi peta",
   aerial: "Citra udara",
   aerial_colors: "Warna diubah",
   aerial_error: "Citra udara tidak tersedia. Peta biasa tetap terlihat.",

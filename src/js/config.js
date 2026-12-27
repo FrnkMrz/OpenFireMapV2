@@ -264,6 +264,9 @@ export const Config = {
     height: 22,
   },
 
+  // Einblenddauer der Quellen auf dem Handy gemäß OSM-Attributionsrichtlinie.
+  mapCreditsMs: 5000,
+
   // Nur auf der interaktiven Grundkarte. Die eigenständigen Rasterkarten bleiben unabhängig.
   aerial: {
     timeoutMs: 15000,

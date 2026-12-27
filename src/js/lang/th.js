@@ -3,6 +3,7 @@
  * Language: th
  */
 export const strings = {
+        map_credits: "แหล่งข้อมูลแผนที่และใบอนุญาต",
         aerial: "ภาพถ่ายทางอากาศ",
         aerial_colors: "ปรับสีแล้ว",
         aerial_error: "ไม่มีภาพถ่ายทางอากาศ แผนที่ปกติยังคงแสดงอยู่",

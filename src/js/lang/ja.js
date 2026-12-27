@@ -3,6 +3,7 @@
  * Language: ja
  */
 export const strings = {
+        map_credits: "地図の出典とライセンス",
         aerial: "航空写真",
         aerial_colors: "色調を変更",
         aerial_error: "航空写真を利用できません。通常の地図を表示します。",

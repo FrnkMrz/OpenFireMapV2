@@ -3,6 +3,7 @@
  * Language: tw
  */
 export const strings = {
+        map_credits: "地圖來源與授權",
         aerial: "航空影像",
         aerial_colors: "已調整色彩",
         aerial_error: "無法載入航空影像，繼續顯示一般地圖。",

@@ -3,6 +3,7 @@
  * Language: cs
  */
 export const strings = {
+        map_credits: "Zdroje mapy a licence",
         aerial: "Letecký snímek",
         aerial_colors: "Upravené barvy",
         aerial_error: "Letecký snímek není dostupný. Zůstává běžná mapa.",

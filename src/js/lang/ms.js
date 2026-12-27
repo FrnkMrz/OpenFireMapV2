@@ -3,6 +3,7 @@
  * Language: ms
  */
 export const strings = {
+        map_credits: "Sumber dan lesen peta",
         aerial: "Imej udara",
         aerial_colors: "Warna diubah",
         aerial_error: "Imej udara tidak tersedia. Peta biasa kekal dipaparkan.",

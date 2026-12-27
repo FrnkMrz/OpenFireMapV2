@@ -3,6 +3,7 @@
  * Language: hi
  */
 export const strings = {
+  map_credits: "मानचित्र के स्रोत और लाइसेंस",
   aerial: "हवाई चित्र",
   aerial_colors: "रंग बदले गए हैं",
   aerial_error: "हवाई चित्र उपलब्ध नहीं है। सामान्य नक्शा दिखाई देता रहेगा।",

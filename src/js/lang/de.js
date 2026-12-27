@@ -3,6 +3,7 @@
  * Language: de
  */
 export const strings = {
+    map_credits: "Kartenquellen und Lizenzen",
     aerial: "Luftbild",
     aerial_colors: "Farben verändert",
     aerial_error: "Luftbild nicht verfügbar. Die normale Karte bleibt sichtbar.",

@@ -3,6 +3,7 @@
  * Language: sv
  */
 export const strings = {
+        map_credits: "Kartkällor och licenser",
         aerial: "Flygfoto",
         aerial_colors: "Färger justerade",
         aerial_error: "Flygfoto saknas. Den vanliga kartan visas fortfarande.",
