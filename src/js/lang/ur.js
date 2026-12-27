@@ -3,6 +3,10 @@
  * Language: ur
  */
 export const strings = {
+  aerial: "فضائی تصویر",
+  aerial_colors: "رنگ تبدیل کیے گئے ہیں",
+  aerial_error: "فضائی تصویر دستیاب نہیں۔ عام نقشہ نظر آتا رہے گا۔",
+  aerial_export: "PNG اور PDF میں نقشہ فضائی تصویر کے بغیر دکھایا جائے گا۔",
   search_placeholder: "مقام تلاش کریں...",
   skip_to_map: "نقشے پر جائیں",
   pipeline_status_link: "پائپ لائن کی صورتحال",

@@ -3,6 +3,10 @@
  * Language: th
  */
 export const strings = {
+        aerial: "ภาพถ่ายทางอากาศ",
+        aerial_colors: "ปรับสีแล้ว",
+        aerial_error: "ไม่มีภาพถ่ายทางอากาศ แผนที่ปกติยังคงแสดงอยู่",
+        aerial_export: "PNG และ PDF แสดงแผนที่โดยไม่มีภาพถ่ายทางอากาศ",
         search_placeholder: "ค้นหาสถานที่...",
         skip_to_map: "ข้ามไปที่แผนที่",
         pipeline_status_link: "สถานะไปป์ไลน์",

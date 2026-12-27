@@ -3,6 +3,10 @@
  * Language: id
  */
 export const strings = {
+  aerial: "Citra udara",
+  aerial_colors: "Warna diubah",
+  aerial_error: "Citra udara tidak tersedia. Peta biasa tetap terlihat.",
+  aerial_export: "PNG dan PDF menampilkan peta tanpa citra udara.",
   search_placeholder: "Cari lokasi...",
   skip_to_map: "Lewati ke peta",
   pipeline_status_link: "Status pipeline",

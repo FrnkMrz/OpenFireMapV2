@@ -3,6 +3,10 @@
  * Language: fr
  */
 export const strings = {
+        aerial: "Vue aérienne",
+        aerial_colors: "Couleurs modifiées",
+        aerial_error: "Vue aérienne indisponible. La carte habituelle reste visible.",
+        aerial_export: "Les fichiers PNG et PDF affichent la carte sans vue aérienne.",
         search_placeholder: "Rechercher...",
         skip_to_map: "Aller à la carte",
         pipeline_status_link: "État de la pipeline",

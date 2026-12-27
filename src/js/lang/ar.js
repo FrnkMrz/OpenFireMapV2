@@ -3,6 +3,10 @@
  * Language: ar
  */
 export const strings = {
+  aerial: "صورة جوية",
+  aerial_colors: "تم تعديل الألوان",
+  aerial_error: "الصورة الجوية غير متاحة. تظل الخريطة العادية ظاهرة.",
+  aerial_export: "تظهر الخريطة في PNG وPDF دون الصورة الجوية.",
   search_placeholder: "ابحث عن موقع...",
   skip_to_map: "انتقل إلى الخريطة",
   pipeline_status_link: "حالة خط البيانات",

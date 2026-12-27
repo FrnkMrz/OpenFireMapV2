@@ -3,6 +3,10 @@
  * Language: ja
  */
 export const strings = {
+        aerial: "航空写真",
+        aerial_colors: "色調を変更",
+        aerial_error: "航空写真を利用できません。通常の地図を表示します。",
+        aerial_export: "PNGとPDFには航空写真を含めずに地図を表示します。",
         search_placeholder: "場所を検索...",
         skip_to_map: "地図へスキップ",
         pipeline_status_link: "パイプラインの状況",

@@ -3,6 +3,10 @@
  * Language: da
  */
 export const strings = {
+        aerial: "Luftfoto",
+        aerial_colors: "Farver justeret",
+        aerial_error: "Luftfoto er ikke tilgængeligt. Det almindelige kort vises fortsat.",
+        aerial_export: "PNG og PDF viser kortet uden luftfoto.",
         search_placeholder: "Søg efter sted...",
         skip_to_map: "Gå til kortet",
         pipeline_status_link: "Pipeline-status",

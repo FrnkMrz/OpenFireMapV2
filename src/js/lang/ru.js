@@ -3,6 +3,10 @@
  * Language: ru
  */
 export const strings = {
+  aerial: "Аэроснимок",
+  aerial_colors: "Цвета изменены",
+  aerial_error: "Аэроснимок недоступен. Обычная карта остаётся видимой.",
+  aerial_export: "В PNG и PDF карта отображается без аэроснимка.",
   search_placeholder: "Поиск места...",
   skip_to_map: "Перейти к карте",
   pipeline_status_link: "Состояние конвейера данных",

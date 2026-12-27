@@ -3,6 +3,10 @@
  * Language: lb
  */
 export const strings = {
+        aerial: "Loftbild",
+        aerial_colors: "Faarwe geännert",
+        aerial_error: "Loftbild net disponibel. Déi normal Kaart bleift siichtbar.",
+        aerial_export: "PNG a PDF weisen d'Kaart ouni Loftbild.",
         search_placeholder: "Plaz sichen...",
         skip_to_map: "Op d'Kaart sprangen",
         pipeline_status_link: "Pipeline-Status",

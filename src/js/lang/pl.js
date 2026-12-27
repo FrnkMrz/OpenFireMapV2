@@ -3,6 +3,10 @@
  * Language: pl
  */
 export const strings = {
+        aerial: "Zdjęcie lotnicze",
+        aerial_colors: "Zmieniono kolory",
+        aerial_error: "Zdjęcie lotnicze niedostępne. Nadal widać zwykłą mapę.",
+        aerial_export: "Pliki PNG i PDF pokazują mapę bez zdjęcia lotniczego.",
         search_placeholder: "Szukaj miejsca...",
         skip_to_map: "Przejdź do mapy",
         pipeline_status_link: "Status potoku danych",

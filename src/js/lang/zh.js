@@ -3,6 +3,10 @@
  * Language: zh
  */
 export const strings = {
+        aerial: "航空影像",
+        aerial_colors: "已调整色彩",
+        aerial_error: "无法加载航空影像，继续显示普通地图。",
+        aerial_export: "PNG 和 PDF 地图不含航空影像。",
         search_placeholder: "搜索地点...",
         skip_to_map: "跳至地图",
         pipeline_status_link: "数据管线状态",

@@ -3,6 +3,10 @@
  * Language: ms
  */
 export const strings = {
+        aerial: "Imej udara",
+        aerial_colors: "Warna diubah",
+        aerial_error: "Imej udara tidak tersedia. Peta biasa kekal dipaparkan.",
+        aerial_export: "PNG dan PDF memaparkan peta tanpa imej udara.",
         search_placeholder: "Cari lokasi...",
         skip_to_map: "Langkau ke peta",
         pipeline_status_link: "Status pipeline",

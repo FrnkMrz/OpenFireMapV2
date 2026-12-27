@@ -3,6 +3,10 @@
  * Language: de
  */
 export const strings = {
+    aerial: "Luftbild",
+    aerial_colors: "Farben verändert",
+    aerial_error: "Luftbild nicht verfügbar. Die normale Karte bleibt sichtbar.",
+    aerial_export: "PNG und PDF zeigen die Karte ohne Luftbild.",
     search_placeholder: "Ort suchen...",
     skip_to_map: "Zur Karte springen",
     pipeline_status_link: "Pipeline-Status",
