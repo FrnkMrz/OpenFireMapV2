@@ -1,18 +1,37 @@
 import { describe, it, expect, vi } from 'vitest';
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { buildFireStyle } from '../src/js/basemap-style.js';
-import { aerialProvider, transformStops, pathBorder } from '../src/js/basemap-aerial.js';
+import { aerialProvider } from '../src/js/aerial-regions.js';
+import { Config } from '../src/js/config.js';
+import { readFileSync } from 'node:fs';
+import { transformStops, pathBorder } from '../src/js/basemap-aerial.js';
 
 vi.mock('../src/js/basemap-ofm.js', () => ({ HILLSHADE_LAYER_ID: 'ofm-terrain-hillshade' }));
 
 describe('Luftbild auf der Feuerwehr-Grundkarte', () => {
-    it('trennt Bayern, das übrige OFM-Gebiet und den Bereich außerhalb der Karte', () => {
-        expect(aerialProvider({ lat: 49.555, lng: 11.35 }, '')).toBe('bayern_dop');
-        // Stuttgart liegt im alten Bayern-Rechteck, aber außerhalb des Polygons.
-        expect(aerialProvider({ lat: 48.78, lng: 9.18 }, 'test')).toBe('esri');
-        expect(aerialProvider({ lat: 48.78, lng: 9.18 }, '')).toBeNull();
-        expect(aerialProvider({ lat: 48.208, lng: 16.37 }, 'test')).toBe('esri');
-        expect(aerialProvider({ lat: 51.5, lng: -0.1 }, 'test')).toBeNull();
+    it.each([
+        [49.555, 11.35, 'BY'], [48.78, 9.18, 'BW'], [52.52, 13.4, 'BB'],
+        [52.4, 13.06, 'BB'], [54.09, 12.13, 'MV'], [51.22, 6.78, 'NW'],
+        [50, 8.27, 'RP'], [51.05, 13.74, 'SN'], [50.98, 11.03, 'TH'],
+        [48.208, 16.37, 'AUT'], [46.95, 7.44, 'CHE'], [47.696, 8.69, 'BW'],
+        [47.14, 9.52, null], [49.61, 6.13, null], [50.11, 8.68, null], [51.5, -0.1, null],
+    ])('bestimmt für %s, %s die Quelle %s', (lat, lng, expected) => {
+        expect(aerialProvider({ lat, lng })).toBe(expected);
+        if (expected) expect(Config.aerial.providers[expected]).toBeDefined();
+    });
+
+    it('erlaubt und dokumentiert alle regionalen Bilddienste', () => {
+        const html = readFileSync('index.html', 'utf8');
+        const privacy = readFileSync('datenschutz/index.html', 'utf8');
+        for (const { url } of Object.values(Config.aerial.providers)) {
+            if (!url) continue; // Bayern verwendet die bestehende Kartenebene.
+            const { origin, hostname } = new URL(url);
+            expect(hostname).not.toContain('arcgis');
+            for (const rule of ['img-src', 'connect-src']) {
+                expect(html.split(rule)[1].split(';')[0]).toContain(origin);
+            }
+            expect(privacy).toContain(hostname);
+        }
     });
 
     it('skaliert nur die Werte, ohne Zoomstufen oder Originalausdruck zu verändern', () => {

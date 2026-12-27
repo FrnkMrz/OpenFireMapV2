@@ -1,17 +1,10 @@
 // Nur für die interaktive OFM-Grundkarte. Der Export baut seinen unveränderten Stil separat auf.
 import { Config } from './config.js';
-import { BAYERN_COVERAGE } from './coverage/bayern.js';
-import { isPointInPolygon } from './geometry.js';
 import { expandRasterTiles, HILLSHADE_LAYER_ID } from './basemap-ofm.js';
 import { t } from './i18n.js';
 
 const ID = 'ofm-aerial';
 const settings = Config.aerial;
-
-export function aerialProvider({ lat, lng }, key = settings.esri.key) {
-    if (isPointInPolygon(lat, lng, BAYERN_COVERAGE)) return 'bayern_dop';
-    return key && isPointInPolygon(lat, lng, Config.defaultLayerArea) ? 'esri' : null;
-}
 
 // MapLibre erlaubt zoom nur in einem äußersten interpolate/step. Nur die Ausgabewerte ändern.
 export function transformStops(value, transform) {
@@ -33,14 +26,13 @@ export function pathBorder(layer, night) {
 }
 
 function rasterSource(provider) {
-    const esri = settings.esri;
-    const bavaria = provider === 'bayern_dop';
+    const { url, attr } = settings.providers[provider];
     const dop = Config.layers.bayern_dop;
     return {
         type: 'raster', tileSize: 256,
-        tiles: bavaria ? expandRasterTiles(dop) : [esri.url + '?token=' + encodeURIComponent(esri.key)],
-        maxzoom: bavaria ? dop.maxZoom : esri.maxZoom,
-        attribution: (bavaria ? settings.bayernAttr : esri.attr) + ', ' + t('aerial_colors'),
+        tiles: provider === 'BY' ? expandRasterTiles(dop) : [url],
+        maxzoom: provider === 'BY' ? dop.maxZoom : settings.maxZoom,
+        attribution: attr + ', ' + t('aerial_colors'),
     };
 }
 
@@ -52,6 +44,12 @@ export function createAerialControl(map, getLayerKey, notify) {
     const notices = document.querySelectorAll('[data-i18n="aerial_export"]');
     const gl = map.getNativeMap();
     let current = null;
+    // Grenzdaten getrennt vom Startpaket laden. Bis dahin bleibt die normale Karte bedienbar.
+    let aerialProvider;
+    import('./aerial-regions.js').then(module => {
+        aerialProvider = module.aerialProvider;
+        sync();
+    }).catch(() => display(null));
 
     // Die mehrzeilige Quellenangabe darf auch auf kleinen Displays nicht unter den Knöpfen liegen.
     const attribution = document.querySelector('#map .maplibregl-ctrl-attrib');
@@ -61,7 +59,7 @@ export function createAerialControl(map, getLayerKey, notify) {
 
     function display(provider) {
         panel.hidden = !provider;
-        panel.querySelector('#aerial-provider').textContent = provider === 'esri' ? 'Esri' : 'Bayern DOP';
+        panel.querySelector('#aerial-provider').textContent = settings.providers[provider]?.name ?? '';
         panel.querySelector('#aerial-settings').hidden = !toggle.checked;
         notices.forEach(el => { el.hidden = !provider || !toggle.checked; });
     }
@@ -172,7 +170,7 @@ export function createAerialControl(map, getLayerKey, notify) {
     function sync() {
         const conf = Config.layers[getLayerKey()];
         const provider = conf?.vector === true && map.isStyleReady() && gl.getLayer('earth')
-            ? aerialProvider(map.getCenter()) : null;
+            ? aerialProvider?.(map.getCenter()) : null;
         if (current && (!toggle.checked || current.provider !== provider || !gl.getLayer(ID))) detach();
         display(provider);
         if (provider && toggle.checked && !current) attach(provider, Boolean(conf.night));

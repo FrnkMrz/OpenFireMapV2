@@ -60,7 +60,7 @@ Der XYZ-Kachelserver für Einbindungen (`tiles.openfiremap.org`, Betrieb im priv
 - OSM-Daten: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), verfügbar unter der [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/). Die OSM-Daten stehen **nicht** unter CC BY-SA.
 - Geofabrik-Extrakte: [Geofabrik Download Server](https://download.geofabrik.de/), auf Basis von OSM-Daten.
 - Nominatim und Overpass: Dienste der OSM-Community; bitte die jeweiligen Nutzungsregeln beachten.
-- Optionales Luftbild auf OpenFireMap (Tag und Nacht), nur interaktiv, ohne PNG/PDF-Export. Die Kartenmitte entscheidet über die Quelle. Im nach innen gepufferten Bayern-Polygon gilt [© Datenquellen: Bayerische Vermessungsverwaltung](https://geodaten.bayern.de/opengeodata/), Europäische Union, enthält Copernicus Sentinel-2 Daten 2018, verarbeitet durch das Bundesamt für Kartographie und Geodäsie (BKG), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), Farben verändert. Im übrigen OFM-Gebiet gilt [Powered by Esri](https://www.esri.com/), [World Imagery](https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer), Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, and the GIS User Community, Farben verändert. Der Produktionsbuild gibt den öffentlichen Browser-Schlüssel `VITE_ESRI_API_KEY` nur frei, wenn World Imagery eine fremde und eine fehlende Herkunft abweist und für openfiremap.org eine Bildkachel liefert. Fehlt der Schlüssel oder schlägt die Prüfung fehl, gibt es die Option nur in Bayern. Ein Referrer-Filter verhindert keinen Missbrauch durch gefälschte HTTP-Header.
+- Optionales Luftbild auf OpenFireMap (Tag und Nacht), nur interaktiv, ohne PNG/PDF-Export. Die Kartenmitte entscheidet über die Quelle. In Bayern gilt [© Datenquellen: Bayerische Vermessungsverwaltung](https://geodaten.bayern.de/opengeodata/), Europäische Union, enthält Copernicus Sentinel-2 Daten 2018, verarbeitet durch das Bundesamt für Kartographie und Geodäsie (BKG), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), Farben verändert. Weitere Anbieter stehen unten.
 - Basiskarten können zusätzliche Quellen wie CARTO, Esri, OpenTopoMap oder amtliche regionale Dienste enthalten. Die ausgewählte Basiskarte wird zusätzlich zur OSM-Datenquelle attribuiert. Bei OpenTopoMap gilt CC BY-SA 3.0 für deren Kartendarstellung; diese Lizenz ist nicht die Lizenz der OSM-Daten.
 - CARTO (Voyager, Druck, Nacht): seit 10.12.2026 Vektorkarten aus den von CARTO gehosteten Stilen (`basemaps.cartocdn.com`, Kacheln, Schriften und Symbole von `tiles.basemaps.cartocdn.com`), Rasterkacheln nur noch als Rückfall. Quellenangabe „© CARTO“ mit Link auf [carto.com/attribution](https://carto.com/attribution/). Wo eine CARTO-Vektorkarte zu sehen ist (Karte, PNG/PDF-Export, Positions-Kartenbild, Bild des Schlauchleitungsrechners), steht zusätzlich das offizielle CARTO-Logo mit Link auf carto.com; das ist eine Bedingung des CARTO Vector Grant. Die Logo-Datei `public/carto/CARTO-logo-positive.svg` stammt unverändert von [carto.com/brand](https://carto.com/brand/) und ist eine Marke von CARTO, sie fällt nicht unter die MIT-Lizenz dieses Projekts.
 - Geländeschummerung der Grundkarte OpenFireMap (seit 10.12.2026, auch im Export) und Höhenprofil des Schlauchleitungsrechners: [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) im Terrarium-Format (`s3.amazonaws.com/elevation-tiles-prod/`). Die Quellen verlangen Namensnennung ([Liste](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)); für DACHLiLu sind das:
@@ -83,3 +83,27 @@ Das optionale Feuerwehr-Raster-Overlay ist eine abgeleitete Darstellung von OSM-
 Die Ortsplan-Grundkarte stammt aus vorbereiteten Protomaps-Kacheln. Ortsplan-Ausgaben nennen OpenStreetMap mit ODbL sowie „Karte: Protomaps · Daten: OpenFireMap.org“ direkt auf dem Blatt; diese Angaben müssen bei einer Weitergabe erhalten bleiben.
 
 OpenFireMapV2 selbst ist als Software unter der [MIT-Lizenz](../LICENSE) veröffentlicht. Die Softwarelizenz ändert nichts an den Lizenzbedingungen der Kartendaten und Basiskarten.
+
+## Regionale Luftbilder
+
+Die Kartenmitte bestimmt den Dienst für den gesamten Ausschnitt. Bei einem Wechsel des Gebiets ändert sich auch der Quellenhinweis. Die Karte hellt die Bilder auf und reduziert die Farbsättigung. Das angezeigte Jahr bei Quellen mit Jahresangabe bezeichnet das Abrufjahr.
+
+| Gebiet | Dienst | Quelle und Lizenz |
+| --- | --- | --- |
+| Baden-Württemberg | DOP20 | [LGL-BW](https://www.lgl-bw.de/), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
+| Berlin und Brandenburg | bebb_dop20c | © Geoportal Berlin, [dl-de/zero-2-0](https://www.govdata.de/dl-de/zero-2-0) und © GeoBasis-DE/LGB, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
+| Mecklenburg-Vorpommern | mv_dop | © GeoBasis-DE/M-V, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Nordrhein-Westfalen | nw_dop_rgb | © Geobasis NRW, [dl-de/zero-2-0](https://www.govdata.de/dl-de/zero-2-0) |
+| Rheinland-Pfalz | rp_dop20 | © GeoBasis-DE / [LVermGeoRP](https://lvermgeo.rlp.de/), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
+| Sachsen | sn_dop_020 | © GeoSN, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
+| Thüringen | th_dop | © GDI-Th, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Österreich | bmaporthofoto30cm | Datenquelle [basemap.at](https://basemap.at/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Schweiz | SWISSIMAGE | © swisstopo, [Nutzungsbedingungen der Bundesgeodaten-Infrastruktur](https://www.geo.admin.ch/en/general-terms-of-use-fsdi) |
+
+### Gebietsgrenzen für die Auswahl
+
+Die Datei `src/js/coverage/aerial.json` enthält Auszüge aus [geoBoundaries gbOpen](https://www.geoboundaries.org/). Die Ringe wurden mit Douglas-Peucker auf rund 90 Meter vereinfacht und als Breite und Länge auf fünf Nachkommastellen gerundet. An Grenzen kann die Zuordnung deshalb kleinräumig abweichen. Für die jeweiligen Auszüge gelten die folgenden Lizenzen.
+
+- [DEU-ADM1-10402087](https://github.com/wmgeolab/geoBoundaries/tree/main/releaseData/gbOpen/DEU/ADM1), Bundesamt für Kartographie und Geodäsie, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0).
+- [AUT-ADM0-79767133](https://github.com/wmgeolab/geoBoundaries/tree/main/releaseData/gbOpen/AUT/ADM0), Bundesamt für Eich- und Vermessungswesen, aus ADM4 abgeleitet. Auch der vereinfachte österreichische Umriss steht unter [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/).
+- [CHE-ADM0-87024499](https://github.com/wmgeolab/geoBoundaries/tree/main/releaseData/gbOpen/CHE/ADM0), © Bundesamt für Landestopografie [swisstopo](https://www.swisstopo.admin.ch/).
