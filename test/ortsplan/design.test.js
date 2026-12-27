@@ -110,6 +110,7 @@ describe("Adresse und Speicher", () => {
     for (const k of ["paper", "scale", "lat", "lon", "place", "title", "note", "dpi", "lsym", "lroad", "show", "custom", "template", "mapStyle"]) expect(back[k], k).toEqual(d[k]);
     expect(formatObjects(back.o)).toBe(formatObjects(d.o));
     expect(reviveDesign(formatDesign(createDesign({ mapStyle: "plan" }))).mapStyle).toBe("plan");
+    expect(readDesign(new URLSearchParams(formatDesign(createDesign({ mapStyle: "ofm" }))), createDesign({ mapStyle: "plan" })).mapStyle).toBe("ofm");
     expect(readDesign(new URLSearchParams("st=unknown")).mapStyle).toBe("ofm");
   });
 

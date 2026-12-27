@@ -313,7 +313,7 @@ export function formatDesign(d) {
   const off = OPTIONAL.filter((n) => !d.show[n]);
   p.set("aus", [...off, ...(d.lsym ? [] : ["zeichen"]), ...(d.lroad ? [] : ["strassen"])].join(","));
   if (d.dpi !== 200) p.set("dpi", String(d.dpi));
-  if (d.mapStyle && d.mapStyle !== "ofm") p.set("st", d.mapStyle);
+  p.set("st", MAP_STYLES.includes(d.mapStyle) ? d.mapStyle : "ofm");
   if (d.custom) p.set("o", formatObjects(d.o));
   else if (d.o.index?.page2User || d.o.index?.c || (d.o.index?.s ?? 1) !== 1) p.set("o", formatObjects({ index: d.o.index }));
   return p.toString();
