@@ -92,6 +92,13 @@ Die Kartenmitte bestimmt den Dienst für den gesamten Ausschnitt. Bei einem Wech
 | --- | --- | --- |
 | Baden-Württemberg | DOP20 | [LGL-BW](https://www.lgl-bw.de/), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
 | Berlin und Brandenburg | bebb_dop20c | © Geoportal Berlin, [dl-de/zero-2-0](https://www.govdata.de/dl-de/zero-2-0) und © GeoBasis-DE/LGB, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
+| Bremen | [dop10_2025_HB](https://geodienste.bremen.de/wms_dop_lb?SERVICE=WMS&REQUEST=GetCapabilities) | Landesamt GeoInformation Bremen, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Bremerhaven | [dop10_2025_BHV](https://geodienste.bremen.de/wms_dop_lb?SERVICE=WMS&REQUEST=GetCapabilities) | Landesamt GeoInformation Bremen, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Hamburg | [dop_zeitreihe_unbelaubt](https://geodienste.hamburg.de/wms_dop_zeitreihe_unbelaubt?SERVICE=WMS&REQUEST=GetCapabilities) (2026) | Freie und Hansestadt Hamburg, Landesbetrieb Geoinformation und Vermessung (LGV), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
+| Niedersachsen | [ni_dop20](https://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms?SERVICE=WMS&REQUEST=GetCapabilities) | LGLN (Abrufjahr), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Saarland | [sl_dop20_rgb](https://geoportal.saarland.de/freewms/truedop?SERVICE=WMS&REQUEST=GetCapabilities) | © GeoBasis DE/LVGL-SL (Abrufjahr), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
+| Sachsen-Anhalt | [lsa_lvermgeo_dop20_2](https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest?SERVICE=WMS&REQUEST=GetCapabilities) | © GeoBasis-DE / LVermGeo ST, [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |
+| Schleswig-Holstein | [sh_dop20_rgb](https://dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD?SERVICE=WMS&REQUEST=GetCapabilities) | © GeoBasis-DE/LVermGeo SH/[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Mecklenburg-Vorpommern | mv_dop | © GeoBasis-DE/M-V, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Nordrhein-Westfalen | nw_dop_rgb | © Geobasis NRW, [dl-de/zero-2-0](https://www.govdata.de/dl-de/zero-2-0) |
 | Rheinland-Pfalz | rp_dop20 | © GeoBasis-DE / [LVermGeoRP](https://lvermgeo.rlp.de/), [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0) |

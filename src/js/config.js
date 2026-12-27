@@ -311,6 +311,42 @@ export const Config = {
         url: aerialWms('https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP', 'th_dop'),
         attr: `© GDI-Th, ${ccBy}`,
       },
+      HB: {
+        name: 'Bremen',
+        url: aerialWms('https://geodienste.bremen.de/wms_dop_lb', 'dop10_2025_HB'),
+        attr: `Landesamt GeoInformation Bremen, ${ccBy}`,
+      },
+      BHV: {
+        name: 'Bremerhaven',
+        url: aerialWms('https://geodienste.bremen.de/wms_dop_lb', 'dop10_2025_BHV'),
+        attr: `Landesamt GeoInformation Bremen, ${ccBy}`,
+      },
+      // Nur die offene Aufnahme 2026 verwenden. Für 2023 gelten gesonderte Rechte.
+      HH: {
+        name: 'Hamburg',
+        url: aerialWms('https://geodienste.hamburg.de/wms_dop_zeitreihe_unbelaubt', 'dop_zeitreihe_unbelaubt') + '&TIME=2026',
+        attr: `Freie und Hansestadt Hamburg, Landesbetrieb Geoinformation und Vermessung (LGV), ${dlBy}`,
+      },
+      NI: {
+        name: 'LGLN',
+        url: aerialWms('https://opendata.lgln.niedersachsen.de/doorman/noauth/dop_wms', 'ni_dop20'),
+        attr: `LGLN (${year}), ${ccBy}`,
+      },
+      SL: {
+        name: 'LVGL-SL',
+        url: aerialWms('https://geoportal.saarland.de/freewms/truedop', 'sl_dop20_rgb'),
+        attr: `© GeoBasis DE/LVGL-SL (${year}), ${dlBy}`,
+      },
+      ST: {
+        name: 'LVermGeo ST',
+        url: aerialWms('https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_DOP_WMS_OpenData/guest', 'lsa_lvermgeo_dop20_2'),
+        attr: `© GeoBasis-DE / LVermGeo ST, ${dlBy}`,
+      },
+      SH: {
+        name: 'LVermGeo SH',
+        url: aerialWms('https://dienste.gdi-sh.de/WMS_SH_DOP20col_OpenGBD', 'sh_dop20_rgb'),
+        attr: `© GeoBasis-DE/LVermGeo SH/${ccBy}`,
+      },
       AUT: {
         name: 'basemap.at',
         url: 'https://maps.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg',

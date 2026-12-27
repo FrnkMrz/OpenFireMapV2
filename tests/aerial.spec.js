@@ -87,6 +87,28 @@ test('Luftbild erst auf Wunsch, Regler per Tastatur, Nacht, Gelände und Gebäud
     await expect(page.locator('.maplibregl-ctrl-attrib')).not.toContainText('Bayerische Vermessungsverwaltung');
 });
 
+test('Norddeutsche Luftbilder wechseln mit der Kartenmitte und nutzen die richtige Aufnahme', async ({ page }) => {
+    await setup(page);
+    await openMenu(page);
+    const layers = [
+        [[8.807, 53.076], 'dop10_2025_HB', 'Bremen'],
+        [[8.58, 53.54], 'dop10_2025_BHV', 'Bremerhaven'],
+        [[9.74, 52.37], 'ni_dop20', 'LGLN'],
+        [[9.99, 53.55], 'dop_zeitreihe_unbelaubt', 'Hamburg'],
+        [[10.14, 54.32], 'sh_dop20_rgb', 'LVermGeo SH'],
+    ];
+    await page.route('**/*?SERVICE=WMS&**', tile);
+    await page.locator('#aerial-toggle').check();
+    for (const [center, layer, name] of layers) {
+        const request = page.waitForRequest(req => new URL(req.url()).searchParams.get('LAYERS') === layer);
+        await move(page, center);
+        const params = new URL((await request).url()).searchParams;
+        expect(params.get('TIME')).toBe(name === 'Hamburg' ? '2026' : null);
+        await expect(page.locator('#aerial-provider')).toHaveText(name);
+        await expect.poll(() => property(page, 'earth', 'fill-opacity')).toBe(0.25);
+    }
+});
+
 test('Gebietswechsel und Ausfall stellen die normale Karte wieder her', async ({ page }) => {
     await setup(page);
     await openMenu(page);
