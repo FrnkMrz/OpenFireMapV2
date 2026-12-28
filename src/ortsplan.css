@@ -324,6 +324,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px
 .op-switch input { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 44px; height: 26px; margin: 0; border-radius: 999px; background: #76859a; cursor: pointer; transition: background .15s; }
 .op-switch input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
 .op-switch input:checked { background: var(--water); } .op-switch input:checked::after { transform: translateX(18px); }
+.op-switch:has(input:disabled), .op-switch input:disabled { cursor: not-allowed; } .op-switch input:disabled { opacity: .45; }
 .op-switch input:focus-visible { outline-offset: 2px; border-radius: 999px; }
 .op-meta { margin-top: auto; padding: 16px 24px; display: flex; justify-content: space-between; gap: 10px; color: var(--ink-2); font-size: 13px; }
 

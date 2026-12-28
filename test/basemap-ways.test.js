@@ -3,7 +3,7 @@ import { featureFilter, validateStyleMin } from '@maplibre/maplibre-gl-style-spe
 import { buildFireStyle, COLORS, NIGHT_COLORS, ROAD_CLASSES } from '../src/js/basemap-style.js';
 import { CROSSING_ICONS, ICON_IDS, LIMIT_RED, iconSvg, limitSign } from '../src/js/basemap-icons.js';
 import {
-    LIMITS, LIMIT_TEXT, REPLACED_LAYERS, WAY_CLASSES, WAYS_SRC, boxContains, clipRing, coverageFilter, hasOwnEdge, limitLayerIds, narrowFilter, paddedBox, wayPlacements, withWays, withoutWays,
+    CROSSING_LAYERS, LIMITS, LIMIT_TEXT, REPLACED_LAYERS, WAY_CLASSES, WAYS_SRC, boxContains, clipRing, coverageFilter, hasOwnEdge, limitLayerIds, narrowFilter, paddedBox, wayPlacements, withWays, withoutWays,
 } from '../src/js/basemap-ways-style.js';
 import { Config } from '../src/js/config.js';
 
@@ -220,7 +220,7 @@ describe('Durchfahrtshöhen und Gewichtsgrenzen', () => {
         .map((l) => l.id.replace(`${WAYS_SRC}-`, ''));
 
     it('jede Art hat genau ihre Ebenen und einen Schalter', () => {
-        expect(LIMITS.flatMap(limitLayerIds).sort()).toEqual(layers.map((l) => l.id).sort());
+        expect(LIMITS.flatMap((limit) => limitLayerIds(limit)).sort()).toEqual(layers.map((l) => l.id).sort());
         expect(Object.keys(Config.basemapWays.limits)).toEqual(LIMITS);
     });
 
@@ -282,8 +282,40 @@ describe('Durchfahrtshöhen und Gewichtsgrenzen', () => {
         }
     });
 
-    it('der Ortsplan zeigt sie nicht', () => {
-        expect(withWays(base(), source, [2, 2, 3, 3]).layers.some((l) => l['source-layer'] === 'limits')).toBe(false);
+    describe('Ortsplan', () => {
+        const drawn = (limits) => withWays(base(), source, [2, 2, 3, 3], false, limits).layers.filter((l) => l['source-layer'] === 'limits');
+        const ids = (limits) => drawn(limits).map((l) => l.id.replace(`${WAYS_SRC}-`, ''));
+
+        it('zeigt nur die gewählten Grenzen', () => {
+            expect(ids()).toEqual([]);
+            expect(ids(['height']).every((id) => id.startsWith('height-'))).toBe(true);
+            expect(ids(['weight'])).toEqual(['weight-road', 'weight-point-up', 'weight-line-up', 'weight-point', 'weight-line']);
+            expect(ids(LIMITS).length).toBe(ids(['height']).length + ids(['weight']).length);
+        });
+
+        it('zeigt sie eine Zoomstufe früher als die Karte, auch in den Filtern', () => {
+            for (const l of layers) {
+                const print = drawn(LIMITS).find((p) => p.id === l.id);
+                expect(print.minzoom, l.id).toBe(l.minzoom - 1);
+            }
+            const line = drawn(LIMITS).find((l) => l.id.endsWith('height-line'));
+            const service = (zoom) => featureFilter(line.filter, 'filter').filter({ zoom: zoom - 1 }, { type: 2, properties: { height: 3, road: 'service' } });
+            expect([service(15.9), service(16)]).toEqual([false, true]);
+        });
+
+        it('das versetzte Schild ragt in den Platz des richtigen: Es erscheint nur, wenn dort keines steht', () => {
+            const own = drawn(LIMITS), up = own.filter((l) => l.id.endsWith('-up'));
+            expect(up).toHaveLength(4);
+            expect(CROSSING_LAYERS.slice(0, 4).every((id) => withWays(base(), source, [2, 2, 3, 3]).layers.some((l) => l.id === id))).toBe(true);
+            for (const l of up) {
+                // Unterkante zwischen Rand des Schilds (halbe Höhe 7,5 px mal Größe 0,9) und Rand des Hydranten (3,6 mm)
+                const bottom = -l.layout['icon-offset'][1] * 0.9 - l.layout['icon-padding'][2];
+                expect(bottom).toBeLessThan(7.5 * 0.9);
+                expect(bottom).toBeGreaterThan(5);
+                expect(own.indexOf(l)).toBeLessThan(own.findIndex((o) => o.id === l.id.replace('-up', ''))); // spätere Ebenen bekommen zuerst Platz
+            }
+            expect(layers.some((l) => l.id.endsWith('-up'))).toBe(false); // nie auf der Karte
+        });
     });
 });
 

@@ -51,7 +51,7 @@ Die Grundkarte aus Protomaps-Kacheln kennt von einem Feldweg nur, dass er einer 
 | `crossings` | Bahnübergänge für Straßen und Fußgänger | Art der Schranke, Lichtzeichen |
 | `limits` | Durchfahrtshöhen und Gewichtsgrenzen | Meter, Tonnen, Straßenart, Brücke; „niedriger als üblich“ ohne Zahl |
 
-OpenFireMap zeichnet daraus Wege nach Zustand und Bahnübergänge nach Sicherung (`basemap-ways-style.js`, `basemap-ways.js`), auf Hauptkarte, Schlauchleitungsrechner, Ortsplan und im Export. Aus `limits` entstehen Schilder für Höhen und Gewichte (`limitLayers`, zwei Schalter in `basemap-limits.js`), überall außer im Ortsplan. Gewichte stehen nur auf Brücken als Schild; ohne das Merkmal `bridge` ist es keine Brücke oder die Datei ist älter, dann steht dort nur der kleine Text.
+OpenFireMap zeichnet daraus Wege nach Zustand und Bahnübergänge nach Sicherung (`basemap-ways-style.js`, `basemap-ways.js`), auf Hauptkarte, Schlauchleitungsrechner, Ortsplan und im Export. Aus `limits` entstehen Schilder für Höhen und Gewichte (`limitLayers`, zwei Schalter in `basemap-limits.js`). Der Ortsplan hat eigene Schalter, die im Plan und in seinem Link stehen, und Einträge in der Legende. Gewichte stehen nur auf Brücken als Schild; ohne das Merkmal `bridge` ist es keine Brücke oder die Datei ist älter, dann steht dort nur der kleine Text.
 
 Drei Regeln gelten für jeden, der die Datei liest:
 

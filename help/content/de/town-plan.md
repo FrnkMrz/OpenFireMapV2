@@ -68,7 +68,9 @@ Unter „Auf dem Blatt“ schaltest du die Objekte ein und aus.
 - **Auf dem Blatt:** jedes Objekt lässt sich ein- und ausschalten. Die Quellenangabe bleibt immer, sie ist Pflicht.
 - **QR-Code:** Wer ihn mit dem Handy scannt, sieht genau diesen Ausschnitt in OpenFireMap, mit den aktuellen Hydranten. Mit **Testen** in der Leiste probierst du den Link aus.
 - **Straßenverzeichnis:** Mit **Eigene Seite** in der Leiste kommt es auf ein zweites Blatt, und die Karte bekommt mehr Platz.
+- **Durchfahrtshöhen und Gewichtsgrenzen:** Kleine rote Schilder zeigen niedrige Durchfahrten und schwache Brücken, die Legende erklärt sie. Beide lassen sich einzeln ausschalten. Gewichtsgrenzen von Straßen stehen nur bis etwa 1:5.000 klein neben der Fahrbahn. Steht ein Hydrant auf der Stelle, rückt das Schild ein Stück nach oben. Ist es sehr eng, kann ein Schild fehlen, und nicht jede Grenze ist in OpenStreetMap eingetragen. Mehr dazu unter [Die OpenFireMap-Karte](../basemap/#limits).
 - **Eigener Text:** zum Beispiel Name der Feuerwehr, Stand oder Ansprechpartner.
+- **Legende:** Sie erklärt nur, was auf dem Blatt vorkommt, auch die Zeichen der [Bahnübergänge](../basemap/#bahnuebergaenge).
 - **Mehr Optionen:** Druckqualität (150, 200 oder 300 dpi) und was in der Legende steht.
 
 ## Das fertige Blatt {#blatt}

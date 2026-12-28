@@ -1,3 +1,4 @@
+import { Config } from "../../src/js/config.js";
 import { describe, expect, it } from "vitest";
 import { PAPER_MM } from "../../src/js/ortsplan/layout.js";
 import {
@@ -112,6 +113,13 @@ describe("Adresse und Speicher", () => {
     expect(reviveDesign(formatDesign(createDesign({ mapStyle: "plan" }))).mapStyle).toBe("plan");
     expect(readDesign(new URLSearchParams(formatDesign(createDesign({ mapStyle: "ofm" }))), createDesign({ mapStyle: "plan" })).mapStyle).toBe("ofm");
     expect(readDesign(new URLSearchParams("st=unknown")).mapStyle).toBe("ofm");
+  });
+
+  it("Höhen und Gewichte: am Anfang an, die Wahl steht im Link, alte Links zeigen beide", () => {
+    expect(createDesign().limits).toEqual(Object.keys(Config.basemapWays.limits));
+    for (const limits of [["height", "weight"], ["height"], ["weight"], []]) expect(reviveDesign(formatDesign(createDesign({ limits }))).limits).toEqual(limits);
+    expect(readDesign(new URLSearchParams("p=a4l&aus=note")).limits).toEqual(["height", "weight"]);
+    expect(readDesign(new URLSearchParams("p=a4l&aus=note,gewichte")).limits).toEqual(["height"]);
   });
 
   it("unbrauchbare Angaben werden übergangen", () => {

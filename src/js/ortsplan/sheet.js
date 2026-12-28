@@ -6,6 +6,8 @@
 //  - composePages():     fertige Seiten in Druckauflösung
 import { ROAD_CLASSES, CSS_PX_PER_MM } from "./style.js";
 import { loadIcons } from "./icons.js";
+import { CROSSING_ICONS, LEVEL_CROSSING_ICON, LIMIT_ICON_PREFIX, rasterizeIcon, rasterizeLimitSign } from "../basemap-icons.js";
+import { CROSSING_LAYERS, LIMIT_TEXT, LIMITS, limitLayerIds } from "../basemap-ways-style.js";
 import { cellsOfSegment, colLabel, formatCells } from "./grid.js";
 import { makeFitter, planBlock, drawColumns } from "./indexblock.js";
 import { fitText } from "./fittext.js";
@@ -97,6 +99,47 @@ const LEGEND = [
   { icon: "badge-2", text: "Objekte innerhalb 5 m (Zahl = Anzahl)" },
 ];
 
+// Beispielzahlen in der Form der Schilder; ohne sign steht der kleine Text, den die Karte neben die Fahrbahn schreibt
+const LIMIT_LEGEND = [
+  { id: "height", sign: "height:3,5 m", text: "Durchfahrtshöhe" },
+  { id: "low", sign: "height:? m", text: "Niedriger als üblich, Höhe unbekannt" },
+  { id: "bridge", sign: "weight:16 t", text: "Gewichtsgrenze einer Brücke" },
+  { id: "road", text: "Gewichtsgrenze einer Straße" },
+];
+const LIMIT_MM_PER_PX = 0.155;
+
+const CROSSING_LEGEND = [
+  { icon: CROSSING_ICONS.full.id, text: "Bahnübergang: Vollschranke" },
+  { icon: CROSSING_ICONS.double_half.id, text: "Bahnübergang: doppelte Halbschranke" },
+  { icon: CROSSING_ICONS.half.id, text: "Bahnübergang: Halbschranke" },
+  { icon: CROSSING_ICONS.gate.id, text: "Bahnübergang: Tor" },
+  { icon: CROSSING_ICONS.yes.id, text: "Bahnübergang: Schranke, Art unbekannt" },
+  { icon: LEVEL_CROSSING_ICON.id, text: "Bahnübergang ohne Schranke" },
+  { icon: CROSSING_ICONS.light.id, text: "Bahnübergang ohne Schranke, mit Lichtzeichen" },
+  { icon: CROSSING_ICONS.unknown.id, text: "Bahnübergang, Schranke nicht bekannt" },
+];
+
+/** Legende der Bahnübergänge auf der Karte. Steht irgendwo das Kreuz der Grundkarte, sagt das Kreuz nichts über Schranken. */
+export function crossingLegend(map) {
+  const layers = CROSSING_LAYERS.filter((id) => map.getLayer(id));
+  if (!layers.length) return [];
+  const drawn = map.queryRenderedFeatures({ layers });
+  const used = new Set(drawn.map((f) => String(f.layer.layout["icon-image"])));
+  const plain = drawn.some((f) => f.layer.id === "level-crossings");
+  return CROSSING_LEGEND.filter((l) => used.has(l.icon)).map((l) => (plain && l.icon === LEVEL_CROSSING_ICON.id ? { ...l, text: "Bahnübergang" } : l));
+}
+
+/** Welche Arten von Grenzen die Karte gerade zeigt. */
+function shownLimits(map) {
+  const layers = LIMITS.flatMap((limit) => limitLayerIds(limit, true)).filter((id) => map.getLayer(id));
+  if (!layers.length) return new Set();
+  return new Set(map.queryRenderedFeatures({ layers }).map(({ layer, properties }) => {
+    if (layer.id.endsWith("weight-road")) return "road";
+    if (limitLayerIds("weight", true).includes(layer.id)) return "bridge";
+    return properties.height === undefined ? "low" : "height";
+  }));
+}
+
 /**
  * Liest aus der gezeichneten Karte, was auf dem Blatt stehen soll. frame = Kartenfeld in mm.
  * In die Legende kommt nur, was im Ausschnitt wirklich vorkommt.
@@ -109,19 +152,25 @@ export async function collectSheetData(map, { scale, frame, lsym = true, lroad =
   }
   const symbols = lsym ? LEGEND.filter((l) => used.has(l.icon)) : [];
   if (lsym && has("oneway-arrows")) symbols.push({ icon: "oneway", text: "Einbahnstraße (Pfeil = erlaubte Fahrtrichtung)" });
+  const limitsUsed = lsym ? shownLimits(map) : new Set();
+  const limits = await Promise.all(LIMIT_LEGEND.filter((l) => limitsUsed.has(l.id)).map(async (l) => {
+    const icon = l.sign && await rasterizeLimitSign(LIMIT_ICON_PREFIX + l.sign);
+    return { ...l, image: icon && iconToCanvas(icon.data), mm: icon && LIMIT_MM_PER_PX / icon.pixelRatio };
+  }));
+  const crossings = lsym ? await Promise.all(crossingLegend(map).map(async (l) => ({ ...l, image: iconToCanvas((await rasterizeIcon(l.icon)).data) }))) : [];
   const roads = lroad ? [...ROAD_CLASSES].reverse().filter((c) => has(`road-fill-${c.id}`) || has(`bridge-fill-${c.id}`)) : [];
   const images = await loadIcons(symbols.map((l) => l.icon));
   const cellM = chooseCellM(scale);
   return {
     scale, cellM, meta,
-    symbols, roads, boundary: lroad && has("boundaries"),
+    symbols, limits, crossings, roads, boundary: lroad && has("boundaries"),
     icons: new Map([...images].map(([id, img]) => [id, iconToCanvas(img)])),
     entries: streetIndex(map, frame, (cellM / scale) * 1000).entries,
   };
 }
 
 /** Leerer Datensatz: damit steht das Blatt schon, bevor die Karte geladen ist. */
-export const emptyData = (scale) => ({ scale, cellM: chooseCellM(scale), meta: {}, symbols: [], roads: [], boundary: false, icons: new Map(), entries: [] });
+export const emptyData = (scale) => ({ scale, cellM: chooseCellM(scale), meta: {}, symbols: [], limits: [], crossings: [], roads: [], boundary: false, icons: new Map(), entries: [] });
 
 /** Breite des Maßstabsblocks in virtuellen mm. */
 const SCALE_W = 34;
@@ -168,6 +217,11 @@ const PAINT = {
   legend(p, { data, o }) {
     const { g } = p, ROW = 5.4, SIZE = 2.6, TX = 6.4;
     const rows = data.symbols.map((l) => ({ h: ROW, label: l.text, draw: (x, y) => { const c = data.icons.get(l.icon); if (c) g.drawImage(c, x, y - 4.1, 4.4, 4.4); } }));
+    for (const l of data.limits) rows.push({ h: ROW, label: l.text, draw: (x, y) => {
+      if (l.image) g.drawImage(l.image, x, y - 1.9 - (l.image.height * l.mm) / 2, l.image.width * l.mm, l.image.height * l.mm);
+      else p.text("max. 16 t", x, y - 1.3, 1.45, { color: LIMIT_TEXT.day.color });
+    } });
+    for (const l of data.crossings) rows.push({ h: ROW, label: l.text, draw: (x, y) => g.drawImage(l.image, x + 0.2, y - 3.9, 4, 4) });
     if (data.boundary) rows.push({ h: ROW, label: "Gemeindegrenze", draw: (x, y) => {
       g.save(); g.strokeStyle = "rgba(51,51,51,0.8)"; g.lineWidth = 0.35; g.setLineDash([1.6, 1.1]);
       g.beginPath(); g.moveTo(x, y - 1.9); g.lineTo(x + 4.4, y - 1.9); g.stroke(); g.restore();

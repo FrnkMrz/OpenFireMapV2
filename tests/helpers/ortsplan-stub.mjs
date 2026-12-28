@@ -43,12 +43,14 @@ function archive() {
 
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': '*' };
 
-export async function stubOrtsplan(page, { search = [] } = {}) {
+export async function stubOrtsplan(page, { search = [], ways = false } = {}) {
     const file = archive();
     await page.route('https://pipeline.openfiremap.org/**', (route) => {
         const url = new URL(route.request().url());
         if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { ...CORS, 'Access-Control-Allow-Headers': '*' } });
         if (url.pathname === '/basemap/de.json') return route.fulfill({ headers: CORS, json: { file: 'basemap/stub.pmtiles', osm_data_until: '2026-12-01T00:00:00Z' } });
+        // Zusatzdatei (Wege, Grenzen): hier dieselbe Kachel, es zählt nur, welche Ebenen der Plan einbaut
+        if (ways && url.pathname === '/basemap/ways.json') return route.fulfill({ headers: CORS, json: { file: 'basemap/ways-stub.pmtiles', coverage: { type: 'MultiPolygon', coordinates: [[[[5, 45], [17, 45], [17, 56], [5, 56], [5, 45]]]] } } });
         if (url.pathname === '/metadata.json') return route.fulfill({ headers: CORS, json: { generated_at: 'stub', osm_data_until: '2026-12-02T00:00:00Z' } });
         const range = /bytes=(\d+)-(\d+)/.exec(route.request().headers().range || '');
         if (!url.pathname.endsWith('.pmtiles') || !range) return route.fulfill({ status: 404, headers: CORS, body: '' });
