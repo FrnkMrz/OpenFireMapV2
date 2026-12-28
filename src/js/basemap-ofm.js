@@ -9,6 +9,9 @@ import { rasterizeIcons } from "./basemap-icons.js";
 import { Config } from "./config.js";
 import { loadBasemapManifest } from "./basemap-manifest.js";
 import { openBasemapArchive } from "./basemap-source.js";
+import { createWaysControl, loadWaysSource } from "./basemap-ways.js";
+import { WAYS_SRC } from "./basemap-ways-style.js";
+import { tileRectToBounds } from "./basemap-export-plan.js";
 
 export { maplibregl, loadBasemapManifest };
 export { needsUnderlay } from "./basemap-coverage.js";
@@ -206,9 +209,30 @@ export async function renderBasemapToCanvas(ctx, o) {
   ensureProtocol();
   const bounds = o.bounds ?? await readBasemapBounds(o.url);
   const icons = await loadBasemapIcons(false).catch(() => null);
-  await renderStyleToCanvas(ctx, {
+  const source = await loadWaysSource();
+  o.signal?.throwIfAborted();
+  const rect = tileRectToBounds(o);
+  let ways = null;
+  const draw = (withWays) => renderStyleToCanvas(ctx, {
     ...o,
     style: applyPrintBuildings(buildStyle(o.url, false, { hillshade: o.hillshade !== false && Boolean(bounds), bounds })),
-    setup: icons ? (glMap) => registerIcons(glMap, icons) : undefined,
+    optionalSources: [WAYS_SRC], // die Wege sind eine Zugabe: ihr Ausfall bricht den Export nie ab
+    setup: (glMap) => {
+      if (icons) registerIcons(glMap, icons);
+      if (!withWays) return;
+      ways = createWaysControl(glMap, {
+        theme: () => "day", addArchive, source, box: [rect.west, rect.south, rect.east, rect.north],
+        tileTimeoutMs: Config.basemapWays.printTileTimeoutMs,
+      });
+      glMap.on("style.load", ways.sync);
+    },
   });
+  await draw(Boolean(source));
+  // Mitten im Export ausgefallen: alles noch einmal ohne, sonst sähen die Blöcke verschieden aus
+  if (ways?.failed) await draw(false);
+}
+
+/** Meldet ein geöffnetes Archiv beim PMTiles-Protokoll dieser Seite an. */
+export function addArchive(archive) {
+  ensureProtocol().add(archive);
 }

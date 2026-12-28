@@ -33,7 +33,9 @@ import {
     UNDERLAY_LAYER_ID,
     UNDERLAY_SOURCE_ID,
     RASTER_SOURCE_ID,
+    addArchive,
 } from './basemap-ofm.js';
+import { createWaysControl } from './basemap-ways.js';
 
 // Ebene "OpenFireMap" & CARTO-Vektor: Underlay-Umschalter, Logo, Sprachwechsel und Request-Token
 let aerialControl = null;
@@ -435,6 +437,17 @@ export function initMapLogic() {
     });
     initMapCredits(State.map.getNativeMap());
     aerialControl = createAerialControl(State.map, () => State.activeLayerKey, showNotification);
+    // Wege nach Zustand: Das Luftbild legt Ränder um die Wege, es wird darum beim Ein- und Ausbau kurz zurückgenommen
+    const waysControl = createWaysControl(State.map.getNativeMap(), {
+        theme: () => {
+            const conf = Config.layers[State.activeLayerKey];
+            return conf?.vector !== true ? null : conf.night ? 'night' : 'day';
+        },
+        addArchive,
+        beforeChange: () => aerialControl?.detach(),
+        afterChange: () => aerialControl?.sync(),
+    });
+    State.map.registerStyleRestorer('ofm-ways', waysControl.sync);
     State.map.registerStyleRestorer('ofm-aerial', () => aerialControl?.sync());
     State.map.registerStyleRestorer('ofm-boundaries', ensureBoundariesLayer);
     State.map.registerStyleRestorer('ofm-range-circle', ensureRangeCircleLayer);

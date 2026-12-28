@@ -17,6 +17,7 @@ import { ensureEuropeReady, fetchPipelinePmtiles } from '../src/js/pipeline.js';
 import { Config, ELEVATION_ATTRIBUTION, ELEVATION_TEXT_ATTRIBUTION } from '../src/js/config.js';
 import { loadBasemapManifest } from '../src/js/basemap-manifest.js';
 import { openBasemapArchive } from '../src/js/basemap-source.js';
+import { createWaysControl } from '../src/js/basemap-ways.js';
 import { buildFireStyle } from '../src/js/basemap-style.js';
 import { rasterizeIcons } from '../src/js/basemap-icons.js';
 import { getMarkerSvg } from '../src/js/marker-symbols-core.js';
@@ -156,6 +157,8 @@ function shownAttributionText() {
 }
 
 let cartoVectorActive = false;
+let waysControl = null; // Wege nach Zustand auf der eigenen Grundkarte
+const addArchive = (archive) => pmtilesProtocol?.add(archive);
 let cartoLogoControl = null;
 
 function createRelayCartoLogoControl() {
@@ -765,6 +768,7 @@ async function createSheetView(plan, { ratio, targetPx }) {
     ratio,
     targetPx,
     images: new Map([...icons.flatMap((m) => [...m]), ...tickIcons]),
+    ways: waysControl?.source ? { source: waysControl.source, night: Boolean(Config.layers[shownLayerKey]?.night), addArchive } : null,
     loadWater: loadPrintWaterSources
   });
 }
@@ -1077,11 +1081,20 @@ async function initMap(initialLayerKey = 'ofm') {
     offset: 14
   });
 
+  waysControl = createWaysControl(map, {
+    theme: () => {
+      const cfg = Config.layers[shownLayerKey];
+      return cfg?.vector !== true ? null : cfg.night ? 'night' : 'day';
+    },
+    addArchive
+  });
+
   const restoreStyleOverlays = async () => {
     const gen = ++styleOverlayGen;
     waterHoverPopup?.remove();
     ensureRouteLayers();
     applyTerrainState({ animate: false });
+    waysControl.sync();
     if (lastPlan && map.getSource('hose-route')) {
       map.getSource('hose-route').setData(buildRouteGeoJson(lastPlan));
     }

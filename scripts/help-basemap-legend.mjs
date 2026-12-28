@@ -10,6 +10,7 @@
 
 import { buildFireStyle, COLORS, NIGHT_COLORS } from '../src/js/basemap-style.js';
 import { iconSvg } from '../src/js/basemap-icons.js';
+import { withWays } from '../src/js/basemap-ways-style.js';
 
 const W = 84; // Breite eines Musters in px
 const H = 30; // Höhe
@@ -29,12 +30,20 @@ export const LEGEND_ITEMS = {
   pedestrian: { layers: ['road-casing-pedestrian', 'road-fill-pedestrian'] },
   service: { layers: ['road-casing-service', 'road-fill-service'] },
   restricted: { layers: ['road-casing-minor', 'road-fill-minor', 'roads-restricted'] },
-  track: { layers: ['tracks'] },
-  path: { layers: ['paths'] },
+  sealed: { layers: ['ofm-ways-road-casing-service', 'ofm-ways-road-fill-service'] },
+  track1: { layers: ['ofm-ways-track1'] },
+  track2: { layers: ['ofm-ways-track2'] },
+  track3: { layers: ['ofm-ways-track3'] },
+  track4: { layers: ['ofm-ways-track4'] },
+  track5: { layers: ['ofm-ways-track5'] },
+  firm: { layers: ['ofm-ways-firm'] },
+  path: { layers: ['ofm-ways-path'] },
+  faint: { layers: ['ofm-ways-faint'] },
+  steps: { layers: ['ofm-ways-steps'] },
   bridge: { layers: ['bridge-casing-primary', 'bridge-fill-primary'] },
-  'path-bridge': { layers: ['bridge-paths-casing', 'bridge-paths-fill', 'bridge-paths'] },
+  'path-bridge': { layers: ['bridge-paths-casing', 'bridge-paths-fill', 'ofm-ways-bridge-path'] },
   tunnel: { layers: ['tunnel-casing-primary', 'tunnel-fill-primary'] },
-  underpass: { layers: ['tunnel-ways-walls', 'tunnel-paths'], zoom: 18 },
+  underpass: { layers: ['tunnel-ways-walls', 'ofm-ways-tunnel-path'], zoom: 18 },
   rail: { layers: ['rail', 'rail-dash'] },
   tram: { layers: ['tram'] },
   oneway: { icon: 'oneway-arrow', backdrop: ['road-casing-minor', 'road-fill-minor'] },
@@ -143,10 +152,16 @@ export function legendSwatch(key, night, style) {
   return `<svg class="legend-swatch" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true" focusable="false"><rect width="${W}" height="${H}" fill="${C.earth}"/>${inner}</svg>`;
 }
 
+const EVERYWHERE = [[[[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]]];
+export const legendStyle = (night) => withWays(
+  buildFireStyle({ pmtilesUrl: 'legend', glyphsUrl: 'legend', night }),
+  { url: 'legend', coverage: { type: 'MultiPolygon', coordinates: EVERYWHERE } }, [-1, -1, 1, 1], night,
+);
+
 let styles = null;
 const getStyles = () => (styles ??= {
-  day: buildFireStyle({ pmtilesUrl: 'legend', glyphsUrl: 'legend' }),
-  night: buildFireStyle({ pmtilesUrl: 'legend', glyphsUrl: 'legend', night: true }),
+  day: legendStyle(false),
+  night: legendStyle(true),
 });
 
 /**

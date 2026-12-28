@@ -37,9 +37,9 @@ function waitIdle(glMap, signal, timeoutMs) {
  * @param {CanvasRenderingContext2D} ctx Export-Canvas, mit ctx.scale(pixelRatio) skaliert
  * @param {{style:object, startTileX:number, startTileY:number, zoom:number, width:number, height:number, left:number,
  *   top:number, pixelRatio:number, signal?:AbortSignal, onProgress?:(done:number, total:number)=>void,
- *   setup?:(glMap:object)=>void, failOnTileError?:boolean, timeoutMs?:number}} o
+ *   setup?:(glMap:object)=>void, failOnTileError?:boolean, optionalSources?:string[], timeoutMs?:number}} o
  *   failOnTileError: Fehlt eine Kachel (Netzfehler, Kontingent, 403), bricht das Zeichnen ab, statt ein Bild mit
- *   Löchern zu liefern; der Aufrufer fällt dann auf Rasterkacheln zurück.
+ *   Löchern zu liefern; der Aufrufer fällt dann auf Rasterkacheln zurück. optionalSources: Quellen, deren Fehler nicht zählen.
  */
 export async function renderStyleToCanvas(ctx, o) {
   ensureMaplibreWorker();
@@ -69,7 +69,7 @@ export async function renderStyleToCanvas(ctx, o) {
       canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true },
     });
     // Fehler des Stils selbst (nicht ladbar) und fehlende Kacheln merken; "idle" kommt trotzdem
-    glMap.on("error", (e) => { tileError ??= e?.error || new Error("Grundkarte: Ladefehler"); });
+    glMap.on("error", (e) => { if (!o.optionalSources?.includes(e?.sourceId)) tileError ??= e?.error || new Error("Grundkarte: Ladefehler"); });
     o.setup?.(glMap);
     for (let i = 0; i < blocks.length; i++) {
       o.signal?.throwIfAborted();

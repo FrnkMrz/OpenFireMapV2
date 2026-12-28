@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Marked } from 'marked';
-import { LEGEND_ITEMS, evalAtZoom, legendSwatch, renderLegend } from '../scripts/help-basemap-legend.mjs';
-import { buildFireStyle, COLORS, NIGHT_COLORS } from '../src/js/basemap-style.js';
+import { LEGEND_ITEMS, evalAtZoom, legendStyle, legendSwatch, renderLegend } from '../scripts/help-basemap-legend.mjs';
+import { COLORS, NIGHT_COLORS } from '../src/js/basemap-style.js';
 import { renderArticle } from '../scripts/build-help.mjs';
 
 // Legende der Hilfe-Seite „Die OpenFireMap-Karte“: Muster kommen aus dem Kartenstil, nicht von Hand.
@@ -11,8 +11,8 @@ import { renderArticle } from '../scripts/build-help.mjs';
 const root = resolve(__dirname, '..');
 const marked = new Marked({ gfm: true });
 const inline = (t) => marked.parseInline(t);
-const day = buildFireStyle({ pmtilesUrl: 't', glyphsUrl: 't' });
-const night = buildFireStyle({ pmtilesUrl: 't', glyphsUrl: 't', night: true });
+const day = legendStyle(false);
+const night = legendStyle(true);
 const legendKeys = (lang) => {
   const md = readFileSync(resolve(root, `help/content/${lang}/basemap.md`), 'utf8');
   return [...md.matchAll(/^:::legend[^\n]*\n([\s\S]*?)^:::\s*$/gm)]

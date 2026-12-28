@@ -11,13 +11,18 @@ import { SheetSource } from "./sheet-source.js";
 import { buildStyle, zoomForScale, CSS_PX_PER_MM } from "./style.js";
 import { ICON_PX, loadIcons } from "./icons.js";
 import { rasterizeIcons } from "../basemap-icons.js";
+import { forgetWaysSource, loadWaysSource, watchWays } from "../basemap-ways.js";
+import { boxContains, paddedBox, withWays } from "../basemap-ways-style.js";
 import { collectElements, buildFeatures, setFireFeatures } from "./fire.js";
 import { arrowsAlong, onlyLocalStreets } from "./oneway.js";
 import { streetLabelPoints, clipLineToBox } from "./labelpoints.js";
 
+let sheetProtocol = null;
+
 /** Basiskarte und Feuerwehr-Daten einmal je Seite anmelden; alle Karten der Seite teilen sich Archiv und Zwischenspeicher. Gibt das Archiv der Basiskarte zurück. */
 export function registerArchives({ basemapUrl, fireUrl }) {
   const protocol = new Protocol(), archive = new PMTiles(new SheetSource(basemapUrl));
+  sheetProtocol = protocol;
   protocol.add(archive);
   if (fireUrl) protocol.add(new PMTiles(new SheetSource(fireUrl)));
   maplibregl.setWorkerUrl(new URL(workerUrl, location.href).href);
@@ -56,6 +61,8 @@ export class SheetMap {
     this.destroyed = false;
     this.run = 0;
     this.oneway = null;
+    this.ways = null; // Wege nach Zustand, sobald geladen (loadWays)
+    this.waysBox = null;
     this.map = new maplibregl.Map({
       container,
       style: this.style(scale),
@@ -72,6 +79,7 @@ export class SheetMap {
       // Das Blatt ist nach Norden ausgerichtet: nie drehen oder kippen
       dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0,
     });
+    this.loaded = new Promise((resolve) => { this.map.once("load", resolve); });
     this.failed = 0; // Kacheln oder Quellen, die auch nach den Wiederholungen fehlen
     this.map.on("error", (e) => { if (DATA_SOURCES.includes(e.sourceId)) this.failed++; console.warn("Ortsplan-Karte:", e.error?.message || e); });
     this.map.on("styleimagemissing", () => { this.ensureBasemapIcons(); });
@@ -83,7 +91,37 @@ export class SheetMap {
   }
 
   style(scale) {
-    return buildStyle({ scale, mapStyle: this.mapStyle, pmtilesUrl: this.src.basemapUrl, ofmUrl: this.src.fireUrl, onewayData: this.oneway ? arrowsAlong(this.oneway, scale) : null, labelSpacingMm: 10 });
+    const style = buildStyle({ scale, mapStyle: this.mapStyle, pmtilesUrl: this.src.basemapUrl, ofmUrl: this.src.fireUrl, onewayData: this.oneway ? arrowsAlong(this.oneway, scale) : null, labelSpacingMm: 10 });
+    return this.ways && this.mapStyle === "ofm" ? withWays(style, this.ways, this.waysBox) : style;
+  }
+
+  visibleBox() {
+    const b = this.map.getBounds();
+    return { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() };
+  }
+
+  /** Wege nach Zustand einbauen. Fehlen sie oder fallen sie aus, bleiben die Wege der Grundkarte; der Plan scheitert daran nie. */
+  async loadWays(tileTimeoutMs = Config.basemapWays.tileTimeoutMs) {
+    if (this.src.dev || this.mapStyle !== "ofm" || this.ways) return;
+    const source = await loadWaysSource();
+    if (!source || this.destroyed || this.ways) return;
+    await this.loaded;
+    if (this.destroyed || this.ways) return;
+    sheetProtocol?.add(source.archive);
+    this.waysBox = paddedBox(this.visibleBox());
+    this.ways = source;
+    const follow = () => {
+      const view = this.visibleBox();
+      if (boxContains(this.waysBox, view)) return;
+      this.waysBox = paddedBox(view);
+      this.applyStyle();
+    };
+    this.map.on("moveend", follow);
+    watchWays(this.map, {
+      timeoutMs: tileTimeoutMs,
+      onFail: () => { this.map.off("moveend", follow); this.ways = null; forgetWaysSource(); this.applyStyle(); },
+    });
+    this.applyStyle();
   }
 
   /** Registriert die Symbole der OpenFireMap-Feuerwehr-Grundkarte (POI-Schilder, Bahnübergänge, Einbahnpfeil). */
@@ -243,7 +281,7 @@ export async function withPrintMap({ src, lat, lon, scale, frame, pixelsPerMm, m
   let timer = 0;
   try {
     await Promise.race([
-      sheetMap.loadOneway().then(() => sheetMap.settle()),
+      Promise.all([sheetMap.loadOneway(), sheetMap.loadWays(Config.basemapWays.printTileTimeoutMs)]).then(() => sheetMap.settle()),
       new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("Die Karte braucht zu lange zum Laden.")), timeoutMs); }),
     ]);
     // Fehlende Kacheln ergäben weiße Flecken auf dem gedruckten Plan: lieber melden als still ausliefern
