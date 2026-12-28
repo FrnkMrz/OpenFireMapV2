@@ -8,6 +8,7 @@
 // in Leaflet-Stufen (wie in der Adresse und der Zoom-Anzeige der App) geschrieben und werden mit Z() umgerechnet.
 
 import { POI_ICONS, ONEWAY_ICON, LEVEL_CROSSING_ICON } from "./basemap-icons.js";
+import { ROAD_KIND } from "./basemap-roads.js";
 import { DEFAULT_TERRARIUM_URL } from "./water-supply/elevation.js";
 
 const Z = (leafletZoom) => leafletZoom - 1;
@@ -101,12 +102,13 @@ const isTrue = (k) => ["==", get(k), true];
 const notTrue = (k) => ["!=", get(k), true];
 const kindIn = (...kinds) => ["in", get("kind"), ["literal", kinds]];
 const detailIn = (...d) => ["in", get("kind_detail"), ["literal", d]];
+const isMinorRoad = ["==", ROAD_KIND, "minor_road"];
 
 // Straßenklassen, unten nach oben; Breiten der Füllung in px je Leaflet-Zoom (überzeichnet gegenüber Protomaps).
 export const ROAD_CLASSES = [
   { id: "service", filter: ["all", ["==", get("kind"), "minor_road"], ["==", get("kind_detail"), "service"]], fill: COLORS.serviceFill, minzoom: 14, w: [[14, 0.6], [16, 2.5], [18, 7], [19, 11]] },
-  { id: "pedestrian", filter: ["all", ["==", get("kind"), "minor_road"], detailIn("pedestrian", "living_street")], fill: COLORS.pedestrianFill, minzoom: 14, w: [[14, 1], [16, 4], [18, 11], [19, 16]] },
-  { id: "minor", filter: ["all", ["==", get("kind"), "minor_road"], ["!", detailIn("service", "pedestrian", "living_street")]], fill: COLORS.minorFill, minzoom: 12, w: [[12, 0.5], [14, 1.4], [16, 5], [18, 12], [19, 18]] },
+  { id: "pedestrian", filter: ["all", ["==", get("kind"), "minor_road"], ["==", get("kind_detail"), "pedestrian"]], fill: COLORS.pedestrianFill, minzoom: 14, w: [[14, 1], [16, 4], [18, 11], [19, 16]] },
+  { id: "minor", filter: ["all", isMinorRoad, ["!", detailIn("service", "pedestrian")]], fill: COLORS.minorFill, minzoom: 12, w: [[12, 0.5], [14, 1.4], [16, 5], [18, 12], [19, 18]] },
   { id: "tertiary", filter: ["all", ["==", get("kind"), "major_road"], detailIn("tertiary", "secondary", "tertiary_link", "secondary_link")], fill: COLORS.tertiaryFill, minzoom: 9, w: [[9, 0.6], [12, 1.4], [14, 2.8], [16, 7], [18, 15], [19, 22]] },
   { id: "primary", filter: ["all", ["==", get("kind"), "major_road"], ["!", detailIn("tertiary", "secondary", "tertiary_link", "secondary_link")]], fill: COLORS.primaryFill, minzoom: 7, w: [[7, 0.6], [10, 1.2], [12, 2], [14, 3.5], [16, 8.5], [18, 17], [19, 24]] },
   { id: "highway", filter: ["==", get("kind"), "highway"], fill: COLORS.highwayFill, minzoom: 6, w: [[6, 0.6], [9, 1.2], [12, 2.4], [14, 4], [16, 10], [18, 18], [19, 26]] },
@@ -120,13 +122,14 @@ function roadLayers(C) {
   const out = [];
   const notTunnel = notTrue("is_tunnel");
   const isTrack = ["==", get("kind_detail"), "track"];
-  const isPath = ["all", kindIn("path", "other"), ["!=", get("kind_detail"), "track"]];
+  const isWay = ["in", ROAD_KIND, ["literal", ["path", "other"]]];
+  const isPath = ["all", isWay, ["!=", get("kind_detail"), "track"]];
 
   // Wege und Wirtschaftswege im Tunnel (Unterführung unter Straße, Autobahn oder Bahn): über den Straßen und Gleisen am
   // Boden gezeichnet, als zwei gestrichelte Tunnelwände (line-gap-width) mit dem Weg dazwischen. So bleibt die Fahrbahn
   // sichtbar und man erkennt den Durchgang (wichtig für die Zufahrt); unter den Straßen gezeichnet endete der Weg am Rand.
   const tunnelWays = () => {
-    const inTunnel = ["all", kindIn("path", "other"), isTrue("is_tunnel")];
+    const inTunnel = ["all", isWay, isTrue("is_tunnel")];
     return [
       {
         id: "tunnel-ways-walls", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
@@ -256,7 +259,7 @@ function roadLayers(C) {
     if (isBridge) {
       // Weg- und Wirtschaftswegbrücken (z. B. über die Autobahn): Brückenkontur mit hellem Belag, darauf die Wegsignatur,
       // damit der Weg sichtbar über die Fahrbahn weiterläuft (vorher nur ein dünner schwarzer Strich bzw. unter der Straße)
-      const pathBridge = ["all", kindIn("path", "other"), notTunnel, isTrue("is_bridge")];
+      const pathBridge = ["all", isWay, notTunnel, isTrue("is_bridge")];
       out.push(
         {
           id: "bridge-paths-casing", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(15),
@@ -288,7 +291,7 @@ function roadLayers(C) {
       // Zufahrt beschränkt (privat, gesperrt): gestrichelte Mittellinie auf der Fahrbahn
       out.push({
         id: "roads-restricted", type: "line", source: SRC, "source-layer": "roads", minzoom: Z(16),
-        filter: ["all", ["==", get("kind"), "minor_road"], ["has", "access"], ["!", ["in", get("access"), ["literal", ["yes", "permissive", "designated", "destination"]]]], notTunnel, notTrue("is_bridge")],
+        filter: ["all", isMinorRoad, ["has", "access"], ["!", ["in", get("access"), ["literal", ["yes", "permissive", "designated", "destination"]]]], notTunnel, notTrue("is_bridge")],
         paint: { "line-color": C.restricted, "line-width": width([[16, 1], [18, 2]]), "line-dasharray": [2, 2] },
       });
       out.push(...railLayers("", notTrue("is_bridge")));
@@ -451,7 +454,7 @@ function labelLayers(C, night = false) {
   // Einbahnstraßen: Pfeil in Linienrichtung (Protomaps liefert oneway=yes in Zeichenrichtung)
   out.push({
     id: "oneway-arrows", type: "symbol", source: SRC, "source-layer": "roads", minzoom: Z(17),
-    filter: ["all", ["==", get("oneway"), "yes"], kindIn("minor_road", "major_road")],
+    filter: ["all", ["==", get("oneway"), "yes"], ["in", ROAD_KIND, ["literal", ["minor_road", "major_road"]]]],
     layout: {
       "symbol-placement": "line",
       "symbol-spacing": 110,
@@ -478,7 +481,7 @@ function labelLayers(C, night = false) {
 
   out.push({
     id: "road-labels-minor", type: "symbol", source: SRC, "source-layer": "roads", minzoom: Z(15),
-    filter: ["all", ["has", "name"], ["==", get("kind"), "minor_road"]],
+    filter: ["all", ["has", "name"], isMinorRoad],
     layout: { "symbol-placement": "line", "text-field": get("name"), "text-font": FONT, "text-size": size([[15, 11], [17, 13], [19, 15]]), "symbol-spacing": 260, "text-padding": 2 },
     paint: { "text-color": C.roadLabel, ...halo() },
   });

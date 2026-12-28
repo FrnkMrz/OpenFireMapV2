@@ -209,6 +209,13 @@ Beobachtungen:
 
 - Weg A (direkt aus R2, ohne Edge-Cache) oder B (Kachel-Worker mit Cache): nach den R2-Abrufzahlen.
 - Erfahrungen auf echten Geräten (Android, iPhone, älterer Laptop).
+- [ ] **Kartenstile von OpenFireMap und Missing Mile in einem eigenen Schritt abgleichen.**
+  - Gemeinsame Regeln festlegen. Wirtschaftswege (`highway=track`) sollen in beiden Karten gleich aussehen.
+    Breite, Darstellung des Belags und Verwendung von Zusatzdaten sind noch zu klären.
+  - Ausnahmen für Bahnübergänge, Höhenangaben und weitere Unterschiede je Projekt aufschlüsseln.
+    Die Karte von Missing Mile bleibt ohne Höhenangaben.
+  - Für jedes Projekt getrennt festlegen, wie bei künftigen Stiländerungen die gemeinsamen Regeln
+    und die jeweiligen Ausnahmen geprüft werden.
 
 ## Standard-Ebene (02.12.2026)
 

@@ -22,13 +22,15 @@ test("streetIndex ordnet benannte Strassen ihren Planquadraten zu", () => {
   const map = fakeMap([
     road("Hauptstraße", "major_road", [[5, 10], [95, 10]]),
     road("Bachweg", "minor_road", [[30, 60], [30, 90]]),
+    road("Spielstraße", "other", [[30, 60], [30, 90]], { kind_detail: "living_street" }),
+    road("Sonstiger Weg", "other", [[30, 60], [30, 90]]),
     road("Tunnelweg", "minor_road", [[5, 5], [95, 5]], { is_tunnel: true }),
     road("Feldweg", "path", [[5, 5], [95, 5]]),
   ]);
   const { entries, cols, rows } = streetIndex(map, { w: 100, h: 100 }, 25);
   assert.equal(cols, 4);
   assert.equal(rows, 4);
-  assert.deepEqual(entries.map((e) => e.name), ["Bachweg", "Hauptstraße"]);
+  assert.deepEqual(entries.map((e) => e.name), ["Bachweg", "Hauptstraße", "Spielstraße"]);
   for (const e of entries) assert.ok(e.cells.length > 0, `${e.name} ohne Planquadrat`);
 });
 

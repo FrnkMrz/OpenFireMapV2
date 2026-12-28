@@ -80,8 +80,15 @@ describe('Stil mit Wegen', () => {
         && featureFilter(l.filter, 'filter').filter({ zoom: 16 }, { type: 2, properties })).map((l) => l.id);
     const SRC = base().layers.find((l) => l.id === 'paths').source;
 
-    it('Grundkarte: Spielstraßen, Fußgängerzonen, Stege und Bussteige bleiben, denn die Wege-Datei kennt sie nicht', () => {
-        for (const [kind, kind_detail] of [['other', 'living_street'], ['path', 'pedestrian'], ['path', 'corridor'], ['path', 'pier'], ['other', 'platform'], ['other', 'busway']]) {
+    it('zeichnet verkehrsberuhigte Bereiche auch mit der Wege-Datei ausschließlich als Wohnstraßen', () => {
+        for (const [pass, flags] of [['road', {}], ['bridge', { is_bridge: true }], ['tunnel', { is_tunnel: true }]]) {
+            expect(drawn(SRC, { kind: 'other', kind_detail: 'living_street', ...flags }))
+                .toEqual([`${pass}-casing-minor`, `${pass}-fill-minor`]);
+        }
+    });
+
+    it('Grundkarte: Fußgängerzonen, Stege und Bussteige bleiben, denn die Wege-Datei kennt sie nicht', () => {
+        for (const [kind, kind_detail] of [['path', 'pedestrian'], ['path', 'corridor'], ['path', 'pier'], ['other', 'platform'], ['other', 'busway']]) {
             expect(drawn(SRC, { kind, kind_detail }), kind_detail).toEqual(['paths']);
             expect(drawn(SRC, { kind, kind_detail, is_bridge: true }), kind_detail).toEqual(['bridge-paths-casing', 'bridge-paths-fill', 'bridge-paths']);
             expect(drawn(SRC, { kind, kind_detail, is_tunnel: true }), kind_detail).toEqual(['tunnel-ways-walls', 'tunnel-paths']);

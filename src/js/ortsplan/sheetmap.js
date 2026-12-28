@@ -7,6 +7,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { PMTiles, Protocol } from "pmtiles";
 import { Config } from "../config.js";
+import { namedStreetKind } from "../basemap-roads.js";
 import { SheetSource } from "./sheet-source.js";
 import { buildStyle, zoomForScale, CSS_PX_PER_MM } from "./style.js";
 import { ICON_PX, loadIcons } from "./icons.js";
@@ -42,7 +43,6 @@ export function poiSizeMm(scale) {
 }
 const STATION_FACTOR = 1.15 * 1.6; // Feuerwehrhäuser: 1,15 wie in der App, dazu 60 % größer
 
-const ROAD_KINDS = ["highway", "major_road", "minor_road"];
 const DATA_SOURCES = ["p", "ofm"];
 const EXTRA_SOURCES = ["fire", "road-labels-fb-a", "road-labels-fb-b"];
 const LIMIT_LAYERS = LIMITS.flatMap((limit) => limitLayerIds(limit, true));
@@ -238,10 +238,11 @@ export class SheetMap {
     const feats = [];
     for (const f of map.querySourceFeatures("p", { sourceLayer: "roads" })) {
       const p = f.properties || {};
-      if (!p.name || !ROAD_KINDS.includes(p.kind) || p.is_tunnel === true || placed.has(p.name)) continue;
+      const kind = namedStreetKind(p);
+      if (!kind || placed.has(p.name)) continue;
       const lines = f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.type === "MultiLineString" ? f.geometry.coordinates : [];
       const pieces = lines.flatMap((l) => clipLineToBox(l, box));
-      if (pieces.length) feats.push({ properties: { name: p.name, kind: p.kind }, geometry: { type: "MultiLineString", coordinates: pieces } });
+      if (pieces.length) feats.push({ properties: { name: p.name, kind }, geometry: { type: "MultiLineString", coordinates: pieces } });
     }
     const labelMm = (kind) => (kind === "minor_road" ? 1.75 : 2.1);
     return streetLabelPoints(feats, { obstacles, clearanceOf: (name, kind) => (((name.length * 0.55 * labelMm(kind)) / 2 + (poi * 1.15) / 2 + 0.6) * scale) / 1000 });
