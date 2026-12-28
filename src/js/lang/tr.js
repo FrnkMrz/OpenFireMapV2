@@ -224,6 +224,8 @@ export const strings = {
     help_page_hint: "Harita, dışa aktarma, yerleşim planı ve hidrant ekleme adım adım anlatılıyor.",
     overlay_page_link: "Katman ve entegrasyon",
     skip_to_content: "İçeriğe geç",
+    limit_height_toggle: "Yükseklik sınırları",
+    limit_weight_toggle: "Ağırlık sınırları",
     photos_toggle: "Nesne fotoğrafları",
     photos_enabled_notice: "Nesne fotoğrafları açık: {z} yakınlaştırmadan itibaren hidrantlar, defibrilatörler ve istasyonlar, bir itfaiye orada fotoğraf yayımladıysa “Yakındaki fotoğraflar” gösterir. Fotoğraflar onların dizinlerinden gelir (GitHub Pages).",
     photos_disabled_notice: "Nesne fotoğrafları kapalı",

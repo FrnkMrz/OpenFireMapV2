@@ -224,6 +224,8 @@ export const strings = {
     help_page_hint: "الخريطة والتصدير ومخطط البلدة وإضافة صنابير الإطفاء، شرح خطوة بخطوة.",
     overlay_page_link: "الطبقة الشفافة والتضمين",
     skip_to_content: "انتقل إلى المحتوى",
+    limit_height_toggle: "ارتفاعات المرور",
+    limit_weight_toggle: "حدود الوزن",
     photos_toggle: "صور المنشآت",
     photos_enabled_notice: "صور المنشآت مفعّلة: من مستوى التكبير {z} تعرض صنابير الحريق وأجهزة إزالة الرجفان والمراكز «صور قريبة» حيث نشرت فرقة إطفاء صورًا. تأتي الصور من أدلتها (GitHub Pages).",
     photos_disabled_notice: "صور المنشآت متوقفة",

@@ -251,6 +251,21 @@
       "key": "crossing:light",
       "object_types": ["node"],
       "description": "Yellow dot in the symbol of level crossings without a barrier but with warning lights."
+    },
+    {
+      "key": "maxheight",
+      "object_types": ["node", "way"],
+      "description": "Small clearance sign up to 4.5 m on the OpenFireMap base map (Germany, Austria, Switzerland, Liechtenstein, Luxembourg). below_default is shown as unknown height."
+    },
+    {
+      "key": "maxheight:physical",
+      "object_types": ["node", "way"],
+      "description": "Used like maxheight, the smaller value counts."
+    },
+    {
+      "key": "maxweight",
+      "object_types": ["node", "way"],
+      "description": "Weight limit up to 40 t: small sign on bridges, small text beside other roads on the OpenFireMap base map (Germany, Austria, Switzerland, Liechtenstein, Luxembourg)."
     }
   ]
 }

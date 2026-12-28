@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "Kaart, Export, Uertsplang an Hydranten androen, Schrëtt fir Schrëtt erkläert.",
     overlay_page_link: "Overlay & Abannen",
     skip_to_content: "Op den Inhalt sprangen",
+    limit_height_toggle: "Duerchfaartshéichten",
+    limit_weight_toggle: "Gewiichtslimitten",
     photos_toggle: "Objetfotoen",
     photos_enabled_notice: "Objetfotoen un: vum Zoom {z} u weisen Hydranten, Defibrillatoren a Kasären „Fotoen an der Géigend“, wou eng Pompjeeswier Fotoe verëffentlecht huet. D’Fotoe kommen aus hiren Verzeechnesser (GitHub Pages).",
     photos_disabled_notice: "Objetfotoen aus",

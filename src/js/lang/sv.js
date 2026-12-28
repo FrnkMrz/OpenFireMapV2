@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "Karta, export, ortskarta och att lägga till brandposter, förklarat steg för steg.",
     overlay_page_link: "Overlay och inbäddning",
     skip_to_content: "Hoppa till innehållet",
+    limit_height_toggle: "Fria höjder",
+    limit_weight_toggle: "Viktgränser",
     photos_toggle: "Objektfoton",
     photos_enabled_notice: "Objektfoton på: från zoom {z} visar brandposter, hjärtstartare och stationer ”Foton i närheten” där en räddningstjänst har publicerat foton. Fotona kommer från deras kataloger (GitHub Pages).",
     photos_disabled_notice: "Objektfoton av",

@@ -56,6 +56,43 @@ export const CROSSING_ICONS = {
   unknown: { id: "crossing-unknown", svg: crossSvg(8, 'r="43" stroke-dasharray="17 10"') },
 };
 
+/**
+ * Schilder für Durchfahrtshöhe und Gewichtsgrenze, je Zahl ein Bild. Einzige Ausnahme von "kein Rot" (Nutzervorgabe
+ * 28.12.2026, weil für die Feuerwehr wichtig): dunkler als die Hydranten und eckig statt rund. Die Höhe hat Pfeilspitzen
+ * oben und unten wie das Verkehrszeichen. Bild-ID in der Karte: "limit:height:3,5 m".
+ */
+export const LIMIT_RED = "#a3121f";
+export const LIMIT_ICON_PREFIX = "limit:";
+const GLYPH_PX = { ",": 2.8, " ": 2.8, t: 3.4, m: 8.9 }; // Arial fett bei 10 px, Ziffern und "?" höchstens 6.1
+
+/** Schild als SVG samt Größe in CSS-Pixeln (ohne Umgebung drumherum, auch für die Legende der Hilfe) */
+export function limitSign(limit, text) {
+  const w = Math.ceil([...text].reduce((sum, c) => sum + (GLYPH_PX[c] ?? 5.7), 10));
+  const h = limit === "height" ? 25 : 17;
+  const top = (h - 15) / 2, mid = w / 2;
+  const tips = limit === "height" ? `<path d="M${mid - 4} 0 h8 l-4 4.5 Z M${mid - 4} ${h} h8 l-4 -4.5 Z" fill="${LIMIT_RED}"/>` : "";
+  return {
+    w, h,
+    body: `<rect x="1" y="${top}" width="${w - 2}" height="15" rx="3" fill="#ffffff" stroke="${LIMIT_RED}" stroke-width="1.5"/>${tips}<text x="${mid}" y="${h / 2 + 3.6}" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="10" text-anchor="middle" fill="${LIMIT_RED}">${text}</text>`,
+  };
+}
+
+/** Liefert der Karte das Bild zu einer Schild-ID nach; null bei fremden IDs (nur im Browser). */
+export async function rasterizeLimitSign(id) {
+  const [, limit, text] = id.match(/^limit:(height|weight):([0-9.,?]{1,8} [mt])$/) ?? [];
+  if (!limit) return null;
+  const pixelRatio = 3, { w, h, body } = limitSign(limit, text);
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * pixelRatio}" height="${h * pixelRatio}">${body}</svg>`);
+  await img.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = w * pixelRatio;
+  canvas.height = h * pixelRatio;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0);
+  return { data: ctx.getImageData(0, 0, canvas.width, canvas.height), pixelRatio };
+}
+
 /** Pfeil für Einbahnstraßen, zeigt in Linienrichtung (nach Osten, MapLibre dreht ihn entlang der Linie). */
 export const ONEWAY_ICON = { id: "oneway-arrow", color: "#4a443b" };
 
@@ -89,6 +126,7 @@ export function iconSvg(id, night = false) {
   return `${open}${signSvg(def)}</svg>`;
 }
 
+/** Alle festen Symbole, ohne Rot; die Schilder der Grenzen (limitSign) sind die Ausnahme und entstehen je Zahl. */
 export const ICON_IDS = [...POI_ICONS.map((p) => p.id), ONEWAY_ICON.id, LEVEL_CROSSING_ICON.id, ...Object.values(CROSSING_ICONS).map((c) => c.id)];
 
 /**

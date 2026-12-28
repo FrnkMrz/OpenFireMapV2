@@ -224,6 +224,8 @@ export const strings = {
     help_page_hint: "نقشہ، برآمد، قصبے کا نقشہ اور ہائیڈرینٹ شامل کرنا، مرحلہ وار وضاحت۔",
     overlay_page_link: "اوورلے اور شمولیت",
     skip_to_content: "مواد پر جائیں",
+    limit_height_toggle: "اونچائی کی حدیں",
+    limit_weight_toggle: "وزن کی حدیں",
     photos_toggle: "اشیاء کی تصاویر",
     photos_enabled_notice: "اشیاء کی تصاویر آن: زوم {z} سے ہائیڈرنٹس، ڈیفبریلیٹرز اور اسٹیشنز پر «قریبی تصاویر» دکھائی دیتی ہیں جہاں کسی فائر بریگیڈ نے تصاویر شائع کی ہوں۔ تصاویر ان کی ڈائریکٹریز (GitHub Pages) سے آتی ہیں۔",
     photos_disabled_notice: "اشیاء کی تصاویر آف",

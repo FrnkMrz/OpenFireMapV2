@@ -17,7 +17,7 @@ Die Karte gibt es in zwei Fassungen: **OpenFireMap** (hell) und **OpenFireMap ·
 
 Die Karte folgt ein paar festen Regeln:
 
-- **Kein Rot.** Rot gehört den Hydranten und Feuerwachen. Nichts in der Grundkarte soll mit ihnen verwechselt werden.
+- **Fast kein Rot.** Rot gehört den Hydranten und Feuerwachen. Einzige Ausnahme sind [Durchfahrtshöhen und Gewichtsgrenzen](#limits), in dunklerem Rot und eckig statt rund.
 - **Straßen breiter als üblich.** Wie in einem Ortsplan sind Straßen kräftig umrandet und früh beschriftet, damit die Zufahrt schnell zu lesen ist.
 - **Adressen früh.** Hausnummern erscheinen ab Zoomstufe 17, kräftig und gut lesbar.
 - **Kreuzungen in der Höhe deutlich.** Brücken und Unterführungen sind klar zu erkennen, auch bei Fuß- und Feldwegen.
@@ -86,7 +86,22 @@ tunnel | **Straßentunnel**: blass mit gestricheltem Rand
 underpass | **Unterführung** eines Weges unter Straße oder Bahn, ab Zoomstufe 15
 :::
 
-Wer unter einer Straße oder Bahn durchkommt, kommt oft schneller auf die andere Seite. Ob ein Fahrzeug durch eine Unterführung passt, zeigt die Karte aber nicht: Durchfahrtshöhen und Gewichtsgrenzen fehlen.
+Wer unter einer Straße oder Bahn durchkommt, kommt oft schneller auf die andere Seite. Ob ein Fahrzeug durch eine Unterführung passt, zeigt die Karte nur, wenn jemand die Höhe eingetragen hat.
+
+## Durchfahrtshöhen und Gewichtsgrenzen {#limits}
+
+:::legend OpenFireMap | Nacht | Bedeutung
+height | **Durchfahrtshöhe** bis 4,5 m, an Hauptstraßen ab Zoomstufe 15, an anderen Straßen ab 16, an Zufahrten ab 17
+height-unknown | **Niedriger als üblich**, Höhe nicht ausgeschildert, ab Zoomstufe 17
+weight | **Gewichtsgrenze einer Brücke** bis 40 t, ab Zoomstufe 16
+weight-road | **Gewichtsgrenze einer Straße** bis 40 t, klein neben der Fahrbahn, ab Zoomstufe 17
+:::
+
+Beides lässt sich im Menü [Kartenebenen](../layers/#hintergrund) getrennt aus- und einschalten. Die Karte merkt sich die Wahl, sie gilt auch für den [Export](../export/) und den [Schlauchleitungsrechner](../relay/).
+
+:::warn Kein Schild heißt nicht freie Fahrt
+Die Karte zeigt nur, was in OpenStreetMap eingetragen ist. Viele Brücken und Unterführungen haben eine Grenze, die dort fehlt. Grenzen, die nur zu bestimmten Zeiten oder nur für Lkw gelten, zeigt die Karte nicht. Reicht der Platz nicht, etwa an kurzen Straßenstücken, fehlt die Zahl ebenfalls. Es gilt immer das Schild vor Ort.
+:::
 
 ## Gewässer {#gewaesser}
 
@@ -165,7 +180,7 @@ Die Namen erscheinen ein bis zwei Zoomstufen nach dem Schild. Liegen Schilder zu
 
 ## Bei Nacht {#nacht}
 
-**OpenFireMap · Nacht** ist für dunkle Umgebungen gedacht, etwa für ein Tablet im Fahrzeug. Flächen sind dunkel, Straßen gedämpft, Beschriftungen hell. Rot bleibt auch hier den Feuerwehr-Symbolen vorbehalten, und die Gemeindegrenzen werden heller gezeichnet, damit sie auf dem dunklen Grund sichtbar bleiben.
+**OpenFireMap · Nacht** ist für dunkle Umgebungen gedacht, etwa für ein Tablet im Fahrzeug. Flächen sind dunkel, Straßen gedämpft, Beschriftungen hell. Rot bleibt auch hier den Feuerwehr-Symbolen und den Durchfahrtsgrenzen vorbehalten, und die Gemeindegrenzen werden heller gezeichnet, damit sie auf dem dunklen Grund sichtbar bleiben.
 
 :::tip Bildschirm dimmen
 Nachts blendet auch eine dunkle Karte, wenn der Bildschirm hell eingestellt ist. Stelle die Helligkeit des Geräts zusätzlich herunter.
@@ -178,7 +193,7 @@ Außerhalb des Kartengebiets erscheint statt der Nachtkarte die Karte **Nacht (D
 - **Gebiet:** Die Karte reicht über ein Rechteck um Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg. Am Rand und außerhalb davon liegt eine Karte von CARTO darunter.
 - **Datenstand:** Die Grundkarte wird in Abständen neu aus OpenStreetMap gebaut, nicht laufend wie die Feuerwehr-Objekte. Eine neue Straße kann darum eine Weile fehlen.
 - **Relief nur grob:** Die Schummerung beruht auf offenen Höhendaten mit etwa 30 m Raster (Mapzen Terrain Tiles: Copernicus EU-DEM, DGM Österreich, USGS SRTM), die nicht mehr aktualisiert werden.
-- **Kein Navigationsgerät:** Durchfahrtshöhen, Gewichtsgrenzen, Abbiegeverbote und Straßensperrungen zeigt die Karte nicht.
+- **Kein Navigationsgerät:** Abbiegeverbote und Straßensperrungen zeigt die Karte nicht, [Durchfahrtshöhen und Gewichtsgrenzen](#limits) nur, soweit sie eingetragen sind.
 - **So gut wie OpenStreetMap:** Fehlt etwas oder ist es falsch eingeordnet, liegt es meist an den Daten. Wie du das selbst verbesserst, steht unter [Mitmachen](../contribute/).
 
 ## Vorschläge willkommen {#vorschlaege}
@@ -188,4 +203,3 @@ Die Karte ist neu und wächst mit den Erfahrungen aus der Praxis. Was fehlt dir,
 Schon vorgemerkt:
 
 - **Gefahrenorte** wie Biogasanlagen, Chemiebetriebe und Umspannwerke.
-- **Durchfahrtshöhen und Gewichtsgrenzen** an Brücken und Unterführungen (wo in OSM vorhanden).

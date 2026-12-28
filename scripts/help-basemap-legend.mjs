@@ -9,8 +9,8 @@
 // ":::legend Standard | Nacht | Bedeutung". Unbekannte Schlüssel brechen den Build ab.
 
 import { buildFireStyle, COLORS, NIGHT_COLORS } from '../src/js/basemap-style.js';
-import { iconSvg } from '../src/js/basemap-icons.js';
-import { withWays } from '../src/js/basemap-ways-style.js';
+import { iconSvg, limitSign } from '../src/js/basemap-icons.js';
+import { LIMIT_TEXT, withWays } from '../src/js/basemap-ways-style.js';
 
 const W = 84; // Breite eines Musters in px
 const H = 30; // Höhe
@@ -20,6 +20,8 @@ const H = 30; // Höhe
  *   layers: Linienebenen des Stils (unten nach oben), gezeichnet bei Leaflet-Zoom `zoom`
  *   area:   Flächenfarbe (Schlüssel in COLORS), optional `line` als Rand
  *   icon:   Symbol aus basemap-icons.js
+ *   sign:   Schild einer Grenze [Art, Text] aus basemap-icons.js
+ *   limit:  Gewichtsgrenze als Text neben der Straße
  *   text:   Beschriftung (Farbe aus COLORS[text], Inhalt `sample`)
  */
 export const LEGEND_ITEMS = {
@@ -56,6 +58,10 @@ export const LEGEND_ITEMS = {
   'crossing-yes': { icon: 'crossing-yes' },
   'crossing-light': { icon: 'crossing-light' },
   'crossing-unknown': { icon: 'crossing-unknown' },
+  height: { sign: ['height', '3,5 m'] },
+  'height-unknown': { sign: ['height', '? m'] },
+  weight: { sign: ['weight', '12 t'] },
+  'weight-road': { limit: 'max. 12 t', layers: ['road-casing-minor', 'road-fill-minor'] },
   river: { layers: ['water-river'], zoom: 16 },
   stream: { layers: ['water-stream'], zoom: 16 },
   ditch: { layers: ['water-ditch'], zoom: 16 },
@@ -154,6 +160,14 @@ export function legendSwatch(key, night, style) {
     inner += `<rect x="6" y="3" width="${W - 12}" height="${H - 6}" rx="2" fill="${C[item.area]}"${stroke}/>`;
   }
   if (item.icon) inner += iconInline(item.icon, night);
+  if (item.sign) {
+    const { w, h, body } = limitSign(...item.sign);
+    inner += `<svg x="${(W - w) / 2}" y="${(H - h) / 2}" width="${w}" height="${h}">${body}</svg>`;
+  }
+  if (item.limit) {
+    const c = night ? LIMIT_TEXT.night : LIMIT_TEXT.day;
+    inner += `<text x="${W / 2}" y="${H - 1}" text-anchor="middle" font-family="sans-serif" font-size="9" fill="${c.color}" stroke="${c.halo}" stroke-width="3" paint-order="stroke">${escapeAttr(item.limit)}</text>`;
+  }
   if (item.text) {
     inner += `<text x="${W / 2}" y="${H / 2 + 5}" text-anchor="middle" font-family="sans-serif" font-weight="600" font-size="13" fill="${C[item.text]}" stroke="${C.halo}" stroke-width="3" paint-order="stroke">${escapeAttr(item.sample)}</text>`;
   }

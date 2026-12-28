@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "Kaart, export, gemeenteplan en brandkranen intekenen, stap voor stap uitgelegd.",
     overlay_page_link: "Overlay & integratie",
     skip_to_content: "Naar de inhoud",
+    limit_height_toggle: "Doorrijhoogtes",
+    limit_weight_toggle: "Gewichtslimieten",
     photos_toggle: "Objectfoto’s",
     photos_enabled_notice: "Objectfoto’s aan: vanaf zoom {z} tonen brandkranen, AED’s en kazernes „Foto’s in de buurt” waar een brandweer foto’s heeft gepubliceerd. De foto’s komen uit hun mappen (GitHub Pages).",
     photos_disabled_notice: "Objectfoto’s uit",

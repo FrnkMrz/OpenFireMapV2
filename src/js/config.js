@@ -249,7 +249,12 @@ export const Config = {
     tileTimeoutMs: 20000,
     printTileTimeoutMs: 8000,
     // Nach einem Ausfall frühestens nach dieser Zeit beim nächsten Verschieben der Karte neu versuchen
-    retryMs: 60000
+    retryMs: 60000,
+    // Schalter im Ebenenmenü, Standard an; gespeichert wird je Schalter '1' oder '0' (Datenschutzerklärung nennt beide)
+    limits: {
+      height: { storageKey: "ofm_limit_height" },
+      weight: { storageKey: "ofm_limit_weight" }
+    }
   },
 
   // ----------------------------------------------------------------------------------------

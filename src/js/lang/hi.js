@@ -224,6 +224,8 @@ export const strings = {
     help_page_hint: "मानचित्र, निर्यात, नगर योजना और हाइड्रेंट जोड़ना – चरण-दर-चरण समझाया गया।",
     overlay_page_link: "ओवरले और एकीकरण",
     skip_to_content: "सामग्री पर जाएँ",
+    limit_height_toggle: "ऊँचाई सीमाएँ",
+    limit_weight_toggle: "भार सीमाएँ",
     photos_toggle: "वस्तु फ़ोटो",
     photos_enabled_notice: "वस्तु फ़ोटो चालू: ज़ूम {z} से हाइड्रेंट, डिफ़िब्रिलेटर और स्टेशन पर „आस-पास की फ़ोटो“ दिखती है, जहाँ किसी अग्निशमन दल ने फ़ोटो प्रकाशित की हों। फ़ोटो उनकी निर्देशिकाओं (GitHub Pages) से आती हैं।",
     photos_disabled_notice: "वस्तु फ़ोटो बंद",

@@ -92,6 +92,11 @@ export async function createPrintView({ map, points, ratio, targetPx, images, wa
       pixelRatio: s.pixelRatio,
       canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true }
     });
+    const missingImage = (id) => {
+      const icon = images.get(id);
+      if (icon && !glMap.hasImage(id)) glMap.addImage(id, icon.data, { pixelRatio: icon.pixelRatio });
+    };
+    glMap.setMissingStyleImageResolver(missingImage);
     let mapError = null;
     // Wege nach Zustand sind eine Zugabe: Fallen sie aus, druckt das Blatt die Wege der Grundkarte
     glMap.on('error', (e) => { if (e?.sourceId !== WAYS_SRC) mapError ??= e?.error || new Error('Ladefehler'); });
@@ -100,16 +105,13 @@ export async function createPrintView({ map, points, ratio, targetPx, images, wa
         theme: () => (ways.night ? 'night' : 'day'),
         addArchive: ways.addArchive,
         source: ways.source,
+        missingImage, // die Wege setzen einen eigenen Nachlieferer für ihre Schilder
         tileTimeoutMs: Config.basemapWays.printTileTimeoutMs
       });
       glMap.on('style.load', control.sync);
     }
     // Zu wenig Grafikspeicher: sofort zurück zum Bildschirmbild, 'idle' käme nicht oder mit leerem Bild
     glMap.on('webglcontextlost', () => abort.abort(new Error('Druckkarte: WebGL-Kontext verloren')));
-    glMap.setMissingStyleImageResolver((id) => {
-      const icon = images.get(id);
-      if (icon && !glMap.hasImage(id)) glMap.addImage(id, icon.data, { pixelRatio: icon.pixelRatio });
-    });
     await waitIdle(glMap, signal);
     // In 2D kann das Blatt mehr zeigen als der Bildschirm: Hydranten dort nachladen, sonst fehlten sie unbemerkt
     const water = flat && loadWater ? await loadWater(glMap.getBounds(), glMap.getZoom(), signal) : null;

@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "Mapa, export, plán obce a zakreslování hydrantů – vysvětleno krok za krokem.",
     overlay_page_link: "Overlay a vložení",
     skip_to_content: "Přejít na obsah",
+    limit_height_toggle: "Podjezdné výšky",
+    limit_weight_toggle: "Hmotnostní limity",
     photos_toggle: "Fotky objektů",
     photos_enabled_notice: "Fotky objektů zapnuty: od přiblížení {z} ukazují hydranty, defibrilátory a stanice „Fotky v okolí“, pokud tam hasiči zveřejnili fotky. Fotky pocházejí z jejich adresářů (GitHub Pages).",
     photos_disabled_notice: "Fotky objektů vypnuty",

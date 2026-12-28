@@ -224,6 +224,8 @@ export const strings = {
     help_page_hint: "Bản đồ, xuất, sơ đồ địa phương và thêm trụ nước cứu hỏa, giải thích từng bước.",
     overlay_page_link: "Lớp phủ & nhúng",
     skip_to_content: "Chuyển đến nội dung",
+    limit_height_toggle: "Giới hạn chiều cao",
+    limit_weight_toggle: "Giới hạn tải trọng",
     photos_toggle: "Ảnh đối tượng",
     photos_enabled_notice: "Đã bật ảnh đối tượng: từ mức thu phóng {z}, trụ nước, máy khử rung và trạm hiển thị „Ảnh gần đây“ nơi đội cứu hỏa đã đăng ảnh. Ảnh lấy từ thư mục của họ (GitHub Pages).",
     photos_disabled_notice: "Đã tắt ảnh đối tượng",

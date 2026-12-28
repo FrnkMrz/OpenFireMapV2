@@ -16,7 +16,7 @@ The map comes in two versions: **OpenFireMap** (light) and **OpenFireMap · Nigh
 
 The map follows a few fixed rules:
 
-- **No red.** Red belongs to hydrants and fire stations. Nothing on the basemap should be mistaken for them.
+- **Almost no red.** Red belongs to hydrants and fire stations. The only exception are [clearance heights and weight limits](#limits), in a darker red and with square instead of round shapes.
 - **Roads wider than usual.** As on a town plan, roads have strong outlines and early labels, so access routes are quick to read.
 - **Addresses early.** House numbers appear from zoom level 17, bold and easy to read.
 - **Clear grade separation.** Bridges and underpasses are easy to spot, including footpaths and farm tracks.
@@ -85,7 +85,22 @@ tunnel | **Road tunnel**: pale with a dashed outline
 underpass | **Underpass** of a path below a road or railway, from zoom level 15
 :::
 
-Getting under a road or railway is often the quickest way to the other side. The map does not show whether a vehicle fits through an underpass, though: clearance heights and weight limits are missing.
+Getting under a road or railway is often the quickest way to the other side. The map only shows whether a vehicle fits through an underpass if someone has entered the height.
+
+## Clearance heights and weight limits {#limits}
+
+:::legend OpenFireMap | Night | Meaning
+height | **Clearance height** up to 4.5 m, on main roads from zoom level 15, on other roads from 16, on driveways from 17
+height-unknown | **Lower than usual**, height not signposted, from zoom level 17
+weight | **Weight limit of a bridge** up to 40 t, from zoom level 16
+weight-road | **Weight limit of a road** up to 40 t, small beside the road, from zoom level 17
+:::
+
+You can switch each of them off and on separately in the [map layers](../layers/#hintergrund) menu. The map remembers your choice, and it also applies to the [export](../export/) and the [hose line calculator](../relay/). Numbers use a decimal comma, as on the road signs in these countries.
+
+:::warn No sign does not mean free passage
+The map only shows what has been entered in OpenStreetMap. Many bridges and underpasses have a limit that is missing there. Limits that only apply at certain times or only to lorries are not shown. Where there is not enough room, for example on short stretches of road, the number is missing as well. The sign on site always applies.
+:::
 
 ## Water {#gewaesser}
 
@@ -177,7 +192,7 @@ Outside the map area, the night map is replaced by CARTO's **Night (Dark)** map,
 - **Area:** The map covers a rectangle around Germany, Austria, Switzerland, Liechtenstein and Luxembourg. At the edges and outside it, a CARTO map lies underneath.
 - **Data:** The basemap is rebuilt from OpenStreetMap from time to time, not continuously like the fire service objects. A new road may therefore be missing for a while.
 - **Relief is approximate:** The hillshading is based on open elevation data with a grid of about 30 m (Mapzen Terrain Tiles: Copernicus EU-DEM, Austrian DGM, USGS SRTM), which is no longer updated.
-- **Not a satnav:** The map does not show clearance heights, weight limits, turn restrictions or road closures.
+- **Not a satnav:** The map does not show turn restrictions or road closures, and [clearance heights and weight limits](#limits) only where they have been entered.
 - **As good as OpenStreetMap:** If something is missing or wrongly classified, it is usually the data. How to improve it yourself is explained under [Contribute](../contribute/).
 
 ## Suggestions welcome {#vorschlaege}
@@ -187,4 +202,3 @@ The map is new and grows with experience from the field. What is missing, what g
 Already on the list:
 
 - **Hazard sites** such as biogas plants, chemical works and substations.
-- **Clearance heights and weight limits** at bridges and underpasses.

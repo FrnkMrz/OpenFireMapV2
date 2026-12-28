@@ -224,6 +224,8 @@ export const strings = {
     help_page_hint: "Peta, ekspor, denah kota, dan menambahkan hidran, dijelaskan langkah demi langkah.",
     overlay_page_link: "Overlay & integrasi",
     skip_to_content: "Langsung ke konten",
+    limit_height_toggle: "Batas tinggi",
+    limit_weight_toggle: "Batas berat",
     photos_toggle: "Foto objek",
     photos_enabled_notice: "Foto objek aktif: mulai zoom {z}, hidran, defibrilator, dan pos pemadam menampilkan „Foto terdekat“ jika pemadam kebakaran menerbitkan foto di sana. Foto berasal dari direktori mereka (GitHub Pages).",
     photos_disabled_notice: "Foto objek nonaktif",

@@ -49,3 +49,32 @@ for (const ways of ['fehlt', 'kachel']) {
         await expect(page.locator('#notification-live-alert')).toBeEmpty();
     });
 }
+
+test('Durchfahrtshöhen und Gewichtsgrenzen: zwei Schalter, am Anfang an, Wahl bleibt nach dem Neuladen', async ({ page }) => {
+    const visible = () => page.evaluate(async () => {
+        const { State } = await import('/src/js/state.js');
+        const gl = State.map?.getNativeMap?.();
+        return ['height', 'weight'].map((k) => gl?.getLayer(`ofm-ways-${k}-line`) && gl.getLayoutProperty(`ofm-ways-${k}-line`, 'visibility'));
+    });
+    const errors = [];
+    page.on('console', (m) => { if (/limit:|could not be loaded/.test(m.text())) errors.push(m.text()); });
+    await open(page, '#17/49.555/11.35/ofm');
+    await expect.poll(visible, { timeout: 15000 }).toEqual(['visible', 'visible']);
+    await page.locator('#layer-btn-trigger').click();
+    const height = page.getByRole('button', { name: 'Durchfahrtshöhen' });
+    const weight = page.getByRole('button', { name: 'Gewichtsgrenzen' });
+    await expect(height).toHaveAttribute('aria-pressed', 'true');
+    await height.press('Enter');
+    await expect(height).toHaveAttribute('aria-pressed', 'false');
+    await expect(weight).toHaveAttribute('aria-pressed', 'true');
+    expect(await visible()).toEqual(['none', 'visible']);
+    await page.reload();
+    await expect.poll(visible, { timeout: 15000 }).toEqual(['none', 'visible']);
+    await page.locator('#layer-btn-trigger').click();
+    await expect(height).toHaveAttribute('aria-pressed', 'false');
+    // Auf fremden Karten gibt es die Daten nicht: Schalter gesperrt wie "3D-Gebäude"
+    await page.locator('#btn-voyager').click();
+    await page.evaluate(() => document.getElementById('layer-menu').classList.remove('hidden'));
+    await expect(weight).toBeDisabled();
+    expect(errors).toEqual([]);
+});

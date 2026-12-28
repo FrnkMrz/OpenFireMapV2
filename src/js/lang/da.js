@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "Kort, eksport, byplan og indtegning af brandhaner – forklaret trin for trin.",
     overlay_page_link: "Overlay og integration",
     skip_to_content: "Gå til indhold",
+    limit_height_toggle: "Frihøjder",
+    limit_weight_toggle: "Vægtgrænser",
     photos_toggle: "Objektfotos",
     photos_enabled_notice: "Objektfotos til: fra zoom {z} viser brandhaner, hjertestartere og stationer „Fotos i nærheden“, hvor et brandvæsen har offentliggjort fotos. Fotoene kommer fra deres mapper (GitHub Pages).",
     photos_disabled_notice: "Objektfotos fra",

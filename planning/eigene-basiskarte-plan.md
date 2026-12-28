@@ -128,7 +128,7 @@ Legende: ✅ nur Stil · 🔶 braucht OFM-Pipeline-Daten · 🔴 braucht eigenen
 3. Brücken und Tunnel deutlich ✅
 4. Feld- und Waldwege sichtbar, unterscheidbar (Zufahrt Wald-/Flächenbrand) ✅
 5. Gesperrte Wege (Poller, Anlieger) gestrichelt ✅ (Datenlage)
-6. Durchfahrtshöhe/-gewicht 🔴
+6. Durchfahrtshöhe/-gewicht ✅ (28.12.2026, Wege-Datei der Pipeline, `limitLayers` in `basemap-ways-style.js`)
 7. Rettungspunkte im Wald 🔶
 7a. Bahnhöfe und Haltepunkte hervorheben (Symbol und Name, Orientierung und Einsatzort) ✅ (POI `station` und `halt`)
 7b. Bahnstrecken deutlich, auch Straßen-/S-/U-Bahn unterscheidbar (Oberleitung: Erdung vor Löscharbeiten) ✅
