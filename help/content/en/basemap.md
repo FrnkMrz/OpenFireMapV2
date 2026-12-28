@@ -47,7 +47,11 @@ steps | **Steps**, from zoom level 15
 oneway | **One-way street**, arrow in the direction of travel, from zoom level 17
 rail | **Railway**
 tram | **Tram**
-level-crossing | **Level crossing**, from zoom level 15
+level-crossing | **Level crossing**, protection not recorded, from zoom level 15
+crossing-full | **Level crossing with full barriers**
+crossing-half | **Level crossing with half barriers**
+crossing-yes | **Level crossing with a barrier**, type not recorded
+crossing-no | **Level crossing without a barrier**
 :::
 
 Farm and forest tracks are deliberately stronger than footpaths: in forest and wildland fires they are often the only access. **The thinner and more broken the line, the worse the way.** This also works without colour, for example in a black-and-white print.

@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 - **Wege nach Zustand auf der OpenFireMap-Karte:** Feldwege mit geschlossener Decke sehen aus wie Zufahrten, alle anderen sind gestrichelt und nach Grad 1 bis 5 abgestuft; befestigte Wege, Pfade, kaum sichtbare Pfade und Treppen sind an Breite und Strichelung zu unterscheiden, hell, bei Nacht, im Export, im Ortsplan und im Schlauchleitungsrechner. Gilt für DACHLiLu; außerhalb und bei einem Ausfall der Daten bleiben die bisherigen Wege (`basemap-ways.js`, Notbremse `Config.basemapWays.enabled`).
+- **Bahnübergänge nach Sicherung:** Vollschranke, Halbschranke, Schranke unbekannter Art und „keine Schranke“ haben eigene Zeichen auf der OpenFireMap-Karte. Ist nichts eingetragen, bleibt das Kreuz.
 - **Ortsplan neu: ein Blatt statt drei Schritte.** `/ortsplan/` zeigt sofort das Blatt, wie es gedruckt wird. Karte, Titel, Legende, Straßenverzeichnis, Maßstab, Nordpfeil und eigener Text lassen sich direkt darauf verschieben und in der Größe ändern (Maus oder Tastatur, mit Einrasten und Rückgängig). Fünf Vorlagen, Papier A4 bis A0, Ortssuche, Gestaltung wie die Hilfe.
 - **QR-Code auf dem Ortsplan:** Objekt auf dem Blatt; wer es mit dem Handy scannt, sieht genau diesen Ausschnitt in OpenFireMap.
 - **Ortsplan-Links:** Der ganze Plan steht jetzt hinter `#` und wird nicht an den Server gesendet. Alte Links (`/ortsplan/?…`, `/ortsplan/blatt/?…`) funktionieren weiter. Datenschutzerklärung angepasst.

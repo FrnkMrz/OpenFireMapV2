@@ -115,7 +115,7 @@ export function createAerialControl(map, getLayerKey, notify) {
         for (const layer of gl.getStyle().layers) {
             // Wege nach Zustand (basemap-ways.js) bekommen denselben hellen Rand wie die Wege der Grundkarte; asphaltierte
             // Feldwege, Brückenbelag und Tunnelwände haben wie die Straßen schon eine Kontur
-            if (layer.source === WAYS_SRC && !hasOwnEdge(layer.id)) addBorder(layer, session, night);
+            if (layer.source === WAYS_SRC && layer.type === 'line' && !hasOwnEdge(layer.id)) addBorder(layer, session, night);
             if (layer.source !== 'protomaps') continue;
             if (layer.type === 'fill' || layer.type === 'fill-extrusion') {
                 const property = layer.type + '-opacity';

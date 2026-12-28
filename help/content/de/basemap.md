@@ -48,7 +48,11 @@ steps | **Treppe**, ab Zoomstufe 15
 oneway | **Einbahnstraße**, Pfeil in Fahrtrichtung, ab Zoomstufe 17
 rail | **Eisenbahn**
 tram | **Straßenbahn**
-level-crossing | **Bahnübergang**, ab Zoomstufe 15
+level-crossing | **Bahnübergang**, Sicherung nicht eingetragen, ab Zoomstufe 15
+crossing-full | **Bahnübergang mit Vollschranke**
+crossing-half | **Bahnübergang mit Halbschranke**
+crossing-yes | **Bahnübergang mit Schranke**, Art nicht eingetragen
+crossing-no | **Bahnübergang ohne Schranke**
 :::
 
 Feld- und Waldwege sind bewusst kräftiger als Fußwege: Bei Wald- und Flächenbränden sind sie oft die einzige Zufahrt. **Je dünner und lückenhafter die Linie, desto schlechter der Weg.** Das gilt auch ohne Farben, etwa im Schwarz-Weiß-Druck.
