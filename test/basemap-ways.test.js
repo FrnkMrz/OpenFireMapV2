@@ -3,7 +3,7 @@ import { featureFilter, validateStyleMin } from '@maplibre/maplibre-gl-style-spe
 import { buildFireStyle, COLORS, NIGHT_COLORS, ROAD_CLASSES } from '../src/js/basemap-style.js';
 import { CROSSING_ICONS, ICON_IDS, LIMIT_RED, iconSvg, limitSign } from '../src/js/basemap-icons.js';
 import {
-    LIMITS, LIMIT_TEXT, REPLACED_LAYERS, WAY_CLASSES, WAYS_SRC, boxContains, clipRing, coverageFilter, hasOwnEdge, limitLayerIds, narrowFilter, paddedBox, wayPlacements, withWays, withoutWays,
+    CROSSING_LAYERS, LIMITS, LIMIT_TEXT, REPLACED_LAYERS, WAY_CLASSES, WAYS_SRC, boxContains, clipRing, coverageFilter, hasOwnEdge, limitLayerIds, narrowFilter, paddedBox, wayPlacements, withWays, withoutWays,
 } from '../src/js/basemap-ways-style.js';
 import { Config } from '../src/js/config.js';
 
@@ -306,8 +306,12 @@ describe('Durchfahrtshöhen und Gewichtsgrenzen', () => {
         it('das versetzte Schild ragt in den Platz des richtigen: Es erscheint nur, wenn dort keines steht', () => {
             const own = drawn(LIMITS), up = own.filter((l) => l.id.endsWith('-up'));
             expect(up).toHaveLength(4);
+            expect(CROSSING_LAYERS.slice(0, 4).every((id) => withWays(base(), source, [2, 2, 3, 3]).layers.some((l) => l.id === id))).toBe(true);
             for (const l of up) {
-                expect(l.layout['icon-padding'][2]).toBeGreaterThanOrEqual(-l.layout['icon-offset'][1]);
+                // Unterkante zwischen Rand des Schilds (halbe Höhe 7,5 px mal Größe 0,9) und Rand des Hydranten (3,6 mm)
+                const bottom = -l.layout['icon-offset'][1] * 0.9 - l.layout['icon-padding'][2];
+                expect(bottom).toBeLessThan(7.5 * 0.9);
+                expect(bottom).toBeGreaterThan(5);
                 expect(own.indexOf(l)).toBeLessThan(own.findIndex((o) => o.id === l.id.replace('-up', ''))); // spätere Ebenen bekommen zuerst Platz
             }
             expect(layers.some((l) => l.id.endsWith('-up'))).toBe(false); // nie auf der Karte

@@ -6,8 +6,8 @@
 //  - composePages():     fertige Seiten in Druckauflösung
 import { ROAD_CLASSES, CSS_PX_PER_MM } from "./style.js";
 import { loadIcons } from "./icons.js";
-import { LIMIT_ICON_PREFIX, rasterizeLimitSign } from "../basemap-icons.js";
-import { LIMIT_TEXT, LIMITS, limitLayerIds } from "../basemap-ways-style.js";
+import { CROSSING_ICONS, LEVEL_CROSSING_ICON, LIMIT_ICON_PREFIX, rasterizeIcon, rasterizeLimitSign } from "../basemap-icons.js";
+import { CROSSING_LAYERS, LIMIT_TEXT, LIMITS, limitLayerIds } from "../basemap-ways-style.js";
 import { cellsOfSegment, colLabel, formatCells } from "./grid.js";
 import { makeFitter, planBlock, drawColumns } from "./indexblock.js";
 import { fitText } from "./fittext.js";
@@ -108,6 +108,27 @@ const LIMIT_LEGEND = [
 ];
 const LIMIT_MM_PER_PX = 0.155;
 
+const CROSSING_LEGEND = [
+  { icon: CROSSING_ICONS.full.id, text: "Bahnübergang: Vollschranke" },
+  { icon: CROSSING_ICONS.double_half.id, text: "Bahnübergang: doppelte Halbschranke" },
+  { icon: CROSSING_ICONS.half.id, text: "Bahnübergang: Halbschranke" },
+  { icon: CROSSING_ICONS.gate.id, text: "Bahnübergang: Tor" },
+  { icon: CROSSING_ICONS.yes.id, text: "Bahnübergang: Schranke, Art unbekannt" },
+  { icon: LEVEL_CROSSING_ICON.id, text: "Bahnübergang ohne Schranke" },
+  { icon: CROSSING_ICONS.light.id, text: "Bahnübergang ohne Schranke, mit Lichtzeichen" },
+  { icon: CROSSING_ICONS.unknown.id, text: "Bahnübergang, Schranke nicht bekannt" },
+];
+
+/** Legende der Bahnübergänge auf der Karte. Steht irgendwo das Kreuz der Grundkarte, sagt das Kreuz nichts über Schranken. */
+export function crossingLegend(map) {
+  const layers = CROSSING_LAYERS.filter((id) => map.getLayer(id));
+  if (!layers.length) return [];
+  const drawn = map.queryRenderedFeatures({ layers });
+  const used = new Set(drawn.map((f) => String(f.layer.layout["icon-image"])));
+  const plain = drawn.some((f) => f.layer.id === "level-crossings");
+  return CROSSING_LEGEND.filter((l) => used.has(l.icon)).map((l) => (plain && l.icon === LEVEL_CROSSING_ICON.id ? { ...l, text: "Bahnübergang" } : l));
+}
+
 /** Welche Arten von Grenzen die Karte gerade zeigt. */
 function shownLimits(map) {
   const layers = LIMITS.flatMap((limit) => limitLayerIds(limit, true)).filter((id) => map.getLayer(id));
@@ -136,19 +157,20 @@ export async function collectSheetData(map, { scale, frame, lsym = true, lroad =
     const icon = l.sign && await rasterizeLimitSign(LIMIT_ICON_PREFIX + l.sign);
     return { ...l, image: icon && iconToCanvas(icon.data), mm: icon && LIMIT_MM_PER_PX / icon.pixelRatio };
   }));
+  const crossings = lsym ? await Promise.all(crossingLegend(map).map(async (l) => ({ ...l, image: iconToCanvas((await rasterizeIcon(l.icon)).data) }))) : [];
   const roads = lroad ? [...ROAD_CLASSES].reverse().filter((c) => has(`road-fill-${c.id}`) || has(`bridge-fill-${c.id}`)) : [];
   const images = await loadIcons(symbols.map((l) => l.icon));
   const cellM = chooseCellM(scale);
   return {
     scale, cellM, meta,
-    symbols, limits, roads, boundary: lroad && has("boundaries"),
+    symbols, limits, crossings, roads, boundary: lroad && has("boundaries"),
     icons: new Map([...images].map(([id, img]) => [id, iconToCanvas(img)])),
     entries: streetIndex(map, frame, (cellM / scale) * 1000).entries,
   };
 }
 
 /** Leerer Datensatz: damit steht das Blatt schon, bevor die Karte geladen ist. */
-export const emptyData = (scale) => ({ scale, cellM: chooseCellM(scale), meta: {}, symbols: [], limits: [], roads: [], boundary: false, icons: new Map(), entries: [] });
+export const emptyData = (scale) => ({ scale, cellM: chooseCellM(scale), meta: {}, symbols: [], limits: [], crossings: [], roads: [], boundary: false, icons: new Map(), entries: [] });
 
 /** Breite des Maßstabsblocks in virtuellen mm. */
 const SCALE_W = 34;
@@ -199,6 +221,7 @@ const PAINT = {
       if (l.image) g.drawImage(l.image, x, y - 1.9 - (l.image.height * l.mm) / 2, l.image.width * l.mm, l.image.height * l.mm);
       else p.text("max. 16 t", x, y - 1.3, 1.45, { color: LIMIT_TEXT.day.color });
     } });
+    for (const l of data.crossings) rows.push({ h: ROW, label: l.text, draw: (x, y) => g.drawImage(l.image, x + 0.2, y - 3.9, 4, 4) });
     if (data.boundary) rows.push({ h: ROW, label: "Gemeindegrenze", draw: (x, y) => {
       g.save(); g.strokeStyle = "rgba(51,51,51,0.8)"; g.lineWidth = 0.35; g.setLineDash([1.6, 1.1]);
       g.beginPath(); g.moveTo(x, y - 1.9); g.lineTo(x + 4.4, y - 1.9); g.stroke(); g.restore();

@@ -3,7 +3,7 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { streetIndex } from "../../src/js/ortsplan/sheet.js";
+import { crossingLegend, streetIndex } from "../../src/js/ortsplan/sheet.js";
 import { buildStyle, CSS_PX_PER_MM } from "../../src/js/ortsplan/style.js";
 
 // Fake-Karte: Koordinaten sind direkt mm, project() rechnet sie in CSS-Pixel um.
@@ -62,4 +62,16 @@ test("OpenFireMap-Feuerwehr-Stil ist Standard im Ortsplan und enthält Feuerwehr
   } finally {
     globalThis.location = orig;
   }
+});
+
+test("Bahnübergänge in der Legende: nur gezeichnete Arten; das Kreuz der Grundkarte sagt nichts über Schranken", () => {
+  const map = (...drawn) => ({
+    getLayer: () => ({}),
+    queryRenderedFeatures: () => drawn.map(([id, icon]) => ({ layer: { id, layout: { "icon-image": icon } } })),
+  });
+  const texts = (...drawn) => crossingLegend(map(...drawn)).map((l) => l.text);
+  assert.deepEqual(texts(), []);
+  assert.deepEqual(texts(["ofm-ways-crossings", "crossing-unknown"], ["ofm-ways-crossings", "crossing-full"], ["ofm-ways-crossings-foot", "crossing-full"]), ["Bahnübergang: Vollschranke", "Bahnübergang, Schranke nicht bekannt"]);
+  assert.deepEqual(texts(["ofm-ways-crossings", "level-crossing"]), ["Bahnübergang ohne Schranke"]);
+  assert.deepEqual(texts(["ofm-ways-crossings", "level-crossing"], ["level-crossings", "level-crossing"]), ["Bahnübergang"]);
 });

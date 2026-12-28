@@ -130,24 +130,27 @@ export function iconSvg(id, night = false) {
 export const ICON_IDS = [...POI_ICONS.map((p) => p.id), ONEWAY_ICON.id, LEVEL_CROSSING_ICON.id, ...Object.values(CROSSING_ICONS).map((c) => c.id)];
 
 /**
- * Rastert alle Symbole (nur im Browser). Liefert Map id -> { data: ImageData, pixelRatio } für map.addImage.
+ * Rastert ein Symbol (nur im Browser) zu { data: ImageData, pixelRatio } für map.addImage.
  * Der Einbahnpfeil ist flacher (Breite 2:1), damit er in eine Fahrbahn passt.
  */
+export async function rasterizeIcon(id, night = false) {
+  const w = ICON_CSS_PX * ICON_PIXEL_RATIO;
+  const h = id === ONEWAY_ICON.id ? Math.round(w / 2) : w;
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg(id, night));
+  await img.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (id === ONEWAY_ICON.id) ctx.drawImage(img, 0, 25, 100, 50, 0, 0, w, h); // nur der mittlere Streifen des Pfeils
+  else ctx.drawImage(img, 0, 0, w, h);
+  return { data: ctx.getImageData(0, 0, w, h), pixelRatio: ICON_PIXEL_RATIO };
+}
+
+/** Rastert alle Symbole. Liefert Map id -> { data, pixelRatio }. */
 export async function rasterizeIcons(night = false) {
   const out = new Map();
-  for (const id of ICON_IDS) {
-    const w = ICON_CSS_PX * ICON_PIXEL_RATIO;
-    const h = id === ONEWAY_ICON.id ? Math.round(w / 2) : w;
-    const img = new Image();
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg(id, night));
-    await img.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    if (id === ONEWAY_ICON.id) ctx.drawImage(img, 0, 25, 100, 50, 0, 0, w, h); // nur der mittlere Streifen des Pfeils
-    else ctx.drawImage(img, 0, 0, w, h);
-    out.set(id, { data: ctx.getImageData(0, 0, w, h), pixelRatio: ICON_PIXEL_RATIO });
-  }
+  for (const id of ICON_IDS) out.set(id, await rasterizeIcon(id, night));
   return out;
 }

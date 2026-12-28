@@ -104,7 +104,7 @@ const baseLayers = (night) => buildFireStyle({ pmtilesUrl: "", glyphsUrl: "", hi
  * bleibt stehen (icon-padding der Grundkarte): der mit bekannter Sicherung, bei Widerspruch die schwächere. Reine
  * Fußgänger-Übergänge erst ab Zoom 17 und kleiner. Ohne die Zusatzdatei zeigt die Grundkarte jeden Übergang als Andreaskreuz.
  */
-function crossingLayers(base) {
+function crossingLayers(base, print) {
   const model = base.find((l) => l.id === "level-crossings");
   // Nur ohne Schranke: Bei Schranken sagt ihr Zeichen mehr, und ohne Angabe zur Schranke bleibt es "unbekannt"
   const hasLight = ["all", ["==", get("barrier"), "no"], ["==", get("light"), true]];
@@ -117,23 +117,31 @@ function crossingLayers(base) {
       ...layout,
     },
   });
-  return [
+  const layers = [
     layer("crossings-foot", "foot", { minzoom: Z(17) }, { "icon-size": ["interpolate", ["linear"], ["zoom"], Z(17), 0.8, Z(19), 1.1] }),
     layer("crossings", "road"),
   ];
+  return [...(print ? layers.map(moveUp) : []), ...layers];
 }
 
 // ---- Durchfahrtshöhen und Gewichtsgrenzen ----
 
 /** Was sich einzeln schalten lässt; jeder Eintrag hat einen Schalter (basemap-limits.js) und Ebenen in limitLayers(). */
+/**
+ * Druckfassung eines Zeichens für den Fall, dass seine Stelle belegt ist: gleich darüber. Der untere Rand ragt in den
+ * Platz des Zeichens an der richtigen Stelle (steht es dort, entfällt dieses), aber nicht bis zum Hydranten in der Mitte.
+ */
+const moveUp = (l) => ({ ...l, id: `${l.id}-up`, layout: { ...l.layout, "icon-anchor": "bottom", "icon-offset": [0, -12], "icon-padding": [2, 2, 5, 2] } });
+
 export const LIMITS = ["height", "weight"];
+/** Ebenen mit Bahnübergängen im Ortsplan: erst die eigenen, zuletzt die der Grundkarte (Kreuz ohne Aussage über Schranken) */
+export const CROSSING_LAYERS = [...["crossings", "crossings-foot", "crossings-up", "crossings-foot-up"].map((id) => `${WAYS_SRC}-${id}`), "level-crossings"];
 export const limitLayerIds = (limit, print = false) => limitLayers(false, print).map((l) => l.id).filter((id) => id.startsWith(`${WAYS_SRC}-${limit}-`));
 /** Gewichtsgrenze einer Straße: zurückhaltender als das Schild auf Brücken */
 export const LIMIT_TEXT = { day: { color: "#9c4650", halo: "#ffffff" }, night: { color: "#dba09c", halo: "#171d20" } };
 // Höhere Durchfahrten passen für jedes Feuerwehrfahrzeug, leichtere Fahrzeuge als 40 t trifft eine höhere Grenze nicht
 const MAX_HEIGHT_M = 4.5;
 const MAX_WEIGHT_T = 40;
-const UP_PX = 12; // gut ein halber Hydrant auf Papier (poiSizeMm)
 
 /**
  * Höhe und Gewicht als kleine Schilder (Nutzervorgabe 28.12.2026), hell und nachts gleich. Gewichte nur auf Brücken
@@ -191,9 +199,7 @@ function limitLayers(night, print = false) {
     sign("weight", "line", 16, ["all", hasWeight, isTrue("bridge")], tonnes),
     height("repeat", 18), height("point", 15), height("line", 15),
   ];
-  // Der untere Rand ragt in den Platz des Schilds an der richtigen Stelle: Steht es dort, entfällt das versetzte
-  const up = (l) => ({ ...l, id: `${l.id}-up`, layout: { ...l.layout, "icon-anchor": "bottom", "icon-offset": [0, -UP_PX], "icon-padding": [2, 2, UP_PX, 2] } });
-  return [weightOnRoad, ...(print ? signs.filter((l) => l.layout["symbol-placement"] !== "line").map(up) : []), ...signs];
+  return [weightOnRoad, ...(print ? signs.filter((l) => l.layout["symbol-placement"] !== "line").map(moveUp) : []), ...signs];
 }
 
 /**
@@ -211,7 +217,7 @@ export function wayPlacements(night = false, print = false) {
     ...underLayers(base),
     // Über allen Namen (eine fehlende Grenze wiegt schwerer als ein fehlender Straßenname), unter den Bahnübergängen
     { after: "places-locality", layers: limitLayers(night, print) },
-    { after: "level-crossings", layers: crossingLayers(base) },
+    { after: "level-crossings", layers: crossingLayers(base, print) },
   ];
 }
 
