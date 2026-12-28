@@ -66,7 +66,7 @@ describe('taginfo.json', () => {
   it('nennt die Tags der Wege-Datei (Pipeline, builder/build_ways.py)', () => {
     for (const value of ['track', 'path', 'footway', 'cycleway', 'bridleway', 'steps']) expect(hasTag('highway', value), value).toBe(true);
     for (const value of ['level_crossing', 'crossing']) expect(hasTag('railway', value), value).toBe(true);
-    for (const key of ['tracktype', 'surface', 'trail_visibility', 'crossing:barrier', 'crossing:light']) expect(hasTag(key), key).toBe(true);
+    for (const key of ['tracktype', 'surface', 'trail_visibility', 'crossing:barrier', 'crossing:light', 'maxheight', 'maxheight:physical', 'maxweight']) expect(hasTag(key), key).toBe(true);
   });
 
   it('deckt alle Tags der Overpass-Abfragen ab', () => {
