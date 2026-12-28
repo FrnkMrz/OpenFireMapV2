@@ -162,12 +162,11 @@ describe('Stil mit Wegen', () => {
         const layer = style.layers.find((l) => l.id === `${WAYS_SRC}-crossings`);
         const match = (key, value) => { const [, , ...rest] = layer.layout[key]; const i = rest.indexOf(value); return i < 0 ? rest.at(-1) : rest[i + 1]; };
 
-        it('ohne Angabe das bisherige Kreuz, eigene Zeichen nur bei bekannter Sicherung', () => {
-            expect(match('icon-image', undefined)).toBe('level-crossing');
-            for (const [barrier, icon] of Object.entries(CROSSING_ICONS)) {
-                expect(match('icon-image', barrier)).toBe(icon.id);
-                expect(ICON_IDS).toContain(icon.id);
-            }
+        it('Schranken mit eigenem Zeichen, ohne Schranke das bisherige Kreuz, ohne Angabe das dünne', () => {
+            for (const barrier of ['full', 'half', 'yes']) expect(match('icon-image', barrier)).toBe(CROSSING_ICONS[barrier].id);
+            expect(match('icon-image', 'no')).toBe('level-crossing');
+            for (const barrier of [undefined, 'neuer-wert']) expect(match('icon-image', barrier)).toBe('crossing-unknown');
+            for (const icon of Object.values(CROSSING_ICONS)) expect(ICON_IDS).toContain(icon.id);
             expect(new Set(ICON_IDS.map((id) => iconSvg(id))).size).toBe(ICON_IDS.length);
         });
 

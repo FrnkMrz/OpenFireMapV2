@@ -33,17 +33,22 @@ export const POI_ICONS = [
 export const LEVEL_CROSSING_ICON = { id: "level-crossing", color: "#1f2328" };
 
 /**
- * Bahnübergänge mit bekannter Sicherung (Zusatzdatei, basemap-ways-style.js). Ohne Angabe bleibt das Andreaskreuz.
- * Unterscheidbar an der Form: Schranke über die ganze Straße, über die halbe, schräg offen (Art unbekannt),
- * Dreieck mit Ausrufezeichen (keine Schranke; ein zweites Kreuz wäre klein nicht von "unbekannt" zu unterscheiden).
+ * Bahnübergänge nach Sicherung (Zusatzdatei, basemap-ways-style.js), unterscheidbar an der Form: Schranke über die ganze
+ * Straße, über die halbe, schräg offen (Art unbekannt). Ohne Schranke steht das Andreaskreuz der Grundkarte, ohne Angabe
+ * ein dünnes Kreuz im gestrichelten Kreis (Nutzervorgabe 28.12.2026).
  */
+// Kreuz auf weißer Scheibe mit dunklem Rand: wirkt wie ein Schild und steht auf Straße wie Gleis
+const crossSvg = (height, ring) => {
+  const bar = (a) => `<rect x="17" y="${50 - height / 2}" width="66" height="${height}" rx="3" transform="rotate(${a} 50 50)"/>`;
+  return `<circle cx="50" cy="50" ${ring} fill="#ffffff" stroke="${LEVEL_CROSSING_ICON.color}" stroke-width="7"/><g fill="${LEVEL_CROSSING_ICON.color}">${bar(45)}${bar(-45)}</g>`;
+};
 const barrierSvg = (parts) => `<rect x="5" y="5" width="90" height="90" rx="18" fill="#ffffff" stroke="${LEVEL_CROSSING_ICON.color}" stroke-width="8"/><g fill="${LEVEL_CROSSING_ICON.color}">${parts}</g>`;
 const post = (x) => `<rect x="${x}" y="32" width="12" height="46"/>`;
 export const CROSSING_ICONS = {
   full: { id: "crossing-full", svg: barrierSvg(`${post(16)}${post(72)}<rect x="16" y="38" width="68" height="17"/>`) },
   half: { id: "crossing-half", svg: barrierSvg(`${post(16)}<rect x="16" y="38" width="36" height="17"/>`) },
   yes: { id: "crossing-yes", svg: barrierSvg(`${post(20)}<rect x="20" y="56" width="62" height="17" transform="rotate(-42 26 64)"/>`) },
-  no: { id: "crossing-no", svg: `<path d="M50 9 L95 89 H5 Z" fill="#ffffff" stroke="${LEVEL_CROSSING_ICON.color}" stroke-width="9" stroke-linejoin="round"/><g fill="${LEVEL_CROSSING_ICON.color}"><rect x="44" y="34" width="12" height="29"/><rect x="44" y="69" width="12" height="12"/></g>` },
+  unknown: { id: "crossing-unknown", svg: crossSvg(8, 'r="43" stroke-dasharray="17 10"') },
 };
 
 /** Pfeil für Einbahnstraßen, zeigt in Linienrichtung (nach Osten, MapLibre dreht ihn entlang der Linie). */
@@ -70,9 +75,7 @@ export function iconSvg(id, night = false) {
     return `${open}<path d="M8 40 H58 V24 L94 50 L58 76 V60 H8 Z" fill="${night ? "#e1e4dc" : ONEWAY_ICON.color}" stroke="${night ? "#202629" : "#ffffff"}" stroke-width="5" stroke-linejoin="round"/></svg>`;
   }
   if (id === LEVEL_CROSSING_ICON.id) {
-    // Andreaskreuz auf weißer Scheibe mit dunklem Rand: wirkt wie ein Schild und steht auf Straße wie Gleis
-    const bar = (a) => `<rect x="17" y="42" width="66" height="16" rx="3" transform="rotate(${a} 50 50)"/>`;
-    return `${open}<circle cx="50" cy="50" r="44" fill="#ffffff" stroke="${LEVEL_CROSSING_ICON.color}" stroke-width="7"/><g fill="${LEVEL_CROSSING_ICON.color}">${bar(45)}${bar(-45)}</g></svg>`;
+    return `${open}${crossSvg(16, 'r="44"')}</svg>`;
   }
   const crossing = Object.values(CROSSING_ICONS).find((c) => c.id === id);
   if (crossing) return `${open}${crossing.svg}</svg>`;

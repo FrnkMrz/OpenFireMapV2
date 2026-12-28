@@ -47,12 +47,14 @@ steps | **Steps**, from zoom level 15
 oneway | **One-way street**, arrow in the direction of travel, from zoom level 17
 rail | **Railway**
 tram | **Tram**
-level-crossing | **Level crossing**, protection not recorded, from zoom level 15
 crossing-full | **Level crossing with full barriers**
 crossing-half | **Level crossing with half barriers**
 crossing-yes | **Level crossing with a barrier**, type not recorded
-crossing-no | **Level crossing without a barrier**
+level-crossing | **Level crossing without a barrier**
+crossing-unknown | **Level crossing**, protection not recorded
 :::
+
+Level crossings appear from zoom level 15. **The thin cross in a dashed circle means: not known**, not "without a barrier". Protection details are available for Germany, Austria, Switzerland, Liechtenstein and Luxembourg. Outside that area, or if they fail to load, every level crossing shows the bold cross, which then says nothing about barriers.
 
 Farm and forest tracks are deliberately stronger than footpaths: in forest and wildland fires they are often the only access. **The thinner and more broken the line, the worse the way.** This also works without colour, for example in a black-and-white print.
 
@@ -176,6 +178,5 @@ The map is new and grows with experience from the field. What is missing, what g
 
 Already on the list:
 
-- **Level crossings by protection:** full barrier, half barrier, lights only or unprotected.
 - **Hazard sites** such as biogas plants, chemical works and substations.
 - **Clearance heights and weight limits** at bridges and underpasses.

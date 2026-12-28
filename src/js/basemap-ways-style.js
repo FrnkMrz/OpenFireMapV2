@@ -99,9 +99,10 @@ export const hasOwnEdge = (id) => /-(casing|fill|walls)(-|$)/.test(id);
 const baseLayers = (night) => buildFireStyle({ pmtilesUrl: "", glyphsUrl: "", hillshade: false, night }).layers;
 
 /**
- * Bahnübergänge nach Sicherung, sonst wie die Ebene der Grundkarte. Ohne Angabe bleibt das Andreaskreuz: Unbekannt ist
- * nicht "unbeschrankt". OSM hat je Gleis einen Punkt, nur einer bleibt stehen (icon-padding der Grundkarte): der mit
- * bekannter Sicherung, bei Widerspruch die schwächere. Reine Fußgänger-Übergänge erst ab Zoom 17 und kleiner.
+ * Bahnübergänge nach Sicherung, sonst wie die Ebene der Grundkarte. Das Andreaskreuz heißt hier "keine Schranke", ohne
+ * Angabe steht ein eigenes, dünnes Kreuz: Unbekannt ist nicht "unbeschrankt". OSM hat je Gleis einen Punkt, nur einer
+ * bleibt stehen (icon-padding der Grundkarte): der mit bekannter Sicherung, bei Widerspruch die schwächere. Reine
+ * Fußgänger-Übergänge erst ab Zoom 17 und kleiner. Ohne die Zusatzdatei zeigt die Grundkarte jeden Übergang als Andreaskreuz.
  */
 function crossingLayers(base) {
   const model = base.find((l) => l.id === "level-crossings");
@@ -109,7 +110,7 @@ function crossingLayers(base) {
     ...model, id: `${WAYS_SRC}-${id}`, source: WAYS_SRC, "source-layer": "crossings", filter: ["==", get("kind"), kind], ...extra,
     layout: {
       ...model.layout,
-      "icon-image": ["match", get("barrier"), ...Object.entries(CROSSING_ICONS).flatMap(([k, icon]) => [k, icon.id]), LEVEL_CROSSING_ICON.id],
+      "icon-image": ["match", get("barrier"), ...["full", "half", "yes"].flatMap((k) => [k, CROSSING_ICONS[k].id]), "no", LEVEL_CROSSING_ICON.id, CROSSING_ICONS.unknown.id],
       "symbol-sort-key": ["match", get("barrier"), "no", 0, "half", 1, "yes", 2, "full", 3, 4],
       ...layout,
     },
