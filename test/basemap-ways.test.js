@@ -3,7 +3,7 @@ import { featureFilter, validateStyleMin } from '@maplibre/maplibre-gl-style-spe
 import { buildFireStyle, COLORS, NIGHT_COLORS, ROAD_CLASSES } from '../src/js/basemap-style.js';
 import { CROSSING_ICONS, ICON_IDS, LIMIT_RED, iconSvg, limitSign } from '../src/js/basemap-icons.js';
 import {
-    LIMITS, REPLACED_LAYERS, WAY_CLASSES, WAYS_SRC, boxContains, clipRing, coverageFilter, hasOwnEdge, limitLayerIds, narrowFilter, paddedBox, wayPlacements, withWays, withoutWays,
+    LIMITS, LIMIT_TEXT, REPLACED_LAYERS, WAY_CLASSES, WAYS_SRC, boxContains, clipRing, coverageFilter, hasOwnEdge, limitLayerIds, narrowFilter, paddedBox, wayPlacements, withWays, withoutWays,
 } from '../src/js/basemap-ways-style.js';
 import { Config } from '../src/js/config.js';
 
@@ -248,12 +248,14 @@ describe('Durchfahrtshöhen und Gewichtsgrenzen', () => {
         expect(layers.find((l) => l.id.endsWith('height-line')).layout['icon-image'].at(-1).at(-1)).toBe('? m');
     });
 
-    it('Gewicht bis 40 t, an derselben Straße auch neben einer Höhe', () => {
-        expect(shown({ weight: 12 }, 15)).toEqual([]);
-        expect(shown({ weight: 12 }, 16)).toEqual(['weight-line']);
-        expect(shown({ weight: 44 }, 18)).toEqual([]);
-        expect(shown({ weight: 12, height: 3.5 }, 17)).toEqual(['weight-line', 'height-line']);
-        expect(shown({ weight: 12 }, 18)).toEqual(['weight-repeat', 'weight-line']);
+    it('Gewicht bis 40 t: Schild nur auf Brücken, auf Straßen kleiner Text erst ab Zoom 17', () => {
+        expect(shown({ weight: 12, bridge: true }, 15)).toEqual([]);
+        expect(shown({ weight: 12, bridge: true }, 16)).toEqual(['weight-line']);
+        expect(shown({ weight: 12, bridge: true }, 18)).toEqual(['weight-line']);
+        expect(shown({ weight: 12 }, 16)).toEqual([]);
+        expect(shown({ weight: 12 }, 17)).toEqual(['weight-road']);
+        expect(shown({ weight: 44, bridge: true }, 18)).toEqual([]);
+        expect(shown({ weight: 12, bridge: true, height: 3.5 }, 17)).toEqual(['weight-line', 'height-line']);
         expect(shown({ weight: 2 }, 18, 1)).toEqual([]); // Punkte erst ab 3,5 t, darunter sind es Poller und Ähnliches
     });
 
@@ -266,14 +268,15 @@ describe('Durchfahrtshöhen und Gewichtsgrenzen', () => {
 
     it('lesbar: Schrift auf dem Schild mindestens 4,5:1; Höhe und Gewicht auch an der Form zu unterscheiden', () => {
         expect(contrast(LIMIT_RED, '#ffffff')).toBeGreaterThanOrEqual(4.5);
+        for (const { color, halo } of Object.values(LIMIT_TEXT)) expect(contrast(color, halo)).toBeGreaterThanOrEqual(4.5);
         expect(limitSign('height', '12 m').body).toContain('<path');
         expect(limitSign('weight', '12 t').body).not.toContain('<path');
         expect(limitSign('weight', '12,5 t').w).toBeGreaterThan(limitSign('weight', '9 t').w);
         expect(ICON_IDS.some((id) => id.startsWith('limit'))).toBe(false); // sonst liefe die Ausnahme durch die Prüfung "kein Rot"
     });
 
-    it('Bild statt Text, sonst fehlte das Schild auf kurzen Brücken', () => {
-        for (const l of layers) {
+    it('Schilder sind Bilder statt Text, sonst fehlten sie auf kurzen Brücken', () => {
+        for (const l of layers.filter((x) => !x.id.endsWith('weight-road'))) {
             expect(l.layout['text-field']).toBeUndefined();
             expect(l.layout['icon-image'][1]).toMatch(/^limit:(height|weight):$/);
         }
@@ -402,7 +405,7 @@ describe('Wege in der laufenden Karte', () => {
         vi.stubGlobal('localStorage', { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
         const visible = (limit) => limitLayerIds(limit).map((id) => gl.getLayer(id).layout.visibility);
         control.sync(); await flush();
-        for (const limit of LIMITS) expect(visible(limit)).toEqual(['visible', 'visible', 'visible']);
+        for (const limit of LIMITS) expect(visible(limit)).toEqual(Array(3).fill('visible'));
         store.set(Config.basemapWays.limits.height.storageKey, '0');
         control.syncLimits();
         expect([visible('height'), visible('weight')]).toEqual([Array(3).fill('none'), Array(3).fill('visible')]);

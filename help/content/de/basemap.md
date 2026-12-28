@@ -93,7 +93,8 @@ Wer unter einer Straße oder Bahn durchkommt, kommt oft schneller auf die andere
 :::legend OpenFireMap | Nacht | Bedeutung
 height | **Durchfahrtshöhe** bis 4,5 m, an Hauptstraßen ab Zoomstufe 15, an anderen Straßen ab 16, an Zufahrten ab 17
 height-unknown | **Niedriger als üblich**, Höhe nicht ausgeschildert, ab Zoomstufe 17
-weight | **Gewichtsgrenze** bis 40 t, ab Zoomstufe 16
+weight | **Gewichtsgrenze einer Brücke** bis 40 t, ab Zoomstufe 16
+weight-road | **Gewichtsgrenze einer Straße** bis 40 t, klein neben der Fahrbahn, ab Zoomstufe 17
 :::
 
 Beides lässt sich im Menü [Kartenebenen](../layers/#hintergrund) getrennt aus- und einschalten. Die Karte merkt sich die Wahl, sie gilt auch für den [Export](../export/) und den [Schlauchleitungsrechner](../relay/).

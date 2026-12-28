@@ -92,7 +92,8 @@ Getting under a road or railway is often the quickest way to the other side. The
 :::legend OpenFireMap | Night | Meaning
 height | **Clearance height** up to 4.5 m, on main roads from zoom level 15, on other roads from 16, on driveways from 17
 height-unknown | **Lower than usual**, height not signposted, from zoom level 17
-weight | **Weight limit** up to 40 t, from zoom level 16
+weight | **Weight limit of a bridge** up to 40 t, from zoom level 16
+weight-road | **Weight limit of a road** up to 40 t, small beside the road, from zoom level 17
 :::
 
 You can switch each of them off and on separately in the [map layers](../layers/#hintergrund) menu. The map remembers your choice, and it also applies to the [export](../export/) and the [hose line calculator](../relay/). Numbers use a decimal comma, as on the road signs in these countries.

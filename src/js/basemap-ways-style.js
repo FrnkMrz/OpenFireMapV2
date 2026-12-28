@@ -127,21 +127,24 @@ function crossingLayers(base) {
 
 /** Was sich einzeln schalten lässt; jeder Eintrag hat einen Schalter (basemap-limits.js) und Ebenen in limitLayers(). */
 export const LIMITS = ["height", "weight"];
-export const limitLayerIds = (limit) => ["line", "repeat", "point"].map((geo) => `${WAYS_SRC}-${limit}-${geo}`);
+export const limitLayerIds = (limit) => limitLayers(false).map((l) => l.id).filter((id) => id.startsWith(`${WAYS_SRC}-${limit}-`));
+/** Gewichtsgrenze einer Straße: zurückhaltender als das Schild auf Brücken */
+export const LIMIT_TEXT = { day: { color: "#9c4650", halo: "#ffffff" }, night: { color: "#dba09c", halo: "#171d20" } };
 // Höhere Durchfahrten passen für jedes Feuerwehrfahrzeug, leichtere Fahrzeuge als 40 t trifft eine höhere Grenze nicht
 const MAX_HEIGHT_M = 4.5;
 const MAX_WEIGHT_T = 40;
 
 /**
- * Höhe und Gewicht als kleine Schilder (Nutzervorgabe 28.12.2026), hell und nachts gleich. "low" heißt: niedriger als
+ * Höhe und Gewicht als kleine Schilder (Nutzervorgabe 28.12.2026), hell und nachts gleich. Gewichte nur auf Brücken
+ * (`bridge`): Entlang langer Straßen waren sie zu auffällig, dort steht ab Zoom 17 kleiner Text neben der Fahrbahn. "low" heißt: niedriger als
  * üblich, Höhe nicht ausgeschildert, darum "? m" statt einer erfundenen Zahl. Straßen ohne Eintrag können trotzdem eine
  * Grenze haben (steht in der Hilfe). Dezimalkomma wie auf den Schildern vor Ort (DACHLiLu), nicht nach App-Sprache.
- * Jedes Schild ist ein fertiges Bild (limitSign, nachgeliefert in basemap-ways.js), kein Text: Text auf einer Linie, die
+ * Ein Schild ist ein fertiges Bild (limitSign, nachgeliefert in basemap-ways.js), kein Text: Text auf einer Linie, die
  * kürzer ist als er selbst, lässt MapLibre weg, also gerade auf Brücken und in Unterführungen.
- * "line" setzt es in die Mitte des Abschnitts, "repeat" wiederholt es nah herangezoomt auf langen Straßen.
+ * "line" setzt es in die Mitte des Abschnitts, "repeat" wiederholt die Höhe nah herangezoomt auf langen Straßen.
  * Reihenfolge: spätere Ebenen bekommen zuerst Platz, also Höhe vor Gewicht, bei gleicher Art der strengere Wert.
  */
-function limitLayers() {
+function limitLayers(night) {
   const isLine = ["==", ["geometry-type"], "LineString"];
   const number = (k) => ["number-format", get(k), { locale: "de", "max-fraction-digits": 2 }];
   const from = (zoom) => [">=", ["zoom"], Z(zoom)];
@@ -162,14 +165,29 @@ function limitLayers() {
     },
   });
 
-  const weight = (geo, minzoom, min = 0) => sign("weight", geo, minzoom,
-    ["all", ["has", "weight"], [">=", get("weight"), min], ["<=", get("weight"), MAX_WEIGHT_T]], ["concat", number("weight"), " t"]);
+  const hasWeight = ["all", ["has", "weight"], ["<=", get("weight"), MAX_WEIGHT_T]];
+  const tonnes = ["concat", number("weight"), " t"];
+  const text = night ? LIMIT_TEXT.night : LIMIT_TEXT.day;
+  const weightOnRoad = {
+    id: `${WAYS_SRC}-weight-road`, type: "symbol", source: WAYS_SRC, "source-layer": "limits", minzoom: Z(17),
+    filter: ["all", isLine, notTrue("bridge"), hasWeight],
+    layout: {
+      "symbol-placement": "line", "symbol-spacing": 600, "text-field": ["concat", "max. ", tonnes], "text-font": ["Noto Sans Regular"],
+      "text-size": ["interpolate", ["linear"], ["zoom"], Z(17), 9, Z(19), 11], "text-offset": [0, 1.2], "text-padding": 4,
+    },
+    paint: { "text-color": text.color, "text-halo-color": text.halo, "text-halo-width": 1.5 },
+  };
   // Hauptstraßen ab Zoom 15, übrige Straßen ab 16, Zufahrten und Durchfahrten ohne Zahl ab 17
   const known = ["all", ["has", "height"], ["<=", get("height"), MAX_HEIGHT_M], ["any", from(17), isMain, ["all", from(16), ["!=", road, "service"]]]];
   const unknown = ["all", ["!", ["has", "height"]], isTrue("low"), from(17)];
   const height = (geo, minzoom) => sign("height", geo, minzoom, ["any", known, unknown], ["case", ["has", "height"], ["concat", number("height"), " m"], "? m"]);
 
-  return [weight("repeat", 18), weight("point", 17, 3.5), weight("line", 16), height("repeat", 18), height("point", 15), height("line", 15)];
+  return [
+    weightOnRoad,
+    sign("weight", "point", 17, ["all", hasWeight, [">=", get("weight"), 3.5]], tonnes),
+    sign("weight", "line", 16, ["all", hasWeight, isTrue("bridge")], tonnes),
+    height("repeat", 18), height("point", 15), height("line", 15),
+  ];
 }
 
 /**
@@ -186,7 +204,7 @@ export function wayPlacements(night = false) {
     ...sealedLayers(base),
     ...underLayers(base),
     // Über allen Namen (eine fehlende Grenze wiegt schwerer als ein fehlender Straßenname), unter den Bahnübergängen
-    { after: "places-locality", layers: limitLayers() },
+    { after: "places-locality", layers: limitLayers(night) },
     { after: "level-crossings", layers: crossingLayers(base) },
   ];
 }
