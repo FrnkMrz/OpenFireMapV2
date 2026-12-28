@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "Mapa, eksport, plan miejscowości i dodawanie hydrantów – wyjaśnione krok po kroku.",
     overlay_page_link: "Nakładka i osadzanie",
     skip_to_content: "Przejdź do treści",
+    limit_height_toggle: "Wysokości przejazdu",
+    limit_weight_toggle: "Limity masy",
     photos_toggle: "Zdjęcia obiektów",
     photos_enabled_notice: "Zdjęcia obiektów włączone: od powiększenia {z} hydranty, defibrylatory i remizy pokazują „Zdjęcia w pobliżu”, jeśli straż pożarna opublikowała tam zdjęcia. Zdjęcia pochodzą z ich katalogów (GitHub Pages).",
     photos_disabled_notice: "Zdjęcia obiektów wyłączone",

@@ -454,6 +454,23 @@
                     <span data-i18n="layer_bayern_dop">Bayern Luftbild</span>
                 </button>
             </div>
+            <!-- Durchfahrtshöhen und Gewichtsgrenzen auf der eigenen Grundkarte: getrennte Schalter, Standard an (basemap-limits.js) -->
+            <div id="limits-setting" class="border-t border-white/10 mt-3 pt-3 space-y-1">
+                <button id="btn-limit-height" type="button" aria-pressed="false"
+                    class="photos-toggle w-full text-left px-3 py-2 rounded-xl text-sm transition-all hover:bg-white/5 flex items-center gap-2 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 3h16M4 21h16M12 7v10M9 9l3-3 3 3M9 15l3 3 3-3" />
+                    </svg>
+                    <span data-i18n="limit_height_toggle">Durchfahrtshöhen</span>
+                </button>
+                <button id="btn-limit-weight" type="button" aria-pressed="false"
+                    class="photos-toggle w-full text-left px-3 py-2 rounded-xl text-sm transition-all hover:bg-white/5 flex items-center gap-2 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9h12l3 11H3L6 9zM12 9a3 3 0 100-6 3 3 0 000 6z" />
+                    </svg>
+                    <span data-i18n="limit_weight_toggle">Gewichtsgrenzen</span>
+                </button>
+            </div>
             <!-- Objektfotos (open-object-photos): Nutzereinstellung, Standard aus; photos.js blendet den Bereich ein (Config.photos.enabled) -->
             <div id="photos-setting" hidden class="border-t border-white/10 mt-3 pt-3 flex items-center gap-2">
                 <button id="btn-photos" type="button" aria-pressed="false"

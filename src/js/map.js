@@ -10,6 +10,7 @@ import { readLocalPreference } from './local-preferences.js';
 import { Config } from './config.js';
 import { initMapCredits } from './map-credits.js';
 import { createAerialControl } from './basemap-aerial.js';
+import { initLimitSwitches, syncLimitSwitches } from './basemap-limits.js';
 import { defaultLayerFor, resolveLayer } from './default-layer.js';
 import { getElementLatLon } from './geometry.js';
 import { createGeoBounds } from './geo-bounds.js';
@@ -448,6 +449,7 @@ export function initMapLogic() {
         afterChange: () => aerialControl?.sync(),
     });
     State.map.registerStyleRestorer('ofm-ways', waysControl.sync);
+    initLimitSwitches(waysControl.syncLimits);
     State.map.registerStyleRestorer('ofm-aerial', () => aerialControl?.sync());
     State.map.registerStyleRestorer('ofm-boundaries', ensureBoundariesLayer);
     State.map.registerStyleRestorer('ofm-range-circle', ensureRangeCircleLayer);
@@ -1347,6 +1349,7 @@ function finishBaseLayerSwitch(key) {
     // Permalink aktualisieren (Layer hat sich geändert)
     updatePermalink();
     syncBuildings3DButtonState();
+    syncLimitSwitches(Config.layers[key]?.vector === true);
 }
 
 function syncTerrainButtonsState() {

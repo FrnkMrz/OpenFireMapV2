@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "Peta, eksport, pelan bandar dan menambah pili bomba, diterangkan langkah demi langkah.",
     overlay_page_link: "Overlay & integrasi",
     skip_to_content: "Langkau ke kandungan",
+    limit_height_toggle: "Had ketinggian",
+    limit_weight_toggle: "Had berat",
     photos_toggle: "Foto objek",
     photos_enabled_notice: "Foto objek dihidupkan: dari zum {z}, pili bomba, defibrilator dan balai menunjukkan „Foto berdekatan“ jika pasukan bomba menerbitkan foto di situ. Foto datang daripada direktori mereka (GitHub Pages).",
     photos_disabled_notice: "Foto objek dimatikan",

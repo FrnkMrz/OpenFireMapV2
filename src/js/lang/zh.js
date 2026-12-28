@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "地图、导出、地区图和添加消火栓，逐步讲解。",
     overlay_page_link: "叠加图层与嵌入",
     skip_to_content: "跳到主要内容",
+    limit_height_toggle: "高度限制",
+    limit_weight_toggle: "重量限制",
     photos_toggle: "设施照片",
     photos_enabled_notice: "设施照片已开启：从缩放级别 {z} 起，消防队发布过照片的消火栓、除颤器和消防站会显示“附近照片”。照片来自其目录（GitHub Pages）。",
     photos_disabled_notice: "设施照片已关闭",

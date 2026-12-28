@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "Kart, eksport, stedskart og innlegging av brannhydranter, forklart steg for steg.",
     overlay_page_link: "Overlay og innbygging",
     skip_to_content: "Gå til innhold",
+    limit_height_toggle: "Fri høyde",
+    limit_weight_toggle: "Vektgrenser",
     photos_toggle: "Objektbilder",
     photos_enabled_notice: "Objektbilder på: fra zoom {z} viser brannkummer, hjertestartere og stasjoner «Bilder i nærheten» der et brannvesen har publisert bilder. Bildene kommer fra deres kataloger (GitHub Pages).",
     photos_disabled_notice: "Objektbilder av",

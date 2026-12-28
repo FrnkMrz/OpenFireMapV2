@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "Carte, export, plan de commune et ajout de poteaux incendie, expliqués pas à pas.",
     overlay_page_link: "Overlay et intégration",
     skip_to_content: "Aller au contenu",
+    limit_height_toggle: "Hauteurs limitées",
+    limit_weight_toggle: "Limites de poids",
     photos_toggle: "Photos d’objets",
     photos_enabled_notice: "Photos d’objets activées : à partir du zoom {z}, les bouches d’incendie, défibrillateurs et casernes affichent « Photos à proximité » lorsqu’un service d’incendie y a publié des photos. Les photos proviennent de leurs répertoires (GitHub Pages).",
     photos_disabled_notice: "Photos d’objets désactivées",

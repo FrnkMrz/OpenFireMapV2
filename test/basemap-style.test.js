@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { applyPrintBuildings, buildFireStyle, PRINT_BUILDING, COLORS, NIGHT_COLORS, ROAD_CLASSES, poiFilter } from '../src/js/basemap-style.js';
-import { POI_ICONS, ONEWAY_ICON, LEVEL_CROSSING_ICON, ICON_IDS, iconSvg } from '../src/js/basemap-icons.js';
+import { POI_ICONS, ONEWAY_ICON, LEVEL_CROSSING_ICON, ICON_IDS, LIMIT_RED, iconSvg } from '../src/js/basemap-icons.js';
 import { Config } from '../src/js/config.js';
 
 const style = buildFireStyle({ pmtilesUrl: 'https://example.org/de.pmtiles', glyphsUrl: 'https://example.org/fonts/{fontstack}/{range}.pbf' });
@@ -41,6 +41,8 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
         const colors = new Set([...allHexIn(style.layers), ...Object.values(COLORS), ...POI_ICONS.map((p) => p.color), ONEWAY_ICON.color, LEVEL_CROSSING_ICON.color, ...allHexIn(ICON_IDS.map(iconSvg))]);
         const red = [...colors].filter(isRedLike);
         expect(red).toEqual([]);
+        // Einzige Ausnahme (Nutzervorgabe): Durchfahrtshöhe und Gewichtsgrenze, deutlich dunkler als die Hydranten
+        expect(contrast(LIMIT_RED, Config.colors.hydrant)).toBeGreaterThan(1.5);
         // Gegenprobe: die Marker-Farben der App gelten als rot
         expect(isRedLike(Config.colors.hydrant)).toBe(true);
     });

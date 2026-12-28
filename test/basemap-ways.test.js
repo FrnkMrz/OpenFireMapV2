@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
+import { featureFilter, validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { buildFireStyle, COLORS, NIGHT_COLORS, ROAD_CLASSES } from '../src/js/basemap-style.js';
-import { CROSSING_ICONS, ICON_IDS, iconSvg } from '../src/js/basemap-icons.js';
+import { CROSSING_ICONS, ICON_IDS, LIMIT_RED, iconSvg, limitSign } from '../src/js/basemap-icons.js';
 import {
-    REPLACED_LAYERS, WAY_CLASSES, WAYS_SRC, boxContains, clipRing, coverageFilter, hasOwnEdge, narrowFilter, paddedBox, wayPlacements, withWays, withoutWays,
+    LIMITS, REPLACED_LAYERS, WAY_CLASSES, WAYS_SRC, boxContains, clipRing, coverageFilter, hasOwnEdge, limitLayerIds, narrowFilter, paddedBox, wayPlacements, withWays, withoutWays,
 } from '../src/js/basemap-ways-style.js';
 import { Config } from '../src/js/config.js';
 
@@ -212,13 +212,87 @@ describe('Stil mit Wegen', () => {
     });
 });
 
+describe('Durchfahrtshöhen und Gewichtsgrenzen', () => {
+    const { layers } = wayPlacements(false).find((p) => p.after === 'places-locality');
+    /** Sichtbare Ebenen eines Eintrags bei Leaflet-Zoom */
+    const shown = (properties, zoom, type = 2) => layers
+        .filter((l) => zoom - 1 >= l.minzoom && featureFilter(l.filter, 'filter').filter({ zoom: zoom - 1 }, { type, properties }))
+        .map((l) => l.id.replace(`${WAYS_SRC}-`, ''));
+
+    it('jede Art hat genau ihre Ebenen und einen Schalter', () => {
+        expect(LIMITS.flatMap(limitLayerIds).sort()).toEqual(layers.map((l) => l.id).sort());
+        expect(Object.keys(Config.basemapWays.limits)).toEqual(LIMITS);
+    });
+
+    it('Stil gültig, hell und nachts', () => {
+        for (const night of [false, true]) {
+            const own = wayPlacements(night).flatMap((p) => p.layers);
+            const style = { ...base(), glyphs: 'f/{fontstack}/{range}.pbf', sources: { ...base().sources, [WAYS_SRC]: { type: 'vector', url: 'pmtiles://x' } }, layers: own };
+            expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
+        }
+    });
+
+    it('Höhe: Hauptstraßen zuerst, dann Straßen, dann Zufahrten; über 4,5 m nie', () => {
+        const from = (p) => [14, 15, 16, 17].find((z) => shown(p, z).includes('height-line'));
+        expect(from({ height: 3.5, road: 'primary' })).toBe(15);
+        expect(from({ height: 3.5, road: 'residential' })).toBe(16);
+        expect(from({ height: 3.5, road: 'service' })).toBe(17);
+        expect(from({ height: 3.5 })).toBe(16);
+        expect(from({ height: 4.6, road: 'primary' })).toBeUndefined();
+        expect(shown({ height: 3.5, road: 'primary' }, 15, 1)).toEqual(['height-point']);
+    });
+
+    it('niedrig ohne ausgeschilderte Höhe: Fragezeichen, keine erfundene Zahl', () => {
+        expect(shown({ low: true, road: 'primary' }, 16)).toEqual([]);
+        expect(shown({ low: true, road: 'primary' }, 17)).toEqual(['height-line']);
+        expect(layers.find((l) => l.id.endsWith('height-line')).layout['icon-image'].at(-1).at(-1)).toBe('? m');
+    });
+
+    it('Gewicht bis 40 t, an derselben Straße auch neben einer Höhe', () => {
+        expect(shown({ weight: 12 }, 15)).toEqual([]);
+        expect(shown({ weight: 12 }, 16)).toEqual(['weight-line']);
+        expect(shown({ weight: 44 }, 18)).toEqual([]);
+        expect(shown({ weight: 12, height: 3.5 }, 17)).toEqual(['weight-line', 'height-line']);
+        expect(shown({ weight: 12 }, 18)).toEqual(['weight-repeat', 'weight-line']);
+        expect(shown({ weight: 2 }, 18, 1)).toEqual([]); // Punkte erst ab 3,5 t, darunter sind es Poller und Ähnliches
+    });
+
+    it('Rang: über allen Namen, unter den Bahnübergängen; Höhe vor Gewicht', () => {
+        const order = base().layers.map((l) => l.id);
+        expect(order.indexOf('places-locality')).toBeGreaterThan(order.indexOf('road-labels-major'));
+        expect(order.indexOf('places-locality')).toBeLessThan(order.indexOf('level-crossings'));
+        expect(layers.map((l) => l.id).indexOf(`${WAYS_SRC}-height-line`)).toBe(layers.length - 1);
+    });
+
+    it('lesbar: Schrift auf dem Schild mindestens 4,5:1; Höhe und Gewicht auch an der Form zu unterscheiden', () => {
+        expect(contrast(LIMIT_RED, '#ffffff')).toBeGreaterThanOrEqual(4.5);
+        expect(limitSign('height', '12 m').body).toContain('<path');
+        expect(limitSign('weight', '12 t').body).not.toContain('<path');
+        expect(limitSign('weight', '12,5 t').w).toBeGreaterThan(limitSign('weight', '9 t').w);
+        expect(ICON_IDS.some((id) => id.startsWith('limit'))).toBe(false); // sonst liefe die Ausnahme durch die Prüfung "kein Rot"
+    });
+
+    it('Bild statt Text, sonst fehlte das Schild auf kurzen Brücken', () => {
+        for (const l of layers) {
+            expect(l.layout['text-field']).toBeUndefined();
+            expect(l.layout['icon-image'][1]).toMatch(/^limit:(height|weight):$/);
+        }
+    });
+
+    it('der Ortsplan zeigt sie nicht', () => {
+        expect(withWays(base(), source, [2, 2, 3, 3]).layers.some((l) => l['source-layer'] === 'limits')).toBe(false);
+    });
+});
+
 /** Schmale Karten-Attrappe: Ebenen, Filter, Quellen und Ereignisse */
 function fakeMap(style = base()) {
     const layers = structuredClone(style.layers), sources = { ...style.sources }, handlers = new Map();
     let view = [2, 2, 3, 3];
     const find = (id) => layers.find((l) => l.id === id);
     return {
+        setMissingStyleImageResolver(fn) { this.missingImage = fn; },
         getStyle: () => ({ layers, sources }), getLayer: find, getSource: (id) => sources[id],
+        setLayoutProperty: (id, k, v) => { const l = find(id); l.layout = { ...l.layout, [k]: v }; },
         getFilter: (id) => find(id).filter, setFilter: (id, f) => { find(id).filter = f; },
         addSource: (id, s) => { sources[id] = s; }, removeSource: (id) => { delete sources[id]; },
         addLayer: (l, before) => { layers.splice(before ? layers.findIndex((x) => x.id === before) : layers.length, 0, { ...l }); },
@@ -321,6 +395,29 @@ describe('Wege in der laufenden Karte', () => {
         theme = null;
         await flush();
         untouched();
+    });
+
+    it('Höhe und Gewicht: am Anfang an, einzeln schaltbar, die Wahl gilt beim nächsten Einbau', async () => {
+        const store = new Map();
+        vi.stubGlobal('localStorage', { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
+        const visible = (limit) => limitLayerIds(limit).map((id) => gl.getLayer(id).layout.visibility);
+        control.sync(); await flush();
+        for (const limit of LIMITS) expect(visible(limit)).toEqual(['visible', 'visible', 'visible']);
+        store.set(Config.basemapWays.limits.height.storageKey, '0');
+        control.syncLimits();
+        expect([visible('height'), visible('weight')]).toEqual([Array(3).fill('none'), Array(3).fill('visible')]);
+        control.detach();
+        control.syncLimits(); // ohne Ebenen ohne Wirkung
+        control.sync(); await flush();
+        expect(visible('height')).toEqual(Array(3).fill('none'));
+    });
+
+    it('Nachlieferer der Druckkarte bleibt erhalten', async () => {
+        const missingImage = vi.fn();
+        control = ways.createWaysControl(gl, { theme: () => 'day', addArchive: () => {}, source, missingImage });
+        control.sync();
+        await gl.missingImage('relay-pin');
+        expect(missingImage).toHaveBeenCalledWith('relay-pin');
     });
 
     it('Notbremse: nichts laden', async () => {

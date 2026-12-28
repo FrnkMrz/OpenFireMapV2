@@ -3,8 +3,10 @@
 // alles still wieder aus und die Wege der Grundkarte erscheinen. Aussehen und Grenze: basemap-ways-style.js.
 import { Config } from "./config.js";
 import { BASEMAP_PATH_RE } from "./basemap-manifest.js";
+import { rasterizeLimitSign } from "./basemap-icons.js";
+import { limitIsOn } from "./basemap-limits.js";
 import { openBasemapArchive } from "./basemap-source.js";
-import { WAYS_SRC, REPLACED_LAYERS, boxContains, coverageFilter, narrowFilter, paddedBox, waysSourceSpec, wayPlacements } from "./basemap-ways-style.js";
+import { LIMITS, WAYS_SRC, REPLACED_LAYERS, boxContains, coverageFilter, limitLayerIds, narrowFilter, paddedBox, waysSourceSpec, wayPlacements } from "./basemap-ways-style.js";
 
 const isPoint = (p) => Array.isArray(p) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90;
 const isRing = (r) => Array.isArray(r) && r.length >= 4 && r.every(isPoint) && r[0][0] === r.at(-1)[0] && r[0][1] === r.at(-1)[1];
@@ -86,7 +88,7 @@ const boundsOf = (gl) => {
  * Hält die Wege in einer MapLibre-Karte. sync() nach jedem geladenen Stil aufrufen; mehrfach schadet nicht.
  * @param {object} gl MapLibre-Karte
  * @param {{theme:()=>("day"|"night"|null), addArchive:(archive:object)=>void, source?:object, box?:number[],
- *   tileTimeoutMs?:number, beforeChange?:()=>void, afterChange?:()=>void}} o
+ *   tileTimeoutMs?:number, missingImage?:(id:string)=>void, beforeChange?:()=>void, afterChange?:()=>void}} o
  *   theme: null = gerade keine eigene Grundkarte; source: schon geladen (Druck, dann wird sofort eingebaut);
  *   box: fester Bereich statt des sichtbaren (Export in Blöcken)
  */
@@ -103,6 +105,13 @@ export function createWaysControl(gl, o) {
       const filter = narrowFilter(id, own, extra);
       // Rand der Wege auf dem Luftbild (basemap-aerial.js) folgt seiner Ebene
       for (const layer of [id, `ofm-aerial-${id}`]) if (gl.getLayer(layer)) gl.setFilter(layer, filter);
+    }
+  }
+
+  /** Durchfahrtshöhen und Gewichte nach der gespeicherten Wahl zeigen oder verbergen (auch in Export und Schlauchleitung) */
+  function syncLimits() {
+    for (const limit of LIMITS) {
+      for (const id of limitLayerIds(limit)) if (gl.getLayer(id)) gl.setLayoutProperty(id, "visibility", limitIsOn(limit) ? "visible" : "none");
     }
   }
 
@@ -133,6 +142,13 @@ export function createWaysControl(gl, o) {
 
   function attach(source, theme) {
     o.addArchive(source.archive);
+    // Schilder für Höhe und Gewicht entstehen erst, wenn eine Kachel ihre Zahl braucht; ohne Bild fehlt nur dieses Schild.
+    // Die Karte kennt nur einen Nachlieferer: Wer selbst einen braucht, gibt ihn als missingImage mit (Druckkarte)
+    gl.setMissingStyleImageResolver(async (id) => {
+      o.missingImage?.(id);
+      const icon = await rasterizeLimitSign(id).catch(() => null);
+      if (icon && !gl.hasImage(id)) gl.addImage(id, icon.data, { pixelRatio: icon.pixelRatio });
+    });
     o.beforeChange?.();
     const order = gl.getStyle().layers.map((l) => l.id);
     gl.addSource(WAYS_SRC, waysSourceSpec(source));
@@ -141,6 +157,7 @@ export function createWaysControl(gl, o) {
       const before = order[order.indexOf(place.after) + 1];
       for (const layer of place.layers) { gl.addLayer(layer, before); layers.push(layer.id); }
     }
+    syncLimits();
     session = { source, theme, layers, box: null, ready: false, filters: replaced().map((id) => [id, gl.getFilter(id)]) };
     // Die bisherigen Wege gehen erst, wenn die neuen da sind
     session.stopWatching = watchWays(gl, {
@@ -172,5 +189,5 @@ export function createWaysControl(gl, o) {
     sync();
   });
 
-  return { sync, detach, get active() { return Boolean(session); }, get failed() { return failedAt > 0; }, get source() { return session?.source ?? null; } };
+  return { sync, syncLimits, detach, get active() { return Boolean(session); }, get failed() { return failedAt > 0; }, get source() { return session?.source ?? null; } };
 }

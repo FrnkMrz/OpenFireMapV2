@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "지도, 내보내기, 지역 지도, 소화전 추가를 단계별로 설명합니다.",
     overlay_page_link: "오버레이 및 연동",
     skip_to_content: "본문으로 건너뛰기",
+    limit_height_toggle: "높이 제한",
+    limit_weight_toggle: "중량 제한",
     photos_toggle: "시설 사진",
     photos_enabled_notice: "시설 사진 켜짐: 줌 {z}부터 소방대가 사진을 게시한 소화전, 제세동기, 소방서에 „주변 사진“이 표시됩니다. 사진은 해당 디렉터리(GitHub Pages)에서 불러옵니다.",
     photos_disabled_notice: "시설 사진 꺼짐",

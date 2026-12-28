@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "Mappa, esportazione, pianta comunale e inserimento di idranti, spiegati passo dopo passo.",
     overlay_page_link: "Overlay e integrazione",
     skip_to_content: "Vai al contenuto",
+    limit_height_toggle: "Altezze massime",
+    limit_weight_toggle: "Limiti di peso",
     photos_toggle: "Foto degli oggetti",
     photos_enabled_notice: "Foto degli oggetti attive: dallo zoom {z} idranti, defibrillatori e caserme mostrano «Foto nelle vicinanze» dove i vigili del fuoco hanno pubblicato foto. Le foto provengono dai loro archivi (GitHub Pages).",
     photos_disabled_notice: "Foto degli oggetti disattivate",

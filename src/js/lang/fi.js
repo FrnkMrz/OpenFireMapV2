@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "Kartta, vienti, paikkakuntakartta ja palopostien lisääminen vaihe vaiheelta selitettynä.",
     overlay_page_link: "Overlay ja upotus",
     skip_to_content: "Siirry sisältöön",
+    limit_height_toggle: "Alikulkukorkeudet",
+    limit_weight_toggle: "Painorajoitukset",
     photos_toggle: "Kohdekuvat",
     photos_enabled_notice: "Kohdekuvat päällä: zoomista {z} alkaen palopostit, defibrillaattorit ja asemat näyttävät ”Kuvia lähellä”, jos palokunta on julkaissut sieltä kuvia. Kuvat tulevat niiden hakemistoista (GitHub Pages).",
     photos_disabled_notice: "Kohdekuvat pois",

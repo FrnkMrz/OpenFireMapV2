@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "地圖、匯出、地區圖同新增消防喉，逐步講解。",
     overlay_page_link: "疊加圖層同嵌入",
     skip_to_content: "跳去主要內容",
+    limit_height_toggle: "高度限制",
+    limit_weight_toggle: "重量限制",
     photos_toggle: "設施相片",
     photos_enabled_notice: "設施相片已開：由縮放 {z} 起，消防隊有發佈相片嘅消防栓、除顫器同消防局會顯示「附近相片」。相片嚟自佢哋嘅目錄（GitHub Pages）。",
     photos_disabled_notice: "設施相片已關",

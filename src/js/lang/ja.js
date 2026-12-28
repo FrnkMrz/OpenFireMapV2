@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "地図、エクスポート、地域図、消火栓の追加をステップごとに説明します。",
     overlay_page_link: "オーバーレイと組み込み",
     skip_to_content: "本文へスキップ",
+    limit_height_toggle: "高さ制限",
+    limit_weight_toggle: "重量制限",
     photos_toggle: "設備の写真",
     photos_enabled_notice: "設備の写真オン：ズーム{z}以上で、消防団が写真を公開している消火栓・AED・消防署に「近くの写真」が表示されます。写真は各団体のディレクトリ（GitHub Pages）から読み込まれます。",
     photos_disabled_notice: "設備の写真オフ",

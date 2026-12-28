@@ -226,6 +226,8 @@ export const strings = {
     help_page_hint: "Mapa, exportação, planta da localidade e adicionar hidrantes, explicados passo a passo.",
     overlay_page_link: "Overlay e integração",
     skip_to_content: "Saltar para o conteúdo",
+    limit_height_toggle: "Alturas máximas",
+    limit_weight_toggle: "Limites de peso",
     photos_toggle: "Fotos de objetos",
     photos_enabled_notice: "Fotos de objetos ligadas: a partir do zoom {z}, hidrantes, desfibrilhadores e quartéis mostram «Fotos próximas» onde uma corporação de bombeiros publicou fotos. As fotos vêm dos respetivos diretórios (GitHub Pages).",
     photos_disabled_notice: "Fotos de objetos desligadas",
