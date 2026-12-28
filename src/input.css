@@ -1332,7 +1332,10 @@ html.ofm-mobile-ui #data-info-popover {
 
 #ofm-voice-root:has(#ofm-voice-card:not([hidden])) {
     top: 8px;
-    z-index: 1200;
+    /* Über #mobile-burger-btn und #status-box (3500) sowie #data-info-popover (3600),
+       damit die geöffnete Karte bei 400 % Zoom (320 × 256) nicht von der Kopfzeile verdeckt wird;
+       unter .basemap-unavailable-alert (3900) und #notification-box (4000). */
+    z-index: 3700;
 }
 
 #ofm-voice-card {
