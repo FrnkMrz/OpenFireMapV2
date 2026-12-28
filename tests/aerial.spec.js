@@ -55,6 +55,10 @@ async function choose(page, button) {
 }
 
 test('Luftbild erst auf Wunsch, Regler per Tastatur, Nacht, Gelände und Gebäude, zurück zum Original', async ({ page }) => {
+    // Gekippte 3D-Ansicht mit Luftbild: Rechner ohne Grafikkarte (GitHub) brauchten im vollen Fenster zeitweise über 14 s, nach
+    // 15 s schaltet die App das Luftbild ab. Kleineres Fenster (gut 40 % schneller), breit genug für die Desktop-Ansicht.
+    test.setTimeout(60000);
+    await page.setViewportSize({ width: 1400, height: 480 });
     let count = 0;
     page.on('request', req => { if (req.url().includes('by_dop') || req.url().includes('ibasemaps-api')) count++; });
     await setup(page);
