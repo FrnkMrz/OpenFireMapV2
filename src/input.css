@@ -1324,9 +1324,28 @@ html.ofm-mobile-ui #data-info-popover {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
+    justify-content: flex-end;
     gap: 10px;
     font-family: system-ui, -apple-system, sans-serif;
     pointer-events: none;
+}
+
+#ofm-voice-root:has(#ofm-voice-card:not([hidden])) {
+    top: 8px;
+    /* Über #mobile-burger-btn und #status-box (3500) sowie #data-info-popover (3600),
+       damit die geöffnete Karte bei 400 % Zoom (320 × 256) nicht von der Kopfzeile verdeckt wird;
+       unter .basemap-unavailable-alert (3900) und #notification-box (4000). */
+    z-index: 3700;
+}
+
+#ofm-voice-card {
+    min-height: 0;
+    flex: 0 1 auto;
+    max-height: calc(100% - 62px) !important;
+}
+
+#ofm-voice-btn {
+    flex: 0 0 auto;
 }
 
 #ofm-voice-root > * {
