@@ -33,15 +33,30 @@ minor | **Residential and minor road**
 pedestrian | **Pedestrian zone** and traffic-calmed street
 service | **Access road**, yard and car park lane
 restricted | **Restricted access** (for example private or residents only), dashed on top, from zoom level 16
-track | **Farm and forest track**, from zoom level 13
-path | **Footpath and cycle path**, from zoom level 15
+sealed | **Track with a sealed surface** (asphalt, concrete, paving): like a service road, from zoom level 13
+track1 | **Track grade 1**: solid, but with no information about a sealed surface, from zoom level 13
+track2 | **Track grade 2**: mostly solid, for example gravel
+track3 | **Track grade 3**: partly solid, partly soft, **or condition unknown**
+track4 | **Track grade 4**: mostly soft
+track5 | **Track grade 5**: soft, hardly any surfacing
+firm | **Footpath or cycleway with a sealed surface**, pavement along a road, from zoom level 15
+fine | **Cycleway with no surface recorded** or footpath with fine gravel, from zoom level 15
+path | **Path**, or a way with no information on its surface, from zoom level 15
+faint | **Barely visible path**, from zoom level 15
+steps | **Steps**, from zoom level 15
 oneway | **One-way street**, arrow in the direction of travel, from zoom level 17
 rail | **Railway**
 tram | **Tram**
 level-crossing | **Level crossing**, from zoom level 15
 :::
 
-Farm and forest tracks are deliberately stronger than footpaths: in forest and wildland fires they are often the only access. The map does not show whether a track can take a fire engine.
+Farm and forest tracks are deliberately stronger than footpaths: in forest and wildland fires they are often the only access. **The thinner and more broken the line, the worse the way.** This also works without colour, for example in a black-and-white print.
+
+:::warn No promise that a vehicle can pass
+The grade only describes the ground as someone entered it in OpenStreetMap. It says nothing about width, load capacity, gates, weather or places to turn. If nobody has entered the condition, the map draws the track like grade 3. That is an assumption, not information.
+:::
+
+The condition is available in Germany, Austria, Switzerland, Liechtenstein and Luxembourg. Elsewhere, or when the data cannot be reached, the map draws all tracks alike (dashed brown) and all footpaths alike (thin dashes).
 
 ## Bridges and underpasses {#kreuzungen}
 

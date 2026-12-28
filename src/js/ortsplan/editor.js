@@ -588,7 +588,7 @@ for (const name of OPTIONAL) $(`show-${name}`).addEventListener("change", (e) =>
   if (name === "note" && e.target.checked) $("note").focus();
 });
 for (const key of ["lsym", "lroad"]) $(key).addEventListener("change", (e) => { D[key] = e.target.checked; refreshSoon(0); commit(); });
-$("map-style").addEventListener("change", (e) => { D.mapStyle = e.target.value; sheetMap.setStyleMode(D.mapStyle); refreshSoon(0); commit(); });
+$("map-style").addEventListener("change", (e) => { D.mapStyle = e.target.value; sheetMap.setStyleMode(D.mapStyle); loadWays(); refreshSoon(0); commit(); });
 $("dpi").addEventListener("change", (e) => { D.dpi = Number(e.target.value); fillPanel(); commit(); });
 $("scale").addEventListener("change", (e) => setScale(Number(e.target.value)));
 $("scale-in").addEventListener("click", () => stepScale(-1));
@@ -765,6 +765,8 @@ fitView();
 render();
 commit();
 sheetMap.loadOneway().then(() => { if (sheetMap.oneway) refreshSoon(); });
+const loadWays = () => sheetMap.loadWays().then(() => { if (sheetMap.ways) refreshSoon(); });
+loadWays();
 if (map.loaded()) refreshSoon(0); else { setBusy("Karte wird geladen …"); map.once("load", () => refreshSoon(0)); }
 
 if (fresh) {

@@ -1,6 +1,7 @@
 // Nur für die interaktive OFM-Grundkarte. Der Export baut seinen unveränderten Stil separat auf.
 import { Config } from './config.js';
 import { expandRasterTiles, HILLSHADE_LAYER_ID } from './basemap-ofm.js';
+import { WAYS_SRC, hasOwnEdge } from './basemap-ways-style.js';
 import { t } from './i18n.js';
 
 const ID = 'ofm-aerial';
@@ -103,18 +104,25 @@ export function createAerialControl(map, getLayerKey, notify) {
         gl.removeSource(ID);
     }
 
+    function addBorder(layer, session, night) {
+        const border = pathBorder(layer, night);
+        gl.addLayer(border, layer.id);
+        session.borders.push(border.id);
+    }
+
     function reveal(session, night) {
         session.ready = true;
         for (const layer of gl.getStyle().layers) {
+            // Wege nach Zustand (basemap-ways.js) bekommen denselben hellen Rand wie die Wege der Grundkarte; asphaltierte
+            // Feldwege, Brückenbelag und Tunnelwände haben wie die Straßen schon eine Kontur
+            if (layer.source === WAYS_SRC && !hasOwnEdge(layer.id)) addBorder(layer, session, night);
             if (layer.source !== 'protomaps') continue;
             if (layer.type === 'fill' || layer.type === 'fill-extrusion') {
                 const property = layer.type + '-opacity';
                 session.fills.push({ id: layer.id, property, original: layer.paint?.[property] });
             }
             if (layer.type === 'line' && /^(bridge-|tunnel-)?(paths|tracks)$/.test(layer.id)) {
-                const border = pathBorder(layer, night);
-                gl.addLayer(border, layer.id);
-                session.borders.push(border.id);
+                addBorder(layer, session, night);
             }
         }
         if (gl.getLayer('terrain-hillshade')) gl.setLayoutProperty('terrain-hillshade', 'visibility', 'none');

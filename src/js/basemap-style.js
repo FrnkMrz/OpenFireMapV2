@@ -51,6 +51,10 @@ export const COLORS = {
   highwayFill: "#f5b062",
   path: "#8a7f6d",
   track: "#8a6a35",
+  // Wege nach Zustand (basemap-ways-style.js), Farben wie in MissingMile: Feldweg, Pfad, befestigter Weg
+  wayTrack: "#70511c",
+  wayPath: "#5b4f66",
+  wayFirm: "#7a6f86",
   restricted: "#8a8174",
   rail: "#55595c",
   railDash: "#ffffff",
@@ -78,6 +82,7 @@ export const NIGHT_COLORS = {
   roadCasing: "#161b1f", bridgeCasing: "#a9b0b1", tunnelCasing: "#929b9d", tunnelFill: "#363e42", tunnelWall: "#a4aaa8",
   minorFill: "#697174", serviceFill: "#515a5d", pedestrianFill: "#5b6262", tertiaryFill: "#807b65",
   primaryFill: "#93845f", highwayFill: "#a0875d", path: "#939b93", track: "#b3a17a",
+  wayTrack: "#c9b27c", wayPath: "#b8c0ce", wayFirm: "#98a1b0",
   restricted: "#d2d3cb", rail: "#a8b0b1", railDash: "#30373a", tram: "#929b9e",
   boundary: "#888f91", roadLabel: "#f1f0e9", houseNumber: "#fff5d5", placeLabel: "#eeefea",
   subplaceLabel: "#c7cecb", poiLabel: "#e4e6e2", halo: "#171d20",

@@ -34,15 +34,30 @@ minor | **Wohn- und Nebenstraße**
 pedestrian | **Fußgängerzone** und verkehrsberuhigter Bereich
 service | **Zufahrt**, Hof- und Parkplatzweg
 restricted | **Eingeschränkte Zufahrt** (zum Beispiel privat oder nur für Anlieger), gestrichelt darüber, ab Zoomstufe 16
-track | **Wirtschafts- und Waldweg**, ab Zoomstufe 13
-path | **Fuß- und Radweg**, ab Zoomstufe 15
+sealed | **Feldweg mit geschlossener Decke** (Asphalt, Beton, Pflaster): wie eine Zufahrt, ab Zoomstufe 13
+track1 | **Feldweg Grad 1**: fest, aber ohne Angabe zu einer geschlossenen Decke, ab Zoomstufe 13
+track2 | **Feldweg Grad 2**: meist fest, zum Beispiel Schotter
+track3 | **Feldweg Grad 3**: teils fest, teils weich, **oder Zustand unbekannt**
+track4 | **Feldweg Grad 4**: überwiegend weich
+track5 | **Feldweg Grad 5**: weich, kaum befestigt
+firm | **Fuß- oder Radweg mit geschlossener Decke**, Gehweg an der Straße, ab Zoomstufe 15
+fine | **Radweg ohne eingetragene Decke** oder Fußweg mit feinem Schotter, ab Zoomstufe 15
+path | **Pfad** oder Weg ohne Angabe zur Befestigung, ab Zoomstufe 15
+faint | **Kaum sichtbarer Pfad**, ab Zoomstufe 15
+steps | **Treppe**, ab Zoomstufe 15
 oneway | **Einbahnstraße**, Pfeil in Fahrtrichtung, ab Zoomstufe 17
 rail | **Eisenbahn**
 tram | **Straßenbahn**
 level-crossing | **Bahnübergang**, ab Zoomstufe 15
 :::
 
-Wirtschafts- und Waldwege sind bewusst kräftiger als Fußwege: Bei Wald- und Flächenbränden sind sie oft die einzige Zufahrt. Ob ein Weg für ein Löschfahrzeug befahrbar ist, zeigt die Karte nicht.
+Feld- und Waldwege sind bewusst kräftiger als Fußwege: Bei Wald- und Flächenbränden sind sie oft die einzige Zufahrt. **Je dünner und lückenhafter die Linie, desto schlechter der Weg.** Das gilt auch ohne Farben, etwa im Schwarz-Weiß-Druck.
+
+:::warn Kein Versprechen zur Befahrbarkeit
+Der Grad beschreibt nur den Untergrund, so wie ihn jemand in OpenStreetMap eingetragen hat. Breite, Tragfähigkeit, Schranken, Wetter und Wendemöglichkeiten stehen nicht darin. Hat niemand den Zustand eingetragen, zeichnet die Karte den Feldweg wie Grad 3. Das ist eine Annahme, keine Auskunft.
+:::
+
+Den Zustand gibt es in Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg. Außerhalb davon, oder wenn die Daten gerade nicht erreichbar sind, zeichnet die Karte alle Feldwege gleich (braun gestrichelt) und alle Fußwege gleich (dünn gestrichelt).
 
 ## Brücken und Unterführungen {#kreuzungen}
 

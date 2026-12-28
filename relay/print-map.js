@@ -4,6 +4,9 @@
  */
 import * as maplibregl from 'maplibre-gl';
 import { applyPrintBuildings } from '../src/js/basemap-style.js';
+import { createWaysControl } from '../src/js/basemap-ways.js';
+import { WAYS_SRC, withoutWays } from '../src/js/basemap-ways-style.js';
+import { Config } from '../src/js/config.js';
 import { minBoxWidth, printScale, routeBox, TOUCH_CANVAS_AREA_PX } from './print-camera.js';
 
 /** Rand um die Leitung: Anteil der Breite, damit die Punkt-Marken (P1, Z) ganz auf dem Blatt bleiben. */
@@ -34,12 +37,13 @@ export function waitIdle(glMap, signal) {
  * ragt. 3D-Gelände oder gekippt: dieselbe Ansicht wie am Bildschirm, nur höher aufgelöst.
  *
  * @param {{ map: any, points: {lat:number, lon:number}[], ratio: number, targetPx: number, images: Map<string, any>,
+ *   ways?: {source: object, night: boolean, addArchive: Function}|null,
  *   loadWater?: (bounds: any, zoom: number, signal: AbortSignal) => Promise<object|null>, timeoutMs?: number }} o
  *   loadWater: Wasserstellen für den gedruckten Ausschnitt (null = vorhandene Daten behalten)
  * @returns {Promise<{canvas: HTMLCanvasElement, project: Function, full: boolean, pad: number, remove: () => void}>}
  *   Wirft bei Zeitlimit oder fehlender Kachel; der Aufrufer nimmt dann das Bildschirmbild. remove() nicht vergessen.
  */
-export async function createPrintView({ map, points, ratio, targetPx, images, loadWater, timeoutMs = 20000 }) {
+export async function createPrintView({ map, points, ratio, targetPx, images, ways = null, loadWater, timeoutMs = 20000 }) {
   const abort = new AbortController();
   const { signal } = abort;
   const timer = setTimeout(() => abort.abort(new DOMException('Druckkarte: Zeitlimit', 'TimeoutError')), timeoutMs);
@@ -71,7 +75,7 @@ export async function createPrintView({ map, points, ratio, targetPx, images, lo
     el.remove();
   };
   try {
-    const printStyle = applyPrintBuildings(map.getStyle());
+    const printStyle = applyPrintBuildings(withoutWays(map.getStyle()));
     // Bearbeitungs-Hilfslinie (grüner Pumpen-Verschiebebereich) gehört nie auf das Druckblatt
     printStyle.layers = printStyle.layers.filter((l) => l.id !== 'hose-pump-range-line');
     glMap = new maplibregl.Map({
@@ -89,7 +93,17 @@ export async function createPrintView({ map, points, ratio, targetPx, images, lo
       canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true }
     });
     let mapError = null;
-    glMap.on('error', (e) => { mapError ??= e?.error || new Error('Ladefehler'); });
+    // Wege nach Zustand sind eine Zugabe: Fallen sie aus, druckt das Blatt die Wege der Grundkarte
+    glMap.on('error', (e) => { if (e?.sourceId !== WAYS_SRC) mapError ??= e?.error || new Error('Ladefehler'); });
+    if (ways) {
+      const control = createWaysControl(glMap, {
+        theme: () => (ways.night ? 'night' : 'day'),
+        addArchive: ways.addArchive,
+        source: ways.source,
+        tileTimeoutMs: Config.basemapWays.printTileTimeoutMs
+      });
+      glMap.on('style.load', control.sync);
+    }
     // Zu wenig Grafikspeicher: sofort zurück zum Bildschirmbild, 'idle' käme nicht oder mit leerem Bild
     glMap.on('webglcontextlost', () => abort.abort(new Error('Druckkarte: WebGL-Kontext verloren')));
     glMap.setMissingStyleImageResolver((id) => {

@@ -234,6 +234,24 @@ export const Config = {
     phoneMaxShortSide: 600
   },
 
+  /**
+   * Wege nach Zustand auf der eigenen Grundkarte (basemap-ways.js): zweite Datei der Pipeline-Domain neben der Basiskarte.
+   * Fehlt sie, fällt sie aus oder liegt der Ausschnitt außerhalb ihres Gebiets, zeichnet die Grundkarte ihre eigenen Wege.
+   */
+  basemapWays: {
+    // Notbremse: false -> nichts laden, überall die bisherigen Wege
+    enabled: true,
+    // Zeigerdatei relativ zu pipeline.url: { file, osm_data_until, coverage (MultiPolygon) }
+    manifest: "basemap/ways.json",
+    // Zeigerdatei und Kopf der Datei
+    timeoutMs: 8000,
+    // So lange dürfen Kacheln ausstehen, bevor die bisherigen Wege zurückkommen; im Druck kürzer
+    tileTimeoutMs: 20000,
+    printTileTimeoutMs: 8000,
+    // Nach einem Ausfall frühestens nach dieser Zeit beim nächsten Verschieben der Karte neu versuchen
+    retryMs: 60000
+  },
+
   // ----------------------------------------------------------------------------------------
   // 3) Basemap-Layer
   // ----------------------------------------------------------------------------------------

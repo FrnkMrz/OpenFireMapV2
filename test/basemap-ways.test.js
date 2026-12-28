@@ -1,0 +1,294 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
+import { buildFireStyle, COLORS, NIGHT_COLORS, ROAD_CLASSES } from '../src/js/basemap-style.js';
+import {
+    REPLACED_LAYERS, WAY_CLASSES, WAYS_SRC, boxContains, clipRing, coverageFilter, hasOwnEdge, narrowFilter, paddedBox, wayPlacements, withWays, withoutWays,
+} from '../src/js/basemap-ways-style.js';
+import { Config } from '../src/js/config.js';
+
+const { archives } = vi.hoisted(() => ({ archives: [] }));
+vi.mock('../src/js/basemap-source.js', () => ({
+    openBasemapArchive: (url) => { const a = { url, getHeader: vi.fn(async () => ({})) }; archives.push(a); return a; },
+}));
+
+const square = (w, s, e, n) => [[w, s], [e, s], [e, n], [w, n], [w, s]];
+const coverage = { type: 'MultiPolygon', coordinates: [[square(0, 0, 10, 10)]] };
+const base = () => buildFireStyle({ pmtilesUrl: 't', glyphsUrl: 't', hillshade: false });
+const source = { url: 'https://x/ways.pmtiles', coverage, archive: {} };
+
+const lum = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+describe('Grenze des Datenbereichs', () => {
+    it('clipRing schneidet auf das Rechteck zu', () => {
+        const ring = clipRing(square(0, 0, 10, 10).slice(0, -1), [5, 5, 20, 20]);
+        expect(Math.min(...ring.map((p) => p[0]))).toBe(5);
+        expect(Math.max(...ring.map((p) => p[0]))).toBe(10);
+        expect(clipRing(square(0, 0, 1, 1).slice(0, -1), [5, 5, 6, 6])).toEqual([]);
+    });
+
+    it('innen keine, außen alle, am Rand nur die Wege jenseits der Grenze', () => {
+        expect(coverageFilter(coverage, [2, 2, 3, 3])).toBe(false);
+        expect(coverageFilter(coverage, [20, 20, 21, 21])).toBe(true);
+        const f = coverageFilter(coverage, [9, 2, 11, 3]);
+        expect(f[0]).toBe('!');
+        expect(f[1][0]).toBe('within');
+        const ring = f[1][1].coordinates[0][0];
+        expect(ring[0]).toEqual(ring.at(-1));
+        expect(Math.max(...ring.map((p) => p[0]))).toBe(10);
+    });
+
+    it('ein Loch in der Fläche zählt als außerhalb', () => {
+        const holed = { coordinates: [[square(0, 0, 10, 10), square(4, 4, 6, 6)]] };
+        expect(coverageFilter(holed, [1, 1, 2, 2])).toBe(false);
+        expect(coverageFilter(holed, [3, 3, 7, 7])[1][1].coordinates[0]).toHaveLength(2);
+    });
+
+    it('narrowFilter und Rechtecke', () => {
+        expect(narrowFilter('tracks', ['a'], true)).toEqual(['a']);
+        expect(narrowFilter('tracks', ['a'], false)).toBe(false);
+        expect(narrowFilter('tracks', ['a'], ['b'])).toEqual(['all', ['a'], ['b']]);
+        expect(narrowFilter('paths', ['a'], true)).toEqual(['a']);
+        const view = { west: 0, south: 0, east: 2, north: 2 };
+        expect(paddedBox(view)).toEqual([-1, -1, 3, 3]);
+        expect(boxContains(paddedBox(view), { west: 0.5, south: 0, east: 2.5, north: 2 })).toBe(true);
+        expect(boxContains(paddedBox(view), { west: 2, south: 0, east: 4, north: 2 })).toBe(false);
+        expect(boxContains(null, view)).toBe(false);
+    });
+});
+
+describe('Stil mit Wegen', () => {
+    const style = withWays(base(), source, [2, 2, 3, 3]);
+    const at = (id) => { const i = style.layers.findIndex((l) => l.id === id); expect(i, id).toBeGreaterThanOrEqual(0); return i; };
+
+    it('ersetzt nur die Wege der Grundkarte und verändert den Ausgangsstil nicht', () => {
+        const before = base();
+        const copy = structuredClone(before);
+        withWays(before, source, [2, 2, 3, 3]);
+        expect(before).toEqual(copy);
+        for (const l of style.layers.filter((x) => x.source !== WAYS_SRC)) {
+            expect(JSON.stringify(l.filter) !== JSON.stringify(before.layers.find((x) => x.id === l.id).filter), l.id).toBe(REPLACED_LAYERS.includes(l.id));
+        }
+    });
+
+    // Was die Karte für ein Objekt zeichnet: Ebenen, deren Filter es durchlässt
+    const drawn = (source, properties, s = style) => s.layers.filter((l) => l.source === source && (l['source-layer'] === 'roads' || l['source-layer'] === 'ways') && l.type === 'line'
+        && featureFilter(l.filter, 'filter').filter({ zoom: 16 }, { type: 2, properties })).map((l) => l.id);
+    const SRC = base().layers.find((l) => l.id === 'paths').source;
+
+    it('Grundkarte: Spielstraßen, Fußgängerzonen, Stege und Bussteige bleiben, denn die Wege-Datei kennt sie nicht', () => {
+        for (const [kind, kind_detail] of [['other', 'living_street'], ['path', 'pedestrian'], ['path', 'corridor'], ['path', 'pier'], ['other', 'platform'], ['other', 'busway']]) {
+            expect(drawn(SRC, { kind, kind_detail }), kind_detail).toEqual(['paths']);
+            expect(drawn(SRC, { kind, kind_detail, is_bridge: true }), kind_detail).toEqual(['bridge-paths-casing', 'bridge-paths-fill', 'bridge-paths']);
+            expect(drawn(SRC, { kind, kind_detail, is_tunnel: true }), kind_detail).toEqual(['tunnel-ways-walls', 'tunnel-paths']);
+        }
+        for (const kind_detail of ['path', 'footway', 'cycleway', 'steps', 'sidewalk', 'crossing', 'bridleway', 'track']) expect(drawn(SRC, { kind: 'path', kind_detail }), kind_detail).toEqual([]);
+    });
+
+    it('Brücke und Unterführung: Belag und Wände für Wege und Feldwege, für asphaltierte wie bei Zufahrten keine', () => {
+        const track = { kind: 'track', grade: 2 };
+        expect(drawn(SRC, { kind: 'path', kind_detail: 'track', is_bridge: true })).toEqual([]);
+        expect(drawn(SRC, { kind: 'path', kind_detail: 'track', is_tunnel: true })).toEqual([]);
+        expect(drawn(SRC, { kind: 'path', kind_detail: 'footway', is_bridge: true })).toEqual(['bridge-paths-casing', 'bridge-paths-fill']);
+        expect(drawn(SRC, { kind: 'path', kind_detail: 'footway', is_tunnel: true })).toEqual(['tunnel-ways-walls']);
+        expect(drawn(WAYS_SRC, { ...track, bridge: true })).toEqual([`${WAYS_SRC}-bridge-paths-casing`, `${WAYS_SRC}-bridge-paths-fill`, `${WAYS_SRC}-bridge-track2`]);
+        expect(drawn(WAYS_SRC, { ...track, tunnel: true })).toEqual([`${WAYS_SRC}-tunnel-ways-walls`, `${WAYS_SRC}-tunnel-track2`]);
+        expect(drawn(WAYS_SRC, { ...track, sealed: true, bridge: true })).toEqual([`${WAYS_SRC}-bridge-casing-service`, `${WAYS_SRC}-bridge-fill-service`]);
+        expect(drawn(WAYS_SRC, { ...track, sealed: true, tunnel: true })).toEqual([`${WAYS_SRC}-tunnel-casing-service`, `${WAYS_SRC}-tunnel-fill-service`]);
+        for (const id of ['bridge-paths-casing', 'bridge-paths-fill', 'tunnel-ways-walls']) expect(at(`${WAYS_SRC}-${id}`)).toBe(at(id) + 1);
+    });
+
+    it('auf dem Luftbild bekommen nur die Weglinien einen hellen Rand', () => {
+        const edged = style.layers.filter((l) => l.source === WAYS_SRC && !hasOwnEdge(l.id)).map((l) => l.id);
+        expect(edged).toHaveLength(WAY_CLASSES.length * 3);
+    });
+
+    it('withoutWays stellt den Ausgangsstil wieder her, auch an der Grenze', () => {
+        for (const box of [[2, 2, 3, 3], [9, 2, 11, 3], [20, 20, 21, 21]]) expect(withoutWays(withWays(base(), source, box))).toEqual(base());
+        const plain = base();
+        expect(withoutWays(plain)).toBe(plain);
+    });
+
+    it('Reihenfolge: Boden unter den Straßen, Tunnel darüber, Brücken ganz oben', () => {
+        const ids = style.layers.filter((l) => l.source === WAYS_SRC && !hasOwnEdge(l.id)).map((l) => l.id);
+        const firstRoad = Math.min(...ROAD_CLASSES.map((c) => at(`road-casing-${c.id}`)));
+        const lastRoad = Math.max(...ROAD_CLASSES.map((c) => at(`road-fill-${c.id}`)), at('rail-dash'));
+        const firstBridge = Math.min(...ROAD_CLASSES.map((c) => at(`bridge-casing-${c.id}`)));
+        for (const id of ids) {
+            if (id.includes('-tunnel-')) { expect(at(id), id).toBeGreaterThan(lastRoad); expect(at(id), id).toBeLessThan(firstBridge); }
+            else if (id.includes('-bridge-')) expect(at(id), id).toBeGreaterThan(at('bridge-paths-fill'));
+            else expect(at(id), id).toBeLessThan(firstRoad);
+        }
+        expect(ids).toContain(`${WAYS_SRC}-tunnel-sidewalk`);
+        expect(new Set(style.layers.map((l) => l.id)).size).toBe(style.layers.length);
+    });
+
+    it('Feldweg mit geschlossener Decke sieht genau aus wie eine Zufahrt und nur so', () => {
+        for (const night of [false, true]) {
+            const s = withWays(buildFireStyle({ pmtilesUrl: 't', glyphsUrl: 't', night }), source, [2, 2, 3, 3], night);
+            const get = (id) => s.layers.find((l) => l.id === id);
+            for (const id of ['road-casing-service', 'road-fill-service', 'bridge-casing-service', 'bridge-fill-service', 'tunnel-casing-service', 'tunnel-fill-service']) {
+                const { paint, layout } = get(id);
+                expect(get(`${WAYS_SRC}-${id}`), id).toMatchObject({ paint, layout, minzoom: 12, 'source-layer': 'ways' });
+                expect(JSON.stringify(get(`${WAYS_SRC}-${id}`).filter)).toContain('["get","sealed"],true');
+            }
+        }
+        // Kontur unter allen Füllungen, sonst läge ein Rand quer über einmündenden Straßen
+        expect(at(`${WAYS_SRC}-road-casing-service`)).toBeLessThan(Math.min(...ROAD_CLASSES.map((c) => at(`road-fill-${c.id}`))));
+        expect(at(`${WAYS_SRC}-bridge-casing-service`)).toBeLessThan(at(`${WAYS_SRC}-bridge-fill-service`));
+        for (const c of WAY_CLASSES.filter((x) => x.id.startsWith('track'))) expect(JSON.stringify(c.filter), c.id).toContain('["!=",["get","sealed"],true]');
+    });
+
+    it('jeder Zustand ist ohne Farbe unterscheidbar: Breite oder Strichelung', () => {
+        const far = (a, b) => Math.max(a, b) / Math.min(a, b) >= 1.3;
+        const differs = (a, b) => a.w.some((w, i) => i > 0 && far(w, b.w[i])) || !a.dash !== !b.dash || (a.dash && a.dash.some((d, i) => far(d, b.dash[i])));
+        for (const [i, a] of WAY_CLASSES.entries()) for (const b of WAY_CLASSES.slice(i + 1)) expect(differs(a, b), `${a.id} und ${b.id}`).toBe(true);
+    });
+
+    it('Feldwege: je schlechter, desto dünner und lückenhafter, nie durchgezogen, in gleichmäßigen Stufen', () => {
+        const grades = [1, 2, 3, 4, 5].map((g) => WAY_CLASSES.find((c) => c.id === `track${g}`));
+        for (let i = 1; i < 5; i++) {
+            const [better, worse] = [grades[i - 1], grades[i]];
+            worse.w.forEach((w, z) => { expect(w).toBeLessThan(better.w[z]); expect(better.w[z] / w).toBeLessThan(1.45); });
+            expect(worse.dash[0] / worse.dash[1]).toBeLessThan(better.dash[0] / better.dash[1]);
+        }
+    });
+
+    it('Feldweg ohne Angabe wie Grad 3 (gleich wie MissingMile)', () => {
+        expect(JSON.stringify(WAY_CLASSES.find((c) => c.id === 'track3').filter)).toContain('["coalesce",["get","grade"],3],3');
+    });
+
+    it('Linien heben sich hell und nachts von Boden, Wald, Wiese und Acker ab (3:1)', () => {
+        for (const C of [COLORS, NIGHT_COLORS]) for (const line of ['wayTrack', 'wayPath', 'wayFirm']) for (const ground of ['earth', 'forest', 'green', 'farmland', 'residential']) {
+            expect(contrast(C[line], C[ground]), `${line} auf ${ground}`).toBeGreaterThanOrEqual(3);
+        }
+    });
+
+    it('hell und Nacht haben dieselben Ebenen', () => {
+        const strip = (night) => wayPlacements(night).map((p) => [p.after, p.layers.map((l) => [l.id, l.minzoom, l.filter])]);
+        expect(strip(true)).toEqual(strip(false));
+    });
+});
+
+/** Schmale Karten-Attrappe: Ebenen, Filter, Quellen und Ereignisse */
+function fakeMap(style = base()) {
+    const layers = structuredClone(style.layers), sources = { ...style.sources }, handlers = new Map();
+    let view = [2, 2, 3, 3];
+    const find = (id) => layers.find((l) => l.id === id);
+    return {
+        getStyle: () => ({ layers, sources }), getLayer: find, getSource: (id) => sources[id],
+        getFilter: (id) => find(id).filter, setFilter: (id, f) => { find(id).filter = f; },
+        addSource: (id, s) => { sources[id] = s; }, removeSource: (id) => { delete sources[id]; },
+        addLayer: (l, before) => { layers.splice(before ? layers.findIndex((x) => x.id === before) : layers.length, 0, { ...l }); },
+        removeLayer: (id) => { layers.splice(layers.findIndex((l) => l.id === id), 1); },
+        getBounds: () => ({ getWest: () => view[0], getSouth: () => view[1], getEast: () => view[2], getNorth: () => view[3] }),
+        on: (n, f) => { handlers.set(n, [...(handlers.get(n) ?? []), f]); },
+        off: (n, f) => { handlers.set(n, (handlers.get(n) ?? []).filter((x) => x !== f)); },
+        fire: (n, e = {}) => { for (const f of handlers.get(n) ?? []) f(e); },
+        moveTo(v) { view = v; this.fire('moveend'); },
+    };
+}
+
+describe('Wege in der laufenden Karte', () => {
+    const manifest = { file: 'basemap/ways-1.pmtiles', coverage };
+    let ways, gl, control, theme, respond;
+    const flush = () => vi.advanceTimersByTimeAsync(0);
+    const loaded = () => gl.fire('sourcedata', { sourceId: WAYS_SRC, isSourceLoaded: true });
+    const active = () => Boolean(gl.getSource(WAYS_SRC));
+    const untouched = () => expect({ layers: gl.getStyle().layers, sources: gl.getStyle().sources }).toEqual({ layers: base().layers, sources: base().sources });
+
+    beforeEach(async () => {
+        vi.useFakeTimers();
+        vi.resetModules();
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        archives.length = 0;
+        ways = await import('../src/js/basemap-ways.js');
+        respond = async () => ({ ok: true, json: async () => manifest });
+        vi.stubGlobal('fetch', vi.fn((...a) => respond(...a)));
+        gl = fakeMap();
+        theme = 'day';
+        control = ways.createWaysControl(gl, { theme: () => theme, addArchive: () => {} });
+    });
+    afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+    it('bisherige Wege verschwinden erst, wenn die neuen geladen sind', async () => {
+        control.sync();
+        await flush();
+        expect(active()).toBe(true);
+        expect(gl.getFilter('tracks')).toEqual(base().layers.find((l) => l.id === 'tracks').filter);
+        loaded();
+        for (const id of REPLACED_LAYERS) expect(gl.getFilter(id), id).toEqual(narrowFilter(id, base().layers.find((l) => l.id === id).filter, false));
+    });
+
+    it('folgt der Grenze beim Verschieben', async () => {
+        control.sync(); await flush(); loaded();
+        gl.moveTo([9, 2, 11, 3]);
+        expect(JSON.stringify(gl.getFilter('paths'))).toContain('within');
+        gl.moveTo([40, 40, 41, 41]);
+        expect(gl.getFilter('paths')).toEqual(base().layers.find((l) => l.id === 'paths').filter);
+    });
+
+    const broken = {
+        'Zeigerdatei fehlt': async () => ({ ok: false }),
+        'Server nicht erreichbar': async () => { throw new TypeError('Netz'); },
+        'kein JSON': async () => ({ ok: true, json: async () => { throw new SyntaxError('x'); } }),
+        'ohne Grenze': async () => ({ ok: true, json: async () => ({ file: manifest.file }) }),
+        'fremder Dateipfad': async () => ({ ok: true, json: async () => ({ ...manifest, file: 'https://evil.example/x.pmtiles' }) }),
+        'offener Ring': async () => ({ ok: true, json: async () => ({ ...manifest, coverage: { type: 'MultiPolygon', coordinates: [[[[0, 0], [1, 0], [1, 1], [0, 1]]]] } }) }),
+    };
+    for (const [name, answer] of Object.entries(broken)) {
+        it(`${name}: Grundkarte bleibt unverändert`, async () => {
+            respond = answer;
+            control.sync(); await flush();
+            untouched();
+        });
+    }
+
+    it('Kachelfehler, 404 und hängender Server bauen alles wieder aus', async () => {
+        for (const failure of [
+            () => gl.fire('error', { sourceId: WAYS_SRC }),
+            () => gl.fire('sourcedata', { sourceId: WAYS_SRC, tile: { state: 'errored' } }),
+            async () => { gl.fire('sourcedataloading', { sourceId: WAYS_SRC }); await vi.advanceTimersByTimeAsync(Config.basemapWays.tileTimeoutMs); },
+        ]) {
+            control.sync(); await flush(); loaded();
+            expect(active()).toBe(true);
+            await failure();
+            untouched();
+        }
+    });
+
+    it('Fehler anderer Quellen sind egal', async () => {
+        control.sync(); await flush(); loaded();
+        gl.fire('error', { sourceId: 'protomaps' });
+        expect(active()).toBe(true);
+    });
+
+    it('versucht es nach einem Ausfall später mit einem frischen Archiv neu, nicht sofort', async () => {
+        control.sync(); await flush(); loaded();
+        gl.fire('error', { sourceId: WAYS_SRC });
+        gl.moveTo([2, 2, 3, 3]); await flush();
+        expect(active()).toBe(false);
+        await vi.advanceTimersByTimeAsync(Config.basemapWays.retryMs);
+        gl.moveTo([2, 2, 3, 3]); await flush();
+        expect(active()).toBe(true);
+        expect(archives).toHaveLength(2);
+    });
+
+    it('andere Ebene gewählt, während die Zeigerdatei lädt: kein Einbau', async () => {
+        control.sync();
+        theme = null;
+        await flush();
+        untouched();
+    });
+
+    it('Notbremse: nichts laden', async () => {
+        const live = (await import('../src/js/config.js')).Config; // nach resetModules eine eigene Fassung
+        live.basemapWays.enabled = false;
+        control.sync(); await flush();
+        expect(fetch).not.toHaveBeenCalled();
+        untouched();
+    });
+});
