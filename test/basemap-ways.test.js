@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
 import { buildFireStyle, COLORS, NIGHT_COLORS, ROAD_CLASSES } from '../src/js/basemap-style.js';
+import { CROSSING_ICONS, ICON_IDS, iconSvg } from '../src/js/basemap-icons.js';
 import {
     REPLACED_LAYERS, WAY_CLASSES, WAYS_SRC, boxContains, clipRing, coverageFilter, hasOwnEdge, narrowFilter, paddedBox, wayPlacements, withWays, withoutWays,
 } from '../src/js/basemap-ways-style.js';
@@ -102,7 +103,7 @@ describe('Stil mit Wegen', () => {
     });
 
     it('auf dem Luftbild bekommen nur die Weglinien einen hellen Rand', () => {
-        const edged = style.layers.filter((l) => l.source === WAYS_SRC && !hasOwnEdge(l.id)).map((l) => l.id);
+        const edged = style.layers.filter((l) => l.source === WAYS_SRC && l.type === 'line' && !hasOwnEdge(l.id)).map((l) => l.id);
         expect(edged).toHaveLength(WAY_CLASSES.length * 3);
     });
 
@@ -113,7 +114,7 @@ describe('Stil mit Wegen', () => {
     });
 
     it('Reihenfolge: Boden unter den Straßen, Tunnel darüber, Brücken ganz oben', () => {
-        const ids = style.layers.filter((l) => l.source === WAYS_SRC && !hasOwnEdge(l.id)).map((l) => l.id);
+        const ids = style.layers.filter((l) => l.source === WAYS_SRC && l.type === 'line' && !hasOwnEdge(l.id)).map((l) => l.id);
         const firstRoad = Math.min(...ROAD_CLASSES.map((c) => at(`road-casing-${c.id}`)));
         const lastRoad = Math.max(...ROAD_CLASSES.map((c) => at(`road-fill-${c.id}`)), at('rail-dash'));
         const firstBridge = Math.min(...ROAD_CLASSES.map((c) => at(`bridge-casing-${c.id}`)));
@@ -155,6 +156,44 @@ describe('Stil mit Wegen', () => {
             worse.w.forEach((w, z) => { expect(w).toBeLessThan(better.w[z]); expect(better.w[z] / w).toBeLessThan(1.45); });
             expect(worse.dash[0] / worse.dash[1]).toBeLessThan(better.dash[0] / better.dash[1]);
         }
+    });
+
+    describe('Bahnübergänge', () => {
+        const layer = style.layers.find((l) => l.id === `${WAYS_SRC}-crossings`);
+        const match = (key, value) => { const [, , ...rest] = layer.layout[key].at(-1); const i = rest.indexOf(value); return i < 0 ? rest.at(-1) : rest[i + 1]; };
+
+        it('Schranken mit eigenem Zeichen, ohne Schranke das bisherige Kreuz, ohne Angabe das dünne', () => {
+            for (const barrier of ['full', 'double_half', 'half', 'gate', 'yes']) expect(match('icon-image', barrier)).toBe(CROSSING_ICONS[barrier].id);
+            expect(match('icon-image', 'no')).toBe('level-crossing');
+            for (const barrier of [undefined, 'neuer-wert']) expect(match('icon-image', barrier)).toBe('crossing-unknown');
+            for (const icon of Object.values(CROSSING_ICONS)) expect(ICON_IDS).toContain(icon.id);
+            expect(new Set(ICON_IDS.map((id) => iconSvg(id))).size).toBe(ICON_IDS.length);
+        });
+
+        it('Lichtzeichen ohne Schranke mit eigenem Zeichen, sonst zählt nur die Schranke', () => {
+            const icon = (properties) => featureFilter(['==', layer.layout['icon-image'][1], true], 'filter').filter({ zoom: 16 }, { type: 1, properties });
+            expect(layer.layout['icon-image'][2]).toBe('crossing-light');
+            expect(icon({ barrier: 'no', light: true })).toBe(true);
+            for (const p of [{ barrier: 'no', light: false }, { barrier: 'no' }, { barrier: 'half', light: true }, { light: true }]) expect(icon(p)).toBe(false);
+            const [, , withLight, bare] = layer.layout['symbol-sort-key'];
+            expect(withLight).toBeGreaterThan(bare[3]);
+            expect(withLight).toBeLessThan(bare[5]);
+        });
+
+        it('bei mehreren Gleisen gewinnt die bekannte Angabe, bei Widerspruch die schwächere Sicherung', () => {
+            const order = ['no', 'half', 'yes', 'gate', 'double_half', 'full', undefined].map((b) => match('symbol-sort-key', b));
+            expect(order).toEqual([...order].sort((a, b) => a - b));
+            expect(new Set(order).size).toBe(order.length);
+        });
+
+        it('liegen ganz oben, gleich groß und ab demselben Zoom wie bisher, Fußgänger-Übergänge später', () => {
+            const own = base().layers.find((l) => l.id === 'level-crossings');
+            expect(style.layers.at(-1)).toBe(layer);
+            expect(layer.minzoom).toBe(own.minzoom);
+            expect(layer.layout['icon-size']).toEqual(own.layout['icon-size']);
+            expect(layer.layout['icon-padding']).toEqual(own.layout['icon-padding']);
+            expect(style.layers.find((l) => l.id === `${WAYS_SRC}-crossings-foot`).minzoom).toBeGreaterThan(own.minzoom);
+        });
     });
 
     it('Feldweg ohne Angabe wie Grad 3 (gleich wie MissingMile)', () => {

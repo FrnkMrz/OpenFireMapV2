@@ -1,9 +1,10 @@
 // Wege nach Zustand für die Grundkarte "OpenFireMap": Feldwege Grad 1 bis 5, befestigte Wege, Pfade, kaum sichtbare Pfade,
-// Treppen. Quelle ist die Wege-Datei der Pipeline (basemap/ways.json), nicht die Protomaps-Datei. Rein, ohne Browser;
+// Treppen, dazu Bahnübergänge nach Sicherung. Quelle ist die Wege-Datei der Pipeline (basemap/ways.json), nicht die Protomaps-Datei. Rein, ohne Browser;
 // Laden, Ein- und Ausbau in der laufenden Karte: basemap-ways.js.
 //
 // Zoomstufen wie in basemap-style.js in Leaflet-Stufen, Z() rechnet in MapLibre-Stufen um.
 import { buildFireStyle, COLORS, NIGHT_COLORS } from "./basemap-style.js";
+import { CROSSING_ICONS, LEVEL_CROSSING_ICON } from "./basemap-icons.js";
 
 const Z = (leafletZoom) => leafletZoom - 1;
 export const WAYS_SRC = "ofm-ways";
@@ -49,8 +50,8 @@ export const WAY_CLASSES = [
 /** Was die Grundkarte unter jeden Weg auf Brücken und in Unterführungen legt */
 const UNDER = [["bridge-", "bridge-paths-casing"], ["bridge-", "bridge-paths-fill"], ["tunnel-", "tunnel-ways-walls"]];
 
-/** Ebenen der Grundkarte, die unsere Wege ganz oder zum Teil ersetzen, siehe keptIn(). */
-export const REPLACED_LAYERS = ["paths", "tracks", "tunnel-tracks", "tunnel-paths", "bridge-paths", "bridge-tracks", ...UNDER.map(([, id]) => id)];
+/** Ebenen der Grundkarte, die unsere Wege und Bahnübergänge ganz oder zum Teil ersetzen, siehe keptIn(). */
+export const REPLACED_LAYERS = ["paths", "tracks", "tunnel-tracks", "tunnel-paths", "bridge-paths", "bridge-tracks", "level-crossings", ...UNDER.map(([, id]) => id)];
 
 const detail = get("kind_detail");
 // Die Grundkarte zeichnet auch Spielstraßen, Fußgängerzonen, Stege, Bussteige, Busspuren und Ähnliches als Weg. Die
@@ -59,7 +60,7 @@ const NOT_IN_FILE = ["any", ["==", get("kind"), "other"], ["in", detail, ["liter
 // Belag und Wände: für Feldwege aus der Wege-Datei, denn asphaltierte bekommen wie Zufahrten keine. Die Grundkarte kann
 // sie nicht unterscheiden. Für Fuß- und Radwege bleiben sie, wie sie sind.
 const NOT_TRACK = ["!=", detail, "track"];
-const keptIn = (id) => (UNDER.some(([, under]) => under === id) ? NOT_TRACK : id.endsWith("paths") ? NOT_IN_FILE : null); // Feldwege: alle ersetzt
+const keptIn = (id) => (UNDER.some(([, under]) => under === id) ? NOT_TRACK : id.endsWith("paths") ? NOT_IN_FILE : null); // Feldwege und Bahnübergänge: alle ersetzt
 
 const PLACES = {
   "": [notTrue("bridge"), notTrue("tunnel")],
@@ -98,6 +99,31 @@ export const hasOwnEdge = (id) => /-(casing|fill|walls)(-|$)/.test(id);
 const baseLayers = (night) => buildFireStyle({ pmtilesUrl: "", glyphsUrl: "", hillshade: false, night }).layers;
 
 /**
+ * Bahnübergänge nach Sicherung, sonst wie die Ebene der Grundkarte. Das Andreaskreuz heißt hier "keine Schranke", ohne
+ * Angabe steht ein eigenes, dünnes Kreuz: Unbekannt ist nicht "unbeschrankt". OSM hat je Gleis einen Punkt, nur einer
+ * bleibt stehen (icon-padding der Grundkarte): der mit bekannter Sicherung, bei Widerspruch die schwächere. Reine
+ * Fußgänger-Übergänge erst ab Zoom 17 und kleiner. Ohne die Zusatzdatei zeigt die Grundkarte jeden Übergang als Andreaskreuz.
+ */
+function crossingLayers(base) {
+  const model = base.find((l) => l.id === "level-crossings");
+  // Nur ohne Schranke: Bei Schranken sagt ihr Zeichen mehr, und ohne Angabe zur Schranke bleibt es "unbekannt"
+  const hasLight = ["all", ["==", get("barrier"), "no"], ["==", get("light"), true]];
+  const layer = (id, kind, extra, layout) => ({
+    ...model, id: `${WAYS_SRC}-${id}`, source: WAYS_SRC, "source-layer": "crossings", filter: ["==", get("kind"), kind], ...extra,
+    layout: {
+      ...model.layout,
+      "icon-image": ["case", hasLight, CROSSING_ICONS.light.id, ["match", get("barrier"), ...["full", "double_half", "half", "gate", "yes"].flatMap((k) => [k, CROSSING_ICONS[k].id]), "no", LEVEL_CROSSING_ICON.id, CROSSING_ICONS.unknown.id]],
+      "symbol-sort-key": ["case", hasLight, 0.5, ["match", get("barrier"), "no", 0, "half", 1, "yes", 2, "gate", 3, "double_half", 4, "full", 5, 6]],
+      ...layout,
+    },
+  });
+  return [
+    layer("crossings-foot", "foot", { minzoom: Z(17) }, { "icon-size": ["interpolate", ["linear"], ["zoom"], Z(17), 0.8, Z(19), 1.1] }),
+    layer("crossings", "road"),
+  ];
+}
+
+/**
  * Wege in Paketen, jedes gleich über der Ebene `after` der Grundkarte: am Boden unter den Straßen, im Tunnel und auf
  * Brücken über dem, was sie kreuzen (sonst wäre der Durchgang unter der Fahrbahn nicht zu sehen).
  */
@@ -110,6 +136,7 @@ export function wayPlacements(night = false) {
     { after: "bridge-paths", layers: classLayers(C, "bridge-") },
     ...sealedLayers(base),
     ...underLayers(base),
+    { after: "level-crossings", layers: crossingLayers(base) },
   ];
 }
 

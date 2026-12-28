@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/taginfo/taginfo-projects/master/taginfo-project-schema.json",
   "data_format": 1,
   "data_url": "https://openfiremap.org/taginfo.json",
-  "data_updated": "20261002T115655Z",
+  "data_updated": "20261228T160000Z",
   "project": {
     "name": "OpenFireMap",
     "description": "Interactive web map of fire-service-related objects: fire stations, fire hydrants, firefighting water supplies and defibrillators.",
@@ -178,6 +178,79 @@
       "key": "addr:city",
       "object_types": ["node", "way", "relation"],
       "description": "Included in data exports."
+    },
+    {
+      "key": "highway",
+      "value": "track",
+      "object_types": ["way"],
+      "description": "Tracks drawn by condition on the OpenFireMap base map (Germany, Austria, Switzerland, Liechtenstein, Luxembourg)."
+    },
+    {
+      "key": "highway",
+      "value": "path",
+      "object_types": ["way"],
+      "description": "Drawn by surface and visibility on the OpenFireMap base map (Germany, Austria, Switzerland, Liechtenstein, Luxembourg)."
+    },
+    {
+      "key": "highway",
+      "value": "footway",
+      "object_types": ["way"],
+      "description": "Drawn by surface and visibility on the OpenFireMap base map (Germany, Austria, Switzerland, Liechtenstein, Luxembourg)."
+    },
+    {
+      "key": "highway",
+      "value": "cycleway",
+      "object_types": ["way"],
+      "description": "Drawn by surface and visibility on the OpenFireMap base map (Germany, Austria, Switzerland, Liechtenstein, Luxembourg)."
+    },
+    {
+      "key": "highway",
+      "value": "bridleway",
+      "object_types": ["way"],
+      "description": "Drawn by surface and visibility on the OpenFireMap base map (Germany, Austria, Switzerland, Liechtenstein, Luxembourg)."
+    },
+    {
+      "key": "highway",
+      "value": "steps",
+      "object_types": ["way"],
+      "description": "Drawn as steps on the OpenFireMap base map (Germany, Austria, Switzerland, Liechtenstein, Luxembourg)."
+    },
+    {
+      "key": "tracktype",
+      "object_types": ["way"],
+      "description": "Condition of tracks: the worse the grade, the thinner and more broken the line."
+    },
+    {
+      "key": "surface",
+      "object_types": ["way"],
+      "description": "Paved tracks are drawn like service roads. Also used for the condition of tracks without tracktype and for firm paths."
+    },
+    {
+      "key": "trail_visibility",
+      "object_types": ["way"],
+      "description": "Barely visible paths are drawn fainter."
+    },
+    {
+      "key": "railway",
+      "value": "level_crossing",
+      "object_types": ["node"],
+      "description": "Level crossing symbol by type of barrier on the OpenFireMap base map (Germany, Austria, Switzerland, Liechtenstein, Luxembourg)."
+    },
+    {
+      "key": "railway",
+      "value": "crossing",
+      "object_types": ["node"],
+      "description": "Pedestrian level crossing, smaller symbol by type of barrier on the OpenFireMap base map (Germany, Austria, Switzerland, Liechtenstein, Luxembourg)."
+    },
+    {
+      "key": "crossing:barrier",
+      "object_types": ["node"],
+      "description": "Type of barrier decides the level crossing symbol: full, double_half, half, gate, yes, no or not recorded."
+    },
+    {
+      "key": "crossing:light",
+      "object_types": ["node"],
+      "description": "Yellow dot in the symbol of level crossings without a barrier but with warning lights."
     }
   ]
 }

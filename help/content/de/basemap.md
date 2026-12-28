@@ -48,7 +48,6 @@ steps | **Treppe**, ab Zoomstufe 15
 oneway | **Einbahnstraße**, Pfeil in Fahrtrichtung, ab Zoomstufe 17
 rail | **Eisenbahn**
 tram | **Straßenbahn**
-level-crossing | **Bahnübergang**, ab Zoomstufe 15
 :::
 
 Feld- und Waldwege sind bewusst kräftiger als Fußwege: Bei Wald- und Flächenbränden sind sie oft die einzige Zufahrt. **Je dünner und lückenhafter die Linie, desto schlechter der Weg.** Das gilt auch ohne Farben, etwa im Schwarz-Weiß-Druck.
@@ -58,6 +57,21 @@ Der Grad beschreibt nur den Untergrund, so wie ihn jemand in OpenStreetMap einge
 :::
 
 Den Zustand gibt es in Deutschland, Österreich, der Schweiz, Liechtenstein und Luxemburg. Außerhalb davon, oder wenn die Daten gerade nicht erreichbar sind, zeichnet die Karte alle Feldwege gleich (braun gestrichelt) und alle Fußwege gleich (dünn gestrichelt).
+
+## Bahnübergänge {#bahnuebergaenge}
+
+:::legend OpenFireMap | Nacht | Bedeutung
+crossing-full | **Vollschranke**, sperrt die ganze Straße
+crossing-double-half | **Doppelte Halbschranke**, von beiden Seiten, sperrt die ganze Straße
+crossing-half | **Halbschranke**, sperrt nur die halbe Straße
+crossing-gate | **Tor**
+crossing-yes | **Schranke**, Art nicht eingetragen
+level-crossing | **Ohne Schranke**
+crossing-light | **Ohne Schranke, mit Lichtzeichen** (gelber Punkt)
+crossing-unknown | **Nicht bekannt**, in OpenStreetMap ist nichts eingetragen
+:::
+
+Bahnübergänge erscheinen ab Zoomstufe 15. **Das dünne Kreuz im gestrichelten Kreis heißt: nicht bekannt**, nicht „ohne Schranke“. Wo die Kartendaten doppelte Halbschranken und Tore nicht einzeln ausweisen, steht das Zeichen der Vollschranke oder der Schranke unbekannter Art. Die Angaben zur Sicherung gibt es für Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg. Außerhalb davon, oder wenn sie einmal nicht laden, steht an jedem Bahnübergang das kräftige Kreuz und sagt nichts über Schranken.
 
 ## Brücken und Unterführungen {#kreuzungen}
 
@@ -173,6 +187,5 @@ Die Karte ist neu und wächst mit den Erfahrungen aus der Praxis. Was fehlt dir,
 
 Schon vorgemerkt:
 
-- **Bahnübergänge nach Sicherung:** beschrankt, Halbschranke, nur Lichtzeichen oder ungesichert.
 - **Gefahrenorte** wie Biogasanlagen, Chemiebetriebe und Umspannwerke.
 - **Durchfahrtshöhen und Gewichtsgrenzen** an Brücken und Unterführungen (wo in OSM vorhanden).
