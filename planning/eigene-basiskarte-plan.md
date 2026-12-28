@@ -132,7 +132,7 @@ Legende: ✅ nur Stil · 🔶 braucht OFM-Pipeline-Daten · 🔴 braucht eigenen
 7. Rettungspunkte im Wald 🔶
 7a. Bahnhöfe und Haltepunkte hervorheben (Symbol und Name, Orientierung und Einsatzort) ✅ (POI `station` und `halt`)
 7b. Bahnstrecken deutlich, auch Straßen-/S-/U-Bahn unterscheidbar (Oberleitung: Erdung vor Löscharbeiten) ✅
-7c. Bahnübergänge markieren (Anfahrt, Zugverkehr) ✅ (POI `level_crossing`); nach Sicherung ✅ (Wege-Datei der Pipeline, siehe 23)
+7c. Bahnübergänge markieren (Anfahrt, Zugverkehr) ✅ (POI `level_crossing`); nach Sicherung ✅ (Extensions der Pipeline, siehe 23)
 
 **Gefahren und Schutzbedarf**
 8. Pflegeheime, Behinderteneinrichtungen hervorheben ✅

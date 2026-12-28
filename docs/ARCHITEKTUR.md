@@ -22,6 +22,7 @@ Der Build wird nach `docs/` geschrieben und über GitHub Pages veröffentlicht.
 Browser
   ├─ DACHLiLu: metadata.json → PMTiles-Header → benötigte Kacheln
   │             └─ Cloudflare R2 über pipeline.openfiremap.org
+  ├─ Grundkarte in DACHLiLu: basemap/de.json → Kacheln, dazu die Extensions: basemap/ways.json → Kacheln
   ├─ Europa: eu/regions.json (Manifest) → je Land eine PMTiles-Datei (eu/<land>-<Stempel>.pmtiles)
   │             └─ an Landesgrenzen mehrere Dateien, zusammengeführt per type:id
   └─ weltweit oder bei Fehlern: Overpass-Abfrage
@@ -39,6 +40,26 @@ Die aktuelle DACHLiLu-Datei ist ungefähr **182,4 MiB** groß (**191.243.978 Byt
 ### Europa-Erweiterung
 
 Für 40 weitere Länder (ohne Russland, Ukraine, Belarus, Türkei) gibt es je Land eine eigene PMTiles-Datei, täglich aktualisiert und versioniert abgelegt (`eu/<land>-<UTC-Stempel>.pmtiles`, unveränderlich), dazu das Manifest `eu/regions.json` (nie gecacht), das erst nach der geprüften Veröffentlichung umgeschaltet wird. Der Client prüft für einen Ausschnitt, ob er vollständig in der Abdeckung liegt und jedes Land, das ihn berührt (Rechteck als Vorfilter, dann grober Umriss), im Manifest steht; sonst Overpass. Geöffnet werden nur die Dateien dieser Länder. An Landesgrenzen öffnet er mehrere Dateien, führt Punkte per `type:id` zusammen, zeichnet Gemeindegrenzen auf einer Landesgrenze nur einmal und zeigt als Datenstand den ältesten der beteiligten Länder. Das Live-Delta über Overpass entfällt, wenn dieser Stand älter als 10 Tage ist. Abschalten (Notbremse): `Config.pipeline.europe.enabled = false`, dann gilt wieder nur DACHLiLu.
+
+### Extensions: Zusatzangaben für die Grundkarte
+
+Die Grundkarte aus Protomaps-Kacheln kennt von einem Feldweg nur, dass er einer ist, und von einem Bahnübergang nur die Lage. Die **Extensions** erweitern sie um weitere Angaben aus OpenStreetMap. Sie sind eine eigene PMTiles-Datei der Pipeline für DACHLiLu; die Grundkarte selbst bleibt unverändert. Genutzt werden sie von OpenFireMap und [MissingMile](https://github.com/FrnkMrz/MissingMile). Beide laden sie unter den technischen Namen `basemap/ways.json` (Zeigerdatei) und `basemap/ways-*.pmtiles` (Kacheln), die deshalb so bleiben.
+
+| Ebene | Inhalt | Merkmale |
+| --- | --- | --- |
+| `ways` | Feldwege, Pfade, Fuß-, Rad- und Reitwege, Treppen | Art, Grad 1 bis 5, geschlossene Decke, Sichtbarkeit, Zugang, Brücke, Tunnel |
+| `crossings` | Bahnübergänge für Straßen und Fußgänger | Art der Schranke, Lichtzeichen |
+| `limits` | Durchfahrtshöhen und Gewichtsgrenzen | Meter, Tonnen, Straßenart; „niedriger als üblich“ ohne Zahl |
+
+OpenFireMap zeichnet daraus Wege nach Zustand und Bahnübergänge nach Sicherung (`basemap-ways-style.js`, `basemap-ways.js`), auf Hauptkarte, Schlauchleitungsrechner, Ortsplan und im Export. Die Ebene `limits` zeigt die Karte noch nicht.
+
+Drei Regeln gelten für jeden, der die Datei liest:
+
+- **Unbekannt ist nie „nein“.** Fehlt ein Merkmal, hat es niemand in OpenStreetMap eingetragen, oder die Datei ist älter als das Merkmal. Ein Bahnübergang ohne Angabe zur Schranke ist nicht unbeschrankt, eine Straße ohne Eintrag in `limits` nicht frei von Grenzen. Die Karte zeigt „unbekannt“ mit eigenem Zeichen, die Hilfe erklärt es.
+- **Zugabe, nie Voraussetzung.** Fehlt die Datei oder fällt sie aus, erscheinen ohne Meldung wieder die Wege und Kreuze der Grundkarte.
+- **Nur innerhalb von `coverage`.** Die Zeigerdatei nennt neben Dateiname und Datenstand (`osm_data_until`) den Umriss der Daten. Jenseits davon zeichnet die Karte die Wege und Kreuze der Grundkarte.
+
+Welche OSM-Tags eingehen, steht in [DATENQUELLEN.md](DATENQUELLEN.md#verwendete-osm-tags).
 
 ### Datenqualität und Veröffentlichung
 
