@@ -50,12 +50,13 @@ tram | **Tram**
 crossing-full | **Level crossing with full barriers**
 crossing-double-half | **Level crossing with double half barriers**, from both sides, closing the whole road
 crossing-half | **Level crossing with half barriers**, closing only half the road
+crossing-gate | **Level crossing with a gate**
 crossing-yes | **Level crossing with a barrier**, type not recorded
 level-crossing | **Level crossing without a barrier**
 crossing-unknown | **Level crossing**, protection not recorded
 :::
 
-Level crossings appear from zoom level 15. **The thin cross in a dashed circle means: not known**, not "without a barrier". Where the map data does not list double half barriers separately, the full-barrier symbol is shown. Protection details are available for Germany, Austria, Switzerland, Liechtenstein and Luxembourg. Outside that area, or if they fail to load, every level crossing shows the bold cross, which then says nothing about barriers.
+Level crossings appear from zoom level 15. **The thin cross in a dashed circle means: not known**, not "without a barrier". Where the map data does not list double half barriers and gates separately, the symbol for a full barrier or for a barrier of unknown type is shown. Protection details are available for Germany, Austria, Switzerland, Liechtenstein and Luxembourg. Outside that area, or if they fail to load, every level crossing shows the bold cross, which then says nothing about barriers.
 
 Farm and forest tracks are deliberately stronger than footpaths: in forest and wildland fires they are often the only access. **The thinner and more broken the line, the worse the way.** This also works without colour, for example in a black-and-white print.
 

@@ -51,12 +51,13 @@ tram | **Straßenbahn**
 crossing-full | **Bahnübergang mit Vollschranke**
 crossing-double-half | **Bahnübergang mit doppelter Halbschranke**, von beiden Seiten, sperrt die ganze Straße
 crossing-half | **Bahnübergang mit Halbschranke**, sperrt nur die halbe Straße
+crossing-gate | **Bahnübergang mit Tor**
 crossing-yes | **Bahnübergang mit Schranke**, Art nicht eingetragen
 level-crossing | **Bahnübergang ohne Schranke**
 crossing-unknown | **Bahnübergang**, Sicherung nicht eingetragen
 :::
 
-Bahnübergänge erscheinen ab Zoomstufe 15. **Das dünne Kreuz im gestrichelten Kreis heißt: nicht bekannt**, nicht „ohne Schranke“. Wo die Kartendaten doppelte Halbschranken nicht einzeln ausweisen, steht das Zeichen der Vollschranke. Die Angaben zur Sicherung gibt es für Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg. Außerhalb davon, oder wenn sie einmal nicht laden, steht an jedem Bahnübergang das kräftige Kreuz und sagt nichts über Schranken.
+Bahnübergänge erscheinen ab Zoomstufe 15. **Das dünne Kreuz im gestrichelten Kreis heißt: nicht bekannt**, nicht „ohne Schranke“. Wo die Kartendaten doppelte Halbschranken und Tore nicht einzeln ausweisen, steht das Zeichen der Vollschranke oder der Schranke unbekannter Art. Die Angaben zur Sicherung gibt es für Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg. Außerhalb davon, oder wenn sie einmal nicht laden, steht an jedem Bahnübergang das kräftige Kreuz und sagt nichts über Schranken.
 
 Feld- und Waldwege sind bewusst kräftiger als Fußwege: Bei Wald- und Flächenbränden sind sie oft die einzige Zufahrt. **Je dünner und lückenhafter die Linie, desto schlechter der Weg.** Das gilt auch ohne Farben, etwa im Schwarz-Weiß-Druck.
 

@@ -163,7 +163,7 @@ describe('Stil mit Wegen', () => {
         const match = (key, value) => { const [, , ...rest] = layer.layout[key]; const i = rest.indexOf(value); return i < 0 ? rest.at(-1) : rest[i + 1]; };
 
         it('Schranken mit eigenem Zeichen, ohne Schranke das bisherige Kreuz, ohne Angabe das dünne', () => {
-            for (const barrier of ['full', 'double_half', 'half', 'yes']) expect(match('icon-image', barrier)).toBe(CROSSING_ICONS[barrier].id);
+            for (const barrier of ['full', 'double_half', 'half', 'gate', 'yes']) expect(match('icon-image', barrier)).toBe(CROSSING_ICONS[barrier].id);
             expect(match('icon-image', 'no')).toBe('level-crossing');
             for (const barrier of [undefined, 'neuer-wert']) expect(match('icon-image', barrier)).toBe('crossing-unknown');
             for (const icon of Object.values(CROSSING_ICONS)) expect(ICON_IDS).toContain(icon.id);
@@ -171,9 +171,9 @@ describe('Stil mit Wegen', () => {
         });
 
         it('bei mehreren Gleisen gewinnt die bekannte Angabe, bei Widerspruch die schwächere Sicherung', () => {
-            const order = ['no', 'half', 'yes', 'double_half', 'full', undefined].map((b) => match('symbol-sort-key', b));
+            const order = ['no', 'half', 'yes', 'gate', 'double_half', 'full', undefined].map((b) => match('symbol-sort-key', b));
             expect(order).toEqual([...order].sort((a, b) => a - b));
-            expect(new Set(order).size).toBe(6);
+            expect(new Set(order).size).toBe(order.length);
         });
 
         it('liegen ganz oben, gleich groß und ab demselben Zoom wie bisher, Fußgänger-Übergänge später', () => {
