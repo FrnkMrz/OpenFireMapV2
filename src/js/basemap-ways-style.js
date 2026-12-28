@@ -54,9 +54,9 @@ const UNDER = [["bridge-", "bridge-paths-casing"], ["bridge-", "bridge-paths-fil
 export const REPLACED_LAYERS = ["paths", "tracks", "tunnel-tracks", "tunnel-paths", "bridge-paths", "bridge-tracks", "level-crossings", ...UNDER.map(([, id]) => id)];
 
 const detail = get("kind_detail");
-// Die Grundkarte zeichnet auch Spielstraßen, Fußgängerzonen, Stege, Bussteige, Busspuren und Ähnliches als Weg. Die
+// Die Grundkarte zeichnet auch Fußgängerzonen, Stege, Bussteige, Busspuren und Ähnliches als Weg. Die
 // Wege-Datei kennt sie nicht (ausgezählt in 12 Städten, 28.12.2026), sie müssen stehen bleiben.
-const NOT_IN_FILE = ["any", ["==", get("kind"), "other"], ["in", detail, ["literal", ["pedestrian", "living_street", "corridor", "platform", "pier"]]]];
+const NOT_IN_FILE = ["any", ["==", get("kind"), "other"], ["in", detail, ["literal", ["pedestrian", "corridor", "platform", "pier"]]]];
 // Belag und Wände: für Feldwege aus der Wege-Datei, denn asphaltierte bekommen wie Zufahrten keine. Die Grundkarte kann
 // sie nicht unterscheiden. Für Fuß- und Radwege bleiben sie, wie sie sind.
 const NOT_TRACK = ["!=", detail, "track"];

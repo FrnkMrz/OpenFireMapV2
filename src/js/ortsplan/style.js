@@ -4,6 +4,7 @@
 
 import { ICON_PX } from "./icons.js";
 import { buildFireStyle, applyPrintBuildings, COLORS } from "../basemap-style.js";
+import { ROAD_KIND, STREET_KINDS } from "../basemap-roads.js";
 
 export const CSS_PX_PER_MM = 96 / 25.4;
 const px = (mm) => +(mm * CSS_PX_PER_MM).toFixed(2);
@@ -12,7 +13,7 @@ const px = (mm) => +(mm * CSS_PX_PER_MM).toFixed(2);
 export const ROAD_CLASSES = [
   // Reihenfolge = Wichtigkeit aufsteigend (unten -> oben)
   { id: "service", label: "Zufahrt, Erschließungsweg",   filter: ["all", ["==", ["get", "kind"], "minor_road"], ["==", ["get", "kind_detail"], "service"]], realM: 3.5, minMm: 0.7, fill: "#ffffff", casing: "#6f685c" },
-  { id: "minor", label: "Wohn- und Nebenstraße",     filter: ["all", ["==", ["get", "kind"], "minor_road"], ["!=", ["get", "kind_detail"], "service"]], realM: 5.5, minMm: 1.2, fill: "#ffffff", casing: "#5f584c" },
+  { id: "minor", label: "Wohn- und Nebenstraße",     filter: ["all", ["==", ROAD_KIND, "minor_road"], ["!=", ["get", "kind_detail"], "service"]], realM: 5.5, minMm: 1.2, fill: "#ffffff", casing: "#5f584c" },
   { id: "tertiary", label: "Sammelstraße (Kreis-, Staatsstraße)",  filter: ["all", ["==", ["get", "kind"], "major_road"], ["in", ["get", "kind_detail"], ["literal", ["tertiary", "secondary"]]]], realM: 7, minMm: 1.6, fill: "#fff0a0", casing: "#4f483c" },
   { id: "primary", label: "Hauptstraße (Bundesstraße)",   filter: ["all", ["==", ["get", "kind"], "major_road"], ["in", ["get", "kind_detail"], ["literal", ["primary", "trunk"]]]], realM: 9, minMm: 1.9, fill: "#ffd24d", casing: "#40392e" },
   { id: "highway", label: "Autobahn",   filter: ["==", ["get", "kind"], "highway"], realM: 14, minMm: 2.3, fill: "#f4a259", casing: "#2f2a22" },
@@ -71,7 +72,7 @@ export function buildStyle({ scale, mode = "plan", mapStyle = "ofm", pmtilesUrl,
   const pathPaint = { "line-color": "#9a9183", "line-width": px(plan ? 0.28 : 0.12), "line-dasharray": [1.5, 2] };
   layers.push({
     id: "paths", type: "line", source: "p", "source-layer": "roads",
-    filter: ["all", ["==", ["get", "kind"], "path"], NOT_TUNNEL, NOT_BRIDGE],
+    filter: ["all", ["==", ROAD_KIND, "path"], NOT_TUNNEL, NOT_BRIDGE],
     layout: { "line-cap": "butt" },
     paint: pathPaint,
   });
@@ -99,7 +100,7 @@ export function buildStyle({ scale, mode = "plan", mapStyle = "ofm", pmtilesUrl,
     if (pass === "bridge") {
       layers.push({
         id: "paths-bridge", type: "line", source: "p", "source-layer": "roads",
-        filter: ["all", ["==", ["get", "kind"], "path"], NOT_TUNNEL, IS_BRIDGE],
+        filter: ["all", ["==", ROAD_KIND, "path"], NOT_TUNNEL, IS_BRIDGE],
         layout: { "line-cap": "butt" },
         paint: pathPaint,
       });
@@ -132,12 +133,12 @@ export function buildStyle({ scale, mode = "plan", mapStyle = "ofm", pmtilesUrl,
   // Beschriftung
   layers.push({
     id: "road-labels", type: "symbol", source: "p", "source-layer": "roads",
-    filter: ["all", ["has", "name"], ["in", ["get", "kind"], ["literal", ["highway", "major_road", "minor_road"]]], NOT_TUNNEL],
+    filter: ["all", ["has", "name"], ["in", ROAD_KIND, ["literal", STREET_KINDS]], NOT_TUNNEL],
     layout: {
       "symbol-placement": "line",
       "text-field": ["get", "name"],
       "text-font": ["Noto Sans Regular"],
-      "text-size": ["match", ["get", "kind"], "minor_road", text(plan ? 1.75 : 1.4), text(plan ? 2.1 : 1.6)],
+      "text-size": ["match", ROAD_KIND, "minor_road", text(plan ? 1.75 : 1.4), text(plan ? 2.1 : 1.6)],
       "text-letter-spacing": 0.03,
       "text-padding": 1,
       "text-max-angle": 40,

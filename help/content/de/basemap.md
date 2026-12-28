@@ -30,8 +30,8 @@ Die Karte folgt ein paar festen Regeln:
 highway | **Autobahn** und Kraftfahrstraße
 primary | **Bundes- und Hauptstraße**
 tertiary | **Landes-, Kreis- und Verbindungsstraße**
-minor | **Wohn- und Nebenstraße**
-pedestrian | **Fußgängerzone** und verkehrsberuhigter Bereich
+minor | **Wohn- und Nebenstraße**, verkehrsberuhigter Bereich
+pedestrian | **Fußgängerzone**
 service | **Zufahrt**, Hof- und Parkplatzweg
 restricted | **Eingeschränkte Zufahrt** (zum Beispiel privat oder nur für Anlieger), gestrichelt darüber, ab Zoomstufe 16
 sealed | **Feldweg mit geschlossener Decke** (Asphalt, Beton, Pflaster): wie eine Zufahrt, ab Zoomstufe 13

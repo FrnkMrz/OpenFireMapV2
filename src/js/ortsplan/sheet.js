@@ -5,6 +5,7 @@
 //  - paintSheet():       Blatt 1
 //  - composePages():     fertige Seiten in Druckauflösung
 import { ROAD_CLASSES, CSS_PX_PER_MM } from "./style.js";
+import { namedStreetKind } from "../basemap-roads.js";
 import { loadIcons } from "./icons.js";
 import { CROSSING_ICONS, LEVEL_CROSSING_ICON, LIMIT_ICON_PREFIX, rasterizeIcon, rasterizeLimitSign } from "../basemap-icons.js";
 import { CROSSING_LAYERS, LIMIT_TEXT, LIMITS, limitLayerIds } from "../basemap-ways-style.js";
@@ -49,7 +50,7 @@ export function streetIndex(map, frame, cellMm) {
   const roads = map.querySourceFeatures("p", { sourceLayer: "roads" });
   for (const f of roads) {
     const p = f.properties || {};
-    if (!p.name || !["highway", "major_road", "minor_road"].includes(p.kind) || p.is_tunnel === true) continue;
+    if (!namedStreetKind(p)) continue;
     const lines = f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.type === "MultiLineString" ? f.geometry.coordinates : [];
     for (const line of lines) {
       // Alle Eckpunkte in mm im Kartenfenster; jede Teilstrecke wird auf den Rahmen geschnitten und Zelle fuer Zelle verfolgt.

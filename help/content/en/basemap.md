@@ -29,8 +29,8 @@ The map follows a few fixed rules:
 highway | **Motorway** and expressway
 primary | **Federal and main road**
 tertiary | **Regional, district and connecting road**
-minor | **Residential and minor road**
-pedestrian | **Pedestrian zone** and traffic-calmed street
+minor | **Residential and minor road**, traffic-calmed street
+pedestrian | **Pedestrian zone**
 service | **Access road**, yard and car park lane
 restricted | **Restricted access** (for example private or residents only), dashed on top, from zoom level 16
 sealed | **Track with a sealed surface** (asphalt, concrete, paving): like a service road, from zoom level 13
