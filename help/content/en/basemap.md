@@ -99,7 +99,7 @@ weight-road | **Weight limit of a road** up to 40 t, small beside the road, from
 You can switch each of them off and on separately in the [map layers](../layers/#hintergrund) menu. The map remembers your choice, and it also applies to the [export](../export/) and the [hose line calculator](../relay/). Numbers use a decimal comma, as on the road signs in these countries.
 
 :::warn No sign does not mean free passage
-The map only shows what has been entered in OpenStreetMap. Many bridges and underpasses have a limit that is missing there. Limits that only apply at certain times or only to lorries are not shown. The sign on site always applies.
+The map only shows what has been entered in OpenStreetMap. Many bridges and underpasses have a limit that is missing there. Limits that only apply at certain times or only to lorries are not shown. Where there is not enough room, for example on short stretches of road, the number is missing as well. The sign on site always applies.
 :::
 
 ## Water {#gewaesser}

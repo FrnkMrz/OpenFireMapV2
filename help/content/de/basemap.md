@@ -100,7 +100,7 @@ weight-road | **Gewichtsgrenze einer Straße** bis 40 t, klein neben der Fahrbah
 Beides lässt sich im Menü [Kartenebenen](../layers/#hintergrund) getrennt aus- und einschalten. Die Karte merkt sich die Wahl, sie gilt auch für den [Export](../export/) und den [Schlauchleitungsrechner](../relay/).
 
 :::warn Kein Schild heißt nicht freie Fahrt
-Die Karte zeigt nur, was in OpenStreetMap eingetragen ist. Viele Brücken und Unterführungen haben eine Grenze, die dort fehlt. Grenzen, die nur zu bestimmten Zeiten oder nur für Lkw gelten, zeigt die Karte nicht. Es gilt immer das Schild vor Ort.
+Die Karte zeigt nur, was in OpenStreetMap eingetragen ist. Viele Brücken und Unterführungen haben eine Grenze, die dort fehlt. Grenzen, die nur zu bestimmten Zeiten oder nur für Lkw gelten, zeigt die Karte nicht. Reicht der Platz nicht, etwa an kurzen Straßenstücken, fehlt die Zahl ebenfalls. Es gilt immer das Schild vor Ort.
 :::
 
 ## Gewässer {#gewaesser}
