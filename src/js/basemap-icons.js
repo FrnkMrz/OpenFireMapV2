@@ -34,8 +34,9 @@ export const LEVEL_CROSSING_ICON = { id: "level-crossing", color: "#1f2328" };
 
 /**
  * Bahnübergänge nach Sicherung (Zusatzdatei, basemap-ways-style.js), unterscheidbar an der Form: Schranke über die ganze
- * Straße, über die halbe, schräg offen (Art unbekannt). Ohne Schranke steht das Andreaskreuz der Grundkarte, ohne Angabe
- * ein dünnes Kreuz im gestrichelten Kreis (Nutzervorgabe 28.12.2026).
+ * Straße, zwei halbe mit Lücke (`double_half`: sperrt ebenfalls ganz), über die halbe, schräg offen (Art unbekannt). Ohne
+ * Schranke steht das Andreaskreuz der Grundkarte, ohne Angabe ein dünnes Kreuz im gestrichelten Kreis (Nutzervorgabe
+ * 28.12.2026).
  */
 // Kreuz auf weißer Scheibe mit dunklem Rand: wirkt wie ein Schild und steht auf Straße wie Gleis
 const crossSvg = (height, ring) => {
@@ -46,6 +47,7 @@ const barrierSvg = (parts) => `<rect x="5" y="5" width="90" height="90" rx="18" 
 const post = (x) => `<rect x="${x}" y="32" width="12" height="46"/>`;
 export const CROSSING_ICONS = {
   full: { id: "crossing-full", svg: barrierSvg(`${post(16)}${post(72)}<rect x="16" y="38" width="68" height="17"/>`) },
+  double_half: { id: "crossing-double-half", svg: barrierSvg(`${post(16)}${post(72)}<rect x="16" y="38" width="31" height="17"/><rect x="53" y="38" width="31" height="17"/>`) },
   half: { id: "crossing-half", svg: barrierSvg(`${post(16)}<rect x="16" y="38" width="36" height="17"/>`) },
   yes: { id: "crossing-yes", svg: barrierSvg(`${post(20)}<rect x="20" y="56" width="62" height="17" transform="rotate(-42 26 64)"/>`) },
   unknown: { id: "crossing-unknown", svg: crossSvg(8, 'r="43" stroke-dasharray="17 10"') },

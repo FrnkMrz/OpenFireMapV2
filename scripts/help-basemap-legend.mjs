@@ -50,6 +50,7 @@ export const LEGEND_ITEMS = {
   oneway: { icon: 'oneway-arrow', backdrop: ['road-casing-minor', 'road-fill-minor'] },
   'level-crossing': { icon: 'level-crossing' },
   'crossing-full': { icon: 'crossing-full' },
+  'crossing-double-half': { icon: 'crossing-double-half' },
   'crossing-half': { icon: 'crossing-half' },
   'crossing-yes': { icon: 'crossing-yes' },
   'crossing-unknown': { icon: 'crossing-unknown' },

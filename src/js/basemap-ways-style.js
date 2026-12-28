@@ -110,8 +110,8 @@ function crossingLayers(base) {
     ...model, id: `${WAYS_SRC}-${id}`, source: WAYS_SRC, "source-layer": "crossings", filter: ["==", get("kind"), kind], ...extra,
     layout: {
       ...model.layout,
-      "icon-image": ["match", get("barrier"), ...["full", "half", "yes"].flatMap((k) => [k, CROSSING_ICONS[k].id]), "no", LEVEL_CROSSING_ICON.id, CROSSING_ICONS.unknown.id],
-      "symbol-sort-key": ["match", get("barrier"), "no", 0, "half", 1, "yes", 2, "full", 3, 4],
+      "icon-image": ["match", get("barrier"), ...["full", "double_half", "half", "yes"].flatMap((k) => [k, CROSSING_ICONS[k].id]), "no", LEVEL_CROSSING_ICON.id, CROSSING_ICONS.unknown.id],
+      "symbol-sort-key": ["match", get("barrier"), "no", 0, "half", 1, "yes", 2, "double_half", 3, "full", 4, 5],
       ...layout,
     },
   });
