@@ -18,6 +18,10 @@ Die maschinenlesbare Liste aller ausgewerteten Tags liegt unter [`openfiremap.or
 | Löschwasserentnahme | `emergency=water_tank`, `suction_point`, `fire_water_pond`, `cistern` | ab Zoom 15, blaues Symbol |
 | Defibrillator | `emergency=defibrillator` | ab Zoom 15 |
 | Gemeindegrenze | Relationen `boundary=administrative` + `admin_level=8` (inkl. Mitglieds-Wege) | Overlay ab Zoom 14 |
+| Weg nach Zustand | `highway=track` mit `tracktype`, ersatzweise `surface`; `path`, `footway`, `cycleway`, `bridleway`, `steps` mit `surface` und `trail_visibility` | nur Grundkarte OpenFireMap in DACHLiLu, Breite und Strichelung nach Zustand |
+| Bahnübergang | `railway=level_crossing`, `railway=crossing` (Fußgänger) mit `crossing:barrier` und `crossing:light` | nur Grundkarte OpenFireMap in DACHLiLu, ab Zoom 15 (Fußgänger ab 17), eigenes Zeichen für `full`, `double_half`, `half`, `gate`, `yes`, `no`, `no` mit Lichtzeichen und „nicht eingetragen“ |
+
+Wege und Bahnübergänge kommen aus einer eigenen Datei der Pipeline. Sie fasst `double_half` bisher mit `full` und `gate` mit `yes` zusammen; die Zeichen dafür erscheinen, sobald sie die Werte einzeln liefert. Die Bedeutung aller Zeichen steht in der [Hilfe](https://openfiremap.org/help/basemap/#bahnuebergaenge).
 
 Im Tooltip werden alle Tags eines Objekts angezeigt. Der CSV-Export übernimmt zusätzlich `name`, `ref`, `operator`, `addr:*` sowie `fire_hydrant:diameter`, `fire_hydrant:pressure` und `fire_hydrant:flow` (ersatzweise `diameter`, `pressure`, `flow`).
 

@@ -106,12 +106,14 @@ const baseLayers = (night) => buildFireStyle({ pmtilesUrl: "", glyphsUrl: "", hi
  */
 function crossingLayers(base) {
   const model = base.find((l) => l.id === "level-crossings");
+  // Nur ohne Schranke: Bei Schranken sagt ihr Zeichen mehr, und ohne Angabe zur Schranke bleibt es "unbekannt"
+  const hasLight = ["all", ["==", get("barrier"), "no"], ["==", get("light"), true]];
   const layer = (id, kind, extra, layout) => ({
     ...model, id: `${WAYS_SRC}-${id}`, source: WAYS_SRC, "source-layer": "crossings", filter: ["==", get("kind"), kind], ...extra,
     layout: {
       ...model.layout,
-      "icon-image": ["match", get("barrier"), ...["full", "double_half", "half", "gate", "yes"].flatMap((k) => [k, CROSSING_ICONS[k].id]), "no", LEVEL_CROSSING_ICON.id, CROSSING_ICONS.unknown.id],
-      "symbol-sort-key": ["match", get("barrier"), "no", 0, "half", 1, "yes", 2, "gate", 3, "double_half", 4, "full", 5, 6],
+      "icon-image": ["case", hasLight, CROSSING_ICONS.light.id, ["match", get("barrier"), ...["full", "double_half", "half", "gate", "yes"].flatMap((k) => [k, CROSSING_ICONS[k].id]), "no", LEVEL_CROSSING_ICON.id, CROSSING_ICONS.unknown.id]],
+      "symbol-sort-key": ["case", hasLight, 0.5, ["match", get("barrier"), "no", 0, "half", 1, "yes", 2, "gate", 3, "double_half", 4, "full", 5, 6]],
       ...layout,
     },
   });

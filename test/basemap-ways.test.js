@@ -160,7 +160,7 @@ describe('Stil mit Wegen', () => {
 
     describe('Bahnübergänge', () => {
         const layer = style.layers.find((l) => l.id === `${WAYS_SRC}-crossings`);
-        const match = (key, value) => { const [, , ...rest] = layer.layout[key]; const i = rest.indexOf(value); return i < 0 ? rest.at(-1) : rest[i + 1]; };
+        const match = (key, value) => { const [, , ...rest] = layer.layout[key].at(-1); const i = rest.indexOf(value); return i < 0 ? rest.at(-1) : rest[i + 1]; };
 
         it('Schranken mit eigenem Zeichen, ohne Schranke das bisherige Kreuz, ohne Angabe das dünne', () => {
             for (const barrier of ['full', 'double_half', 'half', 'gate', 'yes']) expect(match('icon-image', barrier)).toBe(CROSSING_ICONS[barrier].id);
@@ -168,6 +168,16 @@ describe('Stil mit Wegen', () => {
             for (const barrier of [undefined, 'neuer-wert']) expect(match('icon-image', barrier)).toBe('crossing-unknown');
             for (const icon of Object.values(CROSSING_ICONS)) expect(ICON_IDS).toContain(icon.id);
             expect(new Set(ICON_IDS.map((id) => iconSvg(id))).size).toBe(ICON_IDS.length);
+        });
+
+        it('Lichtzeichen ohne Schranke mit eigenem Zeichen, sonst zählt nur die Schranke', () => {
+            const icon = (properties) => featureFilter(['==', layer.layout['icon-image'][1], true], 'filter').filter({ zoom: 16 }, { type: 1, properties });
+            expect(layer.layout['icon-image'][2]).toBe('crossing-light');
+            expect(icon({ barrier: 'no', light: true })).toBe(true);
+            for (const p of [{ barrier: 'no', light: false }, { barrier: 'no' }, { barrier: 'half', light: true }, { light: true }]) expect(icon(p)).toBe(false);
+            const [, , withLight, bare] = layer.layout['symbol-sort-key'];
+            expect(withLight).toBeGreaterThan(bare[3]);
+            expect(withLight).toBeLessThan(bare[5]);
         });
 
         it('bei mehreren Gleisen gewinnt die bekannte Angabe, bei Widerspruch die schwächere Sicherung', () => {

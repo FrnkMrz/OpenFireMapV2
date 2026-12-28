@@ -132,7 +132,7 @@ Legende: ✅ nur Stil · 🔶 braucht OFM-Pipeline-Daten · 🔴 braucht eigenen
 7. Rettungspunkte im Wald 🔶
 7a. Bahnhöfe und Haltepunkte hervorheben (Symbol und Name, Orientierung und Einsatzort) ✅ (POI `station` und `halt`)
 7b. Bahnstrecken deutlich, auch Straßen-/S-/U-Bahn unterscheidbar (Oberleitung: Erdung vor Löscharbeiten) ✅
-7c. Bahnübergänge markieren (Anfahrt, Zugverkehr) ✅ (POI `level_crossing`); beschrankt/unbeschrankt 🔴 (Schranken-Angaben aus OSM fehlen im Protomaps-Schema)
+7c. Bahnübergänge markieren (Anfahrt, Zugverkehr) ✅ (POI `level_crossing`); nach Sicherung ✅ (Wege-Datei der Pipeline, siehe 23)
 
 **Gefahren und Schutzbedarf**
 8. Pflegeheime, Behinderteneinrichtungen hervorheben ✅
@@ -156,7 +156,7 @@ Legende: ✅ nur Stil · 🔶 braucht OFM-Pipeline-Daten · 🔴 braucht eigenen
 **Später**
 21. Gemeindegrenzen kräftiger (Zuständigkeit) 🔶 (schon in der Pipeline)
 22. Hubschrauberlandeplätze an Kliniken 🔴 (Schema prüfen)
-23. Bahnübergänge beschrankt/unbeschrankt unterscheiden 🔶 (vorgemerkt, später aufgreifen). OSM kennt
+23. Bahnübergänge beschrankt/unbeschrankt unterscheiden ✅ (28.12.2026, `crossingLayers` in `basemap-ways-style.js`). OSM kennt
     `crossing:barrier` (z. B. `full`, `half`, `no`) und `crossing:light`; die Protomaps-Datei liefert nur
     `level_crossing` ohne diese Angaben. Weg: Bahnübergänge mit diesen Tags als kleine eigene Ebene aus der
     OFM-Pipeline liefern (wie Hydranten) und im Stil darüberlegen, Symbol je Art (beschrankt, Halbschranke,

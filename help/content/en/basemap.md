@@ -47,16 +47,7 @@ steps | **Steps**, from zoom level 15
 oneway | **One-way street**, arrow in the direction of travel, from zoom level 17
 rail | **Railway**
 tram | **Tram**
-crossing-full | **Level crossing with full barriers**
-crossing-double-half | **Level crossing with double half barriers**, from both sides, closing the whole road
-crossing-half | **Level crossing with half barriers**, closing only half the road
-crossing-gate | **Level crossing with a gate**
-crossing-yes | **Level crossing with a barrier**, type not recorded
-level-crossing | **Level crossing without a barrier**
-crossing-unknown | **Level crossing**, protection not recorded
 :::
-
-Level crossings appear from zoom level 15. **The thin cross in a dashed circle means: not known**, not "without a barrier". Where the map data does not list double half barriers and gates separately, the symbol for a full barrier or for a barrier of unknown type is shown. Protection details are available for Germany, Austria, Switzerland, Liechtenstein and Luxembourg. Outside that area, or if they fail to load, every level crossing shows the bold cross, which then says nothing about barriers.
 
 Farm and forest tracks are deliberately stronger than footpaths: in forest and wildland fires they are often the only access. **The thinner and more broken the line, the worse the way.** This also works without colour, for example in a black-and-white print.
 
@@ -65,6 +56,21 @@ The grade only describes the ground as someone entered it in OpenStreetMap. It s
 :::
 
 The condition is available in Germany, Austria, Switzerland, Liechtenstein and Luxembourg. Elsewhere, or when the data cannot be reached, the map draws all tracks alike (dashed brown) and all footpaths alike (thin dashes).
+
+## Level crossings {#bahnuebergaenge}
+
+:::legend OpenFireMap | Night | Meaning
+crossing-full | **Full barriers**, closing the whole road
+crossing-double-half | **Double half barriers**, from both sides, closing the whole road
+crossing-half | **Half barriers**, closing only half the road
+crossing-gate | **Gate**
+crossing-yes | **Barrier**, type not recorded
+level-crossing | **No barrier**
+crossing-light | **No barrier, with warning lights** (yellow dot)
+crossing-unknown | **Not known**, nothing recorded in OpenStreetMap
+:::
+
+Level crossings appear from zoom level 15. **The thin cross in a dashed circle means: not known**, not "without a barrier". Where the map data does not list double half barriers and gates separately, the symbol for a full barrier or for a barrier of unknown type is shown. Protection details are available for Germany, Austria, Switzerland, Liechtenstein and Luxembourg. Outside that area, or if they fail to load, every level crossing shows the bold cross, which then says nothing about barriers.
 
 ## Bridges and underpasses {#kreuzungen}
 

@@ -54,6 +54,7 @@ export const LEGEND_ITEMS = {
   'crossing-half': { icon: 'crossing-half' },
   'crossing-gate': { icon: 'crossing-gate' },
   'crossing-yes': { icon: 'crossing-yes' },
+  'crossing-light': { icon: 'crossing-light' },
   'crossing-unknown': { icon: 'crossing-unknown' },
   river: { layers: ['water-river'], zoom: 16 },
   stream: { layers: ['water-stream'], zoom: 16 },
