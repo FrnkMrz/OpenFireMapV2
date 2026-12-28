@@ -13,6 +13,8 @@ export const OBJECTS = ["map", "index", "source", "legend", "scale", "north", "q
 export const OPTIONAL = ["title", "legend", "index", "scale", "north", "qr", "note"];
 export const TEMPLATES = ["klassisch", "rechts", "links", "unten", "voll"];
 export const MAP_STYLES = ["ofm", "plan"];
+/** Schilder auf der Karte, die sich ausblenden lassen, mit ihrem Kürzel im Link. */
+export const LIMIT_CODE = { height: "hoehen", weight: "gewichte" };
 export const DPI = [150, 200, 300];
 export const isBox = (name) => name === "map" || name === "index";
 
@@ -30,7 +32,7 @@ export function createDesign(over = {}) {
   return {
     paper: "a3l", scale: 4000, lat: 49.45, lon: 11.08,
     title: "", place: "", note: "",
-    template: "klassisch", mapStyle: "ofm", custom: false,
+    template: "klassisch", mapStyle: "ofm", limits: Object.keys(LIMIT_CODE), custom: false,
     lsym: true, lroad: true, dpi: 200,
     show: { title: true, legend: true, index: true, scale: true, north: true, qr: true, note: false },
     o: {},
@@ -311,7 +313,7 @@ export function formatDesign(d) {
   if (d.title) p.set("titel", d.title);
   if (d.note) p.set("text", d.note);
   const off = OPTIONAL.filter((n) => !d.show[n]);
-  p.set("aus", [...off, ...(d.lsym ? [] : ["zeichen"]), ...(d.lroad ? [] : ["strassen"])].join(","));
+  p.set("aus", [...off, ...(d.lsym ? [] : ["zeichen"]), ...(d.lroad ? [] : ["strassen"]), ...Object.keys(LIMIT_CODE).filter((k) => !d.limits.includes(k)).map((k) => LIMIT_CODE[k])].join(","));
   if (d.dpi !== 200) p.set("dpi", String(d.dpi));
   p.set("st", MAP_STYLES.includes(d.mapStyle) ? d.mapStyle : "ofm");
   if (d.custom) p.set("o", formatObjects(d.o));
@@ -344,6 +346,7 @@ export function readDesign(params, base = createDesign()) {
     const off = params.get("aus").split(",");
     for (const n of OPTIONAL) d.show[n] = !off.includes(n);
     d.lsym = !off.includes("zeichen"); d.lroad = !off.includes("strassen");
+    d.limits = Object.keys(LIMIT_CODE).filter((k) => !off.includes(LIMIT_CODE[k]));
   }
   for (const [k, n] of [["index", "index"], ["qr", "qr"]]) if (params.has(k)) d.show[n] = params.get(k) !== "0";
   for (const k of ["lsym", "lroad"]) if (params.has(k)) d[k] = params.get(k) !== "0";

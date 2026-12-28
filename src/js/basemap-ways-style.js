@@ -127,12 +127,13 @@ function crossingLayers(base) {
 
 /** Was sich einzeln schalten lässt; jeder Eintrag hat einen Schalter (basemap-limits.js) und Ebenen in limitLayers(). */
 export const LIMITS = ["height", "weight"];
-export const limitLayerIds = (limit) => limitLayers(false).map((l) => l.id).filter((id) => id.startsWith(`${WAYS_SRC}-${limit}-`));
+export const limitLayerIds = (limit, print = false) => limitLayers(false, print).map((l) => l.id).filter((id) => id.startsWith(`${WAYS_SRC}-${limit}-`));
 /** Gewichtsgrenze einer Straße: zurückhaltender als das Schild auf Brücken */
 export const LIMIT_TEXT = { day: { color: "#9c4650", halo: "#ffffff" }, night: { color: "#dba09c", halo: "#171d20" } };
 // Höhere Durchfahrten passen für jedes Feuerwehrfahrzeug, leichtere Fahrzeuge als 40 t trifft eine höhere Grenze nicht
 const MAX_HEIGHT_M = 4.5;
 const MAX_WEIGHT_T = 40;
+const UP_PX = 12; // gut ein halber Hydrant auf Papier (poiSizeMm)
 
 /**
  * Höhe und Gewicht als kleine Schilder (Nutzervorgabe 28.12.2026), hell und nachts gleich. Gewichte nur auf Brücken
@@ -143,11 +144,14 @@ const MAX_WEIGHT_T = 40;
  * kürzer ist als er selbst, lässt MapLibre weg, also gerade auf Brücken und in Unterführungen.
  * "line" setzt es in die Mitte des Abschnitts, "repeat" wiederholt die Höhe nah herangezoomt auf langen Straßen.
  * Reihenfolge: spätere Ebenen bekommen zuerst Platz, also Höhe vor Gewicht, bei gleicher Art der strengere Wert.
+ * print (Ortsplan): Auf Papier kann niemand hineinzoomen. Schilder erscheinen dort eine Stufe früher, und steht ein
+ * Hydrant auf der Stelle, rückt das Schild darüber (`-up`), statt zu fehlen.
  */
-function limitLayers(night) {
+function limitLayers(night, print = false) {
+  const at = (zoom) => Z(print ? zoom - 1 : zoom);
   const isLine = ["==", ["geometry-type"], "LineString"];
   const number = (k) => ["number-format", get(k), { locale: "de", "max-fraction-digits": 2 }];
-  const from = (zoom) => [">=", ["zoom"], Z(zoom)];
+  const from = (zoom) => [">=", ["zoom"], at(zoom)];
   const road = ["coalesce", get("road"), ""];
   const isMain = ["in", road, ["literal", ["motorway", "trunk", "primary", "secondary", "tertiary"]]];
   const placement = {
@@ -156,7 +160,7 @@ function limitLayers(night) {
     point: {},
   };
   const sign = (limit, geo, minzoom, filter, text) => ({
-    id: `${WAYS_SRC}-${limit}-${geo}`, type: "symbol", source: WAYS_SRC, "source-layer": "limits", minzoom: Z(minzoom),
+    id: `${WAYS_SRC}-${limit}-${geo}`, type: "symbol", source: WAYS_SRC, "source-layer": "limits", minzoom: at(minzoom),
     filter: ["all", geo === "point" ? ["!", isLine] : isLine, filter],
     layout: {
       "icon-image": ["concat", `${LIMIT_ICON_PREFIX}${limit}:`, text], "icon-rotation-alignment": "viewport",
@@ -169,7 +173,7 @@ function limitLayers(night) {
   const tonnes = ["concat", number("weight"), " t"];
   const text = night ? LIMIT_TEXT.night : LIMIT_TEXT.day;
   const weightOnRoad = {
-    id: `${WAYS_SRC}-weight-road`, type: "symbol", source: WAYS_SRC, "source-layer": "limits", minzoom: Z(17),
+    id: `${WAYS_SRC}-weight-road`, type: "symbol", source: WAYS_SRC, "source-layer": "limits", minzoom: at(17),
     filter: ["all", isLine, notTrue("bridge"), hasWeight],
     layout: {
       "symbol-placement": "line", "symbol-spacing": 600, "text-field": ["concat", "max. ", tonnes], "text-font": ["Noto Sans Regular"],
@@ -182,19 +186,21 @@ function limitLayers(night) {
   const unknown = ["all", ["!", ["has", "height"]], isTrue("low"), from(17)];
   const height = (geo, minzoom) => sign("height", geo, minzoom, ["any", known, unknown], ["case", ["has", "height"], ["concat", number("height"), " m"], "? m"]);
 
-  return [
-    weightOnRoad,
+  const signs = [
     sign("weight", "point", 17, ["all", hasWeight, [">=", get("weight"), 3.5]], tonnes),
     sign("weight", "line", 16, ["all", hasWeight, isTrue("bridge")], tonnes),
     height("repeat", 18), height("point", 15), height("line", 15),
   ];
+  // Der untere Rand ragt in den Platz des Schilds an der richtigen Stelle: Steht es dort, entfällt das versetzte
+  const up = (l) => ({ ...l, id: `${l.id}-up`, layout: { ...l.layout, "icon-anchor": "bottom", "icon-offset": [0, -UP_PX], "icon-padding": [2, 2, UP_PX, 2] } });
+  return [weightOnRoad, ...(print ? signs.filter((l) => l.layout["symbol-placement"] !== "line").map(up) : []), ...signs];
 }
 
 /**
  * Wege in Paketen, jedes gleich über der Ebene `after` der Grundkarte: am Boden unter den Straßen, im Tunnel und auf
  * Brücken über dem, was sie kreuzen (sonst wäre der Durchgang unter der Fahrbahn nicht zu sehen).
  */
-export function wayPlacements(night = false) {
+export function wayPlacements(night = false, print = false) {
   const C = night ? NIGHT_COLORS : COLORS;
   const base = baseLayers(night);
   return [
@@ -204,7 +210,7 @@ export function wayPlacements(night = false) {
     ...sealedLayers(base),
     ...underLayers(base),
     // Über allen Namen (eine fehlende Grenze wiegt schwerer als ein fehlender Straßenname), unter den Bahnübergängen
-    { after: "places-locality", layers: limitLayers(night) },
+    { after: "places-locality", layers: limitLayers(night, print) },
     { after: "level-crossings", layers: crossingLayers(base) },
   ];
 }
@@ -270,16 +276,17 @@ export function paddedBox({ west, south, east, north }) {
 export const boxContains = (box, b) => Boolean(box) && b.west >= box[0] && b.south >= box[1] && b.east <= box[2] && b.north <= box[3];
 
 /**
- * Fertiger Stil mit Wegen, ohne den übergebenen zu verändern (Ortsplan). Höhen und Gewichte fehlen hier: Der Ortsplan
- * hat dafür keinen Schalter und keine Legende.
+ * Fertiger Stil mit Wegen, ohne den übergebenen zu verändern (Ortsplan).
  * @param {object} style Feuerwehr-Stil
  * @param {{url:string, coverage:object}} source aus loadWaysSource()
  * @param {number[]} box gezeichneter Bereich
+ * @param {string[]} limits welche Grenzen erscheinen (aus LIMITS)
  */
-export function withWays(style, source, box, night = false) {
+export function withWays(style, source, box, night = false, limits = []) {
   const extra = coverageFilter(source.coverage, box);
   const added = new Map();
-  for (const { after, layers } of wayPlacements(night)) added.set(after, [...(added.get(after) ?? []), ...layers.filter((l) => l["source-layer"] !== "limits")]);
+  const shown = new Set(limits.flatMap((limit) => limitLayerIds(limit, true)));
+  for (const { after, layers } of wayPlacements(night, true)) added.set(after, [...(added.get(after) ?? []), ...layers.filter((l) => l["source-layer"] !== "limits" || shown.has(l.id))]);
   return {
     ...style,
     sources: { ...style.sources, [WAYS_SRC]: waysSourceSpec(source) },

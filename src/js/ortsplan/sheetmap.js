@@ -11,8 +11,8 @@ import { SheetSource } from "./sheet-source.js";
 import { buildStyle, zoomForScale, CSS_PX_PER_MM } from "./style.js";
 import { ICON_PX, loadIcons } from "./icons.js";
 import { rasterizeIcons } from "../basemap-icons.js";
-import { forgetWaysSource, loadWaysSource, watchWays } from "../basemap-ways.js";
-import { boxContains, paddedBox, withWays } from "../basemap-ways-style.js";
+import { forgetWaysSource, loadWaysSource, supplyLimitSigns, watchWays } from "../basemap-ways.js";
+import { LIMITS, boxContains, limitLayerIds, paddedBox, withWays } from "../basemap-ways-style.js";
 import { collectElements, buildFeatures, setFireFeatures } from "./fire.js";
 import { arrowsAlong, onlyLocalStreets } from "./oneway.js";
 import { streetLabelPoints, clipLineToBox } from "./labelpoints.js";
@@ -45,19 +45,21 @@ const STATION_FACTOR = 1.15 * 1.6; // Feuerwehrhäuser: 1,15 wie in der App, daz
 const ROAD_KINDS = ["highway", "major_road", "minor_road"];
 const DATA_SOURCES = ["p", "ofm"];
 const EXTRA_SOURCES = ["fire", "road-labels-fb-a", "road-labels-fb-b"];
+const LIMIT_LAYERS = LIMITS.flatMap((limit) => limitLayerIds(limit, true));
 const EMPTY = { type: "FeatureCollection", features: [] };
 let basemapIconsPromise = null;
 const getBasemapIcons = () => (basemapIconsPromise ||= rasterizeIcons(false));
 
 export class SheetMap {
   /**
-   * @param {{container:HTMLElement, src:object, lat:number, lon:number, scale:number, pixelRatio:number, mapStyle?:string, interactive?:boolean}} o
-   *   src: Quellen aus sources.js; das Element muss schon seine Papiergröße in CSS-Pixeln haben
+   * @param {{container:HTMLElement, src:object, lat:number, lon:number, scale:number, pixelRatio:number, mapStyle?:string, limits?:string[], interactive?:boolean}} o
+   *   limits: "height" und "weight", je nachdem, welche Schilder erscheinen; src: Quellen aus sources.js; das Element muss schon seine Papiergröße in CSS-Pixeln haben
    */
-  constructor({ container, src, lat, lon, scale, pixelRatio, mapStyle = "ofm", interactive = false }) {
+  constructor({ container, src, lat, lon, scale, pixelRatio, mapStyle = "ofm", limits = [], interactive = false }) {
     this.src = src;
     this.scale = scale;
     this.mapStyle = mapStyle;
+    this.limits = limits;
     this.destroyed = false;
     this.run = 0;
     this.oneway = null;
@@ -82,6 +84,7 @@ export class SheetMap {
     this.loaded = new Promise((resolve) => { this.map.once("load", resolve); });
     this.failed = 0; // Kacheln oder Quellen, die auch nach den Wiederholungen fehlen
     this.map.on("error", (e) => { if (DATA_SOURCES.includes(e.sourceId)) this.failed++; console.warn("Ortsplan-Karte:", e.error?.message || e); });
+    supplyLimitSigns(this.map);
     this.map.on("styleimagemissing", () => { this.ensureBasemapIcons(); });
     this.map.on("styledata", () => { this.ensureBasemapIcons(); });
     if (interactive) {
@@ -92,7 +95,7 @@ export class SheetMap {
 
   style(scale) {
     const style = buildStyle({ scale, mapStyle: this.mapStyle, pmtilesUrl: this.src.basemapUrl, ofmUrl: this.src.fireUrl, onewayData: this.oneway ? arrowsAlong(this.oneway, scale) : null, labelSpacingMm: 10 });
-    return this.ways && this.mapStyle === "ofm" ? withWays(style, this.ways, this.waysBox) : style;
+    return this.ways && this.mapStyle === "ofm" ? withWays(style, this.ways, this.waysBox, false, this.limits) : style;
   }
 
   visibleBox() {
@@ -141,6 +144,13 @@ export class SheetMap {
     this.ensureBasemapIcons();
   }
 
+  /** Welche Schilder für Höhe und Gewicht erscheinen. */
+  setLimits(limits) {
+    if (limits.join() === this.limits.join()) return;
+    this.limits = limits;
+    if (this.ways) this.applyStyle();
+  }
+
   /** Einbahn-Pfeile (nur wenn es die Datei gibt): die Richtung kommt aus OSM, siehe oneway.js. */
   async loadOneway() {
     if (!this.src.onewayUrl) return;
@@ -159,11 +169,17 @@ export class SheetMap {
     // Symbole und Ersatz-Namen liegen nicht im Stil; sie werden übernommen, sonst verschwänden sie bei jedem Maßstabswechsel kurz
     this.map.setStyle(this.style(this.scale), {
       diff: true,
-      transformStyle: (prev, next) => (prev ? {
-        ...next,
-        sources: { ...next.sources, ...Object.fromEntries(EXTRA_SOURCES.filter((id) => prev.sources[id]).map((id) => [id, prev.sources[id]])) },
-        layers: [...next.layers, ...prev.layers.filter((l) => EXTRA_SOURCES.includes(l.source))],
-      } : next),
+      transformStyle: (prev, next) => {
+        if (!prev) return next;
+        const extra = prev.layers.filter((l) => EXTRA_SOURCES.includes(l.source)), limitsAt = next.layers.findIndex((l) => LIMIT_LAYERS.includes(l.id));
+        const at = limitsAt < 0 ? next.layers.length : limitsAt;
+        return {
+          ...next,
+          sources: { ...next.sources, ...Object.fromEntries(EXTRA_SOURCES.filter((id) => prev.sources[id]).map((id) => [id, prev.sources[id]])) },
+          // Ersatz-Namen unter die Schilder: Was weiter oben liegt, bekommt zuerst Platz, und ein Name darf keine Grenze verdrängen
+          layers: [...next.layers.slice(0, at), ...extra.filter((l) => l.source !== "fire"), ...next.layers.slice(at), ...extra.filter((l) => l.source === "fire")],
+        };
+      },
     });
   }
 
@@ -256,7 +272,7 @@ export class SheetMap {
         "text-halo-color": paint("text-halo-color") ?? "#ffffff",
         "text-halo-width": paint("text-halo-width") ?? 1.5,
       },
-    }, map.getLayer("fire-icons") ? "fire-icons" : undefined); // unter den Symbolen: Namen dürfen Hydranten nie verdecken
+    }, map.getLayersOrder().find((l) => l === "fire-icons" || LIMIT_LAYERS.includes(l))); // unter Schildern und Symbolen: Namen dürfen Hydranten nie verdecken
   }
 
   /** Alle Kacheln noch einmal laden (nach einem Ladefehler). */
@@ -269,7 +285,7 @@ export class SheetMap {
 }
 
 /** Karte unsichtbar in Druckauflösung zeichnen. use(canvas, map) arbeitet mit dem fertigen Bild, danach wird alles freigegeben. */
-export async function withPrintMap({ src, lat, lon, scale, frame, pixelsPerMm, mapStyle = "ofm", timeoutMs }, use) {
+export async function withPrintMap({ src, lat, lon, scale, frame, pixelsPerMm, mapStyle = "ofm", limits = [], timeoutMs }, use) {
   const holder = document.createElement("div");
   holder.className = "op-print-map";
   holder.setAttribute("aria-hidden", "true");
@@ -277,7 +293,7 @@ export async function withPrintMap({ src, lat, lon, scale, frame, pixelsPerMm, m
   holder.style.width = `${Math.round(frame.w * CSS_PX_PER_MM)}px`;
   holder.style.height = `${Math.round(frame.h * CSS_PX_PER_MM)}px`;
   document.body.append(holder);
-  const sheetMap = new SheetMap({ container: holder, src, lat, lon, scale, mapStyle, pixelRatio: pixelsPerMm / CSS_PX_PER_MM });
+  const sheetMap = new SheetMap({ container: holder, src, lat, lon, scale, mapStyle, limits, pixelRatio: pixelsPerMm / CSS_PX_PER_MM });
   let timer = 0;
   try {
     await Promise.race([

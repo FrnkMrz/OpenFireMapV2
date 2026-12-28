@@ -51,6 +51,18 @@ export function loadWaysSource() {
   return pending;
 }
 
+/**
+ * Schilder für Höhe und Gewicht entstehen erst, wenn eine Kachel ihre Zahl braucht; ohne Bild fehlt nur dieses Schild.
+ * Die Karte kennt nur einen Nachlieferer: Wer selbst einen braucht, gibt ihn als missingImage mit (Druckkarte).
+ */
+export function supplyLimitSigns(gl, missingImage) {
+  gl.setMissingStyleImageResolver(async (id) => {
+    missingImage?.(id);
+    const icon = await rasterizeLimitSign(id).catch(() => null);
+    if (icon && !gl.hasImage(id)) gl.addImage(id, icon.data, { pixelRatio: icon.pixelRatio });
+  });
+}
+
 /** Nach einem Ausfall: nächstes Mal neu öffnen (pmtiles merkt sich auch gescheiterte Abrufe). */
 export function forgetWaysSource() { pending = null; }
 
@@ -142,13 +154,7 @@ export function createWaysControl(gl, o) {
 
   function attach(source, theme) {
     o.addArchive(source.archive);
-    // Schilder für Höhe und Gewicht entstehen erst, wenn eine Kachel ihre Zahl braucht; ohne Bild fehlt nur dieses Schild.
-    // Die Karte kennt nur einen Nachlieferer: Wer selbst einen braucht, gibt ihn als missingImage mit (Druckkarte)
-    gl.setMissingStyleImageResolver(async (id) => {
-      o.missingImage?.(id);
-      const icon = await rasterizeLimitSign(id).catch(() => null);
-      if (icon && !gl.hasImage(id)) gl.addImage(id, icon.data, { pixelRatio: icon.pixelRatio });
-    });
+    supplyLimitSigns(gl, o.missingImage);
     o.beforeChange?.();
     const order = gl.getStyle().layers.map((l) => l.id);
     gl.addSource(WAYS_SRC, waysSourceSpec(source));

@@ -242,6 +242,31 @@ test('Editor: Papier, Vorlage und eigene Texte', async ({ page }) => {
     expect(await design(page)).toMatchObject({ paper: 'a2p', note: 'Feuerwehr Testdorf', place: 'Testdorf' });
 });
 
+test('Editor: Durchfahrtshöhen und Gewichtsgrenzen lassen sich einzeln ausschalten, die Wahl steht im Link', async ({ page }) => {
+    const layers = () => page.evaluate(() => window.__ortsplan.map.getLayersOrder().filter((id) => /^ofm-ways-(height|weight)-line$/.test(id)));
+    await openEditor(page, undefined, { ways: true });
+    const height = page.locator('#limit-height'), weight = page.locator('#limit-weight');
+    await expect(height).toBeChecked();
+    await expect(weight).toBeChecked();
+    await expect.poll(layers, { timeout: 15_000 }).toEqual(['ofm-ways-weight-line', 'ofm-ways-height-line']);
+
+    await weight.uncheck();
+    await expect.poll(layers).toEqual(['ofm-ways-height-line']);
+    await expect(page).toHaveURL(/aus=[^&]*gewichte/);
+    await page.locator('#undo').click();
+    await expect(weight).toBeChecked();
+    await expect.poll(layers).toEqual(['ofm-ways-weight-line', 'ofm-ways-height-line']);
+
+    // Der schlichte Stil hat keine Schilder: Schalter gesperrt, die Wahl bleibt
+    await page.locator('.op-more summary').click();
+    await page.locator('#map-style').selectOption('plan');
+    await expect(height).toBeDisabled();
+    await expect.poll(layers).toEqual([]);
+    await page.locator('#map-style').selectOption('ofm');
+    await expect(height).toBeEnabled();
+    await expect(height).toBeChecked();
+});
+
 test('Editor: erster Besuch fragt nach dem Ort', async ({ page }) => {
     await openEditor(page, '', { search: [{ lat: String(STUB_CENTER.lat), lon: String(STUB_CENTER.lon), address: { town: 'Neustadt' } }] });
     const dialog = page.getByRole('dialog', { name: /Dein Ort/ });

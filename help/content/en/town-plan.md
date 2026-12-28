@@ -68,6 +68,7 @@ Under “Auf dem Blatt” (on the sheet) you switch objects on and off.
 - **Auf dem Blatt (on the sheet):** every object can be switched on and off. The source credit always stays, it is mandatory.
 - **QR code:** anyone who scans it with a phone sees exactly this area in OpenFireMap, with the current hydrants. **Testen** (test) in the toolbar opens the link.
 - **Straßenverzeichnis (street index):** **Eigene Seite** (own page) in the toolbar puts it on a second sheet and gives the map more room.
+- **Durchfahrtshöhen (clearance heights) and Gewichtsgrenzen (weight limits):** small red signs show low underpasses and weak bridges, the legend explains them. Each can be switched off separately. Weight limits of roads appear as small text beside the road, only down to about 1:5,000. If a hydrant is in the way, the sign moves up a little. Where it is very crowded a sign can be missing, and not every limit is entered in OpenStreetMap. More under [The OpenFireMap map](../basemap/#limits).
 - **Eigener Text (your own text):** for example the name of the fire service, the date or a contact.
 - **Mehr Optionen (more options):** print quality (150, 200 or 300 dpi) and what the legend contains.
 
