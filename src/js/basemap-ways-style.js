@@ -46,8 +46,20 @@ export const WAY_CLASSES = [
   { id: "firm", filter: ["all", isOpenWalk, isSealed], color: "wayFirm", minzoom: 15, w: [0.6, 1.3, 2.8] },
 ];
 
-/** Ebenen der Grundkarte, die unsere Wege ersetzen. Tunnelwände und Brückenbelag der Grundkarte bleiben. */
-export const REPLACED_LAYERS = ["paths", "tracks", "tunnel-tracks", "tunnel-paths", "bridge-paths", "bridge-tracks"];
+/** Was die Grundkarte unter jeden Weg auf Brücken und in Unterführungen legt */
+const UNDER = [["bridge-", "bridge-paths-casing"], ["bridge-", "bridge-paths-fill"], ["tunnel-", "tunnel-ways-walls"]];
+
+/** Ebenen der Grundkarte, die unsere Wege ganz oder zum Teil ersetzen, siehe keptIn(). */
+export const REPLACED_LAYERS = ["paths", "tracks", "tunnel-tracks", "tunnel-paths", "bridge-paths", "bridge-tracks", ...UNDER.map(([, id]) => id)];
+
+const detail = get("kind_detail");
+// Die Grundkarte zeichnet auch Spielstraßen, Fußgängerzonen, Stege, Bussteige, Busspuren und Ähnliches als Weg. Die
+// Wege-Datei kennt sie nicht (ausgezählt in 12 Städten, 28.12.2026), sie müssen stehen bleiben.
+const NOT_IN_FILE = ["any", ["==", get("kind"), "other"], ["in", detail, ["literal", ["pedestrian", "living_street", "corridor", "platform", "pier"]]]];
+// Belag und Wände: für Feldwege aus der Wege-Datei, denn asphaltierte bekommen wie Zufahrten keine. Die Grundkarte kann
+// sie nicht unterscheiden. Für Fuß- und Radwege bleiben sie, wie sie sind.
+const NOT_TRACK = ["!=", detail, "track"];
+const keptIn = (id) => (UNDER.some(([, under]) => under === id) ? NOT_TRACK : id.endsWith("paths") ? NOT_IN_FILE : null); // Feldwege: alle ersetzt
 
 const PLACES = {
   "": [notTrue("bridge"), notTrue("tunnel")],
@@ -71,10 +83,17 @@ const classLayers = (C, place) => WAY_CLASSES.map((c) => ({
  */
 const sealedLayers = (base) => [["road", ""], ["bridge", "bridge-"], ["tunnel", "tunnel-"]].flatMap(([pass, place]) => ["casing", "fill"].map((part) => {
   const model = base.find((l) => l.id === `${pass}-${part}-service`);
-  // Auf Brücken über dem hellen Belag, den die Grundkarte unter jede Wegbrücke legt
-  const after = pass === "bridge" ? "bridge-paths" : model.id;
-  return { after, layers: [{ ...model, id: `${WAYS_SRC}-${model.id}`, source: WAYS_SRC, "source-layer": "ways", minzoom: Z(13), filter: ["all", isSealedTrack, ...PLACES[place]] }] };
+  return { after: model.id, layers: [{ ...model, id: `${WAYS_SRC}-${model.id}`, source: WAYS_SRC, "source-layer": "ways", minzoom: Z(13), filter: ["all", isSealedTrack, ...PLACES[place]] }] };
 }));
+
+/** Brückenbelag und Tunnelwände der übrigen Feldwege, unverändert aus der Grundkarte */
+const underLayers = (base) => UNDER.map(([place, id]) => ({
+  after: id,
+  layers: [{ ...base.find((l) => l.id === id), id: `${WAYS_SRC}-${id}`, source: WAYS_SRC, "source-layer": "ways", filter: ["all", isTrack, ["!", isSealed], ...PLACES[place]] }],
+}));
+
+/** Eigene Ebenen, die schon Kontur, Füllung oder Wand sind und auf dem Luftbild keinen hellen Rand brauchen */
+export const hasOwnEdge = (id) => /-(casing|fill|walls)(-|$)/.test(id);
 
 const baseLayers = (night) => buildFireStyle({ pmtilesUrl: "", glyphsUrl: "", hillshade: false, night }).layers;
 
@@ -84,11 +103,13 @@ const baseLayers = (night) => buildFireStyle({ pmtilesUrl: "", glyphsUrl: "", hi
  */
 export function wayPlacements(night = false) {
   const C = night ? NIGHT_COLORS : COLORS;
+  const base = baseLayers(night);
   return [
     { after: "tracks", layers: classLayers(C, "") },
     { after: "tunnel-paths", layers: classLayers(C, "tunnel-") },
     { after: "bridge-paths", layers: classLayers(C, "bridge-") },
-    ...sealedLayers(baseLayers(night)),
+    ...sealedLayers(base),
+    ...underLayers(base),
   ];
 }
 
@@ -138,7 +159,12 @@ export function coverageFilter(coverage, box) {
 }
 
 /** Filter einer ersetzten Ebene der Grundkarte: own ist ihr eigener Filter, extra das Ergebnis von coverageFilter. */
-export const narrowFilter = (own, extra) => (extra === true ? own : extra === false ? false : ["all", own, extra]);
+export function narrowFilter(id, own, extra) {
+  const kept = keptIn(id);
+  if (extra === true) return own;
+  if (extra === false) return kept ? ["all", own, kept] : false;
+  return ["all", own, kept ? ["any", kept, extra] : extra];
+}
 
 /** Rechteck mit Rand auf allen Seiten, damit bei kleinen Bewegungen nichts neu berechnet wird. */
 export function paddedBox({ west, south, east, north }) {
@@ -161,7 +187,7 @@ export function withWays(style, source, box, night = false) {
     ...style,
     sources: { ...style.sources, [WAYS_SRC]: waysSourceSpec(source) },
     layers: style.layers.flatMap((l) => {
-      const base = REPLACED_LAYERS.includes(l.id) ? { ...l, filter: narrowFilter(l.filter, extra) } : l;
+      const base = REPLACED_LAYERS.includes(l.id) ? { ...l, filter: narrowFilter(l.id, l.filter, extra) } : l;
       return [base, ...(added.get(l.id) ?? [])];
     }),
   };

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
 import { buildFireStyle, COLORS, NIGHT_COLORS, ROAD_CLASSES } from '../src/js/basemap-style.js';
 import {
-    REPLACED_LAYERS, WAY_CLASSES, WAYS_SRC, boxContains, clipRing, coverageFilter, narrowFilter, paddedBox, wayPlacements, withWays, withoutWays,
+    REPLACED_LAYERS, WAY_CLASSES, WAYS_SRC, boxContains, clipRing, coverageFilter, hasOwnEdge, narrowFilter, paddedBox, wayPlacements, withWays, withoutWays,
 } from '../src/js/basemap-ways-style.js';
 import { Config } from '../src/js/config.js';
 
@@ -47,9 +48,10 @@ describe('Grenze des Datenbereichs', () => {
     });
 
     it('narrowFilter und Rechtecke', () => {
-        expect(narrowFilter(['a'], true)).toEqual(['a']);
-        expect(narrowFilter(['a'], false)).toBe(false);
-        expect(narrowFilter(['a'], ['b'])).toEqual(['all', ['a'], ['b']]);
+        expect(narrowFilter('tracks', ['a'], true)).toEqual(['a']);
+        expect(narrowFilter('tracks', ['a'], false)).toBe(false);
+        expect(narrowFilter('tracks', ['a'], ['b'])).toEqual(['all', ['a'], ['b']]);
+        expect(narrowFilter('paths', ['a'], true)).toEqual(['a']);
         const view = { west: 0, south: 0, east: 2, north: 2 };
         expect(paddedBox(view)).toEqual([-1, -1, 3, 3]);
         expect(boxContains(paddedBox(view), { west: 0.5, south: 0, east: 2.5, north: 2 })).toBe(true);
@@ -68,10 +70,40 @@ describe('Stil mit Wegen', () => {
         withWays(before, source, [2, 2, 3, 3]);
         expect(before).toEqual(copy);
         for (const l of style.layers.filter((x) => x.source !== WAYS_SRC)) {
-            expect(l.filter === false, l.id).toBe(REPLACED_LAYERS.includes(l.id));
+            expect(JSON.stringify(l.filter) !== JSON.stringify(before.layers.find((x) => x.id === l.id).filter), l.id).toBe(REPLACED_LAYERS.includes(l.id));
         }
-        // Tunnelwände und Brückenbelag bleiben
-        for (const id of ['tunnel-ways-walls', 'bridge-paths-casing', 'bridge-paths-fill']) at(id);
+    });
+
+    // Was die Karte für ein Objekt zeichnet: Ebenen, deren Filter es durchlässt
+    const drawn = (source, properties, s = style) => s.layers.filter((l) => l.source === source && (l['source-layer'] === 'roads' || l['source-layer'] === 'ways') && l.type === 'line'
+        && featureFilter(l.filter, 'filter').filter({ zoom: 16 }, { type: 2, properties })).map((l) => l.id);
+    const SRC = base().layers.find((l) => l.id === 'paths').source;
+
+    it('Grundkarte: Spielstraßen, Fußgängerzonen, Stege und Bussteige bleiben, denn die Wege-Datei kennt sie nicht', () => {
+        for (const [kind, kind_detail] of [['other', 'living_street'], ['path', 'pedestrian'], ['path', 'corridor'], ['path', 'pier'], ['other', 'platform'], ['other', 'busway']]) {
+            expect(drawn(SRC, { kind, kind_detail }), kind_detail).toEqual(['paths']);
+            expect(drawn(SRC, { kind, kind_detail, is_bridge: true }), kind_detail).toEqual(['bridge-paths-casing', 'bridge-paths-fill', 'bridge-paths']);
+            expect(drawn(SRC, { kind, kind_detail, is_tunnel: true }), kind_detail).toEqual(['tunnel-ways-walls', 'tunnel-paths']);
+        }
+        for (const kind_detail of ['path', 'footway', 'cycleway', 'steps', 'sidewalk', 'crossing', 'bridleway', 'track']) expect(drawn(SRC, { kind: 'path', kind_detail }), kind_detail).toEqual([]);
+    });
+
+    it('Brücke und Unterführung: Belag und Wände für Wege und Feldwege, für asphaltierte wie bei Zufahrten keine', () => {
+        const track = { kind: 'track', grade: 2 };
+        expect(drawn(SRC, { kind: 'path', kind_detail: 'track', is_bridge: true })).toEqual([]);
+        expect(drawn(SRC, { kind: 'path', kind_detail: 'track', is_tunnel: true })).toEqual([]);
+        expect(drawn(SRC, { kind: 'path', kind_detail: 'footway', is_bridge: true })).toEqual(['bridge-paths-casing', 'bridge-paths-fill']);
+        expect(drawn(SRC, { kind: 'path', kind_detail: 'footway', is_tunnel: true })).toEqual(['tunnel-ways-walls']);
+        expect(drawn(WAYS_SRC, { ...track, bridge: true })).toEqual([`${WAYS_SRC}-bridge-paths-casing`, `${WAYS_SRC}-bridge-paths-fill`, `${WAYS_SRC}-bridge-track2`]);
+        expect(drawn(WAYS_SRC, { ...track, tunnel: true })).toEqual([`${WAYS_SRC}-tunnel-ways-walls`, `${WAYS_SRC}-tunnel-track2`]);
+        expect(drawn(WAYS_SRC, { ...track, sealed: true, bridge: true })).toEqual([`${WAYS_SRC}-bridge-casing-service`, `${WAYS_SRC}-bridge-fill-service`]);
+        expect(drawn(WAYS_SRC, { ...track, sealed: true, tunnel: true })).toEqual([`${WAYS_SRC}-tunnel-casing-service`, `${WAYS_SRC}-tunnel-fill-service`]);
+        for (const id of ['bridge-paths-casing', 'bridge-paths-fill', 'tunnel-ways-walls']) expect(at(`${WAYS_SRC}-${id}`)).toBe(at(id) + 1);
+    });
+
+    it('auf dem Luftbild bekommen nur die Weglinien einen hellen Rand', () => {
+        const edged = style.layers.filter((l) => l.source === WAYS_SRC && !hasOwnEdge(l.id)).map((l) => l.id);
+        expect(edged).toHaveLength(WAY_CLASSES.length * 3);
     });
 
     it('withoutWays stellt den Ausgangsstil wieder her, auch an der Grenze', () => {
@@ -81,7 +113,7 @@ describe('Stil mit Wegen', () => {
     });
 
     it('Reihenfolge: Boden unter den Straßen, Tunnel darüber, Brücken ganz oben', () => {
-        const ids = style.layers.filter((l) => l.source === WAYS_SRC && !l.id.endsWith('-service')).map((l) => l.id);
+        const ids = style.layers.filter((l) => l.source === WAYS_SRC && !hasOwnEdge(l.id)).map((l) => l.id);
         const firstRoad = Math.min(...ROAD_CLASSES.map((c) => at(`road-casing-${c.id}`)));
         const lastRoad = Math.max(...ROAD_CLASSES.map((c) => at(`road-fill-${c.id}`)), at('rail-dash'));
         const firstBridge = Math.min(...ROAD_CLASSES.map((c) => at(`bridge-casing-${c.id}`)));
@@ -188,7 +220,7 @@ describe('Wege in der laufenden Karte', () => {
         expect(active()).toBe(true);
         expect(gl.getFilter('tracks')).toEqual(base().layers.find((l) => l.id === 'tracks').filter);
         loaded();
-        for (const id of REPLACED_LAYERS) expect(gl.getFilter(id), id).toBe(false);
+        for (const id of REPLACED_LAYERS) expect(gl.getFilter(id), id).toEqual(narrowFilter(id, base().layers.find((l) => l.id === id).filter, false));
     });
 
     it('folgt der Grenze beim Verschieben', async () => {

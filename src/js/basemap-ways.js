@@ -100,7 +100,7 @@ export function createWaysControl(gl, o) {
 
   function setBase(extra) {
     for (const [id, own] of session.filters) {
-      const filter = narrowFilter(own, extra);
+      const filter = narrowFilter(id, own, extra);
       // Rand der Wege auf dem Luftbild (basemap-aerial.js) folgt seiner Ebene
       for (const layer of [id, `ofm-aerial-${id}`]) if (gl.getLayer(layer)) gl.setFilter(layer, filter);
     }

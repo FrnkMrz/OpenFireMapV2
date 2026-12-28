@@ -1,7 +1,7 @@
 // Nur für die interaktive OFM-Grundkarte. Der Export baut seinen unveränderten Stil separat auf.
 import { Config } from './config.js';
 import { expandRasterTiles, HILLSHADE_LAYER_ID } from './basemap-ofm.js';
-import { WAYS_SRC } from './basemap-ways-style.js';
+import { WAYS_SRC, hasOwnEdge } from './basemap-ways-style.js';
 import { t } from './i18n.js';
 
 const ID = 'ofm-aerial';
@@ -114,8 +114,8 @@ export function createAerialControl(map, getLayerKey, notify) {
         session.ready = true;
         for (const layer of gl.getStyle().layers) {
             // Wege nach Zustand (basemap-ways.js) bekommen denselben hellen Rand wie die Wege der Grundkarte; asphaltierte
-            // Feldwege haben wie die Straßen schon eine Kontur
-            if (layer.source === WAYS_SRC && !layer.id.endsWith('-service')) addBorder(layer, session, night);
+            // Feldwege, Brückenbelag und Tunnelwände haben wie die Straßen schon eine Kontur
+            if (layer.source === WAYS_SRC && !hasOwnEdge(layer.id)) addBorder(layer, session, night);
             if (layer.source !== 'protomaps') continue;
             if (layer.type === 'fill' || layer.type === 'fill-extrusion') {
                 const property = layer.type + '-opacity';
