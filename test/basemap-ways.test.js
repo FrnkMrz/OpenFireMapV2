@@ -99,8 +99,8 @@ describe('Stil mit Wegen', () => {
             const s = withWays(buildFireStyle({ pmtilesUrl: 't', glyphsUrl: 't', night }), source, [2, 2, 3, 3], night);
             const get = (id) => s.layers.find((l) => l.id === id);
             for (const id of ['road-casing-service', 'road-fill-service', 'bridge-casing-service', 'bridge-fill-service', 'tunnel-casing-service', 'tunnel-fill-service']) {
-                const { paint, layout, minzoom } = get(id);
-                expect(get(`${WAYS_SRC}-${id}`), id).toMatchObject({ paint, layout, minzoom, 'source-layer': 'ways' });
+                const { paint, layout } = get(id);
+                expect(get(`${WAYS_SRC}-${id}`), id).toMatchObject({ paint, layout, minzoom: 12, 'source-layer': 'ways' });
                 expect(JSON.stringify(get(`${WAYS_SRC}-${id}`).filter)).toContain('["get","sealed"],true');
             }
         }

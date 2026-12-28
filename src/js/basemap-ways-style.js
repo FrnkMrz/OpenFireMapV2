@@ -16,8 +16,10 @@ const notTrue = (k) => ["!=", get(k), true];
 const kindIs = (kind) => ["==", get("kind"), kind];
 
 const isTrack = kindIs("track");
-const isSealedTrack = ["all", isTrack, isTrue("sealed")];
+const isSealed = isTrue("sealed");
+const isSealedTrack = ["all", isTrack, isSealed];
 const isFaint = ["==", get("visibility"), "bad"];
+// Befestigt, aber ohne eingetragene geschlossene Decke: Radweg ohne Angabe, Fußweg mit feinem Schotter
 const isFirm = ["any", kindIs("cycleway"), isTrue("firm")];
 const isWalk = ["all", ["!", isTrack], ["!", kindIs("steps")]];
 const isOpenWalk = ["all", isWalk, ["!", isFaint], ["!", kindIs("sidewalk")]];
@@ -28,11 +30,11 @@ const grade = (g) => ["all", isTrack, notTrue("sealed"), ["==", ["coalesce", get
  * Aussehen je Zustand, dieselben Werte wie in MissingMile (prototype/basemap/ways.mjs, LOOKS), damit Wege in beiden
  * Karten gleich aussehen: dort und hier gemeinsam ändern. Unterscheidbar an Breite und Strichelung, nicht nur an der Farbe:
  * je schlechter der Weg, desto dünner und lückenhafter die Linie. Gleichmäßige Stufen, weil der Grad entlang eines Weges
- * oft wechselt. Durchgezogen ist kein Feldweg: Das sähe aus wie eine Straße; mit geschlossener Decke wird er eine (sealedLayers).
+ * oft wechselt. Durchgezogen heißt geschlossene Decke. Ein gestrichelter Feldweg wird nie durchgezogen: Das sähe aus wie eine Straße; mit geschlossener Decke wird er eine (sealedLayers).
  */
 export const WAY_CLASSES = [
   { id: "faint", filter: ["all", isWalk, isFaint], color: "wayPath", minzoom: 15, w: [0.5, 1.1, 2.4], dash: [0.8, 3] },
-  { id: "path", filter: ["all", isOpenWalk, ["!", isFirm]], color: "wayPath", minzoom: 15, w: [0.6, 1.3, 2.8], dash: [2.2, 1.5] },
+  { id: "path", filter: ["all", isOpenWalk, ["!", isFirm], ["!", isSealed]], color: "wayPath", minzoom: 15, w: [0.6, 1.3, 2.8], dash: [2.2, 1.5] },
   { id: "steps", filter: kindIs("steps"), color: "wayPath", minzoom: 15, w: [1, 2.6, 6], dash: [0.35, 0.35] },
   { id: "track5", filter: grade(5), color: "wayTrack", minzoom: 13, w: [0.7, 1.3, 2.8], dash: [1, 2.2] },
   { id: "track4", filter: grade(4), color: "wayTrack", minzoom: 13, w: [0.9, 1.8, 3.8], dash: [2.2, 1.6] },
@@ -40,7 +42,8 @@ export const WAY_CLASSES = [
   { id: "track2", filter: grade(2), color: "wayTrack", minzoom: 13, w: [1.4, 2.9, 5.8], dash: [4.8, 1.2] },
   { id: "track1", filter: grade(1), color: "wayTrack", minzoom: 13, w: [1.6, 3.4, 6.6], dash: [6.5, 1.2] },
   { id: "sidewalk", filter: ["all", kindIs("sidewalk"), ["!", isFaint]], color: "wayFirm", minzoom: 15, w: [0.4, 0.8, 1.8] },
-  { id: "firm", filter: ["all", isOpenWalk, isFirm], color: "wayFirm", minzoom: 15, w: [0.6, 1.3, 2.8] },
+  { id: "fine", filter: ["all", isOpenWalk, isFirm, ["!", isSealed]], color: "wayFirm", minzoom: 15, w: [0.6, 1.3, 2.8], dash: [5, 1.3] },
+  { id: "firm", filter: ["all", isOpenWalk, isSealed], color: "wayFirm", minzoom: 15, w: [0.6, 1.3, 2.8] },
 ];
 
 /** Ebenen der Grundkarte, die unsere Wege ersetzen. Tunnelwände und Brückenbelag der Grundkarte bleiben. */
@@ -64,13 +67,13 @@ const classLayers = (C, place) => WAY_CLASSES.map((c) => ({
 
 /**
  * Feldwege mit geschlossener Decke (Asphalt, Beton, Pflaster) sehen aus wie Zufahrten (highway=service): dieselben Ebenen
- * der Grundkarte mit der Wege-Datei als Quelle, jede gleich über ihrem Vorbild, damit Ränder und Füllungen verschmelzen.
+ * der Grundkarte mit der Wege-Datei als Quelle (schon ab der Zoomstufe der übrigen Feldwege), jede gleich über ihrem Vorbild, damit Ränder und Füllungen verschmelzen.
  */
 const sealedLayers = (base) => [["road", ""], ["bridge", "bridge-"], ["tunnel", "tunnel-"]].flatMap(([pass, place]) => ["casing", "fill"].map((part) => {
   const model = base.find((l) => l.id === `${pass}-${part}-service`);
   // Auf Brücken über dem hellen Belag, den die Grundkarte unter jede Wegbrücke legt
   const after = pass === "bridge" ? "bridge-paths" : model.id;
-  return { after, layers: [{ ...model, id: `${WAYS_SRC}-${model.id}`, source: WAYS_SRC, "source-layer": "ways", filter: ["all", isSealedTrack, ...PLACES[place]] }] };
+  return { after, layers: [{ ...model, id: `${WAYS_SRC}-${model.id}`, source: WAYS_SRC, "source-layer": "ways", minzoom: Z(13), filter: ["all", isSealedTrack, ...PLACES[place]] }] };
 }));
 
 const baseLayers = (night) => buildFireStyle({ pmtilesUrl: "", glyphsUrl: "", hillshade: false, night }).layers;

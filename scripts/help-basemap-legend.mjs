@@ -37,6 +37,7 @@ export const LEGEND_ITEMS = {
   track4: { layers: ['ofm-ways-track4'] },
   track5: { layers: ['ofm-ways-track5'] },
   firm: { layers: ['ofm-ways-firm'] },
+  fine: { layers: ['ofm-ways-fine'] },
   path: { layers: ['ofm-ways-path'] },
   faint: { layers: ['ofm-ways-faint'] },
   steps: { layers: ['ofm-ways-steps'] },

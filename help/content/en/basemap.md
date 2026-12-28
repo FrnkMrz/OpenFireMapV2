@@ -33,13 +33,14 @@ minor | **Residential and minor road**
 pedestrian | **Pedestrian zone** and traffic-calmed street
 service | **Access road**, yard and car park lane
 restricted | **Restricted access** (for example private or residents only), dashed on top, from zoom level 16
-sealed | **Track with a sealed surface** (asphalt, concrete, paving): like a service road, from zoom level 14
+sealed | **Track with a sealed surface** (asphalt, concrete, paving): like a service road, from zoom level 13
 track1 | **Track grade 1**: solid, but with no information about a sealed surface, from zoom level 13
 track2 | **Track grade 2**: mostly solid, for example gravel
 track3 | **Track grade 3**: partly solid, partly soft, **or condition unknown**
 track4 | **Track grade 4**: mostly soft
 track5 | **Track grade 5**: soft, hardly any surfacing
-firm | **Paved footpath or cycleway**, from zoom level 15
+firm | **Footpath or cycleway with a sealed surface**, pavement along a road, from zoom level 15
+fine | **Cycleway with no surface recorded** or footpath with fine gravel, from zoom level 15
 path | **Path**, or a way with no information on its surface, from zoom level 15
 faint | **Barely visible path**, from zoom level 15
 steps | **Steps**, from zoom level 15

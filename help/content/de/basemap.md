@@ -34,13 +34,14 @@ minor | **Wohn- und Nebenstraße**
 pedestrian | **Fußgängerzone** und verkehrsberuhigter Bereich
 service | **Zufahrt**, Hof- und Parkplatzweg
 restricted | **Eingeschränkte Zufahrt** (zum Beispiel privat oder nur für Anlieger), gestrichelt darüber, ab Zoomstufe 16
-sealed | **Feldweg mit geschlossener Decke** (Asphalt, Beton, Pflaster): wie eine Zufahrt, ab Zoomstufe 14
+sealed | **Feldweg mit geschlossener Decke** (Asphalt, Beton, Pflaster): wie eine Zufahrt, ab Zoomstufe 13
 track1 | **Feldweg Grad 1**: fest, aber ohne Angabe zu einer geschlossenen Decke, ab Zoomstufe 13
 track2 | **Feldweg Grad 2**: meist fest, zum Beispiel Schotter
 track3 | **Feldweg Grad 3**: teils fest, teils weich, **oder Zustand unbekannt**
 track4 | **Feldweg Grad 4**: überwiegend weich
 track5 | **Feldweg Grad 5**: weich, kaum befestigt
-firm | **Befestigter Fuß- oder Radweg**, ab Zoomstufe 15
+firm | **Fuß- oder Radweg mit geschlossener Decke**, Gehweg an der Straße, ab Zoomstufe 15
+fine | **Radweg ohne eingetragene Decke** oder Fußweg mit feinem Schotter, ab Zoomstufe 15
 path | **Pfad** oder Weg ohne Angabe zur Befestigung, ab Zoomstufe 15
 faint | **Kaum sichtbarer Pfad**, ab Zoomstufe 15
 steps | **Treppe**, ab Zoomstufe 15
