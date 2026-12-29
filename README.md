@@ -49,6 +49,7 @@ Der Browser lädt bei PMTiles nur die für den sichtbaren Kartenausschnitt benö
 - [Erste Schritte](docs/ERSTE_SCHRITTE.md) – Karte, Suche, Layer, Schlauchleitungsrechner, Export und mobile Nutzung
 - [Hilfe & Anleitung](https://openfiremap.org/help/) – mehrsprachige Online-Hilfe direkt auf openfiremap.org
 - [Architektur](docs/ARCHITEKTUR.md) – Frontend, PMTiles, R2, Cache, Schlauchleitung, Objektfotos und Fallback-Logik
+- [Bahnübergänge](docs/BAHNUEBERGAENGE.md) – Zeichen je Land, Beispiel an der Grenze Konstanz und Kreuzlingen
 - [Schlauchleitungsrechner (Spezifikation)](docs/water-supply.md) – Hydraulikmodell, Terrarium-Höhendaten und Tool-Schema
 - [Voice-Worker-Prototyp](tools/voice-worker/README.md) – Einrichtung und Betrieb des Sprach-Proxys (Testparameter `?voice=1&voice_endpoint=…`)
 - [Datenquellen](docs/DATENQUELLEN.md) – OSM, Geofabrik, Overpass, Nominatim und Lizenzen
