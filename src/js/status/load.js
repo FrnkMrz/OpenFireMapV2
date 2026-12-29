@@ -17,6 +17,7 @@ export const PIPELINE_URL = 'https://pipeline.openfiremap.org';
 export const MANIFEST_PATH = 'eu/regions.json';
 export const METADATA_PATH = 'metadata.json';
 export const BASEMAP_MANIFEST_PATH = 'basemap/de.json';
+export const WAYS_MANIFEST_PATH = 'basemap/ways.json';
 export const RASTER_MANIFEST_URL = 'https://raster-pilot.openfiremap.org/manifest.json';
 export const LOAD_TIMEOUT_MS = 10000;
 
@@ -36,6 +37,12 @@ export function isValidBasemapManifest(bm) {
     && typeof bm.built_at === 'string' && Number.isFinite(Date.parse(bm.built_at));
 }
 
+/** Zeigerdatei der Extensions / Wege-Kacheln (basemap/ways.json) brauchbar? Verlangt mindestens built_at. */
+export function isValidWaysManifest(wm) {
+  return !!wm && typeof wm === 'object' && !Array.isArray(wm)
+    && typeof wm.built_at === 'string' && Number.isFinite(Date.parse(wm.built_at));
+}
+
 /** Manifest der Overlay-Rasterkacheln (raster-pilot.openfiremap.org/manifest.json) brauchbar? Verlangt published_at. */
 export function isValidRasterManifest(rm) {
   return !!rm && typeof rm === 'object' && !Array.isArray(rm)
@@ -43,16 +50,17 @@ export function isValidRasterManifest(rm) {
 }
 
 /**
- * Das Manifest ist Pflicht (ohne es gibt es nichts zu zeigen), metadata.json, basemap/de.json und das
- * Overlay-Manifest sind optional: fehlt eine optionale Datei, bleiben die übrigen Abschnitte nutzbar.
+ * Das Manifest ist Pflicht (ohne es gibt es nichts zu zeigen), metadata.json, basemap/de.json, basemap/ways.json
+ * und das Overlay-Manifest sind optional: fehlt eine optionale Datei, bleiben die übrigen Abschnitte nutzbar.
  * Das Manifest wird wie in der Karte geprüft (`parseManifest`); abgelehnte Einträge stehen in `rejected`.
- * @returns {Promise<{manifest: Object, rejected: string[], metadata: Object|null, metadataFailed: boolean, basemap: Object|null, overlay: Object|null}>}
+ * @returns {Promise<{manifest: Object, rejected: string[], metadata: Object|null, metadataFailed: boolean, basemap: Object|null, ways: Object|null, overlay: Object|null}>}
  */
 export async function loadPipelineData(fetcher = fetchJson) {
-  const [manifestRes, metadataRes, basemapRes, overlayRes] = await Promise.allSettled([
+  const [manifestRes, metadataRes, basemapRes, waysRes, overlayRes] = await Promise.allSettled([
     fetcher(`${PIPELINE_URL}/${MANIFEST_PATH}`, { timeoutMs: LOAD_TIMEOUT_MS }),
     fetcher(`${PIPELINE_URL}/${METADATA_PATH}`, { timeoutMs: LOAD_TIMEOUT_MS }),
     fetcher(`${PIPELINE_URL}/${BASEMAP_MANIFEST_PATH}`, { timeoutMs: LOAD_TIMEOUT_MS }),
+    fetcher(`${PIPELINE_URL}/${WAYS_MANIFEST_PATH}`, { timeoutMs: LOAD_TIMEOUT_MS }),
     fetcher(RASTER_MANIFEST_URL, { timeoutMs: LOAD_TIMEOUT_MS })
   ]);
   if (manifestRes.status !== 'fulfilled') throw manifestRes.reason;
@@ -65,6 +73,7 @@ export async function loadPipelineData(fetcher = fetchJson) {
   const manifest = { version: raw.version, regions };
   const metadata = metadataRes.status === 'fulfilled' && isValidMetadata(metadataRes.value) ? metadataRes.value : null;
   const basemap = basemapRes.status === 'fulfilled' && isValidBasemapManifest(basemapRes.value) ? basemapRes.value : null;
+  const ways = waysRes.status === 'fulfilled' && isValidWaysManifest(waysRes.value) ? waysRes.value : null;
   const overlay = overlayRes.status === 'fulfilled' && isValidRasterManifest(overlayRes.value) ? overlayRes.value : null;
-  return { manifest, rejected: parsed.rejected, metadata, metadataFailed: metadata == null, basemap, overlay };
+  return { manifest, rejected: parsed.rejected, metadata, metadataFailed: metadata == null, basemap, ways, overlay };
 }

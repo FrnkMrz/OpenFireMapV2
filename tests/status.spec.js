@@ -40,7 +40,17 @@ const METADATA = {
     }
 };
 
-async function mockPipeline(page, { manifest = MANIFEST, metadata = METADATA, manifestStatus = 200 } = {}) {
+const WAYS = {
+    file: 'basemap/ways-20261227-eee2fcc1.pmtiles',
+    built_at: '2026-12-28T16:53:44Z',
+    osm_data_until: '2026-12-27T21:21:36Z',
+    size_bytes: 555_912_980,
+    ways: 10_584_354,
+    crossings: 107_437,
+    limits: 162_613
+};
+
+async function mockPipeline(page, { manifest = MANIFEST, metadata = METADATA, ways = WAYS, manifestStatus = 200 } = {}) {
     await page.route('https://pipeline.openfiremap.org/**', (route) => {
         const url = route.request().url();
         if (url.endsWith('/eu/regions.json')) {
@@ -51,6 +61,11 @@ async function mockPipeline(page, { manifest = MANIFEST, metadata = METADATA, ma
         if (url.endsWith('/metadata.json')) {
             return metadata
                 ? route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify(metadata) })
+                : route.fulfill({ status: 503, headers: CORS, body: 'x' });
+        }
+        if (url.endsWith('/basemap/ways.json')) {
+            return ways
+                ? route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify(ways) })
                 : route.fulfill({ status: 503, headers: CORS, body: 'x' });
         }
         return route.abort();
@@ -84,15 +99,23 @@ test.describe('Pipeline-Statusseite', () => {
         const dach = card.locator('article').first();
         const eu = card.locator('article').nth(1);
         const basemap = card.locator('article').nth(2);
+        const ways = card.locator('article').nth(3);
         await expect(dach).toContainText('19.10.2026 05:59');                 // Upload des gemeinsamen Builds
         await expect(eu).toContainText('19.10.2026 01:00');                   // neueste Länder-Datei (Malta)
         await expect(eu).toContainText('18.10.2026 01:00');                   // älteste Länder-Datei
         await expect(basemap).toContainText('Automatisch aktualisiert');
         await expect(basemap).toContainText('manueller Auftrag ist im Regelbetrieb nicht nötig');
+        await expect(ways).toContainText('Extensions');
+        await expect(ways).toContainText('Täglich');
+        await expect(ways).toContainText('28.12.2026 16:53');
+        await expect(ways).toContainText('27.12.2026 21:21');
+        await expect(ways).toContainText('555,9 MB');
         await page.click('.st-lang button[data-lang="en"]');
         await expect(card).toContainText('Checked daily');
         await expect(card).toContainText('Usually daily');
         await expect(basemap).toContainText('Updated automatically');
+        await expect(ways).toContainText('Daily');
+        await expect(ways).toContainText('Dec 28, 2026 16:53');
         await expect(dach).toContainText('Oct 19, 2026 05:59');
     });
 

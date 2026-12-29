@@ -310,17 +310,27 @@ describe('cadence', () => {
       dach: { lastMs: null },
       eu: { regions: 0, lastMs: null, oldestMs: null },
       basemap: { builtMs: null, osmMs: null, sizeGb: null, file: null },
+      ways: { builtMs: null, osmMs: null, sizeMb: null, ways: null, crossings: null, limits: null, file: null },
       overlay: { publishedMs: null, sizeGb: null, file: null }
     });
   });
 
-  it('wertet Grundkarte (PMTiles) und Overlay-Kacheln getrennt aus', () => {
+  it('wertet Grundkarte (PMTiles), Extensions (Wege) und Overlay-Kacheln getrennt aus', () => {
     const out = cadence([], null, {
       basemap: {
         file: 'basemap/de-20261202-8f03a66d.pmtiles',
         built_at: '2026-12-02T11:20:40Z',
         osm_data_until: '2026-12-02T04:00:00Z',
         size_bytes: 10_557_820_429
+      },
+      ways: {
+        file: 'basemap/ways-20261227-eee2fcc1.pmtiles',
+        built_at: '2026-12-28T16:53:44Z',
+        osm_data_until: '2026-12-27T21:21:36Z',
+        size_bytes: 555_912_980,
+        ways: 10_584_354,
+        crossings: 107_437,
+        limits: 162_613
       },
       overlay: {
         file: 'dachlilu-abc.pmtiles',
@@ -333,6 +343,15 @@ describe('cadence', () => {
       osmMs: Date.parse('2026-12-02T04:00:00Z'),
       sizeGb: 10.6,
       file: 'basemap/de-20261202-8f03a66d.pmtiles'
+    });
+    expect(out.ways).toEqual({
+      builtMs: Date.parse('2026-12-28T16:53:44Z'),
+      osmMs: Date.parse('2026-12-27T21:21:36Z'),
+      sizeMb: 555.9,
+      ways: 10_584_354,
+      crossings: 107_437,
+      limits: 162_613,
+      file: 'basemap/ways-20261227-eee2fcc1.pmtiles'
     });
     expect(out.overlay).toEqual({
       publishedMs: Date.parse('2026-11-30T23:19:21Z'),

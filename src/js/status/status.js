@@ -90,9 +90,13 @@ function withUnknown(note, n) {
 /** Rhythmus der Quellen mit dem Zeitpunkt des letzten Laufs, damit klar ist, wie aktuell jede Karte ist. */
 function renderCadence() {
   const f = fmt();
-  const c = cadence(S.data.rows, S.data.metadata, { basemap: S.data.basemap, overlay: S.data.overlay });
+  const c = cadence(S.data.rows, S.data.metadata, { basemap: S.data.basemap, ways: S.data.ways, overlay: S.data.overlay });
   const stat = (label, value) => [h('dt', {}, label), h('dd', {}, value)];
   const gb = (v) => `${f.d1(v)} GB`;
+  const mb = (v) => `${f.d1(v)} MB`;
+  const waysCounts = [c.ways.ways, c.ways.crossings, c.ways.limits].every((v) => v != null)
+    ? `${f.compact(c.ways.ways)} / ${f.int(c.ways.crossings)} / ${f.int(c.ways.limits)}`
+    : '—';
   $('#st-cad-grid').replaceChildren(
     h('article', { class: 'st-cad' },
       h('h3', {}, t('cad_dach_t')),
@@ -115,6 +119,15 @@ function renderCadence() {
         ...stat(t('cad_built'), dash(c.basemap.builtMs, f.dt)),
         ...stat(t('cad_osm'), dash(c.basemap.osmMs, f.dt)),
         ...stat(t('cad_size'), dash(c.basemap.sizeGb, gb)))),
+    h('article', { class: 'st-cad' },
+      h('h3', {}, t('cad_ways_t')),
+      h('p', {}, h('span', { class: 'st-pill' }, t('cad_ways_pill'))),
+      h('p', { class: 'st-muted' }, t('cad_ways_d')),
+      h('dl', { class: 'st-stats' },
+        ...stat(t('cad_built'), dash(c.ways.builtMs, f.dt)),
+        ...stat(t('cad_osm'), dash(c.ways.osmMs, f.dt)),
+        ...stat(t('cad_size'), dash(c.ways.sizeMb, mb)),
+        ...stat(t('cad_ways_counts'), waysCounts))),
     h('article', { class: 'st-cad' },
       h('h3', {}, t('cad_overlay_t')),
       h('p', {}, h('span', { class: 'st-pill st-pill-manual' }, t('cad_overlay_pill'))),
@@ -323,9 +336,9 @@ function renderAll() {
 
 async function refresh() {
   try {
-    const { manifest, metadata, metadataFailed, basemap, overlay } = await loadPipelineData();
+    const { manifest, metadata, metadataFailed, basemap, ways, overlay } = await loadPipelineData();
     const built = buildRows({ manifest, metadata, snapshot: dachSnapshot, population });
-    S.data = { ...built, summary: summarize(built.rows), metadata, metadataFailed, basemap, overlay };
+    S.data = { ...built, summary: summarize(built.rows), metadata, metadataFailed, basemap, ways, overlay };
     S.fetchedMs = Date.now();
     S.refreshFailed = false;
     $('#st-loading').hidden = true;
