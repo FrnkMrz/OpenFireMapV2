@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Config } from '../src/js/config.js';
 import {
-  isValidBasemapManifest, isValidMetadata, isValidRasterManifest, loadPipelineData,
-  PIPELINE_URL, MANIFEST_PATH, METADATA_PATH, BASEMAP_MANIFEST_PATH, RASTER_MANIFEST_URL
+  isValidBasemapManifest, isValidMetadata, isValidRasterManifest, isValidWaysManifest, loadPipelineData,
+  PIPELINE_URL, MANIFEST_PATH, METADATA_PATH, BASEMAP_MANIFEST_PATH, WAYS_MANIFEST_PATH, RASTER_MANIFEST_URL
 } from '../src/js/status/load.js';
 import { COUNTRY_EN, LANGS, TEXTS, countryName, createFormatters, detectLang } from '../src/js/status/texts.js';
 import population from '../src/data/status-population.json';
@@ -127,14 +127,16 @@ describe('Statusseite: Laden', () => {
     expect(RASTER_MANIFEST_URL).toBe(Config.rasterExport.manifestUrl);
   });
 
-  it('holt Manifest, metadata.json, Grundkarten- und Overlay-Manifest', async () => {
+  it('holt Manifest, metadata.json, Grundkarten-, Extensions- und Overlay-Manifest', async () => {
     const urls = [];
     const basemap = { file: 'basemap/de.pmtiles', built_at: '2026-12-02T11:20:40Z', osm_data_until: '2026-12-02T04:00:00Z', size_bytes: 10e9 };
+    const ways = { file: 'basemap/ways-20261227-eee2fcc1.pmtiles', built_at: '2026-12-28T16:53:44Z', osm_data_until: '2026-12-27T21:21:36Z', size_bytes: 555_912_980, ways: 10_584_354, crossings: 107_437, limits: 162_613 };
     const overlay = { file: 'dachlilu.pmtiles', published_at: '2026-11-30T23:19:21Z', size_bytes: 5e9 };
     const fetcher = async (url) => {
       urls.push(url);
       if (url.endsWith(METADATA_PATH)) return { generated_at: '2026-10-19T05:59:26Z', extracts: {} };
       if (url.endsWith(BASEMAP_MANIFEST_PATH)) return basemap;
+      if (url.endsWith(WAYS_MANIFEST_PATH)) return ways;
       if (url === RASTER_MANIFEST_URL) return overlay;
       return manifest;
     };
@@ -143,25 +145,30 @@ describe('Statusseite: Laden', () => {
       `${PIPELINE_URL}/${METADATA_PATH}`,
       `${PIPELINE_URL}/${MANIFEST_PATH}`,
       `${PIPELINE_URL}/${BASEMAP_MANIFEST_PATH}`,
+      `${PIPELINE_URL}/${WAYS_MANIFEST_PATH}`,
       RASTER_MANIFEST_URL
     ].sort());
-    expect(out).toMatchObject({ manifest, rejected: [], metadataFailed: false, basemap, overlay });
+    expect(out).toMatchObject({ manifest, rejected: [], metadataFailed: false, basemap, ways, overlay });
   });
 
-  it('prüft Grundkarten- und Overlay-Manifeste und läuft bei deren Ausfall weiter', async () => {
+  it('prüft Grundkarten-, Extensions- und Overlay-Manifeste und läuft bei deren Ausfall weiter', async () => {
     expect(isValidBasemapManifest({ built_at: '2026-12-02T11:20:40Z' })).toBe(true);
     expect(isValidBasemapManifest({ built_at: 'ungueltig' })).toBe(false);
     expect(isValidBasemapManifest(null)).toBe(false);
+    expect(isValidWaysManifest({ built_at: '2026-12-28T16:53:44Z' })).toBe(true);
+    expect(isValidWaysManifest({ built_at: 'ungueltig' })).toBe(false);
+    expect(isValidWaysManifest(null)).toBe(false);
     expect(isValidRasterManifest({ published_at: '2026-11-30T23:19:21Z' })).toBe(true);
     expect(isValidRasterManifest({ published_at: 'ungueltig' })).toBe(false);
     expect(isValidRasterManifest([])).toBe(false);
 
     const out = await loadPipelineData(async (url) => {
-      if (url.endsWith(BASEMAP_MANIFEST_PATH) || url === RASTER_MANIFEST_URL) throw new Error('HTTP 503');
+      if (url.endsWith(BASEMAP_MANIFEST_PATH) || url.endsWith(WAYS_MANIFEST_PATH) || url === RASTER_MANIFEST_URL) throw new Error('HTTP 503');
       if (url.endsWith(METADATA_PATH)) return { generated_at: '2026-10-19T05:59:26Z', extracts: {} };
       return manifest;
     });
     expect(out.basemap).toBeNull();
+    expect(out.ways).toBeNull();
     expect(out.overlay).toBeNull();
     expect(out.metadataFailed).toBe(false);
   });

@@ -202,12 +202,14 @@ export function timelineRows(rows) {
 /**
  * Rhythmus und letzter Lauf: Die fünf DACHLiLu-Länder entstehen in einem gemeinsamen, täglich geprüften Build,
  * die übrigen Länder einzeln (inzwischen fast alle täglich per Tagesdiffs). "Letzter Lauf" ist die letzte Veröffentlichung (Upload).
- * Optional zusätzlich: die automatisiert geprüfte OpenFireMap-Grundkarte und manuell neu berechnete Overlay-Kacheln.
+ * Optional zusätzlich: die automatisiert geprüfte OpenFireMap-Grundkarte, täglich gebaute Extensions (Wege, Bahnübergänge,
+ * Höhen-/Gewichtsgrenzen) und manuell neu berechnete Overlay-Kacheln.
  * metadata: die geprüfte metadata.json des DACHLiLu-Builds (oder null).
  */
-export function cadence(rows, metadata, { basemap = null, overlay = null } = {}) {
+export function cadence(rows, metadata, { basemap = null, ways = null, overlay = null } = {}) {
   const times = (list) => list.map((r) => r.uploadMs).filter((v) => v != null);
   const toGb = (bytes) => (isNum(bytes) && bytes > 0 ? Math.round((bytes / 1e9) * 10) / 10 : null);
+  const toMb = (bytes) => (isNum(bytes) && bytes > 0 ? Math.round((bytes / 1e6) * 10) / 10 : null);
   // Der Lauf des gemeinsamen Builds steht in metadata.json selbst; er gilt auch dann, wenn dort einzelne Auszüge fehlen
   // und deshalb keine Länder-Zeilen entstehen. Ohne metadata.json bleibt die Zeit der Länder-Zeilen als Rückfall.
   const generated = toMs(metadata?.generated_at);
@@ -226,6 +228,15 @@ export function cadence(rows, metadata, { basemap = null, overlay = null } = {})
       osmMs: basemap ? toMs(basemap.osm_data_until) : null,
       sizeGb: basemap ? toGb(basemap.size_bytes) : null,
       file: typeof basemap?.file === 'string' ? basemap.file : null
+    },
+    ways: {
+      builtMs: ways ? toMs(ways.built_at) : null,
+      osmMs: ways ? toMs(ways.osm_data_until) : null,
+      sizeMb: ways ? toMb(ways.size_bytes) : null,
+      ways: isNum(ways?.ways) ? ways.ways : null,
+      crossings: isNum(ways?.crossings) ? ways.crossings : null,
+      limits: isNum(ways?.limits) ? ways.limits : null,
+      file: typeof ways?.file === 'string' ? ways.file : null
     },
     overlay: {
       publishedMs: overlay ? toMs(overlay.published_at) : null,
