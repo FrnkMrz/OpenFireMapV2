@@ -63,7 +63,7 @@ const signPost = (x, y) => rect(x, y, 9, BAR_H + 12, LEVEL_CROSSING_ICON.color);
 const RAISED = 27; // so viel Platz braucht die schräge Schranke über ihrem Pfosten
 const SIGN_BARRIERS = {
   none: null,
-  half: (y) => signBar(10, 58, y + 6) + signPost(7, y),
+  half: (y) => signBar(62, 110, y + 6) + signPost(104, y), // von rechts zur Mitte: Rechtsverkehr (Nutzervorgabe)
   double_half: (y) => signBar(10, 51, y + 6) + signBar(69, 110, y + 6) + signPost(7, y) + signPost(104, y),
   full: (y) => signBar(10, 110, y + 6) + signPost(7, y) + signPost(104, y),
   gate: (y) => rect(10, y + 7, 100, BAR_H + 3, "#ffffff") + `<path d="M10 ${y + 7} H110 V${y + BAR_H + 10} H10 Z M10 ${y + BAR_H + 10} L110 ${y + 7}" fill-opacity="0" stroke="${SIGN_RED}" stroke-width="7"/>`,
