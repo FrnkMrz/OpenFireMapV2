@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createExpression, featureFilter, validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { buildFireStyle, COLORS, NIGHT_COLORS, ROAD_CLASSES } from '../src/js/basemap-style.js';
+import { CROSSING_EDGE_AREA } from '../src/js/coverage/crossing-edge.js';
 import { CROSSING_SIGNS, ICON_IDS, LIMIT_RED, iconSvg, limitSign } from '../src/js/basemap-icons.js';
 import {
     CROSSING_LAYERS, LIMITS, LIMIT_TEXT, REPLACED_LAYERS, WAY_CLASSES, WAYS_SRC, boxContains, clipRing, coverageFilter, hasOwnEdge, limitLayerIds, narrowFilter, paddedBox, wayPlacements, withWays, withoutWays,
@@ -169,13 +170,17 @@ describe('Stil mit Wegen', () => {
         const layer = style.layers.find((l) => l.id === `${WAYS_SRC}-crossings`);
         // Karte am Bildschirm; `layer` stammt aus withWays (Druckfassung)
         const screen = wayPlacements().flatMap((p) => p.layers).find((l) => l.id === layer.id);
-        const val = (key, zoom, properties) => {
+        // MapLibre prüft `within` in Kachel-Koordinaten: eine Kachel auf Stufe 0, dort ist der Ort als Bruchteil genau genug
+        const TILE = { z: 0, x: 0, y: 0 };
+        const at = (lon, lat, properties) => ({ type: 1, properties, geometry: [[{ x: ((lon + 180) / 360) * 8192, y: ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * 8192 }]] });
+        const NUERNBERG = [11.08, 49.45];
+        const val = (key, zoom, properties, place = NUERNBERG) => {
             const spec = key === 'icon-image' ? { type: 'string', 'property-type': 'data-driven', expression: { interpolated: false, parameters: ['zoom', 'feature'] } } : { type: 'number', 'property-type': 'data-driven', expression: { interpolated: false, parameters: ['zoom', 'feature'] } };
             const made = createExpression(screen.layout[key], key, spec);
             expect(made.result).toBe('success');
-            return made.value.evaluate({ zoom: zoom - 1 }, { type: 1, properties });
+            return made.value.evaluate({ zoom: zoom - 1 }, at(...place, properties), undefined, TILE);
         };
-        const icon = (properties, zoom = 17) => val('icon-image', zoom, properties);
+        const icon = (properties, zoom = 17, place) => val('icon-image', zoom, properties, place);
 
         it('ab Zoom 17 eigenes Zeichen je Schranke, Lampe nur bei eingetragenem Lichtzeichen', () => {
             for (const barrier of ['full', 'double_half', 'half', 'gate', 'yes']) {
@@ -191,6 +196,27 @@ describe('Stil mit Wegen', () => {
             }
             for (const sign of CROSSING_SIGNS) expect(ICON_IDS).toContain(sign.id);
             expect(new Set(ICON_IDS.map((id) => iconSvg(id))).size).toBe(ICON_IDS.length);
+        });
+
+        it('roter Rand in Österreich, der Schweiz, Liechtenstein und Luxemburg, sonst die deutsche Form', () => {
+            const edge = { Linz: [14.29, 48.3], Innsbruck: [11.4, 47.27], Zürich: [8.54, 47.38], Vaduz: [9.52, 47.14], Luxemburg: [6.13, 49.61] };
+            for (const [name, place] of Object.entries(edge)) {
+                expect(icon({}, 17, place), name).toBe('crossing-none-edge');
+                expect(icon({ barrier: 'double_half', light: true }, 17, place), name).toBe('crossing-double-half-light-edge');
+                expect(icon({ barrier: 'full' }, 16, place), name).toBe('level-crossing');
+            }
+            for (const place of [[9.18, 48.78], [11.58, 48.14], [6.96, 50.94], [13.4, 52.52]]) expect(icon({}, 17, place)).toBe('crossing-none');
+        });
+
+        it('die Grenze stimmt auch direkt an grenznahen Bahnhöfen', () => {
+            const inside = ([x, y]) => CROSSING_EDGE_AREA.coordinates.some(([ring]) => ring.reduce((hit, [ax, ay], i) => {
+                const [bx, by] = ring[(i || ring.length) - 1];
+                return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !hit : hit;
+            }, false));
+            const abroad = { Kreuzlingen: [9.17, 47.65], Schaffhausen: [8.633, 47.698], Bregenz: [9.739, 47.503], Salzburg: [13.046, 47.813], Kufstein: [12.166, 47.583], Schaan: [9.509, 47.168], Wasserbillig: [6.505, 49.714] };
+            const german = { Singen: [8.84, 47.76], Lindau: [9.68, 47.545], Freilassing: [12.977, 47.837], Passau: [13.451, 48.574], Weil: [7.609, 47.594], Trier: [6.652, 49.757] };
+            for (const [name, p] of Object.entries(abroad)) expect(inside(p), name).toBe(true);
+            for (const [name, p] of Object.entries(german)) expect(inside(p), name).toBe(false);
         });
 
         it('darunter überall das Kreuz im Kreis; auf Papier wechselt es eine Stufe früher', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
-import { applyPrintBuildings, buildFireStyle, PRINT_BUILDING, COLORS, NIGHT_COLORS, ROAD_CLASSES, poiFilter } from '../src/js/basemap-style.js';
+import { applyPrintBuildings, buildFireStyle, PRINT_BUILDING, COLORS, IN_EDGE_AREA, NIGHT_COLORS, ROAD_CLASSES, poiFilter } from '../src/js/basemap-style.js';
 import { POI_ICONS, ONEWAY_ICON, LEVEL_CROSSING_ICON, ICON_IDS, LIMIT_RED, iconSvg } from '../src/js/basemap-icons.js';
 import { Config } from '../src/js/config.js';
 
@@ -77,7 +77,7 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
         }
         expect(style.layers.some((l) => l.layout?.['icon-image'] === ONEWAY_ICON.id)).toBe(true);
         const lc = style.layers.find((l) => l.id === 'level-crossings');
-        expect(lc.layout['icon-image']).toEqual(['step', ['zoom'], LEVEL_CROSSING_ICON.id, 16, 'crossing-none']); // Leaflet 17
+        expect(lc.layout['icon-image']).toEqual(['step', ['zoom'], LEVEL_CROSSING_ICON.id, 16, ['case', IN_EDGE_AREA, 'crossing-none-edge', 'crossing-none']]); // Leaflet 17
         expect(lc?.filter).toEqual(['==', ['get', 'kind'], 'level_crossing']);
         // je Gleis ein Punkt: die Kreuze dürfen sich nicht überlagern (sonst drei Kreuze an einem Übergang) ...
         expect(lc.layout['icon-allow-overlap']).toBe(false);

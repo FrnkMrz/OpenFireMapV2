@@ -40,7 +40,7 @@ const levelCrossingSvg = () => {
  * Bahnübergänge nach Sicherung (Zusatzdatei, basemap-ways-style.js) ab Zoom 17: Andreaskreuz stehend und rot-weiß wie an der
  * Straße, darunter die Schranke, darüber die Lampe (`-light`). Rot ist hier wie bei den Grenzen ausdrückliche Nutzervorgabe
  * (29.12.2026); die Lampe sitzt in einem dunklen Gehäuse, damit sie kein Hydrant wird. `none` heißt "ohne Schranke oder nicht
- * bekannt". Zwischen Kreuz, Lampe und Schranke bleibt immer Luft. Werte: wiki.openstreetmap.org/wiki/Key:crossing:barrier
+ * bekannt". `-edge` ist die Form der Nachbarländer (coverage/crossing-edge.js). Zwischen Kreuz, Lampe und Schranke bleibt immer Luft. Werte: wiki.openstreetmap.org/wiki/Key:crossing:barrier
  */
 const SIGN_W = 120; // SVG-Koordinaten, 5 je CSS-Pixel
 const SIGN_RED = "#d32f2f";
@@ -52,6 +52,13 @@ const signCross = (cy) => {
   const y = cy - 8.5, end = 25;
   return both(rect(9.5, y - 4.5, 101, 26, LEVEL_CROSSING_ICON.color))
     + both(rect(14, y, 92, 17, "#ffffff") + rect(14, y, end, 17, SIGN_RED) + rect(106 - end, y, end, 17, SIGN_RED));
+};
+/** Österreich, Schweiz, Liechtenstein, Luxemburg: weiß mit rotem Rand und spitzen Enden (Nutzervorgabe 29.12.2026, "Entwurf 1") */
+const signCrossEdge = (cy) => {
+  const both = (inner) => [60, -60].map((a) => `<g transform="rotate(${a} 60 ${cy})">${inner}</g>`).join("");
+  const l = 54, h = 12.5, core = 10;
+  return both(`<path d="M${60 - l} ${cy} L${60 - l + h} ${cy - h} H${60 + l - h} L${60 + l} ${cy} L${60 + l - h} ${cy + h} H${60 - l + h} Z" fill="${SIGN_RED}"/>`)
+    + both(rect(20, cy - core / 2, 80, core, "#ffffff")); // zuletzt, damit das Weiß in der Mitte durchgeht
 };
 const signLamp = () => rect(37, 7, 46, 44, LEVEL_CROSSING_ICON.color, ' rx="9"') + `<circle cx="60" cy="29" r="14.5" fill="#ff3b30" stroke="#ffffff" stroke-width="3"/>`;
 const signBar = (x1, x2, y) => {
@@ -72,15 +79,15 @@ const SIGN_BARRIERS = {
 // Weißer Rand: dieselben Formen noch einmal breit und weiß darunter, damit das Zeichen auch nachts ohne Kasten auffällt
 const signHalo = (svg) => `<g fill="#ffffff" stroke="#ffffff" stroke-width="13" stroke-linejoin="round">${svg.replace(/ (fill|stroke|stroke-width)="[^"]*"/g, "")}</g>${svg}`;
 
-function crossingSign(kind, light) {
+function crossingSign(kind, light, edge) {
   const top = CROSS_TOP + (light ? LAMP_H : 0), draw = SIGN_BARRIERS[kind], y = top + CROSS_H + SIGN_GAP;
-  const svg = (light ? signLamp() : "") + signCross(top + 50) + (draw ? draw(y) : "");
+  const svg = (light ? signLamp() : "") + (edge ? signCrossEdge : signCross)(top + 50) + (draw ? draw(y) : "");
   const h = draw ? y + BAR_H + 20 + (kind === "yes" ? RAISED : 0) : top + CROSS_H + CROSS_TOP;
-  return { id: `crossing-${kind.replace("_", "-")}${light ? "-light" : ""}`, kind, light, w: SIGN_W, h, svg: signHalo(svg) };
+  return { id: `crossing-${kind.replace("_", "-")}${light ? "-light" : ""}${edge ? "-edge" : ""}`, kind, light, edge, w: SIGN_W, h, svg: signHalo(svg) };
 }
 export const CROSSING_KINDS = Object.keys(SIGN_BARRIERS);
-export const CROSSING_SIGNS = CROSSING_KINDS.flatMap((kind) => [crossingSign(kind, false), crossingSign(kind, true)]);
-export const crossingSignId = (kind, light = false) => CROSSING_SIGNS.find((c) => c.kind === kind && c.light === light).id;
+export const CROSSING_SIGNS = [false, true].flatMap((edge) => CROSSING_KINDS.flatMap((kind) => [crossingSign(kind, false, edge), crossingSign(kind, true, edge)]));
+export const crossingSignId = (kind, light = false, edge = false) => CROSSING_SIGNS.find((c) => c.kind === kind && c.light === light && c.edge === edge).id;
 
 /**
  * Schilder für Durchfahrtshöhe und Gewichtsgrenze, je Zahl ein Bild. Mit CROSSING_SIGNS die Ausnahme von "kein Rot" (Nutzervorgabe

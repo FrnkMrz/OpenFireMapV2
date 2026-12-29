@@ -66,6 +66,7 @@ Zoom level 17 in Dortmund: half barriers with warning lights at the top right, f
 :::legend OpenFireMap | Night | Meaning
 level-crossing | **Level crossing**, zoom levels 15 and 16, says nothing about barriers
 crossing-none | **No barrier, or not known**
+crossing-none-edge | The same in **Austria, Switzerland, Liechtenstein and Luxembourg**: cross with a red border
 crossing-none-light | **With warning lights** (flashing or steady), no barrier or not known
 crossing-half | **Half barriers**, closing only half the road
 crossing-double-half | **Double half barriers**, from both sides, closing the whole road
@@ -75,7 +76,7 @@ crossing-gate | **Gate**
 crossing-yes | **Barrier**, type not recorded
 :::
 
-Level crossings appear from zoom level 15, the type of protection from 17. **The St Andrew's cross on its own does not mean "definitely no barrier":** it also appears where nothing is recorded in OpenStreetMap. The lamp is only shown where warning lights are recorded; if it is missing, there may still be lights on site. Where the map data does not list double half barriers and gates separately, the symbol for a full barrier or for a barrier of unknown type is shown. Protection details are available for Germany, Austria, Switzerland, Liechtenstein and Luxembourg. Outside that area, or if they fail to load, every level crossing shows the St Andrew's cross on its own.
+Level crossings appear from zoom level 15, the type of protection from 17. The St Andrew's cross looks the way it does in each country: with red ends in Germany, with a red border in Austria, Switzerland, Liechtenstein and Luxembourg. Barriers and lamps are drawn the same everywhere. **The St Andrew's cross on its own does not mean "definitely no barrier":** it also appears where nothing is recorded in OpenStreetMap. The lamp is only shown where warning lights are recorded; if it is missing, there may still be lights on site. Where the map data does not list double half barriers and gates separately, the symbol for a full barrier or for a barrier of unknown type is shown. Protection details are available for Germany, Austria, Switzerland, Liechtenstein and Luxembourg. Outside that area, or if they fail to load, every level crossing shows the St Andrew's cross on its own.
 
 ## Bridges and underpasses {#kreuzungen}
 

@@ -76,5 +76,7 @@ test("Bahnübergänge in der Legende: nur gezeichnete Arten, das Kreuz allein ni
   assert.deepEqual(texts(["ofm-ways-crossings", "crossing-full"], ["ofm-ways-crossings-foot", "crossing-full"], ["ofm-ways-crossings", "crossing-half-light"]), ["Bahnübergang: Halbschranke mit Lichtzeichen", "Bahnübergang: Vollschranke"]);
   assert.deepEqual(texts(["ofm-ways-crossings", "crossing-none"], ["level-crossings", "crossing-none"]), ["Bahnübergang ohne Schranke oder nicht bekannt"]);
   assert.deepEqual(texts(["ofm-ways-crossings", "crossing-none-light"]), ["Bahnübergang mit Lichtzeichen"]);
+  // Österreich, Schweiz, Liechtenstein, Luxemburg: gleicher Text, eigenes Kreuz
+  assert.deepEqual(texts(["ofm-ways-crossings", "crossing-none-edge"], ["ofm-ways-crossings", "crossing-full-light-edge"]), ["Bahnübergang ohne Schranke oder nicht bekannt", "Bahnübergang: Vollschranke mit Lichtzeichen"]);
   assert.deepEqual(texts(["level-crossings", "level-crossing"]), ["Bahnübergang"]);
 });
