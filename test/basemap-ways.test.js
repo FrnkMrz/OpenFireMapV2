@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { featureFilter, validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
+import { createExpression, featureFilter, validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
 import { buildFireStyle, COLORS, NIGHT_COLORS, ROAD_CLASSES } from '../src/js/basemap-style.js';
-import { CROSSING_ICONS, ICON_IDS, LIMIT_RED, iconSvg, limitSign } from '../src/js/basemap-icons.js';
+import { CROSSING_SIGNS, ICON_IDS, LIMIT_RED, iconSvg, limitSign } from '../src/js/basemap-icons.js';
 import {
     CROSSING_LAYERS, LIMITS, LIMIT_TEXT, REPLACED_LAYERS, WAY_CLASSES, WAYS_SRC, boxContains, clipRing, coverageFilter, hasOwnEdge, limitLayerIds, narrowFilter, paddedBox, wayPlacements, withWays, withoutWays,
 } from '../src/js/basemap-ways-style.js';
@@ -167,28 +167,51 @@ describe('Stil mit Wegen', () => {
 
     describe('Bahnübergänge', () => {
         const layer = style.layers.find((l) => l.id === `${WAYS_SRC}-crossings`);
-        const match = (key, value) => { const [, , ...rest] = layer.layout[key].at(-1); const i = rest.indexOf(value); return i < 0 ? rest.at(-1) : rest[i + 1]; };
+        // Karte am Bildschirm; `layer` stammt aus withWays (Druckfassung)
+        const screen = wayPlacements().flatMap((p) => p.layers).find((l) => l.id === layer.id);
+        const val = (key, zoom, properties) => {
+            const spec = key === 'icon-image' ? { type: 'string', 'property-type': 'data-driven', expression: { interpolated: false, parameters: ['zoom', 'feature'] } } : { type: 'number', 'property-type': 'data-driven', expression: { interpolated: false, parameters: ['zoom', 'feature'] } };
+            const made = createExpression(screen.layout[key], key, spec);
+            expect(made.result).toBe('success');
+            return made.value.evaluate({ zoom: zoom - 1 }, { type: 1, properties });
+        };
+        const icon = (properties, zoom = 17) => val('icon-image', zoom, properties);
 
-        it('Schranken mit eigenem Zeichen, ohne Schranke das bisherige Kreuz, ohne Angabe das dünne', () => {
-            for (const barrier of ['full', 'double_half', 'half', 'gate', 'yes']) expect(match('icon-image', barrier)).toBe(CROSSING_ICONS[barrier].id);
-            expect(match('icon-image', 'no')).toBe('level-crossing');
-            for (const barrier of [undefined, 'neuer-wert']) expect(match('icon-image', barrier)).toBe('crossing-unknown');
-            for (const icon of Object.values(CROSSING_ICONS)) expect(ICON_IDS).toContain(icon.id);
+        it('ab Zoom 17 eigenes Zeichen je Schranke, Lampe nur bei eingetragenem Lichtzeichen', () => {
+            for (const barrier of ['full', 'double_half', 'half', 'gate', 'yes']) {
+                const id = `crossing-${barrier.replace('_', '-')}`;
+                expect(icon({ barrier })).toBe(id);
+                expect(icon({ barrier, light: false })).toBe(id);
+                expect(icon({ barrier, light: true })).toBe(`${id}-light`);
+            }
+            // Nutzervorgabe: ohne Schranke und nicht bekannt sehen gleich aus
+            for (const p of [{ barrier: 'no' }, {}, { barrier: 'neuer-wert' }]) {
+                expect(icon(p)).toBe('crossing-none');
+                expect(icon({ ...p, light: true })).toBe('crossing-none-light');
+            }
+            for (const sign of CROSSING_SIGNS) expect(ICON_IDS).toContain(sign.id);
             expect(new Set(ICON_IDS.map((id) => iconSvg(id))).size).toBe(ICON_IDS.length);
         });
 
-        it('Lichtzeichen ohne Schranke mit eigenem Zeichen, sonst zählt nur die Schranke', () => {
-            const icon = (properties) => featureFilter(['==', layer.layout['icon-image'][1], true], 'filter').filter({ zoom: 16 }, { type: 1, properties });
-            expect(layer.layout['icon-image'][2]).toBe('crossing-light');
-            expect(icon({ barrier: 'no', light: true })).toBe(true);
-            for (const p of [{ barrier: 'no', light: false }, { barrier: 'no' }, { barrier: 'half', light: true }, { light: true }]) expect(icon(p)).toBe(false);
-            const [, , withLight, bare] = layer.layout['symbol-sort-key'];
-            expect(withLight).toBeGreaterThan(bare[3]);
-            expect(withLight).toBeLessThan(bare[5]);
+        it('darunter überall das Kreuz im Kreis; auf Papier wechselt es eine Stufe früher', () => {
+            for (const p of [{}, { barrier: 'full', light: true }]) for (const zoom of [15, 16, 16.9]) expect(icon(p, zoom)).toBe('level-crossing');
+            const step = (l) => l.layout['icon-image'][3];
+            expect(step(layer)).toBe(step(screen) - 1);
         });
 
-        it('bei mehreren Gleisen gewinnt die bekannte Angabe, bei Widerspruch die schwächere Sicherung', () => {
-            const order = ['no', 'half', 'yes', 'gate', 'double_half', 'full', undefined].map((b) => match('symbol-sort-key', b));
+        it('auf Papier kleiner und mit Ausweichstellen, zuletzt das Kreuz im Kreis, damit kein Übergang fehlt', () => {
+            const own = withWays(base(), source, [2, 2, 3, 3]).layers.filter((l) => l['source-layer'] === 'crossings' && !l.id.includes('foot'));
+            // spätere Ebenen bekommen zuerst Platz
+            expect(own.map((l) => l.id.replace(`${WAYS_SRC}-crossings`, ''))).toEqual(['-small-up', '-small', '-up', '']);
+            for (const l of own.slice(0, 2)) expect(l.layout['icon-image']).toBe('level-crossing');
+            const width = (l) => { const [, , , ...stops] = l.layout['icon-size']; return stops[stops.indexOf(15) + 1]; }; // Leaflet 16
+            expect(width(own[3])).toBeLessThan(1);
+            expect(wayPlacements().flatMap((p) => p.layers).filter((l) => l['source-layer'] === 'crossings')).toHaveLength(2);
+        });
+
+        it('bei mehreren Gleisen gewinnt die bekannte Angabe, dann die schwächere Sicherung, dann die mit Lampe', () => {
+            const rank = (properties) => val('symbol-sort-key', 17, properties);
+            const order = ['no', 'half', 'yes', 'gate', 'double_half', 'full', undefined].flatMap((barrier) => [rank({ barrier, light: true }), rank({ barrier })]);
             expect(order).toEqual([...order].sort((a, b) => a - b));
             expect(new Set(order).size).toBe(order.length);
         });
@@ -197,7 +220,7 @@ describe('Stil mit Wegen', () => {
             const own = base().layers.find((l) => l.id === 'level-crossings');
             expect(style.layers.at(-1)).toBe(layer);
             expect(layer.minzoom).toBe(own.minzoom);
-            expect(layer.layout['icon-size']).toEqual(own.layout['icon-size']);
+            expect(screen.layout['icon-size']).toEqual(own.layout['icon-size']);
             expect(layer.layout['icon-padding']).toEqual(own.layout['icon-padding']);
             expect(style.layers.find((l) => l.id === `${WAYS_SRC}-crossings-foot`).minzoom).toBeGreaterThan(own.minzoom);
         });
@@ -313,7 +336,7 @@ describe('Durchfahrtshöhen und Gewichtsgrenzen', () => {
         it('das versetzte Schild ragt in den Platz des richtigen: Es erscheint nur, wenn dort keines steht', () => {
             const own = drawn(LIMITS), up = own.filter((l) => l.id.endsWith('-up'));
             expect(up).toHaveLength(4);
-            expect(CROSSING_LAYERS.slice(0, 4).every((id) => withWays(base(), source, [2, 2, 3, 3]).layers.some((l) => l.id === id))).toBe(true);
+            expect(CROSSING_LAYERS.slice(0, -1).every((id) => withWays(base(), source, [2, 2, 3, 3]).layers.some((l) => l.id === id))).toBe(true);
             for (const l of up) {
                 // Unterkante zwischen Rand des Schilds (halbe Höhe 7,5 px mal Größe 0,9) und Rand des Hydranten (3,6 mm)
                 const bottom = -l.layout['icon-offset'][1] * 0.9 - l.layout['icon-padding'][2];

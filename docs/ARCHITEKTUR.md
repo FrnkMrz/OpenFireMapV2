@@ -55,7 +55,7 @@ OpenFireMap zeichnet daraus Wege nach Zustand und Bahnübergänge nach Sicherung
 
 Drei Regeln gelten für jeden, der die Datei liest:
 
-- **Unbekannt ist nie „nein“.** Fehlt ein Merkmal, hat es niemand in OpenStreetMap eingetragen, oder die Datei ist älter als das Merkmal. Ein Bahnübergang ohne Angabe zur Schranke ist nicht unbeschrankt, eine Straße ohne Eintrag in `limits` nicht frei von Grenzen. Die Karte zeigt „unbekannt“ mit eigenem Zeichen, die Hilfe erklärt es.
+- **Unbekannt ist nie „nein“.** Fehlt ein Merkmal, hat es niemand in OpenStreetMap eingetragen, oder die Datei ist älter als das Merkmal. Ein Bahnübergang ohne Angabe zur Schranke ist nicht unbeschrankt, eine Straße ohne Eintrag in `limits` nicht frei von Grenzen. Teilt sich „unbekannt“ auf der Karte ein Zeichen mit „ohne Schranke“ (Andreaskreuz allein), nennen Legende und Hilfe beides.
 - **Zugabe, nie Voraussetzung.** Fehlt die Datei oder fällt sie aus, erscheinen ohne Meldung wieder die Wege und Kreuze der Grundkarte.
 - **Nur innerhalb von `coverage`.** Die Zeigerdatei nennt neben Dateiname und Datenstand (`osm_data_until`) den Umriss der Daten. Jenseits davon zeichnet die Karte die Wege und Kreuze der Grundkarte.
 

@@ -59,18 +59,23 @@ The condition is available in Germany, Austria, Switzerland, Liechtenstein and L
 
 ## Level crossings {#bahnuebergaenge}
 
-:::legend OpenFireMap | Night | Meaning
-crossing-full | **Full barriers**, closing the whole road
-crossing-double-half | **Double half barriers**, from both sides, closing the whole road
-crossing-half | **Half barriers**, closing only half the road
-crossing-gate | **Gate**
-crossing-yes | **Barrier**, type not recorded
-level-crossing | **No barrier**
-crossing-light | **No barrier, with warning lights** (yellow dot)
-crossing-unknown | **Not known**, nothing recorded in OpenStreetMap
+:::figure basemap-level-day pair=basemap-level-night labels=OpenFireMap,OpenFireMap_·_Night
+Zoom level 17 in Dortmund: half barriers with warning lights at the top right, full barriers at the bottom left.
 :::
 
-Level crossings appear from zoom level 15. **The thin cross in a dashed circle means: not known**, not "without a barrier". Where the map data does not list double half barriers and gates separately, the symbol for a full barrier or for a barrier of unknown type is shown. Protection details are available for Germany, Austria, Switzerland, Liechtenstein and Luxembourg. Outside that area, or if they fail to load, every level crossing shows the bold cross, which then says nothing about barriers.
+:::legend OpenFireMap | Night | Meaning
+level-crossing | **Level crossing**, zoom levels 15 and 16, says nothing about barriers
+crossing-none | **No barrier, or not known**
+crossing-none-light | **With warning lights** (flashing or steady), no barrier or not known
+crossing-half | **Half barriers**, closing only half the road
+crossing-double-half | **Double half barriers**, from both sides, closing the whole road
+crossing-full | **Full barriers**, closing the whole road
+crossing-full-light | **Barrier with warning lights**, here full barriers
+crossing-gate | **Gate**
+crossing-yes | **Barrier**, type not recorded
+:::
+
+Level crossings appear from zoom level 15, the type of protection from 17. **The St Andrew's cross on its own does not mean "definitely no barrier":** it also appears where nothing is recorded in OpenStreetMap. The lamp is only shown where warning lights are recorded; if it is missing, there may still be lights on site. Where the map data does not list double half barriers and gates separately, the symbol for a full barrier or for a barrier of unknown type is shown. Protection details are available for Germany, Austria, Switzerland, Liechtenstein and Luxembourg. Outside that area, or if they fail to load, every level crossing shows the St Andrew's cross on its own.
 
 ## Bridges and underpasses {#kreuzungen}
 
@@ -88,6 +93,10 @@ underpass | **Underpass** of a path below a road or railway, from zoom level 15
 Getting under a road or railway is often the quickest way to the other side. The map only shows whether a vehicle fits through an underpass if someone has entered the height.
 
 ## Clearance heights and weight limits {#limits}
+
+:::figure basemap-limits-day pair=basemap-limits-night labels=OpenFireMap,OpenFireMap_·_Night
+Zoom level 17 in Berlin: clearance heights, one spot of unknown height ("? m"), a bridge limited to 16 t and, small at the top left, a road limited to 16 t.
+:::
 
 :::legend OpenFireMap | Night | Meaning
 height | **Clearance height** up to 4.5 m, on main roads from zoom level 15, on other roads from 16, on driveways from 17

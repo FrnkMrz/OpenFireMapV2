@@ -60,18 +60,23 @@ Den Zustand gibt es in Deutschland, Österreich, der Schweiz, Liechtenstein und 
 
 ## Bahnübergänge {#bahnuebergaenge}
 
-:::legend OpenFireMap | Nacht | Bedeutung
-crossing-full | **Vollschranke**, sperrt die ganze Straße
-crossing-double-half | **Doppelte Halbschranke**, von beiden Seiten, sperrt die ganze Straße
-crossing-half | **Halbschranke**, sperrt nur die halbe Straße
-crossing-gate | **Tor**
-crossing-yes | **Schranke**, Art nicht eingetragen
-level-crossing | **Ohne Schranke**
-crossing-light | **Ohne Schranke, mit Lichtzeichen** (gelber Punkt)
-crossing-unknown | **Nicht bekannt**, in OpenStreetMap ist nichts eingetragen
+:::figure basemap-level-day pair=basemap-level-night labels=OpenFireMap,OpenFireMap_·_Nacht
+Zoomstufe 17 in Dortmund: rechts oben eine Halbschranke mit Lichtzeichen, links unten eine Vollschranke.
 :::
 
-Bahnübergänge erscheinen ab Zoomstufe 15. **Das dünne Kreuz im gestrichelten Kreis heißt: nicht bekannt**, nicht „ohne Schranke“. Wo die Kartendaten doppelte Halbschranken und Tore nicht einzeln ausweisen, steht das Zeichen der Vollschranke oder der Schranke unbekannter Art. Die Angaben zur Sicherung gibt es für Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg. Außerhalb davon, oder wenn sie einmal nicht laden, steht an jedem Bahnübergang das kräftige Kreuz und sagt nichts über Schranken.
+:::legend OpenFireMap | Nacht | Bedeutung
+level-crossing | **Bahnübergang**, Zoomstufe 15 und 16, sagt nichts über Schranken
+crossing-none | **Ohne Schranke oder nicht bekannt**
+crossing-none-light | **Mit Lichtzeichen** (Blinklicht oder Ampel), ohne Schranke oder nicht bekannt
+crossing-half | **Halbschranke**, sperrt nur die halbe Straße
+crossing-double-half | **Doppelte Halbschranke**, von beiden Seiten, sperrt die ganze Straße
+crossing-full | **Vollschranke**, sperrt die ganze Straße
+crossing-full-light | **Schranke mit Lichtzeichen**, hier eine Vollschranke
+crossing-gate | **Tor**
+crossing-yes | **Schranke**, Art nicht eingetragen
+:::
+
+Bahnübergänge erscheinen ab Zoomstufe 15, die Art der Sicherung ab 17. **Das Andreaskreuz allein heißt nicht „sicher ohne Schranke“:** Es steht auch dort, wo in OpenStreetMap nichts eingetragen ist. Die Lampe steht nur, wo ein Lichtzeichen eingetragen ist; fehlt sie, kann es vor Ort trotzdem eines geben. Wo die Kartendaten doppelte Halbschranken und Tore nicht einzeln ausweisen, steht das Zeichen der Vollschranke oder der Schranke unbekannter Art. Die Angaben zur Sicherung gibt es für Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg. Außerhalb davon, oder wenn sie einmal nicht laden, steht an jedem Bahnübergang das Andreaskreuz allein.
 
 ## Brücken und Unterführungen {#kreuzungen}
 
@@ -89,6 +94,10 @@ underpass | **Unterführung** eines Weges unter Straße oder Bahn, ab Zoomstufe 
 Wer unter einer Straße oder Bahn durchkommt, kommt oft schneller auf die andere Seite. Ob ein Fahrzeug durch eine Unterführung passt, zeigt die Karte nur, wenn jemand die Höhe eingetragen hat.
 
 ## Durchfahrtshöhen und Gewichtsgrenzen {#limits}
+
+:::figure basemap-limits-day pair=basemap-limits-night labels=OpenFireMap,OpenFireMap_·_Nacht
+Zoomstufe 17 in Berlin: Durchfahrtshöhen, eine Stelle mit unbekannter Höhe („? m“), eine Brücke mit 16 t und oben links klein eine Straße mit 16 t.
+:::
 
 :::legend OpenFireMap | Nacht | Bedeutung
 height | **Durchfahrtshöhe** bis 4,5 m, an Hauptstraßen ab Zoomstufe 15, an anderen Straßen ab 16, an Zufahrten ab 17
