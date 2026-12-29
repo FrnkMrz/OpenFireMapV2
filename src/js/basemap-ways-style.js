@@ -3,7 +3,7 @@
 // Laden, Ein- und Ausbau in der laufenden Karte: basemap-ways.js.
 //
 // Zoomstufen wie in basemap-style.js in Leaflet-Stufen, Z() rechnet in MapLibre-Stufen um.
-import { buildFireStyle, COLORS, NIGHT_COLORS } from "./basemap-style.js";
+import { buildFireStyle, COLORS, IN_EDGE_AREA, NIGHT_COLORS } from "./basemap-style.js";
 import { CROSSING_KINDS, LEVEL_CROSSING_ICON, LIMIT_ICON_PREFIX, crossingSignId } from "./basemap-icons.js";
 
 const Z = (leafletZoom) => leafletZoom - 1;
@@ -102,18 +102,19 @@ const baseLayers = (night) => buildFireStyle({ pmtilesUrl: "", glyphsUrl: "", hi
  * Bahnübergänge nach Sicherung, sonst wie die Ebene der Grundkarte: In den weiten Zoomstufen steht überall das Kreuz im
  * Kreis, ab Zoom 17 (auf Papier ab 16) das Andreaskreuz mit Schranke und Lampe. "Ohne Schranke" und "nicht bekannt" sehen
  * gleich aus (Nutzervorgabe 29.12.2026), Legende und Hilfe nennen darum immer beides. Eine Lampe steht nur, wo sie
- * eingetragen ist. OSM hat je Gleis einen Punkt, nur einer bleibt stehen (icon-padding der Grundkarte): der mit bekannter
+ * eingetragen ist. Das Kreuz hat die Form des Landes (IN_EDGE_AREA). OSM hat je Gleis einen Punkt, nur einer bleibt stehen (icon-padding der Grundkarte): der mit bekannter
  * Sicherung, bei Widerspruch die schwächere, bei gleicher der mit Lampe. Reine Fußgänger-Übergänge erst ab Zoom 17 und kleiner.
  */
 function crossingLayers(base, print) {
   const model = base.find((l) => l.id === "level-crossings");
-  const signs = (light) => ["match", get("barrier"), ...CROSSING_KINDS.filter((k) => k !== "none").flatMap((k) => [k, crossingSignId(k, light)]), crossingSignId("none", light)];
+  const signs = (light, edge) => ["match", get("barrier"), ...CROSSING_KINDS.filter((k) => k !== "none").flatMap((k) => [k, crossingSignId(k, light, edge)]), crossingSignId("none", light, edge)];
   const hasLight = ["==", get("light"), true];
+  const byLight = (edge) => ["case", hasLight, signs(true, edge), signs(false, edge)];
   const layer = (id, kind, extra, layout) => ({
     ...model, id: `${WAYS_SRC}-${id}`, source: WAYS_SRC, "source-layer": "crossings", filter: ["==", get("kind"), kind], ...extra,
     layout: {
       ...model.layout,
-      "icon-image": ["step", ["zoom"], LEVEL_CROSSING_ICON.id, Z(print ? 16 : 17), ["case", hasLight, signs(true), signs(false)]],
+      "icon-image": ["step", ["zoom"], LEVEL_CROSSING_ICON.id, Z(print ? 16 : 17), ["case", IN_EDGE_AREA, byLight(true), byLight(false)]],
       "symbol-sort-key": ["-", ["match", get("barrier"), "no", 0, "half", 1, "yes", 2, "gate", 3, "double_half", 4, "full", 5, 6], ["case", hasLight, 0.5, 0]],
       ...layout,
     },

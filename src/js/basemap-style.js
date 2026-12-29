@@ -8,8 +8,12 @@
 // in Leaflet-Stufen (wie in der Adresse und der Zoom-Anzeige der App) geschrieben und werden mit Z() umgerechnet.
 
 import { POI_ICONS, ONEWAY_ICON, LEVEL_CROSSING_ICON, crossingSignId } from "./basemap-icons.js";
+import { CROSSING_EDGE_AREA } from "./coverage/crossing-edge.js";
 import { ROAD_KIND } from "./basemap-roads.js";
 import { DEFAULT_TERRARIUM_URL } from "./water-supply/elevation.js";
+
+/** Bahnübergang in Österreich, der Schweiz, Liechtenstein oder Luxemburg: Dort hat das Andreaskreuz einen roten Rand */
+export const IN_EDGE_AREA = ["within", CROSSING_EDGE_AREA];
 
 const Z = (leafletZoom) => leafletZoom - 1;
 const SRC = "protomaps";
@@ -564,7 +568,7 @@ function labelLayers(C, night = false) {
     filter: ["==", get("kind"), "level_crossing"],
     layout: {
       // ab Zoom 17 das Zeichen "ohne Schranke oder nicht bekannt": Das Schema sagt nichts über Schranken
-      "icon-image": ["step", ["zoom"], LEVEL_CROSSING_ICON.id, Z(17), crossingSignId("none")],
+      "icon-image": ["step", ["zoom"], LEVEL_CROSSING_ICON.id, Z(17), ["case", IN_EDGE_AREA, crossingSignId("none", false, true), crossingSignId("none")]],
       "icon-size": size([[15, 0.9], [17, 1.2], [19, 1.5]]),
       "icon-allow-overlap": false,
       "icon-ignore-placement": false,

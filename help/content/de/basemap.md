@@ -67,6 +67,7 @@ Zoomstufe 17 in Dortmund: rechts oben eine Halbschranke mit Lichtzeichen, links 
 :::legend OpenFireMap | Nacht | Bedeutung
 level-crossing | **Bahnübergang**, Zoomstufe 15 und 16, sagt nichts über Schranken
 crossing-none | **Ohne Schranke oder nicht bekannt**
+crossing-none-edge | Dasselbe in **Österreich, der Schweiz, Liechtenstein und Luxemburg**: Kreuz mit rotem Rand
 crossing-none-light | **Mit Lichtzeichen** (Blinklicht oder Ampel), ohne Schranke oder nicht bekannt
 crossing-half | **Halbschranke**, sperrt nur die halbe Straße
 crossing-double-half | **Doppelte Halbschranke**, von beiden Seiten, sperrt die ganze Straße
@@ -76,7 +77,7 @@ crossing-gate | **Tor**
 crossing-yes | **Schranke**, Art nicht eingetragen
 :::
 
-Bahnübergänge erscheinen ab Zoomstufe 15, die Art der Sicherung ab 17. **Das Andreaskreuz allein heißt nicht „sicher ohne Schranke“:** Es steht auch dort, wo in OpenStreetMap nichts eingetragen ist. Die Lampe steht nur, wo ein Lichtzeichen eingetragen ist; fehlt sie, kann es vor Ort trotzdem eines geben. Wo die Kartendaten doppelte Halbschranken und Tore nicht einzeln ausweisen, steht das Zeichen der Vollschranke oder der Schranke unbekannter Art. Die Angaben zur Sicherung gibt es für Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg. Außerhalb davon, oder wenn sie einmal nicht laden, steht an jedem Bahnübergang das Andreaskreuz allein.
+Bahnübergänge erscheinen ab Zoomstufe 15, die Art der Sicherung ab 17. Das Andreaskreuz sieht aus wie im jeweiligen Land: in Deutschland mit roten Enden, in Österreich, der Schweiz, Liechtenstein und Luxemburg mit rotem Rand. Schranke und Lampe sind überall gleich gezeichnet. **Das Andreaskreuz allein heißt nicht „sicher ohne Schranke“:** Es steht auch dort, wo in OpenStreetMap nichts eingetragen ist. Die Lampe steht nur, wo ein Lichtzeichen eingetragen ist; fehlt sie, kann es vor Ort trotzdem eines geben. Wo die Kartendaten doppelte Halbschranken und Tore nicht einzeln ausweisen, steht das Zeichen der Vollschranke oder der Schranke unbekannter Art. Die Angaben zur Sicherung gibt es für Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg. Außerhalb davon, oder wenn sie einmal nicht laden, steht an jedem Bahnübergang das Andreaskreuz allein.
 
 ## Brücken und Unterführungen {#kreuzungen}
 
