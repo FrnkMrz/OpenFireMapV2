@@ -19,7 +19,7 @@ Die maschinenlesbare Liste aller ausgewerteten Tags liegt unter [`openfiremap.or
 | Defibrillator | `emergency=defibrillator` | ab Zoom 15 |
 | Gemeindegrenze | Relationen `boundary=administrative` + `admin_level=8` (inkl. Mitglieds-Wege) | Overlay ab Zoom 14 |
 | Weg nach Zustand | `highway=track` mit `tracktype`, ersatzweise `surface`; `path`, `footway`, `cycleway`, `bridleway`, `steps` mit `surface` und `trail_visibility` | nur Grundkarte OpenFireMap in DACHLiLu, Breite und Strichelung nach Zustand |
-| Bahnübergang | `railway=level_crossing`, `railway=crossing` (Fußgänger) mit `crossing:barrier` und `crossing:light` | nur Grundkarte OpenFireMap in DACHLiLu, ab Zoom 15 (Fußgänger ab 17), eigenes Zeichen für `full`, `double_half`, `half`, `gate`, `yes`, `no`, `no` mit Lichtzeichen und „nicht eingetragen“ |
+| Bahnübergang | `railway=level_crossing`, `railway=crossing` (Fußgänger) mit `crossing:barrier` und `crossing:light` | nur Grundkarte OpenFireMap in DACHLiLu, ab Zoom 15 (Fußgänger ab 17), die Sicherung ab Zoom 17 (Ortsplan 16): Andreaskreuz, bei `full`, `double_half`, `half`, `gate` und `yes` mit eigener Schranke darunter, bei `crossing:light` mit Lampe darüber. `no` und „nicht eingetragen“ zeigen beide das Kreuz allein |
 | Durchfahrtshöhe | `maxheight`, `maxheight:physical` (die kleinere zählt) | nur Grundkarte OpenFireMap in DACHLiLu, rotes Schild bis 4,5 m, je nach Straße ab Zoom 15 bis 17; `maxheight=below_default` als „? m“; abschaltbar |
 | Gewichtsgrenze | `maxweight` | nur Grundkarte OpenFireMap in DACHLiLu, bis 40 t: auf Brücken rotes Schild ab Zoom 16, auf Straßen kleiner Text ab Zoom 17; abschaltbar |
 
