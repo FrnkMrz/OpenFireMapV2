@@ -9,11 +9,12 @@
 // ":::legend Standard | Nacht | Bedeutung". Unbekannte Schlüssel brechen den Build ab.
 
 import { buildFireStyle, COLORS, NIGHT_COLORS } from '../src/js/basemap-style.js';
-import { iconSvg, limitSign } from '../src/js/basemap-icons.js';
+import { CROSSING_SIGNS, iconSvg, limitSign } from '../src/js/basemap-icons.js';
 import { LIMIT_TEXT, withWays } from '../src/js/basemap-ways-style.js';
 
 const W = 84; // Breite eines Musters in px
-const H = 30; // Höhe
+const ROW_H = 30; // Höhe, die hochkanten Zeichen der Bahnübergänge bekommen mehr
+const CROSSING_W = 29; // wie auf der Karte bei Zoom 17
 
 /**
  * Was ein Schlüssel zeigt:
@@ -51,13 +52,7 @@ export const LEGEND_ITEMS = {
   tram: { layers: ['tram'] },
   oneway: { icon: 'oneway-arrow', backdrop: ['road-casing-minor', 'road-fill-minor'] },
   'level-crossing': { icon: 'level-crossing' },
-  'crossing-full': { icon: 'crossing-full' },
-  'crossing-double-half': { icon: 'crossing-double-half' },
-  'crossing-half': { icon: 'crossing-half' },
-  'crossing-gate': { icon: 'crossing-gate' },
-  'crossing-yes': { icon: 'crossing-yes' },
-  'crossing-light': { icon: 'crossing-light' },
-  'crossing-unknown': { icon: 'crossing-unknown' },
+  ...Object.fromEntries(CROSSING_SIGNS.map(({ id }) => [id, { icon: id }])),
   height: { sign: ['height', '3,5 m'] },
   'height-unknown': { sign: ['height', '? m'] },
   weight: { sign: ['weight', '12 t'] },
@@ -128,17 +123,18 @@ function lineSvg(layer, z) {
     // zwei Linien links und rechts des Abstands (Tunnelwände)
     const gap = evalAtZoom(p['line-gap-width'], z);
     const off = gap / 2 + w / 2;
-    return one(H / 2 - off) + one(H / 2 + off);
+    return one(ROW_H / 2 - off) + one(ROW_H / 2 + off);
   }
-  return one(H / 2);
+  return one(ROW_H / 2);
 }
 
-function iconInline(id, night) {
-  const size = 20;
+function iconInline(id, night, h, H) {
+  const w = h ? CROSSING_W : 20;
+  const height = h ?? 20;
   return iconSvg(id, night)
     .replace(/^<svg[^>]*>/, (open) => open
       .replace(/\swidth="[^"]*"/, '').replace(/\sheight="[^"]*"/, '').replace(/\sxmlns="[^"]*"/, '')
-      .replace('<svg', `<svg x="${(W - size) / 2}" y="${(H - size) / 2}" width="${size}" height="${size}"`));
+      .replace('<svg', `<svg x="${(W - w) / 2}" y="${r1((H - height) / 2)}" width="${w}" height="${height}"`));
 }
 
 /** SVG-Muster eines Schlüssels für Standard (night=false) oder Nacht */
@@ -146,6 +142,9 @@ export function legendSwatch(key, night, style) {
   const item = LEGEND_ITEMS[key];
   if (!item) throw new Error(`Legende: unbekannter Schlüssel "${key}"`);
   const C = night ? NIGHT_COLORS : COLORS;
+  const sign = CROSSING_SIGNS.find((c) => c.id === item.icon);
+  const signH = sign && r1((sign.h / sign.w) * CROSSING_W);
+  const H = sign ? Math.ceil(signH + 8) : ROW_H;
   const z = (item.zoom ?? DEFAULT_ZOOM) - 1; // Leaflet- in MapLibre-Zoom wie im Stil
   const byId = (id) => {
     const l = style.layers.find((x) => x.id === id);
@@ -159,7 +158,7 @@ export function legendSwatch(key, night, style) {
     const stroke = item.line ? ` stroke="${C[item.line]}" stroke-width="1.5"` : '';
     inner += `<rect x="6" y="3" width="${W - 12}" height="${H - 6}" rx="2" fill="${C[item.area]}"${stroke}/>`;
   }
-  if (item.icon) inner += iconInline(item.icon, night);
+  if (item.icon) inner += iconInline(item.icon, night, signH, H);
   if (item.sign) {
     const { w, h, body } = limitSign(...item.sign);
     inner += `<svg x="${(W - w) / 2}" y="${(H - h) / 2}" width="${w}" height="${h}">${body}</svg>`;

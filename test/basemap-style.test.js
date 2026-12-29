@@ -38,10 +38,10 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
     });
 
     it('nutzt kein Rot: das gehört den Feuerwehr-Symbolen', () => {
-        const colors = new Set([...allHexIn(style.layers), ...Object.values(COLORS), ...POI_ICONS.map((p) => p.color), ONEWAY_ICON.color, LEVEL_CROSSING_ICON.color, ...allHexIn(ICON_IDS.map(iconSvg))]);
+        const colors = new Set([...allHexIn(style.layers), ...Object.values(COLORS), ...POI_ICONS.map((p) => p.color), ONEWAY_ICON.color, LEVEL_CROSSING_ICON.color, ...allHexIn(ICON_IDS.filter((id) => !id.startsWith('crossing-')).map((id) => iconSvg(id)))]);
         const red = [...colors].filter(isRedLike);
         expect(red).toEqual([]);
-        // Einzige Ausnahme (Nutzervorgabe): Durchfahrtshöhe und Gewichtsgrenze, deutlich dunkler als die Hydranten
+        // Ausnahmen (Nutzervorgabe): Andreaskreuz mit Schranke; Durchfahrtshöhe und Gewichtsgrenze, deutlich dunkler als die Hydranten
         expect(contrast(LIMIT_RED, Config.colors.hydrant)).toBeGreaterThan(1.5);
         // Gegenprobe: die Marker-Farben der App gelten als rot
         expect(isRedLike(Config.colors.hydrant)).toBe(true);
@@ -76,7 +76,8 @@ describe('Feuerwehr-Stil der Grundkarte', () => {
             expect(p.labelZoom, p.id).toBeGreaterThanOrEqual(p.iconZoom);
         }
         expect(style.layers.some((l) => l.layout?.['icon-image'] === ONEWAY_ICON.id)).toBe(true);
-        const lc = style.layers.find((l) => l.layout?.['icon-image'] === LEVEL_CROSSING_ICON.id);
+        const lc = style.layers.find((l) => l.id === 'level-crossings');
+        expect(lc.layout['icon-image']).toEqual(['step', ['zoom'], LEVEL_CROSSING_ICON.id, 16, 'crossing-none']); // Leaflet 17
         expect(lc?.filter).toEqual(['==', ['get', 'kind'], 'level_crossing']);
         // je Gleis ein Punkt: die Kreuze dürfen sich nicht überlagern (sonst drei Kreuze an einem Übergang) ...
         expect(lc.layout['icon-allow-overlap']).toBe(false);

@@ -7,7 +7,7 @@
 // Zoomstufen: Die Leaflet-Anbindung zeigt MapLibre eine Stufe tiefer als Leaflet (512-px-Kacheln). Alle Angaben unten sind
 // in Leaflet-Stufen (wie in der Adresse und der Zoom-Anzeige der App) geschrieben und werden mit Z() umgerechnet.
 
-import { POI_ICONS, ONEWAY_ICON, LEVEL_CROSSING_ICON } from "./basemap-icons.js";
+import { POI_ICONS, ONEWAY_ICON, LEVEL_CROSSING_ICON, crossingSignId } from "./basemap-icons.js";
 import { ROAD_KIND } from "./basemap-roads.js";
 import { DEFAULT_TERRARIUM_URL } from "./water-supply/elevation.js";
 
@@ -563,7 +563,8 @@ function labelLayers(C, night = false) {
     id: "level-crossings", type: "symbol", source: SRC, "source-layer": "pois", minzoom: Z(15),
     filter: ["==", get("kind"), "level_crossing"],
     layout: {
-      "icon-image": LEVEL_CROSSING_ICON.id,
+      // ab Zoom 17 das Zeichen "ohne Schranke oder nicht bekannt": Das Schema sagt nichts über Schranken
+      "icon-image": ["step", ["zoom"], LEVEL_CROSSING_ICON.id, Z(17), crossingSignId("none")],
       "icon-size": size([[15, 0.9], [17, 1.2], [19, 1.5]]),
       "icon-allow-overlap": false,
       "icon-ignore-placement": false,

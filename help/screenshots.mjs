@@ -200,6 +200,8 @@ async function planShots(browser) {
   const ready = async () => {
     await pp.waitForTimeout(600);
     await pp.waitForFunction(() => window.__ortsplanReady === true && document.getElementById('busy').hidden, null, { timeout: 60000 });
+    // Zusatzdaten (Wege, Bahnübergänge, Höhen) kommen nach der Grundkarte: warten, bis sie in der Legende stehen
+    await pp.waitForFunction(() => window.__ortsplan.data().limits.length > 0, null, { timeout: 60000 });
     await pp.waitForTimeout(400);
   };
   const shot = (name) => pp.screenshot({ path: join(imgDir, `de-${name}.jpg`), type: 'jpeg', quality: 74 });

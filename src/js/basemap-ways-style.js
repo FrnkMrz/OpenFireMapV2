@@ -4,7 +4,7 @@
 //
 // Zoomstufen wie in basemap-style.js in Leaflet-Stufen, Z() rechnet in MapLibre-Stufen um.
 import { buildFireStyle, COLORS, NIGHT_COLORS } from "./basemap-style.js";
-import { CROSSING_ICONS, LEVEL_CROSSING_ICON, LIMIT_ICON_PREFIX } from "./basemap-icons.js";
+import { CROSSING_KINDS, LEVEL_CROSSING_ICON, LIMIT_ICON_PREFIX, crossingSignId } from "./basemap-icons.js";
 
 const Z = (leafletZoom) => leafletZoom - 1;
 export const WAYS_SRC = "ofm-ways";
@@ -99,21 +99,22 @@ export const hasOwnEdge = (id) => /-(casing|fill|walls)(-|$)/.test(id);
 const baseLayers = (night) => buildFireStyle({ pmtilesUrl: "", glyphsUrl: "", hillshade: false, night }).layers;
 
 /**
- * Bahnübergänge nach Sicherung, sonst wie die Ebene der Grundkarte. Das Andreaskreuz heißt hier "keine Schranke", ohne
- * Angabe steht ein eigenes, dünnes Kreuz: Unbekannt ist nicht "unbeschrankt". OSM hat je Gleis einen Punkt, nur einer
- * bleibt stehen (icon-padding der Grundkarte): der mit bekannter Sicherung, bei Widerspruch die schwächere. Reine
- * Fußgänger-Übergänge erst ab Zoom 17 und kleiner. Ohne die Zusatzdatei zeigt die Grundkarte jeden Übergang als Andreaskreuz.
+ * Bahnübergänge nach Sicherung, sonst wie die Ebene der Grundkarte: In den weiten Zoomstufen steht überall das Kreuz im
+ * Kreis, ab Zoom 17 (auf Papier ab 16) das Andreaskreuz mit Schranke und Lampe. "Ohne Schranke" und "nicht bekannt" sehen
+ * gleich aus (Nutzervorgabe 29.12.2026), Legende und Hilfe nennen darum immer beides. Eine Lampe steht nur, wo sie
+ * eingetragen ist. OSM hat je Gleis einen Punkt, nur einer bleibt stehen (icon-padding der Grundkarte): der mit bekannter
+ * Sicherung, bei Widerspruch die schwächere, bei gleicher der mit Lampe. Reine Fußgänger-Übergänge erst ab Zoom 17 und kleiner.
  */
 function crossingLayers(base, print) {
   const model = base.find((l) => l.id === "level-crossings");
-  // Nur ohne Schranke: Bei Schranken sagt ihr Zeichen mehr, und ohne Angabe zur Schranke bleibt es "unbekannt"
-  const hasLight = ["all", ["==", get("barrier"), "no"], ["==", get("light"), true]];
+  const signs = (light) => ["match", get("barrier"), ...CROSSING_KINDS.filter((k) => k !== "none").flatMap((k) => [k, crossingSignId(k, light)]), crossingSignId("none", light)];
+  const hasLight = ["==", get("light"), true];
   const layer = (id, kind, extra, layout) => ({
     ...model, id: `${WAYS_SRC}-${id}`, source: WAYS_SRC, "source-layer": "crossings", filter: ["==", get("kind"), kind], ...extra,
     layout: {
       ...model.layout,
-      "icon-image": ["case", hasLight, CROSSING_ICONS.light.id, ["match", get("barrier"), ...["full", "double_half", "half", "gate", "yes"].flatMap((k) => [k, CROSSING_ICONS[k].id]), "no", LEVEL_CROSSING_ICON.id, CROSSING_ICONS.unknown.id]],
-      "symbol-sort-key": ["case", hasLight, 0.5, ["match", get("barrier"), "no", 0, "half", 1, "yes", 2, "gate", 3, "double_half", 4, "full", 5, 6]],
+      "icon-image": ["step", ["zoom"], LEVEL_CROSSING_ICON.id, Z(print ? 16 : 17), ["case", hasLight, signs(true), signs(false)]],
+      "symbol-sort-key": ["-", ["match", get("barrier"), "no", 0, "half", 1, "yes", 2, "gate", 3, "double_half", 4, "full", 5, 6], ["case", hasLight, 0.5, 0]],
       ...layout,
     },
   });
@@ -121,7 +122,13 @@ function crossingLayers(base, print) {
     layer("crossings-foot", "foot", { minzoom: Z(17) }, { "icon-size": ["interpolate", ["linear"], ["zoom"], Z(17), 0.8, Z(19), 1.1] }),
     layer("crossings", "road"),
   ];
-  return [...(print ? layers.map(moveUp) : []), ...layers];
+  if (!print) return layers;
+  // Auf Papier hat der Hydrant Vorrang, die Zeichen sind aber hoch: darum kleiner als am Bildschirm (rund 5 mm breit), erst an
+  // die Stelle, dann darüber, zuletzt nur das Kreuz im Kreis (an der Stelle oder darüber), damit kein Übergang ganz fehlt.
+  // Alle Plätze ragen ineinander, darum erscheint je Übergang genau einer (spätere Ebenen bekommen zuerst Platz).
+  const small = layers.map((l) => ({ ...l, id: `${l.id}-small`, layout: { ...l.layout, "icon-image": LEVEL_CROSSING_ICON.id } }));
+  const compact = layers.map((l) => ({ ...l, layout: { ...l.layout, "icon-size": ["interpolate", ["linear"], ["zoom"], Z(15), 0.9, Z(15.99), 1.05, Z(16), 0.8, Z(19), 1.1] } }));
+  return [...small.map(moveUp), ...small, ...compact.map(moveUp), ...compact];
 }
 
 // ---- Durchfahrtshöhen und Gewichtsgrenzen ----
@@ -134,8 +141,8 @@ function crossingLayers(base, print) {
 const moveUp = (l) => ({ ...l, id: `${l.id}-up`, layout: { ...l.layout, "icon-anchor": "bottom", "icon-offset": [0, -12], "icon-padding": [2, 2, 5, 2] } });
 
 export const LIMITS = ["height", "weight"];
-/** Ebenen mit Bahnübergängen im Ortsplan: erst die eigenen, zuletzt die der Grundkarte (Kreuz ohne Aussage über Schranken) */
-export const CROSSING_LAYERS = [...["crossings", "crossings-foot", "crossings-up", "crossings-foot-up"].map((id) => `${WAYS_SRC}-${id}`), "level-crossings"];
+/** Ebenen mit Bahnübergängen im Ortsplan: erst die eigenen, zuletzt die der Grundkarte */
+export const CROSSING_LAYERS = [...["crossings", "crossings-foot"].flatMap((id) => ["", "-up", "-small", "-small-up"].map((place) => `${WAYS_SRC}-${id}${place}`)), "level-crossings"];
 export const limitLayerIds = (limit, print = false) => limitLayers(false, print).map((l) => l.id).filter((id) => id.startsWith(`${WAYS_SRC}-${limit}-`));
 /** Gewichtsgrenze einer Straße: zurückhaltender als das Schild auf Brücken */
 export const LIMIT_TEXT = { day: { color: "#9c4650", halo: "#ffffff" }, night: { color: "#dba09c", halo: "#171d20" } };

@@ -7,7 +7,7 @@
 import { ROAD_CLASSES, CSS_PX_PER_MM } from "./style.js";
 import { namedStreetKind } from "../basemap-roads.js";
 import { loadIcons } from "./icons.js";
-import { CROSSING_ICONS, LEVEL_CROSSING_ICON, LIMIT_ICON_PREFIX, rasterizeIcon, rasterizeLimitSign } from "../basemap-icons.js";
+import { CROSSING_SIGNS, LEVEL_CROSSING_ICON, LIMIT_ICON_PREFIX, rasterizeIcon, rasterizeLimitSign } from "../basemap-icons.js";
 import { CROSSING_LAYERS, LIMIT_TEXT, LIMITS, limitLayerIds } from "../basemap-ways-style.js";
 import { cellsOfSegment, colLabel, formatCells } from "./grid.js";
 import { makeFitter, planBlock, drawColumns } from "./indexblock.js";
@@ -109,25 +109,25 @@ const LIMIT_LEGEND = [
 ];
 const LIMIT_MM_PER_PX = 0.155;
 
+const CROSSING_TEXT = {
+  none: "ohne Schranke oder nicht bekannt", half: "Halbschranke", double_half: "doppelte Halbschranke",
+  full: "Vollschranke", gate: "Tor", yes: "Schranke, Art unbekannt",
+};
 const CROSSING_LEGEND = [
-  { icon: CROSSING_ICONS.full.id, text: "Bahnübergang: Vollschranke" },
-  { icon: CROSSING_ICONS.double_half.id, text: "Bahnübergang: doppelte Halbschranke" },
-  { icon: CROSSING_ICONS.half.id, text: "Bahnübergang: Halbschranke" },
-  { icon: CROSSING_ICONS.gate.id, text: "Bahnübergang: Tor" },
-  { icon: CROSSING_ICONS.yes.id, text: "Bahnübergang: Schranke, Art unbekannt" },
-  { icon: LEVEL_CROSSING_ICON.id, text: "Bahnübergang ohne Schranke" },
-  { icon: CROSSING_ICONS.light.id, text: "Bahnübergang ohne Schranke, mit Lichtzeichen" },
-  { icon: CROSSING_ICONS.unknown.id, text: "Bahnübergang, Schranke nicht bekannt" },
+  { icon: LEVEL_CROSSING_ICON.id, text: "Bahnübergang" },
+  ...CROSSING_SIGNS.map(({ id, kind, light }) => ({
+    icon: id,
+    text: kind === "none" ? `Bahnübergang ${light ? "mit Lichtzeichen" : CROSSING_TEXT.none}` : `Bahnübergang: ${CROSSING_TEXT[kind]}${light ? " mit Lichtzeichen" : ""}`,
+  })),
 ];
+const CROSSING_MM = 4.4; // Breite des Zeichens in der Legende
 
-/** Legende der Bahnübergänge auf der Karte. Steht irgendwo das Kreuz der Grundkarte, sagt das Kreuz nichts über Schranken. */
+/** Legende der Bahnübergänge, nur was auf der Karte zu sehen ist. */
 export function crossingLegend(map) {
   const layers = CROSSING_LAYERS.filter((id) => map.getLayer(id));
   if (!layers.length) return [];
-  const drawn = map.queryRenderedFeatures({ layers });
-  const used = new Set(drawn.map((f) => String(f.layer.layout["icon-image"])));
-  const plain = drawn.some((f) => f.layer.id === "level-crossings");
-  return CROSSING_LEGEND.filter((l) => used.has(l.icon)).map((l) => (plain && l.icon === LEVEL_CROSSING_ICON.id ? { ...l, text: "Bahnübergang" } : l));
+  const used = new Set(map.queryRenderedFeatures({ layers }).map((f) => String(f.layer.layout["icon-image"])));
+  return CROSSING_LEGEND.filter((l) => used.has(l.icon));
 }
 
 /** Welche Arten von Grenzen die Karte gerade zeigt. */
@@ -222,7 +222,11 @@ const PAINT = {
       if (l.image) g.drawImage(l.image, x, y - 1.9 - (l.image.height * l.mm) / 2, l.image.width * l.mm, l.image.height * l.mm);
       else p.text("max. 16 t", x, y - 1.3, 1.45, { color: LIMIT_TEXT.day.color });
     } });
-    for (const l of data.crossings) rows.push({ h: ROW, label: l.text, draw: (x, y) => g.drawImage(l.image, x + 0.2, y - 3.9, 4, 4) });
+    // Hochkant: Die Zeile wächst mit dem Zeichen, der Text steht auf halber Höhe
+    for (const l of data.crossings) {
+      const h = (CROSSING_MM * l.image.height) / l.image.width, row = Math.max(ROW, h + 1.4);
+      rows.push({ h: row, up: (row - ROW) / 2, label: l.text, draw: (x, y) => g.drawImage(l.image, x, y - row / 2 + 0.8 - h / 2, CROSSING_MM, h) });
+    }
     if (data.boundary) rows.push({ h: ROW, label: "Gemeindegrenze", draw: (x, y) => {
       g.save(); g.strokeStyle = "rgba(51,51,51,0.8)"; g.lineWidth = 0.35; g.setLineDash([1.6, 1.1]);
       g.beginPath(); g.moveTo(x, y - 1.9); g.lineTo(x + 4.4, y - 1.9); g.stroke(); g.restore();
@@ -241,7 +245,7 @@ const PAINT = {
       if (col < n - 1 && y > top && y - top + r.h / 2 > total / n) { x += colW + 5; col++; y = top; colW = 0; }
       y += r.h; h = Math.max(h, y);
       r.draw(x, y);
-      p.text(r.label, x + TX, y - 0.9, SIZE);
+      p.text(r.label, x + TX, y - 0.9 - (r.up ?? 0), SIZE);
       colW = Math.max(colW, TX + p.width(r.label, SIZE));
     }
     return { w: x + colW, h };

@@ -66,14 +66,15 @@ test("OpenFireMap-Feuerwehr-Stil ist Standard im Ortsplan und enthält Feuerwehr
   }
 });
 
-test("Bahnübergänge in der Legende: nur gezeichnete Arten; das Kreuz der Grundkarte sagt nichts über Schranken", () => {
+test("Bahnübergänge in der Legende: nur gezeichnete Arten, das Kreuz allein nie als „ohne Schranke“", () => {
   const map = (...drawn) => ({
     getLayer: () => ({}),
     queryRenderedFeatures: () => drawn.map(([id, icon]) => ({ layer: { id, layout: { "icon-image": icon } } })),
   });
   const texts = (...drawn) => crossingLegend(map(...drawn)).map((l) => l.text);
   assert.deepEqual(texts(), []);
-  assert.deepEqual(texts(["ofm-ways-crossings", "crossing-unknown"], ["ofm-ways-crossings", "crossing-full"], ["ofm-ways-crossings-foot", "crossing-full"]), ["Bahnübergang: Vollschranke", "Bahnübergang, Schranke nicht bekannt"]);
-  assert.deepEqual(texts(["ofm-ways-crossings", "level-crossing"]), ["Bahnübergang ohne Schranke"]);
-  assert.deepEqual(texts(["ofm-ways-crossings", "level-crossing"], ["level-crossings", "level-crossing"]), ["Bahnübergang"]);
+  assert.deepEqual(texts(["ofm-ways-crossings", "crossing-full"], ["ofm-ways-crossings-foot", "crossing-full"], ["ofm-ways-crossings", "crossing-half-light"]), ["Bahnübergang: Halbschranke mit Lichtzeichen", "Bahnübergang: Vollschranke"]);
+  assert.deepEqual(texts(["ofm-ways-crossings", "crossing-none"], ["level-crossings", "crossing-none"]), ["Bahnübergang ohne Schranke oder nicht bekannt"]);
+  assert.deepEqual(texts(["ofm-ways-crossings", "crossing-none-light"]), ["Bahnübergang mit Lichtzeichen"]);
+  assert.deepEqual(texts(["level-crossings", "level-crossing"]), ["Bahnübergang"]);
 });

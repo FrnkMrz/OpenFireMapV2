@@ -27,37 +27,63 @@ export const POI_ICONS = [
 ];
 
 /**
- * Bahnübergang (railway=level_crossing, kind "level_crossing"): Andreaskreuz, bewusst dunkel statt rot-weiß (Rot gehört den
- * Feuerwehr-Symbolen). Ob beschrankt oder unbeschrankt, liefert das Protomaps-Schema nicht, siehe CROSSING_ICONS.
+ * Bahnübergang (railway=level_crossing, kind "level_crossing"), ohne Aussage über die Sicherung: dunkles Kreuz im Kreis.
+ * Es steht in den weiten Zoomstufen für jeden Übergang; ab Zoom 17 lösen es die CROSSING_SIGNS ab (Nutzervorgabe 29.12.2026).
  */
 export const LEVEL_CROSSING_ICON = { id: "level-crossing", color: "#1f2328" };
+const levelCrossingSvg = () => {
+  const bar = (a) => `<rect x="17" y="42" width="66" height="16" rx="3" transform="rotate(${a} 50 50)"/>`;
+  return `<circle cx="50" cy="50" r="44" fill="#ffffff" stroke="${LEVEL_CROSSING_ICON.color}" stroke-width="7"/><g fill="${LEVEL_CROSSING_ICON.color}">${bar(45)}${bar(-45)}</g>`;
+};
 
 /**
- * Bahnübergänge nach Sicherung (Zusatzdatei, basemap-ways-style.js), unterscheidbar an der Form: Schranke über die ganze
- * Straße, zwei halbe mit Lücke (`double_half`: sperrt ebenfalls ganz), über die halbe, Tor mit Strebe (`gate`), schräg
- * offen (`yes`: Art unbekannt). Ohne Schranke steht das Andreaskreuz der Grundkarte, mit Lichtzeichen dazu ein gelber
- * Punkt in der Mitte (weiß abgesetzt, damit er ohne Farbe auffällt), ohne Angabe ein dünnes Kreuz im gestrichelten
- * Kreis (Nutzervorgabe 28.12.2026). Werte: wiki.openstreetmap.org/wiki/Key:crossing:barrier
+ * Bahnübergänge nach Sicherung (Zusatzdatei, basemap-ways-style.js) ab Zoom 17: Andreaskreuz stehend und rot-weiß wie an der
+ * Straße, darunter die Schranke, darüber die Lampe (`-light`). Rot ist hier wie bei den Grenzen ausdrückliche Nutzervorgabe
+ * (29.12.2026); die Lampe sitzt in einem dunklen Gehäuse, damit sie kein Hydrant wird. `none` heißt "ohne Schranke oder nicht
+ * bekannt". Zwischen Kreuz, Lampe und Schranke bleibt immer Luft. Werte: wiki.openstreetmap.org/wiki/Key:crossing:barrier
  */
-// Kreuz auf weißer Scheibe mit dunklem Rand: wirkt wie ein Schild und steht auf Straße wie Gleis
-const crossSvg = (height, ring) => {
-  const bar = (a) => `<rect x="17" y="${50 - height / 2}" width="66" height="${height}" rx="3" transform="rotate(${a} 50 50)"/>`;
-  return `<circle cx="50" cy="50" ${ring} fill="#ffffff" stroke="${LEVEL_CROSSING_ICON.color}" stroke-width="7"/><g fill="${LEVEL_CROSSING_ICON.color}">${bar(45)}${bar(-45)}</g>`;
+const SIGN_W = 120; // SVG-Koordinaten, 5 je CSS-Pixel
+const SIGN_RED = "#d32f2f";
+const SIGN_GAP = 11, LAMP_H = 60, CROSS_TOP = 7, CROSS_H = 100, BAR_H = 15, STRIPE = 7;
+
+const rect = (x, y, w, h, fill, more = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${more}/>`;
+const signCross = (cy) => {
+  const both = (inner) => [60, -60].map((a) => `<g transform="rotate(${a} 60 ${cy})">${inner}</g>`).join("");
+  const y = cy - 8.5, end = 25;
+  return both(rect(9.5, y - 4.5, 101, 26, LEVEL_CROSSING_ICON.color))
+    + both(rect(14, y, 92, 17, "#ffffff") + rect(14, y, end, 17, SIGN_RED) + rect(106 - end, y, end, 17, SIGN_RED));
 };
-const barrierSvg = (parts) => `<rect x="5" y="5" width="90" height="90" rx="18" fill="#ffffff" stroke="${LEVEL_CROSSING_ICON.color}" stroke-width="8"/><g fill="${LEVEL_CROSSING_ICON.color}">${parts}</g>`;
-const post = (x) => `<rect x="${x}" y="32" width="12" height="46"/>`;
-export const CROSSING_ICONS = {
-  full: { id: "crossing-full", svg: barrierSvg(`${post(16)}${post(72)}<rect x="16" y="38" width="68" height="17"/>`) },
-  double_half: { id: "crossing-double-half", svg: barrierSvg(`${post(16)}${post(72)}<rect x="16" y="38" width="31" height="17"/><rect x="53" y="38" width="31" height="17"/>`) },
-  half: { id: "crossing-half", svg: barrierSvg(`${post(16)}<rect x="16" y="38" width="36" height="17"/>`) },
-  gate: { id: "crossing-gate", svg: barrierSvg(`<rect x="16" y="26" width="10" height="52"/><rect x="74" y="26" width="10" height="52"/><rect x="16" y="32" width="68" height="9"/><rect x="16" y="61" width="68" height="9"/><path d="M22 66 L78 36" stroke="${LEVEL_CROSSING_ICON.color}" stroke-width="9"/>`) },
-  yes: { id: "crossing-yes", svg: barrierSvg(`${post(20)}<rect x="20" y="56" width="62" height="17" transform="rotate(-42 26 64)"/>`) },
-  light: { id: "crossing-light", svg: `${crossSvg(16, 'r="44"')}<circle cx="50" cy="50" r="19" fill="#ffffff"/><circle cx="50" cy="50" r="12" fill="#ffc400" stroke="${LEVEL_CROSSING_ICON.color}" stroke-width="5"/>` },
-  unknown: { id: "crossing-unknown", svg: crossSvg(8, 'r="43" stroke-dasharray="17 10"') },
+const signLamp = () => rect(37, 7, 46, 44, LEVEL_CROSSING_ICON.color, ' rx="9"') + `<circle cx="60" cy="29" r="14.5" fill="#ff3b30" stroke="#ffffff" stroke-width="3"/>`;
+const signBar = (x1, x2, y) => {
+  const n = Math.round((x2 - x1) / STRIPE) | 1, w = (x2 - x1) / n; // ungerade: beide Enden rot
+  const stripes = Array.from({ length: (n + 1) / 2 }, (_, i) => rect(+(x1 + 2 * i * w).toFixed(2), y, +w.toFixed(2), BAR_H, SIGN_RED)).join("");
+  return rect(x1 - 3.5, y - 3.5, x2 - x1 + 7, BAR_H + 7, LEVEL_CROSSING_ICON.color) + rect(x1, y, x2 - x1, BAR_H, "#ffffff") + stripes;
 };
+const signPost = (x, y) => rect(x, y, 9, BAR_H + 12, LEVEL_CROSSING_ICON.color);
+const RAISED = 27; // so viel Platz braucht die schräge Schranke über ihrem Pfosten
+const SIGN_BARRIERS = {
+  none: null,
+  half: (y) => signBar(10, 58, y + 6) + signPost(7, y),
+  double_half: (y) => signBar(10, 51, y + 6) + signBar(69, 110, y + 6) + signPost(7, y) + signPost(104, y),
+  full: (y) => signBar(10, 110, y + 6) + signPost(7, y) + signPost(104, y),
+  gate: (y) => rect(10, y + 7, 100, BAR_H + 3, "#ffffff") + `<path d="M10 ${y + 7} H110 V${y + BAR_H + 10} H10 Z M10 ${y + BAR_H + 10} L110 ${y + 7}" fill-opacity="0" stroke="${SIGN_RED}" stroke-width="7"/>`,
+  yes: (y) => `<g transform="rotate(-14 10 ${y + RAISED + 6 + BAR_H})">${signBar(10, 106, y + RAISED + 6)}</g>` + signPost(7, y + RAISED),
+};
+// Weißer Rand: dieselben Formen noch einmal breit und weiß darunter, damit das Zeichen auch nachts ohne Kasten auffällt
+const signHalo = (svg) => `<g fill="#ffffff" stroke="#ffffff" stroke-width="13" stroke-linejoin="round">${svg.replace(/ (fill|stroke|stroke-width)="[^"]*"/g, "")}</g>${svg}`;
+
+function crossingSign(kind, light) {
+  const top = CROSS_TOP + (light ? LAMP_H : 0), draw = SIGN_BARRIERS[kind], y = top + CROSS_H + SIGN_GAP;
+  const svg = (light ? signLamp() : "") + signCross(top + 50) + (draw ? draw(y) : "");
+  const h = draw ? y + BAR_H + 20 + (kind === "yes" ? RAISED : 0) : top + CROSS_H + CROSS_TOP;
+  return { id: `crossing-${kind.replace("_", "-")}${light ? "-light" : ""}`, kind, light, w: SIGN_W, h, svg: signHalo(svg) };
+}
+export const CROSSING_KINDS = Object.keys(SIGN_BARRIERS);
+export const CROSSING_SIGNS = CROSSING_KINDS.flatMap((kind) => [crossingSign(kind, false), crossingSign(kind, true)]);
+export const crossingSignId = (kind, light = false) => CROSSING_SIGNS.find((c) => c.kind === kind && c.light === light).id;
 
 /**
- * Schilder für Durchfahrtshöhe und Gewichtsgrenze, je Zahl ein Bild. Einzige Ausnahme von "kein Rot" (Nutzervorgabe
+ * Schilder für Durchfahrtshöhe und Gewichtsgrenze, je Zahl ein Bild. Mit CROSSING_SIGNS die Ausnahme von "kein Rot" (Nutzervorgabe
  * 28.12.2026, weil für die Feuerwehr wichtig): dunkler als die Hydranten und eckig statt rund. Die Höhe hat Pfeilspitzen
  * oben und unten wie das Verkehrszeichen. Bild-ID in der Karte: "limit:height:3,5 m".
  */
@@ -117,25 +143,28 @@ export function iconSvg(id, night = false) {
     return `${open}<path d="M8 40 H58 V24 L94 50 L58 76 V60 H8 Z" fill="${night ? "#e1e4dc" : ONEWAY_ICON.color}" stroke="${night ? "#202629" : "#ffffff"}" stroke-width="5" stroke-linejoin="round"/></svg>`;
   }
   if (id === LEVEL_CROSSING_ICON.id) {
-    return `${open}${crossSvg(16, 'r="44"')}</svg>`;
+    return `${open}${levelCrossingSvg()}</svg>`;
   }
-  const crossing = Object.values(CROSSING_ICONS).find((c) => c.id === id);
-  if (crossing) return `${open}${crossing.svg}</svg>`;
+  const sign = CROSSING_SIGNS.find((c) => c.id === id);
+  if (sign) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${sign.w} ${sign.h}" width="${sign.w}" height="${sign.h}">${sign.svg}</svg>`;
   const def = POI_ICONS.find((p) => p.id === id);
   if (!def) return null;
   return `${open}${signSvg(def)}</svg>`;
 }
 
-/** Alle festen Symbole, ohne Rot; die Schilder der Grenzen (limitSign) sind die Ausnahme und entstehen je Zahl. */
-export const ICON_IDS = [...POI_ICONS.map((p) => p.id), ONEWAY_ICON.id, LEVEL_CROSSING_ICON.id, ...Object.values(CROSSING_ICONS).map((c) => c.id)];
+/** Alle festen Symbole. Rot tragen nur CROSSING_SIGNS und die Schilder der Grenzen (limitSign, entstehen je Zahl). */
+export const ICON_IDS = [...POI_ICONS.map((p) => p.id), ONEWAY_ICON.id, LEVEL_CROSSING_ICON.id, ...CROSSING_SIGNS.map((c) => c.id)];
 
 /**
  * Rastert ein Symbol (nur im Browser) zu { data: ImageData, pixelRatio } für map.addImage.
  * Der Einbahnpfeil ist flacher (Breite 2:1), damit er in eine Fahrbahn passt.
  */
 export async function rasterizeIcon(id, night = false) {
-  const w = ICON_CSS_PX * ICON_PIXEL_RATIO;
-  const h = id === ONEWAY_ICON.id ? Math.round(w / 2) : w;
+  const sign = CROSSING_SIGNS.find((c) => c.id === id);
+  // Zeichen der Bahnübergänge: hochkant und feiner gerastert, sonst verschwimmen die Streifen der Schranke
+  const pixelRatio = sign ? 3 : ICON_PIXEL_RATIO;
+  const w = sign ? (sign.w / 5) * pixelRatio : ICON_CSS_PX * pixelRatio;
+  const h = sign ? Math.round((sign.h / 5) * pixelRatio) : id === ONEWAY_ICON.id ? Math.round(w / 2) : w;
   const img = new Image();
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg(id, night));
   await img.decode();
@@ -145,7 +174,7 @@ export async function rasterizeIcon(id, night = false) {
   const ctx = canvas.getContext("2d");
   if (id === ONEWAY_ICON.id) ctx.drawImage(img, 0, 25, 100, 50, 0, 0, w, h); // nur der mittlere Streifen des Pfeils
   else ctx.drawImage(img, 0, 0, w, h);
-  return { data: ctx.getImageData(0, 0, w, h), pixelRatio: ICON_PIXEL_RATIO };
+  return { data: ctx.getImageData(0, 0, w, h), pixelRatio };
 }
 
 /** Rastert alle Symbole. Liefert Map id -> { data, pixelRatio }. */

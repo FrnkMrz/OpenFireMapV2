@@ -24,29 +24,37 @@ export const PLACES = {
   town: '18/49.45380/11.07650', // Nürnberger Altstadt: Hausnummern, Einbahnstraßen, Gebäude
   crossing: '19/49.49858/11.25125', // Fußweg unter der B 14: Unterführung
   water: '15/49.51200/11.27500', // Pegnitz bei Lauf: Fluss, Bäche, Gräben
+  level: '17/51.52474/7.39293', // Dortmund-Rahm: Vollschranke, Halbschranke mit Lichtzeichen
+  limits: '17/52.52150/13.36300', // Berlin-Moabit: Durchfahrtshöhen, "? m", Gewicht an Brücke und Straße
 };
 
 const pick = process.argv.slice(2);
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
-  for (const [name, pos] of Object.entries(PLACES)) {
-    if (pick.length && !pick.includes(name)) continue;
-    for (const [variant, layer] of [['day', 'ofm'], ['night', 'ofm_night']]) {
+  const names = Object.keys(PLACES).filter((n) => !pick.length || pick.includes(n));
+  for (const [variant, layer] of [['day', 'ofm'], ['night', 'ofm_night']]) {
+    await Promise.all(names.map(async (name) => {
       const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1.5, serviceWorkers: 'block', locale: 'de-DE' });
       const page = await ctx.newPage();
-      await page.goto(`${BASE}#${pos}/${layer}`);
-      await page.waitForSelector('.leaflet-container canvas', { timeout: 60000 });
-      await page.waitForLoadState('networkidle', { timeout: 60000 }).catch(() => {});
+      await page.goto(`${BASE}#${PLACES[name]}/${layer}`);
+      // Die Zusatzdatei (Wege, Bahnübergänge, Schilder) kommt nach der Grundkarte
+      await page.waitForFunction(() => window.State?.map?.getNativeMap?.()?.getSource('ofm-ways'), null, { timeout: 60000 });
       await page.waitForTimeout(6000);
-      await page.addStyleTag({
-        content: 'body > *:not(main), main > *:not(#map), .leaflet-control-container, .leaflet-marker-pane, .leaflet-tooltip-pane, .leaflet-popup-pane, .leaflet-overlay-pane, .leaflet-shadow-pane { visibility: hidden !important; }',
+      await page.waitForFunction(() => { const gl = window.State.map.getNativeMap(); return gl.loaded() && gl.areTilesLoaded(); }, null, { timeout: 60000, polling: 250 });
+      await page.evaluate(() => {
+        const gl = window.State.map.getNativeMap();
+        const own = (l) => { const s = l.source && gl.getSource(l.source); return s?.type === 'geojson'; }; // Feuerwehr-Punkte, Grenzen
+        for (const l of gl.getStyle().layers.filter(own)) gl.setLayoutProperty(l.id, 'visibility', 'none');
       });
-      await page.waitForTimeout(400);
+      await page.addStyleTag({
+        content: 'body > *:not(main), main > *:not(#map), .maplibregl-control-container, .maplibregl-marker, .maplibregl-popup { visibility: hidden !important; }',
+      });
+      await page.waitForTimeout(1000);
       const path = join(imgDir, `en-basemap-${name}-${variant}.jpg`);
       await page.screenshot({ path, type: 'jpeg', quality: 72 });
       console.log(path.replace(`${root}/`, ''));
       await ctx.close();
-    }
+    }));
   }
 } finally {
   await browser.close();
